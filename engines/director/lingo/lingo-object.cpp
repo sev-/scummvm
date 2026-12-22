@@ -30,6 +30,7 @@
 #include "director/lingo/lingo-ast.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-the.h"
+#include "director/lingo/lingo-sound.h"
 #include "director/lingo/lingo-values.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
 
@@ -253,6 +254,7 @@ void Lingo::initMethods() {
 	}
 	Window::initMethods(windowMethods);
 	LingoValues::initMethods();
+	LingoSound::initMethods();
 	Shockwave3DObject::initMethods();
 }
 
@@ -260,6 +262,7 @@ void Lingo::cleanupMethods() {
 	_methods.clear();
 	Window::cleanupMethods();
 	LingoValues::cleanupMethods();
+	LingoSound::cleanupMethods();
 	Shockwave3DObject::cleanupMethods();
 }
 
