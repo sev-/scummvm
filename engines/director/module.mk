@@ -227,7 +227,9 @@ MODULE_OBJS = \
 	lingo/xtras/s/staytoonedober.o \
 	lingo/xtras/s/staytoonedtoon.o \
 	lingo/xtras/t/timextra.o \
-	lingo/xtras/x/xsound.o
+	lingo/xtras/x/xsound.o \
+	vendor/u3d/CIFXBitStreamX.o \
+	vendor/u3d/IFXHistogramDynamic.o
 
 
 ifdef USE_IMGUI
