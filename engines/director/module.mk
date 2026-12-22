@@ -229,7 +229,8 @@ MODULE_OBJS = \
 	lingo/xtras/t/timextra.o \
 	lingo/xtras/x/xsound.o \
 	vendor/u3d/CIFXBitStreamX.o \
-	vendor/u3d/IFXHistogramDynamic.o
+	vendor/u3d/IFXHistogramDynamic.o \
+	w3d/w3d.o
 
 
 ifdef USE_IMGUI
