@@ -195,6 +195,7 @@ MODULE_OBJS = \
 	lingo/xlibs/x/xwin.o \
 	lingo/xlibs/y/yasix.o \
 	lingo/xtras-cast/cursorxtra.o \
+	lingo/xtras-cast/shockwave3devents.o \
 	lingo/xtras-cast/shockwave3dobject.o \
 	lingo/xtras-cast/shockwave3dprops.o \
 	lingo/xtras-cast/shockwave3dxtra.o \
