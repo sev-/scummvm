@@ -32,6 +32,7 @@
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-sound.h"
 #include "director/lingo/lingo-values.h"
+#include "director/lingo/xtras-cast/shockwave3devents.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
 
 #include "director/lingo/xlibs/a/aiff.h"
@@ -256,6 +257,7 @@ void Lingo::initMethods() {
 	LingoValues::initMethods();
 	LingoSound::initMethods();
 	Shockwave3DObject::initMethods();
+	W3DEvents::initMethods();
 }
 
 void Lingo::cleanupMethods() {
@@ -264,6 +266,7 @@ void Lingo::cleanupMethods() {
 	LingoValues::cleanupMethods();
 	LingoSound::cleanupMethods();
 	Shockwave3DObject::cleanupMethods();
+	W3DEvents::cleanupMethods();
 }
 
 #define XLIBDEF(class, flags, version) \
