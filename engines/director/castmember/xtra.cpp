@@ -29,6 +29,7 @@
 #include "director/castmember/digitalvideo.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/xtras-cast/cursorxtra.h"
+#include "director/lingo/xtras-cast/shockwave3dxtra.h"
 #include "director/lingo/xtras-cast/textxtra.h"
 
 namespace Director {
@@ -41,6 +42,7 @@ struct XtraCastMemberProto {
 static const XtraCastMemberProto xtraCastMemberProtos[] = {
 	{ "cursor", CursorXtra::createCastMember },
 	{ "quickTimeMedia", DigitalVideoCastMember::createFromXtra },
+	{ "shockwave3d", Shockwave3DXtra::createCastMember },
 	{ "text", TextXtra::createCastMember },
 	{ "font", nullptr },
 	{ nullptr, nullptr },
