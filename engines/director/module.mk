@@ -235,6 +235,7 @@ MODULE_OBJS = \
 	vendor/u3d/CIFXBitStreamX.o \
 	vendor/u3d/IFXHistogramDynamic.o \
 	w3d/w3d.o \
+	w3d/w3dmotion.o \
 	w3d/w3drenderer.o \
 	w3d/w3dshapes.o
 
