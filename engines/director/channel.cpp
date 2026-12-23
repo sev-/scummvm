@@ -800,9 +800,10 @@ void Channel::replaceWidget(CastMemberID previousCastId, bool force) {
 			_widget->_priority = _priority;
 			_widget->draw();
 
-			// Only auto-expanding text (and buttons) size the sprite from the widget:
+			// Only auto-expanding and scrolling text (and buttons) size the sprite from the widget:
 			// fixed text would re-add its shadow chrome each rebuild and creep larger.
 			if (_sprite->_cast->_type == kCastButton ||
+					(_sprite->_cast->_type == kCastText && g_director->getVersion() >= 400 && ((TextCastMember *)_sprite->_cast)->_textType == kTextTypeScrolling) ||
 					(_sprite->_cast->_type == kCastText && !((Graphics::MacText *)_widget)->getFixDims())) {
 				_sprite->_width = _widget->_dims.width();
 				_sprite->_height = _widget->_dims.height();
