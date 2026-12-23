@@ -34,6 +34,7 @@
 #include "director/lingo/lingo-values.h"
 #include "director/lingo/xtras-cast/shockwave3devents.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
+#include "director/lingo/xtras-cast/shockwave3dservices.h"
 
 #include "director/lingo/xlibs/a/aiff.h"
 #include "director/lingo/xlibs/a/applecdxobj.h"
@@ -257,6 +258,7 @@ void Lingo::initMethods() {
 	LingoValues::initMethods();
 	LingoSound::initMethods();
 	Shockwave3DObject::initMethods();
+	RendererServicesObject::initMethods();
 	W3DEvents::initMethods();
 }
 
@@ -266,6 +268,7 @@ void Lingo::cleanupMethods() {
 	LingoValues::cleanupMethods();
 	LingoSound::cleanupMethods();
 	Shockwave3DObject::cleanupMethods();
+	RendererServicesObject::cleanupMethods();
 	W3DEvents::cleanupMethods();
 }
 

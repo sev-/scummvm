@@ -198,6 +198,7 @@ MODULE_OBJS = \
 	lingo/xtras-cast/shockwave3devents.o \
 	lingo/xtras-cast/shockwave3dobject.o \
 	lingo/xtras-cast/shockwave3dprops.o \
+	lingo/xtras-cast/shockwave3dservices.o \
 	lingo/xtras-cast/shockwave3dxtra.o \
 	lingo/xtras-cast/textxtra.o \
 	lingo/xtras/a/audio.o \
