@@ -325,6 +325,8 @@ enum TheFieldType {
 	kTheWindowType,
 	kTheWordWrap,
 	kTheScrollTop,
+	kTheBgColor,
+	kTheColor,
 	kTheMaxTheFieldType		// This must be always last
 };
 
