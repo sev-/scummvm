@@ -2542,6 +2542,9 @@ Datum Lingo::getChunkProp(Datum &chunk, const Common::String &propName) {
 	if (propName.equalsIgnoreCase("length"))
 		return 0;	// really, only parts of strings have a length
 	if (propName.equalsIgnoreCase("range")) {
+		// A missing part is an empty one behind the text
+		if (chunk.u.cref->start < 0 && isTextXtraRef(chunk))
+			start = end;
 		Datum range;
 		range.type = ARRAY;
 		range.u.farr = new FArray;
@@ -2551,6 +2554,9 @@ Datum Lingo::getChunkProp(Datum &chunk, const Common::String &propName) {
 	}
 
 	if (isTextXtraRef(chunk)) {
+		if (propName.equalsIgnoreCase("ref"))
+			return chunk;
+
 		// Beyond the end it is the last character
 		int first = -1, last;
 		const TextXtraCastMember *member = getTextXtraRange(chunk, first, last);
