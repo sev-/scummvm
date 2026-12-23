@@ -49,6 +49,7 @@ MODULE_OBJS = \
 	lingo/lingo-events.o \
 	lingo/lingo-funcs.o \
 	lingo/lingo-gr.o \
+	lingo/lingo-image.o \
 	lingo/lingo-lex.o \
 	lingo/lingo-mci.o \
 	lingo/lingo-object.o \
