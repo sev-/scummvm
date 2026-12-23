@@ -28,10 +28,12 @@
 #include "common/ustr.h"
 
 #include "director/castmember/castmember.h"
+#include "director/lingo/lingo.h"
 #include "director/w3d/w3d.h"
 
 namespace Director {
 
+class Shockwave3DXtraCastMember;
 class XtraCastMember;
 
 namespace TextXtra {
@@ -50,6 +52,13 @@ struct Document {
 	Common::Array<StyleRun> styles;		// Sorted, at least one
 	int alignment = 0;					// Graphics::TextAlign
 	int lineHeight = 0;					// 0 if it depends on the font
+};
+
+// The 3D mode in the data of a member (D8.5+)
+enum {
+	k3DDataStart = 76,
+	k3DDisplayMode = 112,
+	k3DDataSize = 432
 };
 
 // The characters of a line, and its size
@@ -76,13 +85,27 @@ public:
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new TextXtraCastMember(cast, castId, *this)); }
 
+	~TextXtraCastMember() override;
+
 	void load() override;
 
+	// Shows the text in the 3D mode, nullptr without it
+	Shockwave3DXtraCastMember *get3DMember();
+	// Also undoes all changes of the world
+	void start3D();
+
+	bool isModified() override { return _is3D || CastMember::isModified(); }
+	bool isDirectToStage() override;
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 
 	Graphics::Surface *getRGBImage() override;
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
+	bool hasSpriteProp(const Common::String &propName) override;
+	Datum getSpriteProp(int spriteId, const Common::String &propName) override;
+	void setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) override;
+	Symbol getSpriteMethod(const Common::String &methodName) override;
+	void runEvents() override;
 	bool hasField(int field) override;
 	Symbol getMethod(const Common::String &methodName) override;
 	Datum getField(int field) override;
@@ -100,7 +123,10 @@ private:
 	Common::U32String getFormattedText(bool isBlack = false) const;
 
 	void updateHeight();
+	// The height and the 3D model follow the text
 	void setTextModified();
+	void read3DData();
+	Shockwave3DXtraCastMember *make3DMember();
 	// Also gets the font of each character
 	Common::Array<TextXtra::Line> getLines(Common::Array<const Graphics::Font *> &fonts, bool hasOutlines) const;
 
@@ -108,6 +134,13 @@ private:
 	int _alignment = 0;
 	int _lineHeight = 0;
 	int _boxType = 0;			// See boxTypeNames, the height only follows the text with the first one
+
+	bool _is3D = false, _isNew3DText = false;
+	Common::Array<byte> _data3D;		// Used by read3DData()
+	W3DModelResource _extruder;		// The properties of the text model
+	Datum _model3D;					// Its model resource
+	// Only created once it is needed
+	Shockwave3DXtraCastMember *_member3D = nullptr;
 };
 
 } // End of namespace Director
