@@ -277,6 +277,7 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, TextXtraCastMe
 		_children = source._children;
 
 	_is3D = source._is3D;
+	_isAutoCamera = source._isAutoCamera;
 	_data3D = source._data3D;
 	_extruder = source._extruder;
 	if (source._member3D) {
@@ -326,6 +327,7 @@ void TextXtraCastMember::read3DData() {
 	_member3D->setProp("directionalPreset", makeSymbol(presets[preset < ARRAYSIZE(presets) ? preset : 0]));
 	_member3D->setProp("textureMember", Datum(stream.readString(0, 256)));
 	_member3D->setProp("textureType", makeSymbol(textureTypes[textureType < ARRAYSIZE(textureTypes) ? textureType : 0]));
+	_isAutoCamera = !READ_BE_UINT32(&_data3D[TextXtra::k3DCameraFlags]);
 	_member3D->setProp("directToStage", Datum((int)(READ_BE_UINT32(&_data3D[16]) != 0)));
 }
 
@@ -357,6 +359,8 @@ Shockwave3DXtraCastMember *TextXtraCastMember::get3DMember() {
 }
 
 void TextXtraCastMember::start3D() {
+	if (_boxType == 1)
+		_boxType = 2;	// There are no scroll bars in the 3D mode
 	make3DMember()->resetWorld();
 	_extruder.glyphs = getGlyphs();
 	_isNew3DText = false;
@@ -566,18 +570,17 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 	return lines;
 }
 
-void TextXtraCastMember::updateHeight() {
-	if (_boxType != 0)
-		return;
+int TextXtraCastMember::getTextHeight() const {
 	Common::Array<const Graphics::Font *> fonts;
 	int height = 0;
 	for (auto &line : getLines(fonts, false))
 		height += line.height;
-	_initialRect.setHeight(height);
+	return height;
 }
 
 void TextXtraCastMember::setTextModified() {
-	updateHeight();
+	if (_boxType == 0)
+		_initialRect.setHeight(getTextHeight());
 	_isNew3DText = true;
 	setModified(true);
 }
@@ -682,9 +685,9 @@ void TextXtraCastMember::runEvents() {
 }
 
 bool TextXtraCastMember::hasProp(const Common::String &propName) {
-	return propName.equalsIgnoreCase("boxType") || propName.equalsIgnoreCase("color") || propName.equalsIgnoreCase("fixedLineSpace") ||
+	return propName.equalsIgnoreCase("boxType") || propName.equalsIgnoreCase("pageHeight") || propName.equalsIgnoreCase("color") || propName.equalsIgnoreCase("fixedLineSpace") ||
 		(g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) || CastMember::hasProp(propName) ||
-		(g_director->getVersion() >= 850 && (propName.equalsIgnoreCase("displayMode") || isExtruderProp(propName) || Shockwave3DXtraCastMember::isWorldProp(propName))) ||
+		(g_director->getVersion() >= 850 && (propName.equalsIgnoreCase("displayMode") || propName.equalsIgnoreCase("autoCameraPosition") || isExtruderProp(propName) || Shockwave3DXtraCastMember::isWorldProp(propName))) ||
 		(_is3D && propName.equalsIgnoreCase("state"));
 }
 
@@ -695,6 +698,14 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 	}
 	if (propName.equalsIgnoreCase("boxType"))
 		return makeSymbol(boxTypeNames[_boxType]);
+	if (propName.equalsIgnoreCase("pageHeight")) {
+		load();
+		return Datum(_initialRect.height());
+	}
+	if (propName.equalsIgnoreCase("autoCameraPosition")) {
+		make3DMember();
+		return Datum((int)_isAutoCamera);
+	}
 	if (propName.equalsIgnoreCase("color")) {
 		load();
 		return _styles.empty() ? Datum() : Datum(new ColorObject(_styles[0].color[0] >> 8, _styles[0].color[1] >> 8, _styles[0].color[2] >> 8));
@@ -725,6 +736,8 @@ bool TextXtraCastMember::hasField(int field) {
 	case kTheTextFont:
 	case kTheTextSize:
 	case kTheTextStyle:
+	case kTheHeight:
+	case kTheRect:
 		return true;
 	default:
 		break;
@@ -745,6 +758,17 @@ Datum TextXtraCastMember::getField(int field) {
 		load();
 		d = _text.encode(Common::kUtf8);
 		break;
+	case kTheHeight:
+	case kTheRect: {
+		// Not of the box, this is the pageHeight
+		load();
+		const int height = _boxType == 0 ? _initialRect.height() : getTextHeight();
+		if (field == kTheHeight)
+			d = height;
+		else
+			d = Datum(Common::Rect(_initialRect.width(), height));
+		break;
+	}
 	case kTheTextAlign:
 		load();
 		d = makeSymbol(_alignment == Graphics::kTextAlignCenter ? "center" : _alignment == Graphics::kTextAlignRight ? "right" : "left");
@@ -823,6 +847,15 @@ void TextXtraCastMember::setField(int field, const Datum &d) {
 		load();
 		_initialRect.setWidth(CLIP(d.asInt(), 1, 0x4000));
 		break;
+	case kTheRect:
+		if (d.type != RECT) {
+			g_lingo->lingoError("Rect expected");
+			return;
+		}
+		load();
+		// Only the width can be changed with it
+		_initialRect.setWidth(CLIP(d.u.farr->arr[2].asInt() - d.u.farr->arr[0].asInt(), 1, 0x4000));
+		break;
 	case kTheHeight:
 		if (_boxType == 0)
 			return;	// It follows the text
@@ -851,6 +884,15 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 		setModified(true);
 		return;
 	}
+	if (propName.equalsIgnoreCase("pageHeight")) {
+		g_lingo->lingoError("Cannot set this property");
+		return;
+	}
+	if (propName.equalsIgnoreCase("autoCameraPosition")) {
+		make3DMember();
+		_isAutoCamera = value.asInt() != 0;
+		return;
+	}
 	if (isExtruderProp(propName)) {
 		make3DMember();
 		_extruder.type = kW3DResourceExtruder;
@@ -864,6 +906,8 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 	}
 	if (Shockwave3DXtraCastMember::isWorldProp(propName) && !CastMember::hasProp(propName)) {
 		(_is3D ? get3DMember() : make3DMember())->setProp(propName, value, force);
+		if (propName.equalsIgnoreCase("cameraPosition") || propName.equalsIgnoreCase("cameraRotation"))
+			_isAutoCamera = false;
 		if (!propName.equalsIgnoreCase("diffuseColor") || !LingoValues::toColor(value))
 			return;
 	}
@@ -873,9 +917,14 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 		_lineHeight = CLIP(value.asInt(), 0, 1000);
 	} else if (propName.equalsIgnoreCase("boxType")) {
 		load();
-		for (int i = 0; i < ARRAYSIZE(boxTypeNames); i++)
-			if (value.type == SYMBOL && value.u.s->equalsIgnoreCase(boxTypeNames[i]))
-				_boxType = i;
+		int boxType = 0;
+		while (boxType < ARRAYSIZE(boxTypeNames) && !(value.type == SYMBOL && value.u.s->equalsIgnoreCase(boxTypeNames[boxType])))
+			boxType++;
+		if (boxType == ARRAYSIZE(boxTypeNames)) {
+			g_lingo->lingoError("Invalid parameter");
+			return;
+		}
+		_boxType = boxType == 1 && _is3D ? 2 : boxType;	// See start3D()
 	} else if ((propName.equalsIgnoreCase("color") || propName.equalsIgnoreCase("diffuseColor")) && LingoValues::toColor(value)) {
 		load();
 		byte rgb[3];
