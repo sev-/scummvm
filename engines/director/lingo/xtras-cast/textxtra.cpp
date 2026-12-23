@@ -30,7 +30,10 @@
 #include "director/castmember/xtra.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
+#include "director/lingo/xtras-cast/shockwave3dobject.h"
+#include "director/lingo/xtras-cast/shockwave3dxtra.h"
 #include "director/lingo/xtras-cast/textxtra.h"
+#include "director/movie.h"
 #include "director/window.h"
 
 namespace Director {
@@ -400,13 +403,16 @@ Graphics::Surface *TextXtraCastMember::getRGBImage() {
 	return image;
 }
 
-Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const Graphics::Font *> &fonts) const {
+Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const Graphics::Font *> &fonts, bool hasOutlines) const {
 	Graphics::MacFontManager *fontMan = g_director->_wm->_fontMan;
 	const Graphics::Font *font = fontMan->getFont(Graphics::MacFont(1, 12));
 	for (uint i = 0, run = 0; i <= _text.size(); i++) {
 		for (; run < _styles.size() && _styles[run].start <= i; run++) {
 			const TextXtra::StyleRun &style = _styles[run];
 			font = fontMan->getFont(Graphics::MacFont(getFontId(style.font), MAX(style.size, 1), style.slant));
+			Common::Array<Graphics::GlyphContour> outline;
+			if (hasOutlines && !font->getGlyphOutline('A', outline))
+				font = fontMan->getFont(Graphics::MacFont(getFontId("Arial"), MAX(style.size, 1), style.slant));
 		}
 		if (i < _text.size())
 			fonts.push_back(font);
@@ -459,7 +465,7 @@ void TextXtraCastMember::updateHeight() {
 		return;
 	Common::Array<const Graphics::Font *> fonts;
 	int height = 0;
-	for (auto &line : getLines(fonts))
+	for (auto &line : getLines(fonts, false))
 		height += line.height;
 	_initialRect.setHeight(height);
 }
@@ -467,6 +473,69 @@ void TextXtraCastMember::updateHeight() {
 void TextXtraCastMember::setTextModified() {
 	updateHeight();
 	setModified(true);
+}
+
+Common::Array<W3DGlyph> TextXtraCastMember::getGlyphs() {
+	load();
+
+	Common::Array<const Graphics::Font *> fonts;
+	const Common::Array<TextXtra::Line> lines = getLines(fonts, true);
+	int bottom = 0;
+	for (auto &line : lines)
+		bottom += line.height;
+
+	Common::Array<W3DGlyph> result;
+	const float maxWidth = _initialRect.width();
+	for (auto &line : lines) {
+		float x = _alignment == Graphics::kTextAlignCenter ? (maxWidth - line.width) / 2 : _alignment == Graphics::kTextAlignRight ? maxWidth - line.width : 0;
+		for (uint i = line.start; i < line.end; i++) {
+			W3DGlyph glyph;
+			glyph.position = Math::Vector2d(floorf(x), bottom - line.ascent);
+			if (!fonts[i]->getGlyphOutline(_text[i], glyph.outline))
+				warning("TextXtraCastMember::getGlyphs(): No outline for character %d", _text[i]);
+			result.push_back(glyph);
+			x += fonts[i]->getCharWidth(_text[i]);
+		}
+		bottom -= line.height;
+	}
+	return result;
+}
+
+// member.extrude3D(member("3D")) returns the new model resource
+static void m_extrude3D(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	TextXtraCastMember *text = static_cast<TextXtraCastMember *>(g_lingo->_state->me.u.obj);
+	Shockwave3DXtraCastMember *world = nargs && args[0].isCastRef() ? dynamic_cast<Shockwave3DXtraCastMember *>(g_director->getCurrentMovie()->getCastMember(*args[0].u.cast)) : nullptr;
+	W3DModelResource extruder;
+	extruder.glyphs = text->getGlyphs();
+	if (!world || extruder.glyphs.empty()) {
+		g_lingo->lingoError("Cast member not found");
+		g_lingo->pushVoid();
+		return;
+	}
+	world->load();
+	g_lingo->push(Shockwave3DObject::createExtruder(world->_world, extruder));
+}
+
+static const MethodProto methods[] = {
+	{ "extrude3D",		m_extrude3D,	0, 1, 850 },
+	{ nullptr, nullptr, 0, 0, 0 }
+};
+
+Symbol TextXtraCastMember::getMethod(const Common::String &methodName) {
+	for (const MethodProto *p = methods; p->name; p++) {
+		if (!methodName.equalsIgnoreCase(p->name) || g_director->getVersion() < p->version)
+			continue;
+		Symbol sym;
+		sym.name = new Common::String(p->name);
+		sym.type = HBLTIN;
+		sym.nargs = p->minArgs;
+		sym.maxArgs = p->maxArgs;
+		sym.u.bltin = p->func;
+		sym.target = this;
+		return sym;
+	}
+	return CastMember::getMethod(methodName);
 }
 
 bool TextXtraCastMember::hasProp(const Common::String &propName) {

@@ -28,6 +28,7 @@
 #include "common/ustr.h"
 
 #include "director/castmember/castmember.h"
+#include "director/w3d/w3d.h"
 
 namespace Director {
 
@@ -83,11 +84,15 @@ public:
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
 	bool hasField(int field) override;
+	Symbol getMethod(const Common::String &methodName) override;
 	Datum getField(int field) override;
 	void setField(int field, const Datum &value) override;
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 
 	Common::String formatInfo() override;
+
+	// The characters as they are placed in the member, y goes up from the bottom
+	Common::Array<W3DGlyph> getGlyphs();
 
 	Common::U32String _text;
 
@@ -97,7 +102,7 @@ private:
 	void updateHeight();
 	void setTextModified();
 	// Also gets the font of each character
-	Common::Array<TextXtra::Line> getLines(Common::Array<const Graphics::Font *> &fonts) const;
+	Common::Array<TextXtra::Line> getLines(Common::Array<const Graphics::Font *> &fonts, bool hasOutlines) const;
 
 	Common::Array<TextXtra::StyleRun> _styles;
 	int _alignment = 0;
