@@ -124,7 +124,8 @@ enum ShapeType {
 enum TextType {
 	kTextTypeAdjustToFit,
 	kTextTypeScrolling,
-	kTextTypeFixed
+	kTextTypeFixed,
+	kTextTypeLimit
 };
 
 enum TextAlignType {
