@@ -896,6 +896,11 @@ bool Channel::isTrail() {
 	return _sprite->_trails;
 }
 
+// The characters begin one pixel further left for the mouse before Director 7
+static int getMouseTextX(int x) {
+	return g_director->getVersion() < 700 ? x + 1 : x;
+}
+
 int Channel::getMouseChar(int x, int y) {
 	if (_sprite->_spriteType != kTextSprite)
 		return -1;
@@ -905,7 +910,7 @@ int Channel::getMouseChar(int x, int y) {
 		return -1;
 	}
 
-	return ((Graphics::MacText *)_widget)->getMouseChar(x, y);
+	return ((Graphics::MacText *)_widget)->getMouseChar(getMouseTextX(x), y);
 }
 
 int Channel::getMouseWord(int x, int y) {
@@ -917,7 +922,7 @@ int Channel::getMouseWord(int x, int y) {
 		return -1;
 	}
 
-	return ((Graphics::MacText *)_widget)->getMouseWord(x, y);
+	return ((Graphics::MacText *)_widget)->getMouseWord(getMouseTextX(x), y);
 }
 
 int Channel::getMouseItem(int x, int y) {
@@ -929,7 +934,7 @@ int Channel::getMouseItem(int x, int y) {
 		return -1;
 	}
 
-	return ((Graphics::MacText *)_widget)->getMouseItem(x, y);
+	return ((Graphics::MacText *)_widget)->getMouseItem(getMouseTextX(x), y, g_lingo->_itemDelimiter);
 }
 
 int Channel::getMouseLine(int x, int y) {
