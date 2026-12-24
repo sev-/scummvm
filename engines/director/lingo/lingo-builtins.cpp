@@ -420,7 +420,6 @@ static const BuiltinProto builtins[] = {
    defaultStageRect		//	D5
    editShortcutsEnabled	//				D8
    enableFlashLingo		//				D8.5
-   enableInkmodeLimitations//			D8
    frame				//	D5
    instance				//	D5
    lastChannel			//			D7
