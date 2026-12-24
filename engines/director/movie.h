@@ -253,6 +253,8 @@ private:
 	bool _mouseDownWasInButton;
 	Channel *_currentDraggedChannel;
 	Common::Point _draggingSpriteOffset;
+	Common::Point _lastDragPos;
+	void dragSprite(const Common::Point &mousePos);
 };
 
 } // End of namespace Director
