@@ -564,7 +564,6 @@ public:
 	Common::Array<Datum> _openXtraObjects;
 	OpenXLibsStateHash _openXtrasState;
 
-	Common::String _floatPrecisionFormat;
 
 public:
 	void push(Datum d);
