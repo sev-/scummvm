@@ -1073,9 +1073,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d = _vm->getVersion();
 		break;
 	case kTheSearchCurrentFolder:
-		//We always allow searching in current folder
-		warning("BUILDBOT: SearchCurrentFolder is queried");
-		d = 1;
+		d = _searchCurrentFolder;
 		break;
 	case kTheSearchPath:
 	case kTheSearchPaths:
@@ -1454,7 +1452,8 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		_vm->setVersion(d.asInt());
 		break;
 	case kTheSearchCurrentFolder:
-		warning("BUILDBOT: Trying to set SearchCurrentFolder lingo property");
+		// shortcut: only stored, the current folder is always searched
+		_searchCurrentFolder = d.asInt() != 0;
 		break;
 	case kTheSearchPath:
 	case kTheSearchPaths:
