@@ -39,6 +39,7 @@
 #include "director/sound.h"
 #include "director/sprite.h"
 #include "director/castmember/castmember.h"
+#include "director/castmember/digitalvideo.h"
 #include "director/debugger/debugtools.h"
 #include "graphics/managed_surface.h"
 
@@ -286,6 +287,15 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo) {
 		chan->_needsDraw = false;
 		chan->_lastRenderedBbox = bbox;
 		chan->_lastTrail = chan->isTrail();
+	}
+
+	// Above all sprites, like everything which is direct to stage
+	for (auto &chan : score->_channels) {
+		Common::Rect bar;
+		if (DigitalVideoCastMember *video = chan->getControlBar(bar)) {
+			video->drawControlBar(blitTo, bar);
+			_window->addDirtyRect(bar);
+		}
 	}
 
 	Common::List<Common::Rect> &dirtyRects = _window->getDirtyRectList();
