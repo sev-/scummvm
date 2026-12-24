@@ -156,7 +156,7 @@ public:
 
 	void ensureMovieIsLoaded();
 
-	void setWindowType(int type) { _windowType = type; updateBorderType(); }
+	void setWindowType(int type);
 	int getWindowType() const { return _windowType; }
 	void setTitleVisible(bool titleVisible);
 	Graphics::ManagedSurface *getSurface();
@@ -181,6 +181,7 @@ public:
 	Common::String getFileName() { return _fileName.toString(g_director->_dirSeparator); }
 
 	void updateBorderType();
+	void reopenWithNewBorder();
 	int getWindowsBorderType() const;
 
 	bool step();
