@@ -440,11 +440,13 @@ bool Window::processWMEvent(Graphics::WindowClick click, Common::Event &event) {
 		break;
 
 	case Graphics::kBorderActivate:
+		drawSizeBox();
 		sendWindowEvent(kEventActivateWindow);
 		flag = true;
 		break;
 
 	case Graphics::kBorderDeactivate:
+		drawSizeBox();
 		sendWindowEvent(kEventDeactivateWindow);
 		flag = true;
 		break;
