@@ -198,7 +198,6 @@ Lingo::Lingo(DirectorEngine *vm) : _vm(vm) {
 
 	_itemDelimiter = ',';
 	_exitLock = false;
-	_preLoadEventAbort = false;
 	_romanLingo = (_vm->getLanguage() != Common::JA_JPN); // Japanese games typically require double-byte encoding
 
 	_searchPath.type = ARRAY;
@@ -206,7 +205,6 @@ Lingo::Lingo(DirectorEngine *vm) : _vm(vm) {
 
 	_trace = false;
 	_traceLoad = 0;
-	_updateMovieEnabled = false;
 	_soundDevice = "DirectSound";
 
 	// events

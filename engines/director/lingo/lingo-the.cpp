@@ -1037,7 +1037,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d = RendererServicesObject::get()->getPreferredRenderer();
 		break;
 	case kThePreloadEventAbort:
-		d = g_lingo->_preLoadEventAbort;
+		d = (int)movie->_preLoadEventAbort;
 		break;
 	case kThePreLoadRAM:
 		d = 0;		// We always have unlimited RAM
@@ -1226,7 +1226,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d.u.s = new Common::String(g_director->_traceLogFile.toString(Common::Path::kNativeSeparator));
 		break;
 	case kTheUpdateMovieEnabled:
-		d = g_lingo->_updateMovieEnabled;
+		d = (int)movie->_updateMovieEnabled;
 		break;
 	case kTheUpdateLock:
 		d = (int)movie->_updateLock;
@@ -1487,7 +1487,7 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		RendererServicesObject::get()->setPreferredRenderer(d);
 		break;
 	case kThePreloadEventAbort:
-		g_lingo->_preLoadEventAbort = bool(d.asInt());
+		movie->_preLoadEventAbort = bool(d.asInt());
 		break;
 	case kThePreLoadRAM:
 		// We always have the unlimited RAM, ignore
@@ -1653,7 +1653,7 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 	}
 		break;
 	case kTheUpdateMovieEnabled:
-		g_lingo->_updateMovieEnabled = bool(d.asInt());
+		movie->_updateMovieEnabled = bool(d.asInt());
 		break;
 	case kTheWindow:
 		g_lingo->push(id);
