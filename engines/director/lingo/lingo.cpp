@@ -1900,8 +1900,14 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 				return;
 			}
 			CastMember *member = movie->getCastMember(*var.u.cast);
+			if (!member && var.u.cast->member > 0) {
+				// An empty place gets a new field
+				Cast *cast = movie->getCast(*var.u.cast);
+				if (cast)
+					member = cast->createCastMember(var.u.cast->member, "field");
+			}
 			if (!member) {
-				warning("varAssign: Unknown %s", var.u.cast->asString().c_str());
+				lingoError("varAssign: Cast member not found: %s", var.u.cast->asString().c_str());
 				return;
 			}
 			switch (member->_type) {
@@ -1913,10 +1919,10 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 				if (member->hasField(kTheText))
 					member->setField(kTheText, value.asString());
 				else
-					warning("varAssign: %s has no text", var.u.cast->asString().c_str());
+					lingoError("varAssign: Not a text cast member: %s", var.u.cast->asString().c_str());
 				break;
 			default:
-				warning("varAssign: Unhandled cast type %d", member->_type);
+				lingoError("varAssign: Not a text cast member: %s", var.u.cast->asString().c_str());
 				break;
 			}
 		}
@@ -2104,7 +2110,10 @@ Common::U32String Lingo::evalChunkRef(const Datum &var) {
 			}
 			CastMember *member = movie->getCastMember(*var.u.cast);
 			if (!member) {
-				warning("evalChunkRef: Unknown %s", var.u.cast->asString().c_str());
+				if (g_director->getVersion() >= 500)
+					lingoError("evalChunkRef: Not a text cast member: %s", var.u.cast->asString().c_str());
+				else
+					warning("evalChunkRef: Unknown %s", var.u.cast->asString().c_str());
 				return result;
 			}
 			switch (member->_type) {
@@ -2116,10 +2125,10 @@ Common::U32String Lingo::evalChunkRef(const Datum &var) {
 				if (member->hasField(kTheText))
 					result = member->getField(kTheText).asString().decode(Common::kUtf8);
 				else
-					warning("evalChunkRef: %s has no text", var.u.cast->asString().c_str());
+					lingoError("evalChunkRef: Not a text cast member: %s", var.u.cast->asString().c_str());
 				break;
 			default:
-				warning("evalChunkRef: Unhandled cast type %d", member->_type);
+				lingoError("evalChunkRef: Not a text cast member: %s", var.u.cast->asString().c_str());
 				break;
 			}
 		}
@@ -2202,6 +2211,8 @@ CastMemberID Lingo::toCastMemberID(const Datum &member, const Datum &castLib) {
 			res = member.asMemberID();
 		} else if (member.isNumeric()) {
 			res = movie->getCastMemberIDByMember(member.asInt());
+			if (res.member == -1)	// An empty place
+				res = CastMemberID().fromMultiplex(member.asInt());
 		} else {
 			res = movie->getCastMemberIDByName(member.asString());
 		}
