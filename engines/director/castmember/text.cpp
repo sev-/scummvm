@@ -349,7 +349,9 @@ bool textWindowCallback(Graphics::WindowClick click, Common::Event &event, void 
 Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Common::Rect dims, Graphics::MacFont *macFont) {
 	Graphics::MacText *widget = nullptr;
 
-	int maxWidth = _initialRect.width() + _borderSize * 2 + _gutterSize * 2 + _boxShadow;
+	// VideoWorks fits the text into the sprite
+	const int textWidth = _cast->_version < kFileVer100 ? dims.width() : _initialRect.width();
+	int maxWidth = textWidth + _borderSize * 2 + _gutterSize * 2 + _boxShadow;
 	const bool fixedDims = _textType == kTextTypeFixed || _textType == kTextTypeScrolling || (_textType == kTextTypeLimit && g_director->getVersion() >= 400);
 	widget = new Graphics::MacText(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, dims.width(), dims.height(), g_director->_wm, _ftext, macFont, getForeColor(), getBackColor(), maxWidth, getAlignment(), _lineSpacing, _borderSize, _gutterSize, _boxShadow, _textShadow, fixedDims, _textType == kTextTypeScrolling);
 	widget->setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
@@ -381,7 +383,9 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 	switch (type) {
 	case kCastText:
 		// for mactext, we can expand now, but we can't shrink. so we may pass the small size when we have adjustToFit text style
-		if (_textType == kTextTypeAdjustToFit) {
+		if (_cast->_version < kFileVer100) {
+			// The size of the sprite
+		} else if (_textType == kTextTypeAdjustToFit) {
 			if (g_director->getVersion() >= 400) {	// The place in the score does not count
 				dims.setWidth(_initialRect.width());
 				dims.setHeight(_initialRect.height());
