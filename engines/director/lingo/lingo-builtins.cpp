@@ -3984,27 +3984,27 @@ void LB::b_updateStage(int nargs) {
 ///////////////////
 
 void LB::b_clearFrame(int nargs) {
-	g_lingo->printSTUBWithArglist("b_clearFrame", nargs);
+	g_director->getCurrentMovie()->getScore()->clearRecordedFrame();
 	g_lingo->dropStack(nargs);
 }
 
 void LB::b_deleteFrame(int nargs) {
-	g_lingo->printSTUBWithArglist("b_deleteFrame", nargs);
+	g_director->getCurrentMovie()->getScore()->deleteRecordedFrame();
 	g_lingo->dropStack(nargs);
 }
 
 void LB::b_duplicateFrame(int nargs) {
-	g_lingo->printSTUBWithArglist("b_duplicateFrame", nargs);
+	g_director->getCurrentMovie()->getScore()->insertRecordedFrame();
 	g_lingo->dropStack(nargs);
 }
 
 void LB::b_insertFrame(int nargs) {
-	g_lingo->printSTUBWithArglist("b_insertFrame", nargs);
+	g_director->getCurrentMovie()->getScore()->insertRecordedFrame();
 	g_lingo->dropStack(nargs);
 }
 
 void LB::b_updateFrame(int nargs) {
-	g_lingo->printSTUBWithArglist("b_updateFrame", nargs);
+	g_director->getCurrentMovie()->getScore()->updateRecordedFrame();
 	g_lingo->dropStack(nargs);
 }
 
@@ -4880,12 +4880,12 @@ void LB::b_getVolumes(int nargs) {
 }
 
 void LB::b_beginRecording(int nargs) {
-	g_lingo->printSTUBWithArglist("b_beginRecording", nargs);
+	g_director->getCurrentMovie()->getScore()->beginRecording();
 	g_lingo->dropStack(nargs);
 }
 
 void LB::b_endRecording(int nargs) {
-	g_lingo->printSTUBWithArglist("b_endRecording", nargs);
+	g_director->getCurrentMovie()->getScore()->endRecording();
 	g_lingo->dropStack(nargs);
 }
 
