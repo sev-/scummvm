@@ -218,7 +218,7 @@ void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics:
 			}
 		}
 	} else {
-		blitTo->fillRect(r, _stageColor);
+		drawStage(blitTo, r);
 	}
 	debugC(7, kDebugImages, "Window::renderChannel(): rect (%d, %d, %d, %d), %d overlapping channels", r.left, r.top, r.right, r.bottom, dirtyChannels.size());
 
@@ -308,7 +308,7 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 	}
 
 	if (forceRedraw) {
-		blitTo->clear(_stageColor);
+		drawStage(blitTo, blitTo->getBounds());
 		_window->markAllDirty();
 	}
 
