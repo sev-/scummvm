@@ -517,6 +517,13 @@ bool Channel::isDirty(Sprite *nextSprite) {
 	return isDirtyFlag;
 }
 
+Common::Rect Channel::getBbox(bool unstretched) {
+	Common::Rect bbox = _sprite->getBbox(unstretched);
+	if (_score)
+		bbox.translate(_score->_offset.x, _score->_offset.y);
+	return bbox;
+}
+
 bool Channel::isStretched() {
 	return _sprite->_stretch;
 }
@@ -1061,7 +1068,7 @@ void Channel::replaceWidget(CastMemberID previousCastId, bool force) {
 	// An embedded movie is composited via getSubChannels(); its own channels
 	// must not create widgets, or the shared window would draw them at the
 	// embedded movie's native position.
-	if (_score && _score->getMovie() && _score->getMovie()->_isEmbedded) {
+	if (_score && _score->getMovie() && _score->getMovie()->_isEmbedded && !_score->getMovie()->_isClip) {
 		if (_widget) {
 			delete _widget;
 			_widget = nullptr;
