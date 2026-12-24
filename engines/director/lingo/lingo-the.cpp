@@ -1768,7 +1768,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d = (255 - sprite->_blendAmount) * 100 / 255;
 		break;
 	case kTheBottom:
-		d = channel->getBbox().bottom;
+		d = channel->_drawnBbox.bottom;
 		break;
 	case kTheMember:
 		d = sprite->_castId;
@@ -1816,7 +1816,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d = sprite->_ink;
 		break;
 	case kTheLeft:
-		d = channel->getBbox().left;
+		d = channel->_drawnBbox.left;
 		break;
 	case kTheLineSize:
 		d = (sprite->_thickness & kTThickness) - 1;
@@ -1868,7 +1868,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 	case kTheRect:
 		// let compiler to optimize this
 		{
-			Common::Rect bbox = channel->getBbox();
+			const Common::Rect &bbox = channel->_drawnBbox;
 			d.type = RECT;
 			d.u.farr = new FArray;
 			d.u.farr->arr.push_back(bbox.left);
@@ -1878,7 +1878,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		}
 		break;
 	case kTheRight:
-		d = channel->getBbox().right;
+		d = channel->_drawnBbox.right;
 		break;
 	case kTheScoreColor:
 		//Check the last 3 bits of the _colorcode byte as value lies in 0 to 5
@@ -1913,7 +1913,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d = (sprite->_stretch ? 1 : 0);
 		break;
 	case kTheTop:
-		d = channel->getBbox().top;
+		d = channel->_drawnBbox.top;
 		break;
 	case kTheTrails:
 		d = (sprite->_trails ? 1 : 0);
@@ -2222,6 +2222,20 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		if (!d.asInt()) {
 			// TODO: Properly reset sprite properties after puppet disabled.
 			sprite->_moveable = false;
+		}
+		break;
+	case kTheLeft:
+	case kTheTop:
+	case kTheRight:
+	case kTheBottom:
+		{
+			// The other edges are the ones drawn last, even if they have been set since then
+			Common::Rect bbox = channel->_drawnBbox;
+			(field == kTheLeft ? bbox.left : field == kTheTop ? bbox.top : field == kTheRight ? bbox.right : bbox.bottom) = d.asInt();
+			score->updateSprites(kRenderForceUpdate);
+			channel->setBbox(bbox.left, bbox.top, bbox.right, bbox.bottom);
+			channel->setDirty();
+			sprite->setAutoPuppet(kAPRect, true);
 		}
 		break;
 	case kTheRect:
