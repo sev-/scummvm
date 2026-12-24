@@ -178,6 +178,7 @@ public:
 	Common::String getFileName() { return _fileName.toString(g_director->_dirSeparator); }
 
 	void updateBorderType();
+	int getWindowsBorderType() const;
 
 	bool step();
 	bool loadNextMovie();
