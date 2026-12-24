@@ -684,7 +684,7 @@ void TextCastMember::scrollByPage(int count) {
 Common::SharedPtr<Graphics::MacText> TextCastMember::layoutText(Graphics::TextAlign align) {
 	load();
 	Graphics::MacFont macFont(_fontId, _fontSize, _textSlant);
-	Common::SharedPtr<Graphics::MacText> text(new Graphics::MacText(_ftext, g_director->_wm, &macFont, 0, 0, _initialRect.width(), align));
+	Common::SharedPtr<Graphics::MacText> text(new Graphics::MacText(_ftext, g_director->_wm, &macFont, 0, 0, _initialRect.width(), align, _lineSpacing));
 	text->setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
 	return text;
 }
@@ -1019,6 +1019,7 @@ void TextCastMember::setField(int field, const Datum &d) {
 		return;
 	case kTheTextHeight:
 		_lineSpacing = d.asInt();
+		updateHeight();
 		_modified = true;
 		return;
 	case kTheTextSize:
