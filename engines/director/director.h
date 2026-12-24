@@ -347,6 +347,7 @@ private:
 	byte _currentPalette[768];
 	uint16 _currentPaletteLength;
 	bool _gammaCorrection;
+	bool _grayscale;	// A monitor without colors, for the versions before D2
 	Lingo *_lingo;
 	uint16 _version;
 
