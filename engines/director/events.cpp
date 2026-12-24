@@ -497,6 +497,13 @@ bool Window::processWMEvent(Graphics::WindowClick click, Common::Event &event) {
 		flag = true;
 		break;
 
+	case Graphics::kBorderResizeButton:
+		if (event.type == Common::EVENT_MOUSEMOVE) {
+			reset();
+			render(true);
+		}
+		return true;	// Not for the movie
+
 	case Graphics::kBorderResized:
 		sendWindowEvent(kEventResizeWindow);
 		flag = true;
@@ -504,6 +511,8 @@ bool Window::processWMEvent(Graphics::WindowClick click, Common::Event &event) {
 
 	case Graphics::kBorderMaximizeButton:
 		if (event.type == Common::EVENT_LBUTTONUP) {
+			reset();
+			render(true);
 			sendWindowEvent(kEventZoomWindow);
 
 			flag = true;
