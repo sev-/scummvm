@@ -354,7 +354,7 @@ bool Sprite::respondsToMouse() {
 	if (_moveable)
 		return true;
 
-	if (_cast && _cast->_type == kCastButton)
+	if (isButton())
 		return true;
 
 	// A movie cast member is interactive only when its scripts are enabled:
@@ -390,11 +390,17 @@ bool Sprite::isActive() {
 	if (_moveable)
 		return true;
 
-	if (_cast && _cast->_type == kCastButton)
+	if (isButton())
 		return true;
 
 	return (_movie->getScriptContext(kScoreScript, _scriptId) != nullptr)
 		|| (_movie->getScriptContext(kCastScript, _castId) != nullptr);
+}
+
+bool Sprite::isButton() {
+	if (!_cast)
+		return false;
+	return _cast->_type == kCastButton || (_cast->_type == kCastText && isButtonSprite(_spriteType) && g_director->getVersion() >= 100);
 }
 
 bool Sprite::shouldHilite() {
