@@ -1867,7 +1867,8 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d = channel->_drawnBbox.left;
 		break;
 	case kTheLineSize:
-		d = (sprite->_thickness & kTThickness) - 1;
+		// VideoWorks counts from 1, like the score
+		d = (sprite->_thickness & kTThickness) - (g_director->getVersion() < 100 ? 0 : 1);
 		break;
 	case kTheLoc:
 		{
@@ -2238,7 +2239,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 		break;
 	case kTheLineSize:
-		sprite->_thickness = (sprite->_thickness & ~kTThickness) | ((d.asInt() + 1) & kTThickness);
+		sprite->_thickness = (sprite->_thickness & ~kTThickness) | ((d.asInt() + (g_director->getVersion() < 100 ? 0 : 1)) & kTThickness);
 		channel->setDirty();
 
 		sprite->setAutoPuppet(kAPThickness, true);
