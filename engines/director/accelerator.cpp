@@ -227,6 +227,9 @@ const Graphics::Surface *Accelerator::getFrame(uint frame) {
 }
 
 void Accelerator::decodeFrame(const FrameInfo &frame) {
+	if (!frame.size || !frame.unpackedSize)		// Nothing changes
+		return;
+
 	Common::MemoryReadStream packed(_data.data() + frame.offset, frame.size);
 	Common::ScopedPtr<Common::SeekableReadStream> unpacked;
 	Common::SeekableReadStream *stream = &packed;
