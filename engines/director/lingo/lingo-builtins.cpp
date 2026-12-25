@@ -4015,6 +4015,7 @@ void LB::b_updateStage(int nargs) {
 	}
 
 	g_director->draw();
+	g_lingo->_isStageUpdated = true;
 
 	if (debugChannelSet(-1, kDebugFewFramesOnly)) {
 		g_director->_framesRan++;
