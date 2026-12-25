@@ -2146,7 +2146,8 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		}
 		break;
 	case kTheHeight:
-		if (d.asInt() != channel->getHeight()) {
+		// Even the same height switches the stretching on
+		if (!sprite->_stretch || d.asInt() != channel->getHeight()) {
 			channel->setHeight(d.asInt());
 		}
 
@@ -2337,7 +2338,8 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 			sprite->_volume = d.asInt();
 		break;
 	case kTheWidth:
-		if (d.asInt() != channel->getWidth()) {
+		// Even the same width switches the stretching on
+		if (!sprite->_stretch || d.asInt() != channel->getWidth()) {
 			channel->setWidth(d.asInt());
 		}
 
