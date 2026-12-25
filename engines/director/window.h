@@ -253,6 +253,7 @@ public:
 	void loadINIStream();
 	void loadXtrasFromPath();
 	void loadStartMovieXLibs();
+	void loadBuiltInXLibs();
 
 	// overview.cpp
 	bool startOverview(const Common::Path &path);
