@@ -353,7 +353,9 @@ Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Co
 
 	// VideoWorks fits the text into the sprite and clips the rest
 	const bool isVideoWorks = _cast->_version < kFileVer100;
-	const int textWidth = isVideoWorks ? dims.width() : _initialRect.width();
+	// Scripts can set a negative size, which shows nothing
+	const int width = MAX<int>(dims.width(), 0), height = MAX<int>(dims.height(), 0);
+	const int textWidth = isVideoWorks ? width : _initialRect.width();
 	int lineSpacing = _lineSpacing;
 	if (isVideoWorks) {
 		// Without the style: outlines and shadows do not make the lines higher
@@ -361,7 +363,7 @@ Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Co
 	}
 	int maxWidth = textWidth + _borderSize * 2 + _gutterSize * 2 + _boxShadow;
 	const bool fixedDims = isVideoWorks || _textType == kTextTypeFixed || _textType == kTextTypeScrolling || (_textType == kTextTypeLimit && g_director->getVersion() >= 400);
-	widget = new Graphics::MacText(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, dims.width(), dims.height(), g_director->_wm, _ftext, macFont, getForeColor(), getBackColor(), maxWidth, getAlignment(), lineSpacing, _borderSize, _gutterSize, _boxShadow, _textShadow, fixedDims, _textType == kTextTypeScrolling);
+	widget = new Graphics::MacText(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, width, height, g_director->_wm, _ftext, macFont, getForeColor(), getBackColor(), maxWidth, getAlignment(), lineSpacing, _borderSize, _gutterSize, _boxShadow, _textShadow, fixedDims, _textType == kTextTypeScrolling);
 	widget->setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
 	widget->setSelRange(g_director->getCurrentMovie()->_selStart, g_director->getCurrentMovie()->_selEnd);
 	widget->setScrollToLastLine(g_director->getVersion() < 700);
@@ -441,7 +443,7 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 			else
 				dims.left = MIN<int>(dims.left + 16, dims.right);
 		}
-		widget = new Graphics::MacButton(Graphics::MacButtonType(buttonType), getAlignment(), g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, dims.width(), dims.height(), g_director->_wm, _ftext, macFont, getForeColor(), getBackColor());
+		widget = new Graphics::MacButton(Graphics::MacButtonType(buttonType), getAlignment(), g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, MAX<int>(dims.width(), 0), MAX<int>(dims.height(), 0), g_director->_wm, _ftext, macFont, getForeColor(), getBackColor());
 		widget->_focusable = true;
 
 		((Graphics::MacButton *)widget)->setHilite(_cast->_version < kFileVer100 ? g_director->getCurrentMovie()->getScore()->isCheckedVW(channel->_sprite->_castId.member) : _hilite);
@@ -983,10 +985,14 @@ Datum TextCastMember::getField(int field) {
 		d = CastMember::getField(field);
 		// The box is only a part of the text
 		if (_type == kCastText && _textType != kTextTypeAdjustToFit && g_director->getVersion() >= 500) {
-			if (field == kTheHeight)
+			if (field == kTheHeight) {
 				d = getFullHeight();
-			else
-				d = Datum(Common::Rect(_initialRect.left, _initialRect.top, _initialRect.right, _initialRect.top + getFullHeight()));
+			} else {
+				// The width can be negative, not every constructor takes that
+				Common::Rect rect(_initialRect);
+				rect.bottom = rect.top + getFullHeight();
+				d = Datum(rect);
+			}
 		}
 		break;
 	case kThePageHeight:
