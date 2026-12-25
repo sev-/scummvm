@@ -103,6 +103,7 @@ public:
 	void gotoPrevious();
 	void startPlay();
 	void step();
+	bool isWaitingForNextFrame();
 	void stopPlay();
 	void setDelay(uint32 ticks);
 
@@ -177,7 +178,6 @@ public:
 	Datum createScriptInstance(BehaviorElement *behavior);
 
 private:
-	bool isWaitingForNextFrame();
 	void updateCurrentFrame();
 	void updateNextFrameTime();
 	void updateJumpTempo(uint32 prevFrameNumber);

@@ -306,6 +306,8 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 		_newMovieFirstDraw = false;
 		forceRedraw = true;
 	}
+	if (_overviewChart)
+		forceRedraw = true;
 
 	if (forceRedraw) {
 		drawStage(blitTo, blitTo->getBounds());
@@ -358,6 +360,8 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 		chan->_lastRenderedCastId = chan->_sprite->_castId;
 		chan->_lastTrail = chan->isTrail();
 	}
+
+	drawOverviewChart(blitTo);
 
 	// Above all sprites, like everything which is direct to stage
 	for (auto &chan : score->_channels) {
@@ -982,6 +986,7 @@ bool Window::step() {
 			playOverviewColumn();
 		} else if (_overviewMovieIsOver) {
 			stepOverviewClips();
+			stepOverviewChart();
 			return true;
 		}
 	}

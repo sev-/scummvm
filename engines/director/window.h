@@ -41,6 +41,7 @@ namespace Director {
 class Channel;
 class MacArchive;
 class Overview;
+struct OverviewChart;
 struct OverviewClip;
 struct OverviewIcon;
 class Window;
@@ -252,6 +253,9 @@ public:
 	void startOverviewClips();
 	void stepOverviewClips();
 	void clearOverviewClips();
+	bool loadOverviewChart(const OverviewIcon &icon);
+	void stepOverviewChart();
+	void drawOverviewChart(Graphics::ManagedSurface *blitTo);
 	bool loadOverviewDocument(const OverviewIcon &icon, const Common::Path &path);
 
 	// lingo/lingo-object.cpp
@@ -301,6 +305,7 @@ private:
 	Common::Array<OverviewClip *> _overviewClips;
 	Graphics::ManagedSurface *_overviewDocument = nullptr;	// Below all sprites
 	Common::Point _overviewDocumentPos;
+	OverviewChart *_overviewChart = nullptr;	// Above all sprites
 	bool _overviewHasSound = false;		// Only this movie has sound, or none if it is nullptr
 	Movie *_overviewSoundMovie = nullptr;
 	Common::Point _overviewSound;			// Menu and number in it, if no movie has sound
