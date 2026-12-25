@@ -524,7 +524,7 @@ bool Channel::isDirty(Sprite *nextSprite) {
 			_sprite->_hasQuad;
 		if (!_sprite->keepsPosition(nextSprite))
 			isDirtyFlag |= _sprite->getPosition() != nextSprite->getPosition();
-		if (isStretched() && !hasTextCastMember(_sprite))
+		if ((isStretched() && !hasTextCastMember(_sprite)) || _sprite->isQDShape())
 			isDirtyFlag |= _sprite->_width != nextSprite->_width || _sprite->_height != nextSprite->_height;
 	}
 
