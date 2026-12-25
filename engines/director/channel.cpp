@@ -538,6 +538,9 @@ void Channel::setCast(CastMemberID memberID) {
 				updateVideoSize(_sprite);
 				dv->setVolume(255);
 				_movieTime = 0;
+				// The times of the video before do not apply to this one
+				_startTime = 0;
+				_stopTime = 0;
 				dv->setChannel(this);
 				dv->startVideo();
 			}
