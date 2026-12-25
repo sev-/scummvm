@@ -446,6 +446,9 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 
 		((Graphics::MacButton *)widget)->setHilite(_cast->_version < kFileVer100 ? g_director->getCurrentMovie()->getScore()->isCheckedVW(channel->_sprite->_castId.member) : _hilite);
 		((Graphics::MacButton *)widget)->setCheckBoxType(g_director->getCurrentMovie()->_checkBoxType);
+		// VideoWorks also keeps push buttons inverted
+		if (_cast->_version < kFileVer100 && buttonType == kTypeButton && ((Graphics::MacButton *)widget)->isHilited())
+			widget->setActive(true);
 		((Graphics::MacButton *)widget)->draw();
 		break;
 

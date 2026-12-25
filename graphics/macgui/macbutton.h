@@ -54,6 +54,7 @@ public:
 	void invertInner();
 
 	void setHilite(bool hilite);
+	bool isHilited() const { return _invertInner; }
 	void setCheckBoxType(int type);
 	void setCheckBoxAccess(int type) { _checkBoxAccess = type; }
 

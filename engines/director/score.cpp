@@ -1185,6 +1185,9 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 	Graphics::MacWidget *focus = _vm->_wm->getActiveWidget();
 	const bool wasEdited = focus && focus->isEditable();
 
+	if (_version < kFileVer100)
+		updateButtonsVW();
+
 	ModifiedMembers modified(_channels);
 	for (uint16 i = 0; i < _channels.size(); i++) {
 		Channel *channel = _channels[i];
