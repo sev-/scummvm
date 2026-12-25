@@ -3585,6 +3585,8 @@ void LB::b_puppetSprite(int nargs) {
 			Sprite *target = sc->getSpriteById(spriteId);
 			bool val = (bool)state.asInt();
 			target->setPuppet(val);
+			if (!val)
+				sc->_channels[spriteId]->clearQuad();
 		} else {
 			warning("b_puppetSprite: sprite index out of bounds");
 		}
