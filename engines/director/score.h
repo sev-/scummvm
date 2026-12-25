@@ -331,6 +331,7 @@ private:
 
 	int _previousBuildBotBuild = -1;
 	bool _firstRun = true;
+	bool _needsStartMovie = false;	///< Sent after the first frame has been drawn
 };
 
 } // End of namespace Director
