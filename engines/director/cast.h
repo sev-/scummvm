@@ -179,6 +179,7 @@ private:
 	void addFixedFonts();
 	void loadFXmp(Common::SeekableReadStreamEndian &stream);
 	bool readFXmpLine(Common::SeekableReadStreamEndian &stream);
+	uint32 getFileLibResourceId() const;
 	void loadVWTL(Common::SeekableReadStreamEndian &stream);
 
 	uint32 computeChecksum();
