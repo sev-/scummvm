@@ -616,7 +616,6 @@ public:
 	} _exec;
 
 public:
-	void executeImmediateScripts(Frame *frame);
 	void executePerFrameHook(int frame, int subframe, bool stepFrame = true);
 
 	void addBreakpoint(Breakpoint &bp);
