@@ -704,6 +704,7 @@ void Window::playAccelerator(const Common::Path &path, const AcceleratorOptions 
 	score->setCurrentFrame(1);
 	score->startPlay();
 	const bool isCursorVisible = CursorMan.showMouse(false);
+	_isPlayingAccelerator = true;
 
 	do {
 		for (int i = 1; i <= length && !isOver; i++) {
@@ -735,6 +736,7 @@ void Window::playAccelerator(const Common::Path &path, const AcceleratorOptions 
 		}
 	} while (!isOver && (--repeats > 0 || options.isEndless));
 
+	_isPlayingAccelerator = false;
 	CursorMan.showMouse(isCursorVisible);
 	if (hasSound) {
 		getSoundManager()->stopSound(1);
