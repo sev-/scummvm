@@ -192,6 +192,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheStageTop,			"stageTop",			false, 200, true },	// D2 f
 	{ kTheStillDown,		"stillDown",		false, 200, true },	// D2 f
 	{ kTheSwitchColorDepth,	"switchColorDepth",	false, 200, false },// D2 p
+	{ kTheSystemDate,		"systemDate",		false, 700, true },	//						D7 f
 	{ kTheTicks,			"ticks",			false, 200, true },	// D2 f
 	{ kTheTime,				"time",				false, 300, true },	// 		D3 f
 	{ kTheTimeoutKeyDown,	"timeoutKeyDown",	false, 200, false },// D2 p
@@ -1203,6 +1204,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 	case kTheSwitchColorDepth:
 		getTheEntitySTUB(kTheSwitchColorDepth);
+		break;
+	case kTheSystemDate:
+		d = LingoValues::getSystemDate();
 		break;
 	case kTheTicks:
 		d = (int)_vm->getMacTicks();
