@@ -1002,7 +1002,7 @@ void Score::killScriptInstances(int frameNum) {
 	for (int i = 0; i < (int)_channels.size(); i++) {
 		Channel *channel = _channels[i];
 
-		if (channel->_scriptInstanceList.size() == 0)
+		if (channel->_scriptInstanceList.isVoid())
 			continue;
 
 		if (frameNum < channel->_startFrame || frameNum > channel->_endFrame) {
@@ -1011,7 +1011,7 @@ void Score::killScriptInstances(int frameNum) {
 			_movie->processEvent(kEventEndSprite, i);
 			_disableGoPlayUpdateStage = prevDis;
 
-			channel->_scriptInstanceList.clear();
+			channel->_scriptInstanceList = Datum();
 			channel->_sprite->_behaviors.clear();
 			debugC(1, kDebugLingoExec, "Score::killScriptInstances(): Killed script instances for channel %d. frame %d [%d-%d]",
 					i + 1, frameNum, channel->_startFrame, channel->_endFrame);
@@ -1133,7 +1133,7 @@ void Score::createScriptInstances(int frameNum, bool isNewFrame) {
 			continue;
 
 		// We create scriptInstance only for new sprites
-		if (channel->_scriptInstanceList.size() != 0)
+		if (!channel->_scriptInstanceList.isVoid())
 			continue;
 
 		// No behaviors, nothing to do
@@ -1142,6 +1142,9 @@ void Score::createScriptInstances(int frameNum, bool isNewFrame) {
 
 		debugC(1, kDebugLingoExec, "Score::createScriptInstances(): Creating script instances for channel %d, %d behaviors, frames [%d-%d]",
 			i + 1, sprite->_behaviors.size(), channel->_startFrame, channel->_endFrame);
+
+		channel->_scriptInstanceList.type = ARRAY;
+		channel->_scriptInstanceList.u.farr = new FArray;
 
 		for (uint j = 0; j < sprite->_behaviors.size(); j++) {
 			Datum instance = createScriptInstance(&sprite->_behaviors[j], i);
@@ -1153,7 +1156,8 @@ void Score::createScriptInstances(int frameNum, bool isNewFrame) {
 				continue;
 			}
 
-			channel->_scriptInstanceList.push_back(instance);
+			if (channel->_scriptInstanceList.type == ARRAY)
+				channel->_scriptInstanceList.u.farr->arr.push_back(instance);
 		}
 
 		bool prevDis = _disableGoPlayUpdateStage;
