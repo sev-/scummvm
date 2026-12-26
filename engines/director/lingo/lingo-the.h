@@ -299,6 +299,7 @@ enum TheFieldType {
 	kTheShapeType,
 	kTheShort,
 	kTheSize,
+	kTheSizeState,
 	kTheSound,
 	kTheSourceRect,
 	kTheSpriteNum,

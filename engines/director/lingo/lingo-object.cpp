@@ -240,6 +240,9 @@ static const MethodProto windowMethods[] = {
 	{ "open",					LM::m_open,					 0, 0,	400 },			// D4
 	{ "moveToBack",				LM::m_moveToBack,			 0, 0,	400 },			// D4
 	{ "moveToFront",			LM::m_moveToFront,			 0, 0,	400 },			// D4
+	{ "maximize",				LM::m_maximize,				 0, 0,	1000 },			// D10
+	{ "minimize",				LM::m_minimize,				 0, 0,	1000 },			// D10
+	{ "restore",				LM::m_restore,				 0, 0,	1000 },			// D10
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
@@ -260,10 +263,10 @@ void Lingo::initMethods() {
 	Window::initMethods(windowMethods);
 	LingoValues::initMethods();
 	LingoSound::initMethods();
+	LingoTimeout::initMethods();
 	Shockwave3DObject::initMethods();
 	RendererServicesObject::initMethods();
 	W3DEvents::initMethods();
-	LingoTimeout::initMethods();
 }
 
 void Lingo::cleanupMethods() {
@@ -271,10 +274,10 @@ void Lingo::cleanupMethods() {
 	Window::cleanupMethods();
 	LingoValues::cleanupMethods();
 	LingoSound::cleanupMethods();
+	LingoTimeout::cleanupMethods();
 	Shockwave3DObject::cleanupMethods();
 	RendererServicesObject::cleanupMethods();
 	W3DEvents::cleanupMethods();
-	LingoTimeout::cleanupMethods();
 }
 
 #define XLIBDEF(class, flags, version) \
@@ -1064,6 +1067,7 @@ bool Window::hasField(int field) {
 	case kTheName:
 	case kThePicture:
 	case kTheRect:
+	case kTheSizeState:
 	case kTheSourceRect:
 	case kTheTitle:
 	case kTheTitleVisible:
@@ -1085,11 +1089,18 @@ Datum Window::getField(int field) {
 	case kTheTitleVisible:
 		return _window->isTitleVisible();
 	case kTheVisible:
-		return _window->isVisible();
+		return isShown();
 	case kTheWindowType:
 		return getWindowType();
 	case kTheRect:
+		if (_minimized)		// Where Windows puts it
+			return Common::Rect(-32000, -32000, -32000, -32000);
 		return getStageRect();
+	case kTheSizeState: {
+		Datum d(_minimized ? "minimized" : _window->isZoomed() ? "maximized" : "normal");
+		d.type = SYMBOL;
+		return d;
+	}
 	case kTheModal:
 		return getModal();
 	case kTheFileName:
@@ -1200,11 +1211,30 @@ void LM::m_forget(int nargs) {
 
 void LM::m_open(int nargs) {
 	Window *me = static_cast<Window *>(g_lingo->_state->me.u.obj);
-	bool wasVisible = me->_window->isVisible();
+	bool wasVisible = me->isShown();
 	me->setVisible(true);
 
 	if (!wasVisible)
 		me->sendWindowEvent(kEventOpenWindow);
+}
+
+void LM::m_maximize(int nargs) {
+	Window *me = static_cast<Window *>(g_lingo->_state->me.u.obj);
+	me->setMaximized(true);
+}
+
+void LM::m_minimize(int nargs) {
+	Window *me = static_cast<Window *>(g_lingo->_state->me.u.obj);
+	me->ensureMovieIsLoaded();
+	me->setMinimized(true);
+}
+
+void LM::m_restore(int nargs) {
+	Window *me = static_cast<Window *>(g_lingo->_state->me.u.obj);
+	if (me->isMinimized())
+		me->setMinimized(false);
+	else
+		me->setMaximized(false);
 }
 
 void LM::m_moveToBack(int nargs) {
@@ -1218,7 +1248,7 @@ void LM::m_moveToFront(int nargs) {
 	Window *me = static_cast<Window *>(g_lingo->_state->me.u.obj);
 	me->ensureMovieIsLoaded();
 
-	bool wasVisible = me->_window->isVisible();
+	bool wasVisible = me->isShown();
 	me->setVisible(true);
 
 	if (!wasVisible)
