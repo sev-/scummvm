@@ -256,6 +256,7 @@ enum TheFieldType {
 	kTheLoc,
 	kTheLocH,
 	kTheLocV,
+	kTheLocZ,
 	kTheLong,
 	kTheLoop,
 	kTheMargin,
