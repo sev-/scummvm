@@ -244,7 +244,7 @@ bool MovieCastMember::hasField(int field) {
 	default:
 		break;
 	}
-	return CastMember::hasField(field);
+	return FilmLoopCastMember::hasField(field);
 }
 
 Datum MovieCastMember::getField(int field) {
@@ -273,7 +273,7 @@ Datum MovieCastMember::getField(int field) {
 		warning("STUB: MovieCastMember::getField(): updateLock not implemented");
 		break;
 	default:
-		d = CastMember::getField(field);
+		d = FilmLoopCastMember::getField(field);
 		break;
 	}
 
@@ -307,7 +307,7 @@ void MovieCastMember::setField(int field, const Datum &d) {
 		break;
 	}
 
-	CastMember::setField(field, d);
+	FilmLoopCastMember::setField(field, d);
 }
 
 Common::String MovieCastMember::formatInfo() {
