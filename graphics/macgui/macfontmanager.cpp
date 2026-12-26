@@ -500,6 +500,12 @@ const Font *MacFontManager::getFont(MacFont *macFont) {
 
 	int aliasForId = getFontAliasForId(macFont->getId());
 	if (aliasForId > -1) {
+		const FontInfo *info = _fontInfo[macFont->getId()];
+		if (info->isMissing && info->name.empty()) {
+			// The text keeps its font without a name
+			MacFont replacement(aliasForId, macFont->getSize(), macFont->getSlant());
+			return getFont(&replacement);
+		}
 		macFont->setId(aliasForId);
 	}
 
@@ -1141,6 +1147,8 @@ Common::String MacFontManager::getFontName(uint16 id) {
 		warning("MacFontManager::getFontName: No _fontInfo entry for font ID %d", id);
 		return "";
 	}
+	if (_fontInfo[id]->isMissing && _fontInfo[id]->name.empty())
+		return "";
 	const int aliasForId = getFontAliasForId(id);
 	if (aliasForId > -1) {
 		return getFontName(aliasForId);

@@ -210,6 +210,7 @@ public:
 
 	/**
 	 * Registers a Mac font which does not exist. It is another one, except when a font with this name gets embedded.
+	 * An empty name stays empty.
 	 */
 	int registerMissingFont(const Common::String &name, int replacementId);
 
