@@ -191,7 +191,7 @@ public:
 	void sendScriptChannelEvent(LEvent event);
 	void killScriptInstances(int frameNum);
 	void createScriptInstances(int frameNum, bool isNewFrame = false);
-	Datum createScriptInstance(BehaviorElement *behavior);
+	Datum createScriptInstance(BehaviorElement *behavior, int channelId);
 
 private:
 	void updateCurrentFrame();
