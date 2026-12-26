@@ -655,7 +655,7 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 		case kEventExitFrame:
 			// D6+ sends these to each sprite. The cast member script gets the
 			// event only if no behavior handles it.
-			if (_vm->getVersion() >= 600 && targetId != 0) {
+			if (_vm->getVersion() >= 600 && targetId != 0 && (event == kEventEnterFrame || event == kEventExitFrame)) {
 				// With outdated Lingo sprites do not get them, as before D6
 				if (_allowOutdatedLingo)
 					break;
@@ -1012,6 +1012,7 @@ void Score::killScriptInstances(int frameNum) {
 			_disableGoPlayUpdateStage = prevDis;
 
 			channel->_scriptInstanceList = Datum();
+			channel->_isImpliedActive = false;
 			channel->_sprite->_behaviors.clear();
 			debugC(1, kDebugLingoExec, "Score::killScriptInstances(): Killed script instances for channel %d. frame %d [%d-%d]",
 					i + 1, frameNum, channel->_startFrame, channel->_endFrame);
