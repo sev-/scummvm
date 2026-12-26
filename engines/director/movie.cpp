@@ -982,6 +982,8 @@ void InfoEntry::writeString(Common::String string, bool pascal) {
 	data = (byte *)malloc(len);
 
 	uint16 start = pascal ? 1 : 0;
+	if (pascal)
+		data[0] = string.size();
 	memcpy(data + start, string.c_str(), string.size());
 }
 
