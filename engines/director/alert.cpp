@@ -178,6 +178,9 @@ void AlertDialog::drawMacBox() {
 		r.grow(-1);
 		drawEdges(r, color(frame[i]), color(frame[ARRAYSIZE(frame) - 1 - i]));
 	}
+	// Both corners of the inner edge are dark, too
+	_screen->setPixel(r.right - 1, r.top, color(frame[ARRAYSIZE(frame) - 1]));
+	_screen->setPixel(r.left, r.bottom - 1, color(frame[ARRAYSIZE(frame) - 1]));
 	r.grow(-1);
 	_screen->frameRect(r, black);
 	r.grow(-1);
