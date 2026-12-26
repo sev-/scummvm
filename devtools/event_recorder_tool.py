@@ -14,6 +14,7 @@
 #   1000  move 320 240
 #   +500  click 100 200          # button down, 100 ms hold, button up
 #   +0    key a
+#   +0    key . ctrl     (alt, shift, meta)
 #   +2000 shot after_click       # saves <screenshotpath>/after_click.png
 #   +0    shotov dialog          # the GUI overlay (a modal dialog) as <screenshotpath>/dialog.png
 #   +0    modal on               # the recorder stays active inside modal dialogs (input and time
@@ -228,11 +229,11 @@ def mouse_record(etype, x, y, t):
 	return Record(RT_NORMAL, raw, t, etype)
 
 
-def key_record(down, keycode, ascii_code, t):
+def key_record(down, keycode, ascii_code, t, flags=0):
 	if down:
-		raw = bytes([RT_NORMAL]) + struct.pack(">IBIiHB", EV_KEYDOWN, 0, t, keycode, ascii_code, 0)
+		raw = bytes([RT_NORMAL]) + struct.pack(">IBIiHB", EV_KEYDOWN, 0, t, keycode, ascii_code, flags)
 		return Record(RT_NORMAL, raw, t, EV_KEYDOWN)
-	raw = bytes([RT_NORMAL]) + struct.pack(">IIiHB", EV_KEYUP, t, keycode, ascii_code, 0)
+	raw = bytes([RT_NORMAL]) + struct.pack(">IIiHB", EV_KEYUP, t, keycode, ascii_code, flags)
 	return Record(RT_NORMAL, raw, t, EV_KEYUP)
 
 
@@ -276,6 +277,7 @@ def parse_script(path):
 	return steps
 
 
+KEY_FLAGS = {"ctrl": 1, "alt": 2, "shift": 4, "meta": 8}   # Common::KBD_*
 BUTTONS = {"left": (EV_LBUTTONDOWN, EV_LBUTTONUP), "right": (EV_RBUTTONDOWN, EV_RBUTTONUP),
            "middle": (EV_MBUTTONDOWN, EV_MBUTTONUP)}
 
@@ -307,7 +309,10 @@ def make_steps(t, cmd, args):
 		return steps
 	if cmd == "key":
 		name = args[0]
-		hold = int(args[1]) if len(args) > 1 else 50
+		flags = 0
+		for a in args[1:]:
+			flags |= KEY_FLAGS.get(a.lower(), 0)
+		hold = next((int(a) for a in args[1:] if a.lower() not in KEY_FLAGS), 50)
 		if name.lower() in KEY_NAMES:
 			keycode = KEY_NAMES[name.lower()]
 			ascii_code = keycode if keycode < 128 else 0
@@ -316,8 +321,8 @@ def make_steps(t, cmd, args):
 			ascii_code = ord(name)
 		else:
 			raise ValueError("unknown key '%s'" % name)
-		return [Step(t, "input", lambda tt: [key_record(True, keycode, ascii_code, tt)]),
-		        Step(t + hold, "input", lambda tt: [key_record(False, keycode, ascii_code, tt)])]
+		return [Step(t, "input", lambda tt: [key_record(True, keycode, ascii_code, tt, flags)]),
+		        Step(t + hold, "input", lambda tt: [key_record(False, keycode, ascii_code, tt, flags)])]
 	if cmd == "shot":
 		name = args[0]
 		if "/" in name or "\\" in name:
