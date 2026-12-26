@@ -180,6 +180,7 @@ enum TheEntityType {
 	kTheTimeoutScript,
 	kTheTimer,
 	kTheTrace,
+	kTheScriptExecutionStyle,
 	kTheTraceLoad,
 	kTheTraceLogFile,
 	kTheUpdateLock,
