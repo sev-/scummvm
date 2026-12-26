@@ -1202,7 +1202,6 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 
 	_movie->_currentKeyDownCastID = CastMemberID();
 	_movie->_currentKeyDownSpriteScriptID = CastMemberID();
-	_movie->_currentKeyDownSpriteImmediate = false;
 
 	Graphics::MacWidget *focus = _vm->_wm->getActiveWidget();
 	const bool wasEdited = focus && focus->isEditable();
