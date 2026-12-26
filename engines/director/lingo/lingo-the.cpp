@@ -968,7 +968,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 			Common::Point pos = g_director->getCurrentWindow()->getMousePos();
 			uint16 spriteId = score->getSpriteIDFromPos(pos);
 			if (spriteId) {
-				d = score->getSpriteById(spriteId)->_cast;
+				d = score->getSpriteById(spriteId)->_castId;
 			} else {
 				d = getVoid();
 			}
