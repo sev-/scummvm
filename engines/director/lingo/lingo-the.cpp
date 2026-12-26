@@ -2643,8 +2643,7 @@ Datum Lingo::getTheCast(Datum &id1, int field) {
 
 	if (field == kTheMedia) {
 		// every time "the media" is invoked, a new copy is made.
-		member->load();
-		d = Datum(member->duplicate(nullptr, 0));
+		d = Datum(member->copyMedia());
 		return d;
 	}
 
@@ -2698,6 +2697,7 @@ void Lingo::setTheCast(Datum &id1, int field, Datum &d) {
 	}
 
 	member->setField(field, d);
+	member->setEdited();
 	redrawField(member);
 }
 
@@ -2856,6 +2856,7 @@ void Lingo::setTheField(Datum &id1, int field, Datum &d) {
 	}
 
 	member->setField(field, d);
+	member->setEdited();
 	redrawField(member);
 }
 
@@ -3244,8 +3245,7 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 
 		if (propName.equals("media")) {
 			// every time "the media" is invoked, a new copy is made.
-			member->load();
-			d = Datum(member->duplicate(nullptr, 0));
+			d = Datum(member->copyMedia());
 			g_lingo->push(d);
 			return;
 		}
@@ -3387,6 +3387,7 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 
 		if (member->hasProp(propName)) {
 			member->setProp(propName, val);
+			member->setEdited();
 			g_lingo->redrawField(member);
 		} else {
 			g_lingo->lingoError("Lingo::setObjectProp(): %s has no property '%s'", id.asString().c_str(), propName.c_str());
