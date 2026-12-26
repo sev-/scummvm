@@ -1821,7 +1821,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d = channel->_drawnBbox.bottom;
 		break;
 	case kTheMember:
-		d = sprite->_castId;
+		d = sprite->_castId.member < 0 ? CastMemberID(sprite->_castId.member, -1) : sprite->_castId;
 		break;
 	case kTheCastNum:
 		if (g_director->getVersion() >= 500) {
@@ -2140,9 +2140,12 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 			if (field == kTheMemberNum) {
 				// If the number is multiplexed with a castLib 2 or higher, the castLib will be used.
 				// Otherwise the existing castLib will be preserved, if the sprite has a member.
-				if (castId.castLib == 1 && sprite->_castId.member) {
-					castId = CastMemberID(castId.member, sprite->_castId.castLib);
-				}
+				// Negative numbers of missing members keep it as well.
+				const int oldLib = sprite->_castId.castLib;
+				if (castId.member < 0)
+					castId.castLib = oldLib > 0 ? oldLib : 1;
+				else if (castId.castLib == 1 && sprite->_castId.member && oldLib > 0)
+					castId.castLib = oldLib;
 			} else if (field == kTheCastLibNum) {
 				castId = CastMemberID(sprite->_castId.member, d.asInt());
 			}
