@@ -187,6 +187,7 @@ Common::String writeRTF(const Document &document);
 
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
 bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::CodePage encoding);
+Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Document &document, Common::CodePage encoding, bool isMac, int32 version);
 void parseXtraData(const Common::Array<byte> &data, int32 (&settings)[kSettingCount]);
 
 } // End of namespace TextXtra
@@ -239,6 +240,12 @@ public:
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 
 	Common::String formatInfo() override;
+
+	bool canWriteCastData() override;
+	void writeCastData(Common::SeekableWriteStream *writeStream) override;
+	bool isMediaTag(uint32 tag) override { return tag == MKTAG('X', 'M', 'E', 'D'); }
+	bool isMediaChanged() override { return _loaded && (isEdited() || _index == -1); }
+	void writeMedia(Common::Array<SavedChunk> &media) override;
 
 	// The characters as they are placed in the member, y goes up from the bottom
 	Common::Array<W3DGlyph> getGlyphs();
@@ -343,6 +350,7 @@ private:
 	bool _is3D = false, _isNew3DText = false;
 	bool _isAutoCamera = true;		// Only tells that the camera has not been changed
 	Common::Array<byte> _data3D;		// Used by read3DData()
+	bool _isUndecoded = false;	// The text could not be read, so saving would lose it
 	W3DModelResource _extruder;		// The properties of the text model
 	Datum _model3D;					// Its model resource
 	// Only created once it is needed
