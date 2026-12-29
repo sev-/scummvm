@@ -28,7 +28,7 @@
 /**************************************************
  *
  * USED IN:
- * Nothing known, Director 5 for Windows came with it
+ * Nothing known, a demo is on the CD of Director 5 for Windows
  *
  **************************************************/
 

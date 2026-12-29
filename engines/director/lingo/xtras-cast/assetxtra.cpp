@@ -19,6 +19,16 @@
  *
  */
 
+/**************************************************
+ *
+ * USED IN:
+ * RealMedia: Shipped with Director 8.5-12
+ * DVD: Shipped with Director 10-12
+ * Windows Media: Shipped with Director 10-12 (Windows)
+ * MP4, FLV, F4V: Shipped with Director 11.5-12
+ *
+ **************************************************/
+
 #include "common/endian.h"
 #include "common/macresman.h"
 #include "common/memstream.h"

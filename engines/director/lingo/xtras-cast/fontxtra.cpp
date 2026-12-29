@@ -19,6 +19,13 @@
  *
  */
 
+/**************************************************
+ *
+ * USED IN:
+ * Shipped with Director 7-12
+ *
+ **************************************************/
+
 #include "common/memstream.h"
 #include "common/ptr.h"
 

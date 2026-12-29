@@ -30,7 +30,7 @@
 /**************************************************
  *
  * USED IN:
- * Standard Macromedia Director XObject
+ * Shipped with Director 2-6.5 (Mac)
  *
  **************************************************/
 

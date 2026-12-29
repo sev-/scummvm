@@ -32,6 +32,7 @@
 /**************************************************
  *
  * USED IN:
+ * Shipped with Director 6.5-8 (Windows), 6.5-7 (Mac)
  * I Spy
  * Loewenzahn 2 / 3 / 4 / 5 / 7 / 8 / Adventskalender / Spielebox
  * TKKG 7 / 8 / 9 / 10

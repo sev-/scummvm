@@ -37,7 +37,7 @@
 /**************************************************
  *
  * USED IN:
- * Standard Director Xtra
+ * Shipped with Director 7-12, since 8 in the Flash Asset
  *
  **************************************************/
 

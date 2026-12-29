@@ -18,6 +18,14 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
+/**************************************************
+ *
+ * USED IN:
+ * Shipped with Director 8.5-10 (Windows), 8.5-9 (Mac)
+ *
+ **************************************************/
+
 /*************************************
  *
  * The Xtra Havok, D8.5+: rigid bodies for the models of a shockwave3d member.

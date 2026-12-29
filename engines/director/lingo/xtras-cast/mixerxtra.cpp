@@ -18,6 +18,14 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
+/**************************************************
+ *
+ * USED IN:
+ * Shipped with Director 11.5-12
+ *
+ **************************************************/
+
 #include "common/algorithm.h"
 #include "common/macresman.h"
 #include "common/memstream.h"

@@ -19,6 +19,13 @@
  *
  */
 
+/**************************************************
+ *
+ * USED IN:
+ * Shipped with Director 6-6.5
+ *
+ **************************************************/
+
 #include "common/memstream.h"
 
 #include "image/pict.h"

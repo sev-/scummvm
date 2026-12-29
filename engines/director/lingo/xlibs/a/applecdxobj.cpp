@@ -22,6 +22,7 @@
 /*************************************
  *
  * USED IN:
+ * Shipped with Director 3-4 (Mac)
  * Classical Cats
  * The Daedalus Encounter
  * Refixion II
