@@ -22,6 +22,7 @@
 /*************************************
  *
  * USED IN:
+ * Shipped with Director 4 (Mac)
  * Alice: An Interactive Museum
  * Iron Helix
  * Yellow Brick Road

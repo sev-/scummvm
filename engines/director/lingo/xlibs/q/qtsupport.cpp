@@ -22,6 +22,7 @@
 /*************************************
  *
  * USED IN:
+ * Shipped with Director 6.5-12
  * The Legend of Lotus Spring
  * Löwenzahn 2&3
  * Oscar the Balloonist Drops into the Countryside

@@ -18,6 +18,14 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
+/**************************************************
+ *
+ * USED IN:
+ * Shipped with Director 8.5-12
+ *
+ **************************************************/
+
 #include "common/endian.h"
 #include "common/macresman.h"
 

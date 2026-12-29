@@ -41,6 +41,7 @@
 /**************************************************
  *
  * USED IN:
+ * Shipped with Director 6-12
  * I Spy Spooky Mansion
  * TKKG 8 / 9 / 10 / 11 / 13 / 14
  * Oscar the Balloonist Discovers the Sea

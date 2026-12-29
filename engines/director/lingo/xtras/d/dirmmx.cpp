@@ -30,7 +30,7 @@
 /**************************************************
  *
  * USED IN:
- * Nothing known, Director 6 to 8.5 came with it
+ * Shipped with Director 6-6.5 (Windows)
  *
  **************************************************/
 

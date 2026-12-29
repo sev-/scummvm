@@ -33,6 +33,7 @@
 /**************************************************
  *
  * USED IN:
+ * Shipped with Director 4 (Mac)
  * AMBER: Journeys Beyond
  * Gahan Wilson's Ultimate Haunted House
  * Momi no Ki no Shita de: The Day of St. Claus

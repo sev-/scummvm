@@ -55,6 +55,7 @@
 /**************************************************
  *
  * USED IN:
+ * PrintOMatic_Lite: Shipped with Director 5-6
  * Plates are People Too!
  * I Spy
  * getaheadmath

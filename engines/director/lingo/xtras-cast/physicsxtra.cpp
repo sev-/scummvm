@@ -18,6 +18,14 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
+/**************************************************
+ *
+ * USED IN:
+ * Shipped with Director 11-12
+ *
+ **************************************************/
+
 /*************************************
  *
  * The Xtra Physics, D11+: rigid bodies for the models of a shockwave3d member.

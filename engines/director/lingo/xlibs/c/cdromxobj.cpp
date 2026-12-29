@@ -22,6 +22,7 @@
 /*************************************
  *
  * USED IN:
+ * Shipped with Director 2 (Mac)
  * The Apartment 2.0
  * Cellofania
  *

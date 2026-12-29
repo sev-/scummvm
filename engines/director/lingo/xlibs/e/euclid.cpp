@@ -30,7 +30,7 @@
 /**************************************************
  *
  * USED IN:
- * Nothing known, Director 4 for Windows came with it
+ * Nothing known, it is on the CD of Director 4 for Windows
  *
  **************************************************/
 

@@ -22,7 +22,7 @@
 /*************************************
  *
  * USED IN:
- * Standard Director Xtra
+ * Shipped with Director 4-5 (Windows), 2-5 (Mac)
  * Karma: Curse of the 12 Caves
  *
  *************************************/

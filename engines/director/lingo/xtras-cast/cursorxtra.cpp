@@ -19,6 +19,13 @@
  *
  */
 
+/**************************************************
+ *
+ * USED IN:
+ * Shipped with Director 6.5-12
+ *
+ **************************************************/
+
 #include "common/endian.h"
 #include "common/memstream.h"
 #include "common/system.h"

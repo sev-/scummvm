@@ -31,6 +31,7 @@
 /**************************************************
  *
  * USED IN:
+ * Shipped with Director 9-12
  * thefool
  * tokimemotypegs
  *
