@@ -696,9 +696,10 @@ Common::String Lingo::formatFunctionBody(Symbol &sym) {
 }
 
 bool Lingo::execute(int targetFrame) {
-	uint localCounter = 0;
-	uint lastUpdate = 0;
 	uint lastEvents = g_system->getMillis();
+	uint skippedPasses = 0, passes = 0;
+	uint lastElapsed = 0, looks = 0;
+	bool isLooping = false;
 	_runningScripts++;
 	const bool isQuitting = Engine::shouldQuit();
 
@@ -725,10 +726,27 @@ bool Lingo::execute(int targetFrame) {
 			break;
 		}
 
-		// process events every so often. Updating the stage takes much longer than other
-		// instructions, and scripts which drag a sprite do it all the time
-		if ((localCounter > 0 && localCounter % 100 == 0) || (_isStageUpdated && g_system->getMillis() - lastEvents > 20)) {
+		// Loops process events every so often, a script without one does not. Fast loops only look at
+		// the clock every 32nd pass, since the event recorder saves each look
+		bool isEventTime = false;
+		if (_isStageUpdated || (isLooping && passes++ >= skippedPasses)) {
+			const uint elapsed = g_system->getMillis() - lastEvents;
+
+			// The clock of the event recorder stands still until the next recorded event is fetched
+			looks = elapsed == lastElapsed ? looks + 1 : 0;
+			lastElapsed = elapsed;
+			isEventTime = elapsed > 20 || looks > 50;
+			if (elapsed <= 20)
+				skippedPasses = MIN<uint>(skippedPasses * 2 + 1, 31);
+			else if (elapsed > 100)
+				skippedPasses /= 4;
+
+			passes = 0;
 			_isStageUpdated = false;
+		}
+
+		if (isEventTime) {
+			looks = 0;
 			_vm->processSysEvents();
 			lastEvents = g_system->getMillis();
 
@@ -743,17 +761,15 @@ bool Lingo::execute(int targetFrame) {
 			Score *score = movie->getScore();
 			score->updateWidgets(true, true);
 
-			if (g_system->getMillis() - lastUpdate > 20) {
-				lastUpdate = g_system->getMillis();
-				if (_needsWindowDraw) {
-					_needsWindowDraw = false;
-					_vm->_wm->draw();
-				}
-
-				g_system->updateScreen();
-				// On Emscripten, updateScreen() may skip the swap, so force a yield here; a no-op elsewhere.
-				g_system->delayMillis(0);
+			if (_needsWindowDraw) {
+				_needsWindowDraw = false;
+				_vm->_wm->draw();
 			}
+
+			g_system->updateScreen();
+
+			// On Emscripten, updateScreen() may skip the swap, so force a yield here; a no-op elsewhere.
+			g_system->delayMillis(0);
 		}
 
 		uint current = _state->pc;
@@ -780,8 +796,10 @@ bool Lingo::execute(int targetFrame) {
 			break;
 		}
 
+		const ScriptData *script = _state->script;
 		_state->pc++;
 		(*((*_state->script)[_state->pc - 1]))();
+		isLooping = _state->script == script && _state->pc <= current;
 
 		if (debugChannelSet(5, kDebugLingoExec))
 			printStack("Stack after: ", current);
@@ -792,7 +810,6 @@ bool Lingo::execute(int targetFrame) {
 		}
 
 		_globalCounter++;
-		localCounter++;
 
 		if (!_abort && _state->script == nullptr) {
 			debugC(1, kDebugLingoExec, "Lingo::execute(): PANIC: No script to execute (2)");
