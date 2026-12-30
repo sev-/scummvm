@@ -163,6 +163,12 @@ Common::QuickTimeParser::SampleDesc *QuickTimeDecoder::readSampleDesc(Common::Qu
 
 		debugC(0, kDebugLevelGVideo, "color depth: %d", colorDepth);
 
+		// The black pixels of a file with 1 bpp are set
+		if (colorDepth == 1) {
+			entry->_palette.resize(256, false);
+			entry->_palette.set(0, 255, 255, 255);
+		}
+
 		// if the depth is 2, 4, or 8 bpp, file is palettized
 		if (colorDepth == 2 || colorDepth == 4 || colorDepth == 8) {
 			// Initialize the palette
@@ -181,8 +187,8 @@ Common::QuickTimeParser::SampleDesc *QuickTimeDecoder::readSampleDesc(Common::Qu
 					if (colorIndex < 0)
 						colorIndex = 0;
 				}
-			} else if (entry->_colorTableId & 0x08) {
-				// if flag bit 3 is set, use the default palette
+			} else if (entry->_colorTableId != 0) {
+				// The number of a palette of the system, or -1 for the default one
 				//uint16 colorCount = 1 << colorDepth;
 
 				debugC(0, kDebugLevelGVideo, "Predefined palette! %dbpp", colorDepth);
@@ -199,7 +205,7 @@ Common::QuickTimeParser::SampleDesc *QuickTimeDecoder::readSampleDesc(Common::Qu
 				uint32 colorStart = _fd->readUint32BE();
 				/* uint16 colorCount = */ _fd->readUint16BE();
 				uint16 colorEnd = _fd->readUint16BE();
-				for (uint32 j = colorStart; j <= colorEnd; j++) {
+				for (uint32 j = colorStart; j <= colorEnd && j < 256; j++) {
 					// each R, G, or B component is 16 bits;
 					// only use the top 8 bits; skip alpha bytes
 					// up front
