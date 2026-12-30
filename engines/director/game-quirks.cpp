@@ -239,6 +239,10 @@ static void quirkPretend16Bit() {
 	g_director->_colorDepth = 16;
 }
 
+static void quirkPretend8Bit() {
+	g_director->_colorDepth = 8;
+}
+
 static void quirkForceFileIOXObj() {
 	g_director->_fileIOType = kXObj;
 }
@@ -380,6 +384,10 @@ const struct Quirk {
 	{ "incarnatia", Common::kPlatformMacintosh, &quirkPretend16Bit },
 	{ "incarnatia", Common::kPlatformWindows, &quirkPretend16Bit },
 	{ "loewe4", Common::kPlatformWindows, &quirkPretend16Bit },
+
+	// And this one if there are more than 256 colors.
+	{ "guspaint", Common::kPlatformMacintosh, &quirkPretend8Bit },
+	{ "guspaint", Common::kPlatformWindows, &quirkPretend8Bit },
 
 	// The standard FileIO xlib exists as both an XObject and Xtra version, with similar functionality
 	// but incompatible APIs.
