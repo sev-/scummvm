@@ -220,6 +220,8 @@ private:
 
 typedef Common::SharedPtr<PhysicsBody> PhysicsBodyPtr;
 
+Math::Vector3d getClosestOnTriangle(const Math::Vector3d &point, const Math::Vector3d &a, const Math::Vector3d &b, const Math::Vector3d &c);
+
 // Where two bodies touch, or are about to
 struct PhysicsContact {
 	PhysicsBody *bodies[2];

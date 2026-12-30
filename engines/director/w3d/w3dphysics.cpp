@@ -1815,18 +1815,16 @@ static void collidePolyhedrons(PhysicsBody &bodyA, const Polyhedron &a, PhysicsB
 	}
 }
 
-static Vec getClosestOnTriangle(const Vec &p, const Vec &a, const Vec &b, const Vec &c) {
+Vec getClosestOnTriangle(const Vec &p, const Vec &a, const Vec &b, const Vec &c) {
 	const Vec normal = cross(b - a, c - a);
 	const Vec *corners[3] = { &a, &b, &c };
 	bool isInside = true;
 	Vec result;
 	float best = std::numeric_limits<float>::max();
-
 	for (int i = 0; i < 3; i++) {
 		const Vec &from = *corners[i], &to = *corners[(i + 1) % 3];
 		if (dot(cross(to - from, p - from), normal) >= 0)
 			continue;
-
 		isInside = false;
 		const Vec line = to - from;
 		const Vec point = from + line * CLIP<float>(dot(p - from, line) / dot(line, line), 0, 1);
@@ -1836,7 +1834,6 @@ static Vec getClosestOnTriangle(const Vec &p, const Vec &a, const Vec &b, const 
 			result = point;
 		}
 	}
-
 	return isInside ? p - normal * (dot(p - a, normal) / dot(normal, normal)) : result;
 }
 
