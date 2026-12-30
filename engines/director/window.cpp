@@ -615,10 +615,11 @@ void Window::setBgColor(const ColorObject &color) {
 }
 
 void Window::setTitleVisible(bool titleVisible) {
-	if (_window->isTitleVisible() == titleVisible)
+	if (_isTitleVisible == titleVisible || (g_director->getVersion() >= 700 && _windowType != -1))
 		return;
-	_window->setTitleVisible(titleVisible);
-	reopenWithNewBorder();
+	_isTitleVisible = titleVisible;
+	if (_windowType == -1)
+		reopenWithNewBorder();
 }
 
 void Window::setWindowType(int type) {
@@ -1182,7 +1183,7 @@ int Window::getWindowsBorderType() const {
 		return _options.getValOrDefault("border").asString() == "line" ? (int)Graphics::kWindowBorderWindowsLine : 3;
 	}
 
-	const bool isOld = g_director->getVersion() < 600;
+	const bool isOld = g_director->getVersion() < 700;
 	if (_windowType == -1 && !_window->isTitleVisible())
 		return isOld ? Graphics::kWindowBorderWindowsLine : Graphics::kWindowBorderWindowsNoTitle;
 
@@ -1190,8 +1191,11 @@ int Window::getWindowsBorderType() const {
 	case 1:
 		return Graphics::kWindowBorderWindowsNoTitle;
 	case 2:
-	case 3:
 		return Graphics::kWindowBorderWindowsLine;
+
+	case 3:
+		return isOld ? Graphics::kWindowBorderWindowsLine : Graphics::kWindowBorderWindowsLineShadow;
+
 	case 4:
 	case 12:
 	case 16:
@@ -1204,8 +1208,7 @@ int Window::getWindowsBorderType() const {
 }
 
 void Window::updateBorderType() {
-	if (!_options.empty())
-		_window->setTitleVisible(getOption("visible"));
+	_window->setTitleVisible(_options.empty() ? _isTitleVisible || _windowType != -1 : getOption("visible"));
 
 	if (_isStage) {
 		_window->setBorderType(3);

@@ -2126,7 +2126,8 @@ Datum Window::getField(int field) {
 		return _title;
 
 	case kTheTitleVisible:
-		return _window->isTitleVisible();
+		return isTitleVisible();
+
 	case kTheVisible:
 		return isShown();
 
