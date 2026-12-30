@@ -78,6 +78,7 @@ public:
 	bool _center;
 
 	Common::Array<Channel> _subchannels;
+	Common::Array<uint16> _subchannelIds; // In the score of the loop
 
 	Score *_score;
 

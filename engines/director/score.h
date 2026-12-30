@@ -167,6 +167,8 @@ public:
 	void noteEditableFields();
 	uint16 getSpriteIDFromPos(Common::Point pos);
 	uint16 getMouseSpriteIDFromPos(Common::Point pos);
+	bool getLoopSpriteFromPos(uint16 spriteId, Common::Point pos, bool isRollover, LoopSprite &found);
+	Channel *getMouseChannel(uint16 loopId, Common::Point pos, uint16 &spriteId);
 	uint16 getRolloverSpriteIDFromPos(Common::Point pos);	// For mouseEnter, mouseLeave and mouseWithin
 	Common::Array<uint16> getChannelsInFront() const;	// From front to back
 	uint16 getActiveSpriteIDFromPos(Common::Point pos);

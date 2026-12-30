@@ -164,6 +164,7 @@ public:
 	void setPrimaryEventHandler(LEvent event, const Common::String &code);
 	void flipButton(uint16 channelId);
 	void resolveScriptEvent(LingoEvent &event);
+	LoopSprite getEventLoopSprite(const LingoEvent &event);
 	void processEvent(LEvent event, int targetId = 0, const DatumArray *args = nullptr);
 	void sendCuePassed(const Datum &channel, int number, const Common::String &name);
 	bool flushInputEvents();
@@ -185,6 +186,9 @@ public:
 	Common::Platform _platform;
 	Common::Rect _movieRect;
 	uint16 _lastClickedSpriteId;
+	uint16 _clickOn;	// For Lingo
+	uint16 _finalClickOn;	// The same after the handlers of mouseDown, since Director 7 after those of mouseUp
+	uint16 _handlerLoopChannel = 0;	// The film loop whose sprite runs a handler, since Director 7
 	// The channel of the video whose control bar has been clicked
 	int _controlBarChannel;
 	bool _controlBarDragged;
@@ -239,6 +243,9 @@ public:
 
 	uint16 _currentHiliteChannelId;
 	uint16 _lastEnteredChannelId;
+	LoopSprite _pressedLoopSprite;
+	LoopSprite _enteredLoopSprite;
+	LoopSprite _leftLoopSprite;
 
 	int _lastTimeOut;
 

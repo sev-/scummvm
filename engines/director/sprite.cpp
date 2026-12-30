@@ -396,8 +396,8 @@ bool Sprite::respondsToRollover() {
 	return hasMouseHandler(_movie->getScriptContext(kCastScript, _castId), true);
 }
 
-bool Sprite::respondsToMouse() {
-	if (_moveable)
+bool Sprite::respondsToMouse(bool ignoreMoveable) {
+	if (_moveable && !ignoreMoveable)
 		return true;
 
 	if (isButton())

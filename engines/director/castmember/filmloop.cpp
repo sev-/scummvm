@@ -130,6 +130,7 @@ static int scaleEdge(int pos, int to, int from) {
 Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, uint frame) {
 
 	_subchannels.clear();
+	_subchannelIds.clear();
 
 	if (_score && _score->_scoreCache.empty())	// A new one
 		return &_subchannels;
@@ -201,6 +202,7 @@ Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, u
 		// that's only for querying the constraint channel which is not used.
 		Channel chan(nullptr, &src);
 		_subchannels.push_back(chan);
+		_subchannelIds.push_back(iter);
 	}
 
 	// Initialise the widgets on all of the subchannels.
