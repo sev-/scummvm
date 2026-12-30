@@ -137,6 +137,7 @@ MODULE_OBJS = \
 	lingo/xlibs/f/feiprefs.o \
 	lingo/xlibs/f/fileexists.o \
 	lingo/xlibs/f/fileio.o \
+	lingo/xlibs/f/fillxobj.o \
 	lingo/xlibs/f/findereventsxcmd.o \
 	lingo/xlibs/f/findfolder.o \
 	lingo/xlibs/f/findsys.o \
