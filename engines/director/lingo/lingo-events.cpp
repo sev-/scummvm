@@ -1031,6 +1031,11 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		else
 			isClickOver |= queuedEvent == kEventMouseUp || queuedEvent == kEventRightMouseUp;
 
+		// On Windows it changes before the handlers for the release since D7, on the Mac after them
+		if (_vm->getVersion() >= 700 && _vm->getPlatform() == Common::kPlatformWindows &&
+				(isClickOver || queuedEvent == kEventMouseUpOutSide))
+			movie->_clickOn = movie->_finalClickOn;
+
 		movie->resolveScriptEvent(el);
 
 		// if this is the first event in the handler chain,
