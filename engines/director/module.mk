@@ -327,6 +327,7 @@ ifdef USE_TINYGL
 MODULE_OBJS += \
 	lingo/xtras-cast/havokfile.o \
 	lingo/xtras-cast/havokxtra.o \
+	lingo/xtras-cast/physicscloth.o \
 	lingo/xtras-cast/physicscontrollers.o \
 	lingo/xtras-cast/physicsjoints.o \
 	lingo/xtras-cast/physicsproxies.o \
@@ -363,6 +364,7 @@ ifdef USE_OPENGL_GAME
 MODULE_OBJS += \
 	lingo/xtras-cast/havokfile.o \
 	lingo/xtras-cast/havokxtra.o \
+	lingo/xtras-cast/physicscloth.o \
 	lingo/xtras-cast/physicscontrollers.o \
 	lingo/xtras-cast/physicsjoints.o \
 	lingo/xtras-cast/physicsproxies.o \
