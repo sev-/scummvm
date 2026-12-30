@@ -25,7 +25,6 @@
 #include "common/macresman.h"
 #include "common/formats/winexe_pe.h"
 #include "common/unicode-bidi.h"
-#include "common/timer.h"
 
 #include "graphics/primitives.h"
 #include "graphics/font.h"
@@ -35,22 +34,35 @@
 #include "graphics/macgui/macwindow.h"
 #include "graphics/macgui/macmenu.h"
 
-#define SCROLL_DELAY 100000
-
 namespace Graphics {
 
 enum {
 	kMenuHeight = 20,
 	kMenuLeftMargin = 7,
 	kMenuSpacing = 13,
-	kMenuPadding = 16,
-	kMenuLeftDropdownPadding = 15,
-	kMenuRightDropdownPadding = 15,
 	kMenuDropdownItemHeight = 16,
-	kMenuItemHeight = 20,
+	kMenuStyleLineHeight = 9,		// With a font of its own
+	kMenuMarkMargin = 2,
+	kMenuCheckMark = 18,
 	kMenuWin95LeftDropdownPadding = 34,
 	kMenuWin95RightDropdownPadding = 57,
 	kMenuWin95DropdownItemHeight = 20
+};
+
+// The places of menus on the screen
+enum {
+	kMenuScreenMargin = 16,
+	kMenuEdgeMargin = 8,
+	kMenuTopMargin = 7,
+	kMenuBottomMargin = 12,
+	kMenuOverlap = 4,
+	kMenuScrollHeight = 16
+};
+
+enum {
+	kMenuSubMenuDelay = 100,		// Milliseconds
+	kMenuSlowScroll = 1000 / 6,		// Milliseconds for a line
+	kMenuFastScroll = 1000 / 30
 };
 
 enum {
@@ -101,17 +113,7 @@ MacMenu::MacMenu(int id, const Common::Rect &bounds, MacWindowManager *wm)
 	_dimensionsDirty = true;
 	_overlayDirty = false;
 
-	_isWin95Look = (_wm->_mode & kWMModeWin95) && !(_wm->_mode & kWMModeForceMacFontsInWin95);
-
-	if (_isWin95Look) {
-		_menuDropdownItemHeight = kMenuWin95DropdownItemHeight;
-		_menuLeftDropdownPadding = kMenuWin95LeftDropdownPadding;
-		_menuRightDropdownPadding = kMenuWin95RightDropdownPadding;
-	} else {
-		_menuDropdownItemHeight = kMenuDropdownItemHeight;
-		_menuLeftDropdownPadding = kMenuLeftDropdownPadding;
-		_menuRightDropdownPadding = kMenuRightDropdownPadding;
-	}
+	setLook((_wm->_mode & kWMModeWin95) && !(_wm->_mode & kWMModeForceMacFontsInWin95));
 
 	if (_wm->_mode & kWMModeAutohideMenu)
 		_isVisible = false;
@@ -119,19 +121,12 @@ MacMenu::MacMenu(int id, const Common::Rect &bounds, MacWindowManager *wm)
 		_isVisible = true;
 
 	_activeItem = -1;
-	_activeSubItem = -1;
 	_lastActiveItem = -1;
 	_lastActiveSubItem = -1;
-	_selectedItem = -1;
 
 	_ccallback = NULL;
 	_unicodeccallback = NULL;
 	_cdata = NULL;
-
-	_scrollTimerActive = false;
-	_scrollDirection = 0;
-
-	_tempSurface.create(_composeSurface->w, _font->getFontHeight(), _wm->_pixelformat);
 }
 
 MacMenu::~MacMenu() {
@@ -198,6 +193,15 @@ static Common::U32String readUnicodeString(Common::SeekableReadStream *stream) {
 		strData += wchar;
 	}
 	return strData;
+}
+
+void MacMenu::setLook(bool isWin95) {
+	_isWin95Look = isWin95;
+	_menuDropdownItemHeight = isWin95 ? kMenuWin95DropdownItemHeight : kMenuDropdownItemHeight;
+	_textLeft = isWin95 ? kMenuWin95LeftDropdownPadding - 1 : 14;
+	_textRight = isWin95 ? kMenuWin95RightDropdownPadding - 5 : 10;
+	_keyRight = kMenuAcceleratorWidth;
+	_arrowRight = isWin95 ? 13 : 14;
 }
 
 void MacMenu::setAlignment(Graphics::TextAlign align) {
@@ -567,38 +571,33 @@ void MacMenu::removeMenuItem(MacMenuSubMenu *submenu, uint pos) {
 }
 
 void MacMenu::calcDimensions() {
-	// Calculate menu dimensions
-	int y = 1;
 	int x = 18;
 
-	for (uint i = 0; i < _items.size(); i++) {
-		int w = _items[i]->unicode ? _font->getStringWidth(_items[i]->unicodeText) : _font->getStringWidth(_items[i]->text);
+	for (MacMenuItem *title : _items) {
+		int w = title->unicode ? _font->getStringWidth(title->unicodeText) : _font->getStringWidth(title->text);
 
-		if (_items[i]->bbox.bottom == 0) {
-			_items[i]->bbox.left = x - kMenuLeftMargin;
-			_items[i]->bbox.top = y;
-			_items[i]->bbox.right = x + w + kMenuSpacing - kMenuLeftMargin;
-			_items[i]->bbox.bottom = y + _font->getFontHeight() + (_wm->_fontMan->hasBuiltInFonts() ? 3 : 2);
-		}
+		title->bbox.left = x - kMenuLeftMargin;
+		title->bbox.top = 1;
+		title->bbox.right = title->bbox.left + w + kMenuSpacing;
+		title->bbox.bottom = title->bbox.top + _font->getFontHeight() + (_wm->_fontMan->hasBuiltInFonts() ? 3 : 2);
 
-		calcSubMenuBounds(_items[i]->submenu, _items[i]->bbox.left - (_isWin95Look ? 1 : 2), _items[i]->bbox.bottom + (_isWin95Look ? 1 : 0));
+		if (_align == kTextAlignRight)
+			title->bbox.moveTo(_bbox.right + _bbox.left - title->bbox.right, title->bbox.top);
 
-		if (_align == kTextAlignRight) {
-			int right = _items[i]->bbox.right;
-			int width = right - _items[i]->bbox.left;
-			_items[i]->bbox.left = _bbox.right + _bbox.left - right;
-			_items[i]->bbox.right = _items[i]->bbox.left + width;
-		}
+		sizeSubMenu(title->submenu);
+		placeMenu(title);
 
 		x += w + kMenuSpacing;
 	}
+
+	for (uint i = 1; i < _menustack.size(); i++)
+		placeSubMenu(_menustack[i], _menustack[i - 1]);
 
 	_dimensionsDirty = false;
 }
 
 void MacMenu::resize(int width, int height) {
 	_composeSurface->create(width, height, _wm->_pixelformat);
-	_tempSurface.create(width, _font->getFontHeight(), _wm->_pixelformat);
 	_bbox.right = width;
 	_dimensionsDirty = true;
 	_contentIsDirty = true;
@@ -810,7 +809,7 @@ void MacMenu::createSubMenuFromString(int id, const char *str, int commandId) {
 	appendMarkedItems(submenu, str, commandId);
 }
 
-const Font *MacMenu::getMenuFont(int slant) {
+const Font *MacMenu::getMenuFont(int slant) const {
 #ifdef USE_FREETYPE2
 	if (_wm->_mode & kWMModeWin95 && !(_wm->_mode & kWMModeForceMacFontsInWin95)) {
 		if (!_loadedFont) {
@@ -829,6 +828,10 @@ const Font *MacMenu::getMenuFont(int slant) {
 	return _wm->_fontMan->getFont(Graphics::MacFont(_fontID, _fontSize, slant));
 }
 
+const Font *MacMenu::getItemFont(int style) const {
+	return _hasStyle ? _wm->_fontMan->getFont(MacFont(_itemFont.getId(), _itemFont.getSize(), style)) : getMenuFont(style);
+}
+
 Common::CodePage MacMenu::getMenuEncoding() const {
 #ifdef USE_FREETYPE2
 	if (_wm->_mode & kWMModeWin95 && !(_wm->_mode & kWMModeForceMacFontsInWin95)) {
@@ -839,7 +842,7 @@ Common::CodePage MacMenu::getMenuEncoding() const {
 	return _wm->_fontMan->getFontEncoding(kMacFontSystem);
 }
 
-const Common::String MacMenu::getAcceleratorString(MacMenuItem *item, const char *prefix) {
+const Common::String MacMenu::getAcceleratorString(const MacMenuItem *item, const char *prefix) const {
 	if (item->shortcut == 0)
 		return Common::String();
 
@@ -938,38 +941,14 @@ void MacMenu::processSubmenuTabs(MacMenuSubMenu *submenu) {
 }
 
 int MacMenu::getItemHeight(const MacMenuItem *item) const {
+	if (_hasStyle)
+		return item->text.empty() && item->unicodeText.empty() ? kMenuStyleLineHeight : getItemFont(item->style)->getFontHeight();
 	if (_isWin95Look)
 		return _menuDropdownItemHeight;
 	// Shadows and outlines make a Mac font higher
 	const bool isShadow = item->style & kMacFontShadow, isOutline = item->style & kMacFontOutline;
 	const int height = _menuDropdownItemHeight + (isShadow && isOutline ? 4 : isShadow ? 3 : isOutline ? 2 : 0);
 	return item->iconId ? MAX<int>(kMenuIconHeight, height) : height;
-}
-
-void MacMenu::drawIcon(ManagedSurface *g, const MacMenuItem *item, int x, int y, uint32 color) {
-	// Only the part which is drawn counts, it is in the middle of the place
-	Common::Rect part;
-	for (int pass = 0; pass < 2; pass++) {
-		for (uint row = 0; row < item->icon.size(); row++) {
-			for (int column = 0; column < kMenuIconSize; column++) {
-				if (!(item->icon[row] & (0x80000000 >> column)))
-					continue;
-
-				const Common::Rect pixel(column, row, column + 1, row + 1);
-				if (pass)
-					g->setPixel(x + column, y + row, color);
-				else if (part.isEmpty())
-					part = pixel;
-				else
-					part.extend(pixel);
-			}
-		}
-
-		if (!pass) {
-			x += (kMenuIconSize - part.width()) / 2 - part.left;
-			y += (kMenuIconSize - part.height()) / 2 - part.top;
-		}
-	}
 }
 
 int MacMenu::getItemsHeight(const MacMenuSubMenu *menu, uint count) const {
@@ -979,122 +958,264 @@ int MacMenu::getItemsHeight(const MacMenuSubMenu *menu, uint count) const {
 	return height;
 }
 
-int MacMenu::ytoItem(const MacMenuSubMenu *menu, int y) const {
-	const int first = menu->visStart + menu->scroll;
-	int bottom = menu->bbox.top + 1, item = 0;
-	for (; first + item < (int)menu->items.size() - 1; item++) {
-		bottom += getItemHeight(menu->items[first + item]);
-		if (y < bottom)
-			break;
-	}
-
-	return item;
+Common::Rect MacMenu::getContent(const MacMenuSubMenu *menu) {
+	return Common::Rect(menu->bbox.left + 1, menu->bbox.top + 1, menu->bbox.right - 1, menu->bbox.bottom - 1);
 }
 
-int MacMenu::calcSubMenuWidth(MacMenuSubMenu *submenu) {
+int MacMenu::getItemAt(const MacMenuSubMenu *menu, int y) const {
+	const Common::Rect content = getContent(menu);
+	const int height = getItemsHeight(menu, menu->items.size());
+
+	// The arrows are in the place of items
+	if (y < content.top + (menu->scroll > 0 ? kMenuScrollHeight : 0) || y >= content.bottom - (height - menu->scroll > content.height() ? kMenuScrollHeight : 0))
+		return -1;
+
+	int bottom = content.top - menu->scroll;
+	if (y < bottom)
+		return -1;
+
+	for (uint i = 0; i < menu->items.size(); i++) {
+		const MacMenuItem *item = menu->items[i];
+		bottom += getItemHeight(item);
+		if (y < bottom)
+			return item->enabled && !(item->text.empty() && item->unicodeText.empty()) ? i : -1;
+	}
+
+	return -1;
+}
+
+int MacMenu::calcSubMenuWidth(const MacMenuSubMenu *submenu) const {
 	int maxWidth = 0;
-	if (submenu == nullptr)
-		return maxWidth;
-
-	for (uint i = 0; i < submenu->items.size(); i++) {
-		MacMenuItem *item = submenu->items[i];
+	for (const MacMenuItem *item : submenu->items) {
+		int width = 0;
 		if (!item->text.empty()) {
-			Common::String text(item->text);
-			Common::String acceleratorText(getAcceleratorString(item, "  "));
-
-			const Font *font = getMenuFont(item->style);
-			int width = font->getStringWidth(text);
-
-			if (!acceleratorText.empty()) {
-				width += _isWin95Look ? _font->getStringWidth(acceleratorText) : kMenuAcceleratorWidth;
-			}
-
+			width = getItemFont(item->style)->getStringWidth(item->text);
+			if (item->shortcut)
+				width += _isWin95Look ? _font->getStringWidth(getAcceleratorString(item, "  ")) : _keyRight;
 			if (item->iconId && !_isWin95Look)
 				width += kMenuIconSize;
-
-			if (item->submenu != nullptr) { // If we're drawing triangle
-				width += _font->getStringWidth("  ");
-			}
-
-			if (width > maxWidth) {
-				maxWidth = width;
-			}
 		} else if (!item->unicodeText.empty()) {
-			Common::U32String text(item->unicodeText);
-
-			if (item->submenu != nullptr) // If we're drawing triangle
-				text += Common::U32String("  ");
-
-			int width = _font->getStringWidth(text);
-			if (width > maxWidth) {
-				maxWidth = width;
-			}
+			width = _font->getStringWidth(item->unicodeText);
 		}
+
+		if (item->submenu)	// If we're drawing triangle
+			width += _isWin95Look ? _font->getStringWidth("  ") : kMenuAcceleratorWidth;
+		maxWidth = MAX(maxWidth, width);
 	}
-	return MIN(maxWidth, _bbox.width() - _menuLeftDropdownPadding - _menuRightDropdownPadding);
+
+	return maxWidth;
 }
 
-void MacMenu::calcSubMenuBounds(MacMenuSubMenu *submenu, int x, int y) {
-	if (submenu == nullptr)
+void MacMenu::sizeSubMenu(MacMenuSubMenu *menu) {
+	if (!menu)
 		return;
 
-	// TODO: cache maxWidth
-	int maxWidth = calcSubMenuWidth(submenu);
-	int x1 = x;
-	int y1 = y;
-	int x2 = x1 + maxWidth + _menuLeftDropdownPadding + _menuRightDropdownPadding - 4;
-	int y2 = y1 + getItemsHeight(submenu, submenu->items.size()) + 2;
-	y2 = MIN(y2, y1 + ((_composeSurface->h - y1) / _menuDropdownItemHeight) * _menuDropdownItemHeight + 2);
+	int width = calcSubMenuWidth(menu) + _textLeft + _textRight, height = 0;
+	if (_isWin95Look) {
+		width = MIN(width, _bbox.width() - 2);
+		const int top = kMenuHeight + 1;
+		height = MIN(getItemsHeight(menu, menu->items.size()), (_composeSurface->h - top) / _menuDropdownItemHeight * _menuDropdownItemHeight);
+	} else {
+		// A later item can still have place if it is less high
+		width = MIN(width, _bbox.width() - kMenuScreenMargin);
 
-	if (x2 > (_bbox.width()-_menuRightDropdownPadding)) {
-		int dx = x2 - (_bbox.width()-_menuRightDropdownPadding);
-		x1 -= dx;
-		x2 -= dx;
+		for (const MacMenuItem *item : menu->items) {
+			const int itemHeight = getItemHeight(item);
+			if (height + itemHeight < _composeSurface->h - kMenuHeight - kMenuScreenMargin)
+				height += itemHeight;
+		}
 	}
 
-	submenu->bbox.left = x1;
-	submenu->bbox.top = y1;
-	submenu->bbox.right = x2;
-	submenu->bbox.bottom = y2;
+	menu->bbox = Common::Rect(menu->bbox.left, menu->bbox.top, menu->bbox.left + width + 2, menu->bbox.top + height + 2);
 
-	if (_align == kTextAlignRight) {
-		submenu->bbox.left = _bbox.right + _bbox.left - x2;
-		submenu->bbox.right = submenu->bbox.left + x2 - x1;
+	for (MacMenuItem *item : menu->items)
+		sizeSubMenu(item->submenu);
+}
+
+void MacMenu::moveMenu(MacMenuSubMenu *menu, int left, int top) const {
+	menu->bbox.moveTo(left - 1, top - 1);
+}
+
+void MacMenu::placeMenu(const MacMenuItem *title) {
+	MacMenuSubMenu *menu = title->submenu;
+	if (!menu)
+		return;
+
+	const int right = _bbox.width() - (_isWin95Look ? kMenuWin95RightDropdownPadding + 1 : kMenuEdgeMargin);
+	int left = title->bbox.left + (_isWin95Look ? 0 : -1);
+	if (_align == kTextAlignRight)	// The titles are already on the other side
+		left = _bbox.width() - title->bbox.right - (_isWin95Look ? 0 : 1);
+	menu->opensLeft = left + menu->bbox.width() - 2 > right;
+	if (menu->opensLeft)
+		left = right - (menu->bbox.width() - 2);
+	if (_align == kTextAlignRight)
+		left = _bbox.width() - left - (menu->bbox.width() - 2);
+	moveMenu(menu, left, title->bbox.bottom + (_isWin95Look ? 2 : 1));
+}
+
+void MacMenu::placeSubMenu(MacMenuSubMenu *menu, const MacMenuSubMenu *parent) {
+	const Common::Rect content = getContent(parent);
+	const int width = menu->bbox.width() - 2, height = menu->bbox.height() - 2;
+	int top = content.top - parent->scroll;
+	if (_isWin95Look || _hasStyle) {
+		top += getItemsHeight(parent, parent->highlight) + (_isWin95Look ? 1 : 0);
+	} else {
+		// System 7 searches the item at the pointer again, but only knows two heights
+		for (const MacMenuItem *item : parent->items) {
+			const int itemHeight = item->iconId && !item->submenu ? (int)kMenuIconHeight : (int)kMenuDropdownItemHeight;
+			if (top + itemHeight > _mousePos.y)
+				break;
+
+			top += itemHeight;
+		}
 	}
 
-	for (uint i = 0; i < submenu->items.size(); i++) {
-		MacMenuSubMenu *menu = submenu->items[i]->submenu;
+	// The free space around it is for the frame and the shadow
+	top = MAX<int>(top, kMenuHeight + kMenuTopMargin);
+	if (top + height + kMenuBottomMargin > _composeSurface->h)
+		top = MAX(1, _composeSurface->h - kMenuBottomMargin - height);
 
-		if (menu != nullptr)
-			calcSubMenuBounds(menu, x2 - 4, y1 + getItemsHeight(submenu, i) + 1);
+	const int right = content.right - kMenuOverlap + (_isWin95Look ? 2 : 0), left = content.left + 2 * kMenuOverlap - width;
+	const bool hasRight = right + width + kMenuEdgeMargin <= _bbox.width(), hasLeft = left - kMenuEdgeMargin >= 0;
+	menu->opensLeft = _align == kTextAlignRight ? hasLeft || !hasRight : parent->opensLeft ? hasLeft || !hasRight : !hasRight && hasLeft;
+
+	int x;
+	if (menu->opensLeft)
+		x = hasLeft ? left : _bbox.width() - width - kMenuEdgeMargin;
+	else
+		x = hasRight ? right : kMenuEdgeMargin;
+	moveMenu(menu, x, top);
+}
+
+void MacMenu::closeSubMenus(uint count) {
+	while (_menustack.size() > count) {
+		_menustack.back()->highlight = -1;
+		_menustack.pop_back();
 	}
 }
 
-template <typename T>
-static void drawMenuPattern(ManagedSurface &srcSurf, ManagedSurface &destSurf, const byte *pattern, int x, int y, int width, uint32 colorKey) {
-	// I am lazy to extend drawString() with plotProc as a parameter, so
-	// fake it here
-	for (int ii = 0; ii < srcSurf.h; ii++) {
-		const T *src = (const T *)srcSurf.getBasePtr(0, ii);
-		T *dst = (T *)destSurf.getBasePtr(x, y + ii);
-		byte pat = pattern[ii % 8];
-		for (int j = 0; j < width; j++) {
-			if (*src != colorKey && (pat & (1 << (7 - (x + j) % 8))))
-				*dst = *src;
-			src++;
-			dst++;
+// The selection goes back to the parent of a submenu, and stays there outside of the menus
+bool MacMenu::selectItem(const Common::Point &pos) {
+	_mousePos = pos;
+
+	// The last one is above the others
+	int index = (int)_menustack.size() - 1;
+	while (index > 0 && !getContent(_menustack[index]).contains(pos))
+		index--;
+	if (index < 0)
+		return false;
+
+	MacMenuSubMenu *menu = _menustack[index];
+	const bool isInside = getContent(menu).contains(pos);
+	const int selected = isInside && (_activeItem == -1 || _items[_activeItem]->enabled) ? getItemAt(menu, pos.y) : -1;
+	if (!isInside || (selected != -1 && selected == menu->highlight && index + 1 < (int)_menustack.size())) {
+		const uint count = isInside ? index + 2 : _menustack.size();
+		if (_menustack.size() == count && _menustack.back()->highlight == -1)
+			return false;
+
+		closeSubMenus(count);
+		_menustack.back()->highlight = -1;
+		return true;
+	}
+
+	if (selected == menu->highlight)
+		return false;
+
+	closeSubMenus(index + 1);
+	menu->highlight = selected;
+	_submenuTime = g_system->getMillis() + (_isWin95Look ? 0 : kMenuSubMenuDelay);
+	if (_isWin95Look)
+		openSubMenu();
+	return true;
+}
+
+// The submenu of the selected item appears after a moment, so that it does not flash if the pointer only passes by
+bool MacMenu::openSubMenu() {
+	if (_menustack.empty() || _menustack.back()->highlight == -1 || g_system->getMillis() < _submenuTime)
+		return false;
+	const MacMenuSubMenu *parent = _menustack.back();
+	MacMenuSubMenu *submenu = parent->items[parent->highlight]->submenu;
+	if (!submenu)
+		return false;
+
+	submenu->highlight = -1;
+	submenu->scroll = 0;
+	placeSubMenu(submenu, parent);
+	_menustack.push_back(submenu);
+	selectItem(_mousePos);	// It can be above the pointer
+	return true;
+}
+
+// The pointer can also be above or below the menu. Near to the items it is slower
+bool MacMenu::scrollMenu() {
+	const Common::Point pos = _mousePos;
+	if (_menustack.empty() || g_system->getMillis() < _nextScroll)
+		return false;
+
+	MacMenuSubMenu *menu = _menustack.back();
+	const Common::Rect content = getContent(menu);
+	if (pos.x < content.left || pos.x >= content.right)
+		return false;
+
+	const int hiddenBelow = getItemsHeight(menu, menu->items.size()) - menu->scroll - content.height();
+	const int above = content.top + kMenuScrollHeight - pos.y, below = pos.y - (content.bottom - kMenuScrollHeight);
+	if (menu->scroll > 0 && above > 0)	// Always by a whole line, also at the ends
+		menu->scroll -= kMenuScrollHeight;
+	else if (hiddenBelow > 0 && below >= 0)
+		menu->scroll += kMenuScrollHeight;
+	else
+		return false;
+
+	selectItem(pos);	// There is an item instead of the arrow after the last line
+	_nextScroll = g_system->getMillis() + (MAX(above, below) <= kMenuScrollHeight / 2 ? kMenuSlowScroll : kMenuFastScroll);
+	return true;
+}
+
+void MacMenu::drawIcon(ManagedSurface *s, const MacMenuItem *item, int x, int y, uint32 color) const {
+	if (item->icon.size() != kMenuIconSize)
+		return;
+
+	// Only the part which is drawn counts, it is in the middle of the place
+	uint32 columns = 0;
+	int top = kMenuIconSize, bottom = 0;
+	for (int row = 0; row < kMenuIconSize; row++) {
+		columns |= item->icon[row];
+		if (item->icon[row]) {
+			top = MIN(top, row);
+			bottom = row + 1;
+		}
+	}
+
+	if (!columns)
+		return;
+
+	int left = 0, right = kMenuIconSize;
+	while (!(columns & (0x80000000 >> left)))
+		left++;
+	while (!(columns & (0x80000000 >> (right - 1))))
+		right--;
+	x += (kMenuIconSize - (right - left)) / 2 - left;
+	y += (kMenuIconSize - (bottom - top)) / 2 - top;
+
+	const Common::Rect clip(s->w, s->h);	// The item can be cut
+	for (int row = 0; row < kMenuIconSize; row++) {
+		for (int column = 0; column < kMenuIconSize; column++) {
+			if ((item->icon[row] & (0x80000000 >> column)) && clip.contains(x + column, y + row))
+				s->setPixel(x + column, y + row, color);
 		}
 	}
 }
 
-template <typename T>
-static void drawMenuDelimiter(ManagedSurface &srcSurf, Common::Rect *r, int y, uint32 black, uint32 white) {
-	bool flip = r->left & 2;
-	T *ptr = (T *)srcSurf.getBasePtr(r->left + 1, y);
-	for (int xx = r->left + 1; xx <= r->right - 2; xx++, ptr++) {
-		*ptr = flip ? black : white;
-		flip = !flip;
-	}
+bool MacMenu::hasGray() const {
+	return _hasGrayItems && _wm->_colorGray80 != _wm->_colorWhite && _wm->_colorGray80 != _wm->_colorBlack;
+}
+
+// Without gray every second pixel is missing, like in a chessboard
+static void drawPattern(ManagedSurface *s, const Common::Rect &r, bool isOdd, uint32 color) {
+	for (int y = MAX<int>(r.top, 0); y < MIN<int>(r.bottom, s->h); y++)
+		for (int x = MAX<int>(r.left, 0); x < MIN<int>(r.right, s->w); x++)
+			if (((x + y) & 1) == (isOdd ? 1 : 0))
+				s->setPixel(x, y, color);
 }
 
 static void underlineAccelerator(ManagedSurface *dst, const Font *font, const Common::UnicodeBiDiText &txt, int x, int y, int shortcutPos, uint32 color) {
@@ -1115,8 +1236,12 @@ static void underlineAccelerator(ManagedSurface *dst, const Font *font, const Co
 	dst->hLine(x + pos1, y + font->getFontHeight(), x + pos2 - 1, color);
 }
 
-// System 7 has a colored apple, black and white screens do not
-bool MacMenu::drawColorApple(int x, int y) {
+static uint32 mixWhite(uint32 color) {	// QuickDraw has 16 bits for a color
+	return (color * 0x101 + 0xffff) >> 9;
+}
+
+// Screens with colors have a colored apple
+bool MacMenu::drawApple(int x, int y, bool isEnabled) {
 	static const struct { uint16 pixels; uint32 color; } rows[] = {
 		{ 0x0180, 0x00bb00 },
 		{ 0x0300, 0x00bb00 },
@@ -1133,29 +1258,92 @@ bool MacMenu::drawColorApple(int x, int y) {
 		{ 0x3fc0, 0x0000dd },
 		{ 0x1980, 0x0000dd },
 	};
-
 	const uint32 yellow = _wm->findBestColor(0xff, 0xff, 0);
-	if (yellow == _wm->_colorWhite || yellow == _wm->_colorBlack)
+	if (!_hasGrayItems || yellow == _wm->_colorWhite || yellow == _wm->_colorBlack)
 		return false;
 
-	for (uint i = 0; i < ARRAYSIZE(rows); i++) {
-		const uint32 color = rows[i].color, best = _wm->findBestColor(color >> 16, (color >> 8) & 0xff, color & 0xff);
-		for (int j = 0; j < 16; j++)
-			if (rows[i].pixels & (0x8000 >> j))
-				_composeSurface->setPixel(x + j, y + i, best);
+	for (int i = 0; i < ARRAYSIZE(rows); i++) {
+		for (int j = 0; j < 12; j++) {
+			uint32 color = rows[i].color;
+			if (!(rows[i].pixels & (0x8000 >> j)))
+				continue;
+			if (!isEnabled)	// Half of it is white
+				color = mixWhite(color >> 16) << 16 | mixWhite((color >> 8) & 0xff) << 8 | mixWhite(color & 0xff);
+			_composeSurface->setPixel(x + j, y + i, _wm->findBestColor(color >> 16, (color >> 8) & 0xff, color & 0xff));
+		}
 	}
-
 	return true;
 }
 
-bool MacMenu::draw(ManagedSurface *g, bool forceRedraw) {
+void MacMenu::drawBar() {
 	Common::Rect r(_bbox);
+	const bool shouldUseDesktopArc = !(_wm->_mode & kWMModeWin95) || (_wm->_mode & kWMModeForceMacBorder);
 
+	// Fill in the corners with black
+	_composeSurface->fillRect(r, _wm->_colorBlack);
+	_composeSurface->drawRoundRect(r, shouldUseDesktopArc ? kDesktopArc : 0, _wm->_colorWhite, true);
+	_composeSurface->fillRect(Common::Rect(r.left, 7, r.right, kMenuHeight), _wm->_colorWhite);
+	_composeSurface->hLine(r.left, kMenuHeight - 1, r.right - 1, _wm->_colorBlack);
+
+	for (uint i = 0; i < _items.size(); i++)
+		drawTitle(_items[i], (uint)_activeItem == i);
+}
+
+void MacMenu::drawTitle(const MacMenuItem *title, bool isOpen) {
+	const uint32 backColor = isOpen ? _wm->_colorBlack : _wm->_colorWhite;
+	Common::Rect r = title->bbox;
+	r.left -= _isWin95Look ? 1 : 2;
+	r.right += 3;
+	r.bottom++;
+	if (_align == kTextAlignRight)
+		r.translate(-2, 0);
+
+	if (isOpen)
+		_composeSurface->fillRect(r, backColor);
+
+	uint32 color = isOpen ? _wm->_colorWhite : _wm->_colorBlack;
+	bool hasPattern = !title->enabled;
+	if (hasPattern && isOpen && hasGray()) {
+		hasPattern = false;
+		color = _wm->_colorGray80;
+	}
+
+	const int width = title->bbox.width();
+	const int x = title->bbox.left + (_align == kTextAlignRight ? -kMenuLeftMargin : kMenuLeftMargin);
+	const int y = title->bbox.top + (_wm->_fontMan->hasBuiltInFonts() ? 2 : 1);
+	if (title->unicode) {
+		const int accOff = _align == kTextAlignRight ? width - _font->getStringWidth(title->unicodeText) : 0;
+		Common::UnicodeBiDiText utxt(title->unicodeText);
+
+		_font->drawString(_composeSurface, utxt.visual, x, y, width, color, _align, 0, true);
+		underlineAccelerator(_composeSurface, _font, utxt, x + accOff, y, title->shortcutPos, color);
+	} else if ((title->text == "\xf0" || title->text == "\x14") && drawApple(x - 1, title->bbox.top + 1, title->enabled)) {
+		hasPattern = false;	// It has mixed colors then
+	} else {
+		const Font *font = getMenuFont(title->style);
+		Common::String text = title->text;
+		if (text == "\xf0") {
+			font = _wm->_fontMan->getFont(Graphics::MacFont(kMacFontSymbol, 12, 0));
+			if (_wm->_fontMan->hasBuiltInFonts()) // Replace with (c) symbol if we have built-in fonts
+				text = "\xa9";
+		}
+
+		font->drawString(_composeSurface, text, x, y, width, color, Graphics::kTextAlignLeft, 0, true);
+	}
+
+	if (hasPattern)
+		drawPattern(_composeSurface, Common::Rect(x, 1, r.right, kMenuHeight - 2), false, backColor);
+}
+
+bool MacMenu::draw(ManagedSurface *g, bool forceRedraw) {
 	if (!_isVisible)
 		return false;
 
 	if (_dimensionsDirty)
 		calcDimensions();
+
+	if (_active && (openSubMenu() || scrollMenu()))
+		_contentIsDirty = true;
 
 	if (!_contentIsDirty && !forceRedraw)
 		return false;
@@ -1168,100 +1356,23 @@ bool MacMenu::draw(ManagedSurface *g, bool forceRedraw) {
 		_overlayDirty = false;
 	} else {
 		_composeSurface->clear(_wm->_colorGreen);
-
-		bool shouldUseDesktopArc = !(_wm->_mode & kWMModeWin95) || (_wm->_mode & kWMModeForceMacBorder);
-
-		// Fill in the corners with black
-		_composeSurface->fillRect(r, _wm->_colorBlack);
-		_composeSurface->drawRoundRect(r, shouldUseDesktopArc ? kDesktopArc : 0, _wm->_colorWhite, true);
-
-		r.top = 7;
-		_composeSurface->fillRect(r, _wm->_colorWhite);
-		r.top = kMenuHeight - 1;
-		r.bottom++;
-		_composeSurface->fillRect(r, _wm->_colorGreen);
-		r.bottom--;
-		_composeSurface->fillRect(r, _wm->_colorBlack);
-
-		for (uint i = 0; i < _items.size(); i++) {
-			int color = _wm->_colorBlack;
-			MacMenuItem *it = _items[i];
-
-			if ((uint)_activeItem == i) {
-				Common::Rect hbox = it->bbox;
-
-				hbox.left -= _isWin95Look ? 1 : 2;
-				hbox.right += 3;
-				hbox.bottom += 1;
-
-				if (_align == kTextAlignRight) {
-					hbox.left -= 2;
-					hbox.right -= 2;
-				}
-
-				_composeSurface->fillRect(hbox, _wm->_colorBlack);
-				color = (_hasGrayItems && !it->enabled) ? _wm->_colorGray80 : _wm->_colorWhite;
-			}
-
-			int y = it->bbox.top + (_wm->_fontMan->hasBuiltInFonts() ? 2 : 1);
-			int x = _align == kTextAlignRight ? -kMenuLeftMargin : kMenuLeftMargin;
-			x += it->bbox.left;
-
-			ManagedSurface *s = _composeSurface;
-			int tx = x, ty = y;
-
-			if (!it->enabled) {
-				s = &_tempSurface;
-				tx = 0;
-				ty = 0;
-				_tempSurface.clear(_wm->_colorGreen);
-			}
-
-			if (it->unicode) {
-				int accOff = _align == kTextAlignRight ? it->bbox.width() - _font->getStringWidth(it->unicodeText) : 0;
-				Common::UnicodeBiDiText utxt(it->unicodeText);
-
-				_font->drawString(s, utxt.visual, tx, ty, it->bbox.width(), color, _align, 0, true);
-				underlineAccelerator(s, _font, utxt, tx + accOff, ty, it->shortcutPos, color);
-			} else {
-				const Font *font = nullptr;
-				Common::String text = it->text;
-
-				if (text == "\xf0") {
-					font = _wm->_fontMan->getFont(Graphics::MacFont(kMacFontSymbol, 12, 0));
-
-					if (_wm->_fontMan->hasBuiltInFonts()) // Replace with (c) symbol if we have built-in fonts
-						text = "\xa9";
-
-				} else {
-					font = getMenuFont(it->style);
-				}
-
-				const bool isColorApple = _hasGrayItems && it->enabled && (it->text == "\xf0" || it->text == "\x14") && drawColorApple(x - 1, it->bbox.top + 1);
-				if (!isColorApple)
-					font->drawString(s, text, tx, ty, it->bbox.width(), color, Graphics::kTextAlignLeft, 0, true);
-			}
-
-			if (!it->enabled) {
-				const int pattern = ((uint)_activeItem == i && _hasGrayItems) ? kPatternSolid : kPatternCheckers2;
-				if (_wm->_pixelformat.bytesPerPixel == 1) {
-					drawMenuPattern<byte>(_tempSurface, *_composeSurface, _wm->getBuiltinPatterns()[pattern - 1], x, y, it->bbox.width(), _wm->_colorGreen);
-				} else if (_wm->_pixelformat.bytesPerPixel == 2) {
-					drawMenuPattern<uint16>(_tempSurface, *_composeSurface, _wm->getBuiltinPatterns()[pattern - 1], x, y, it->bbox.width(), _wm->_colorGreen);
-				} else {
-					drawMenuPattern<uint32>(_tempSurface, *_composeSurface, _wm->getBuiltinPatterns()[pattern - 1], x, y, it->bbox.width(), _wm->_colorGreen);
-				}
-			}
-		}
+		drawBar();
 	}
+
+	const bool isEnabled = _activeItem == -1 || _items[_activeItem]->enabled;
+	for (const MacMenuSubMenu *menu : _menustack)
+		drawMenu(_composeSurface, menu, isEnabled);
 
 	if (!(_wm->_mode & kWMModeNoSystemRedraw)) {
-		if ((_wm->_mode & kWMModalMenuMode) || !_wm->_screen)
+		if (_active && (_wm->_mode & kWMModalMenuMode) && _wm->_screenCopy) {
+			// Menus which are closed now have to disappear
+			ManagedSurface screen;
+			screen.copyFrom(*_wm->_screenCopy);
+			screen.transBlitFrom(*_composeSurface, _wm->_colorGreen);
+			g_system->copyRectToScreen(screen.getPixels(), screen.pitch, 0, 0, screen.w, screen.h);
+		} else if ((_wm->_mode & kWMModalMenuMode) || !_wm->_screen) {
 			g_system->copyRectToScreen(_composeSurface->getBasePtr(_bbox.left, _bbox.top), _composeSurface->pitch, _bbox.left, _bbox.top, _bbox.width(), _bbox.height());
-	}
-
-	for (uint i = 0; i < _menustack.size(); i++) {
-		renderSubmenu(_menustack[i], (i == _menustack.size() - 1));
+		}
 	}
 
 	if (g)
@@ -1273,192 +1384,122 @@ bool MacMenu::draw(ManagedSurface *g, bool forceRedraw) {
 	return true;
 }
 
-void MacMenu::renderSubmenu(MacMenuSubMenu *menu, bool recursive) {
-	Common::Rect *r = &menu->bbox;
-
-	if (r->width() == 0 || r->height() == 0)
+void MacMenu::drawMenu(ManagedSurface *dst, const MacMenuSubMenu *menu, bool isEnabled) {
+	const Common::Rect &frame = menu->bbox;
+	Common::Rect content = getContent(menu);
+	content.clip(Common::Rect(dst->w, dst->h));
+	if (content.isEmpty())
 		return;
 
-	bool topMenuEnabled = _activeItem == -1 || _items[_activeItem]->enabled;
-
-	_composeSurface->fillRect(*r, _wm->_colorWhite);
-	_composeSurface->frameRect(*r, _wm->_colorBlack);
-	_composeSurface->vLine(r->right, r->top + 3, r->bottom + (_isWin95Look ? 1 : 0), _wm->_colorBlack);
-	_composeSurface->hLine(r->left + 3, r->bottom, r->right + (_isWin95Look ? 1 : 0), _wm->_colorBlack);
-	if (_isWin95Look) {
-		_composeSurface->vLine(r->right + 1, r->top + 3, r->bottom + 1, _wm->_colorBlack);
-		_composeSurface->hLine(r->left + 3, r->bottom + 1, r->right + 1, _wm->_colorBlack);
+	const uint32 frameColor = _hasStyle ? _textColor : _wm->_colorBlack;
+	dst->frameRect(frame, frameColor);
+	for (int i = 0; i < (_isWin95Look ? 2 : 1); i++) {
+		dst->vLine(frame.right + i, frame.top + 3, frame.bottom + (_isWin95Look ? 1 : 0), frameColor);
+		dst->hLine(frame.left + 3, frame.bottom + i, frame.right + (_isWin95Look ? 1 : 0), frameColor);
 	}
 
-	int y = r->top + 1;
-	int x = _align == kTextAlignRight ? -_menuRightDropdownPadding: _menuLeftDropdownPadding;
-	x += r->left;
+	ManagedSurface s(*dst, content);
+	s.clear(_hasStyle ? _backColor : _wm->_colorWhite);
 
-	int maxVis = menu->bbox.height() / _menuDropdownItemHeight;
-	int numVis = menu->items.size() - menu->visStart - menu->visEnd + ABS(menu->scroll);
-	numVis = MIN(numVis, maxVis);
-
-	int ovTop = menu->visStart + menu->scroll; // Number of items overflowing from top
-	int ovBot = menu->items.size() - ovTop - numVis; // Number of items overflowing from bottom
-
-	for (int i = menu->visStart + menu->scroll; i < (int)menu->items.size(); i++) {
-		if ((ovTop && i == menu->visStart + menu->scroll) ||
-			(ovBot && i == numVis - 1 + menu->scroll + menu->visStart)) {
-			int direction = (i == menu->visStart + menu->scroll) ? 1 : -1;
-
-			int arrowX = _align == kTextAlignRight ? menu->bbox.right - _menuRightDropdownPadding : menu->bbox.left + _menuLeftDropdownPadding;
-			int arrowY = direction == 1 ? menu->bbox.top + _menuDropdownItemHeight / 2 : menu->bbox.bottom - _menuDropdownItemHeight / 2;
-
-			drawScrollArrow(arrowX, arrowY, direction);
-
-			y += _menuDropdownItemHeight;
-			continue;
-		}
-
-		Common::String text(menu->items[i]->text);
-		Common::String acceleratorText(getAcceleratorString(menu->items[i], ""));
-
-		Common::U32String unicodeText(menu->items[i]->unicodeText);
-
-		int accOff = _align == kTextAlignRight ? r->width() - _font->getStringWidth(unicodeText) : 0;
-
-		int shortcutPos = menu->items[i]->shortcutPos;
-
-		int accelX = r->right - 25;
-		int arrowX = r->right - 14;
-
-		if (_align == kTextAlignRight) {
-			accelX = r->left + 25;
-			arrowX = r->left + 14;
-		}
-
-		int color = _wm->_colorBlack;
-		if (i == menu->highlight && (!text.empty() || !unicodeText.empty()) && topMenuEnabled && menu->items[i]->enabled) {
-			color = _wm->_colorWhite;
-			Common::Rect trect(r->left, y - (_wm->_fontMan->hasBuiltInFonts() ? 1 : 0), r->right, y + _font->getFontHeight());
-
-			if (!_isWin95Look)
-				trect = Common::Rect(r->left, y, r->right, y + getItemHeight(menu->items[i]));
-
-			_composeSurface->fillRect(trect, _wm->_colorBlack);
-
-			if (_selectedItem != i) {
-				if (menu->items[i]->unicode) {
-					_wm->sayText(menu->items[i]->unicodeText);
-				} else {
-					_wm->sayText(Common::U32String(menu->items[i]->text, getMenuEncoding()));
-				}
-			}
-		}
-
-		if (!text.empty() || !unicodeText.empty()) {
-			ManagedSurface *s = _composeSurface;
-			int tx = x, ty = y;
-
-			const bool isDisabled = !topMenuEnabled || !menu->items[i]->enabled;
-			if (isDisabled && _hasGrayItems) {
-				color = _wm->_colorGray80;
-			} else if (isDisabled) {
-				s = &_tempSurface;
-				tx = 0;
-				ty = 0;
-				accelX -= x;
-				arrowX -= x;
-
-				_tempSurface.clear(_wm->_colorGreen);
-			}
-
-			if (menu->items[i]->unicode) {
-				Common::UnicodeBiDiText utxt(unicodeText);
-				_font->drawString(s, utxt.visual, tx, ty, r->width(), color, _align, 0, true);
-				underlineAccelerator(s, _font, utxt, tx + accOff, ty, shortcutPos, color);
-			} else {
-				const Font *font = getMenuFont(menu->items[i]->style);
-				int textX = tx;
-				if (menu->items[i]->iconId && !_isWin95Look) {
-					drawIcon(s, menu->items[i], tx, ty + 1, color);
-					textX += kMenuIconText;
-					ty += (getItemHeight(menu->items[i]) - _menuDropdownItemHeight) / 2;
-				}
-
-				font->drawString(s, text, textX, ty, r->width(), color, Graphics::kTextAlignLeft, 0, true);
-			}
-
-			if (menu->items[i]->checked) {
-				const Font *font = getMenuFont(menu->items[i]->style);
-				int checkSymbol = menu->items[i]->checkSymbol;
-				if (!checkSymbol)
-					checkSymbol = _wm->_fontMan->hasBuiltInFonts() ? 0xD7 : 18;
-
-				int padding = _align == kTextAlignRight ? -_menuRightDropdownPadding: _menuLeftDropdownPadding;
-				int offset = _align == kTextAlignRight ? padding - font->getCharWidth(checkSymbol) : 3;
-
-				// calculating the padding and offset, we draw the √ at the center
-				font->drawChar(s, checkSymbol, tx - padding + offset, ty, color);
-			}
-
-			if (!acceleratorText.empty() && shortcutPos == -1)
-				_font->drawString(s, acceleratorText, accelX, ty, r->width(), color);
-
-			if (menu->items[i]->submenu != nullptr)
-				drawSubMenuArrow(s, arrowX, ty, color);
-
-			if (isDisabled && !_hasGrayItems) {
-				if (_wm->_pixelformat.bytesPerPixel == 1) {
-					drawMenuPattern<byte>(_tempSurface, *_composeSurface, _wm->getBuiltinPatterns()[kPatternCheckers2 - 1], x, y, r->width(), _wm->_colorGreen);
-				} else if (_wm->_pixelformat.bytesPerPixel == 2) {
-					drawMenuPattern<uint16>(_tempSurface, *_composeSurface, _wm->getBuiltinPatterns()[kPatternCheckers2 - 1], x, y, r->width(), _wm->_colorGreen);
-				} else {
-					drawMenuPattern<uint32>(_tempSurface, *_composeSurface, _wm->getBuiltinPatterns()[kPatternCheckers2 - 1], x, y, r->width(), _wm->_colorGreen);
-				}
-			}
-
-		} else if (_hasGrayItems) {
-			_composeSurface->hLine(r->left + 1, y + _menuDropdownItemHeight / 2, r->right - 2, _wm->_colorGray80);
-		} else { // Delimiter
-			if (_wm->_pixelformat.bytesPerPixel == 1) {
-				drawMenuDelimiter<byte>(*_composeSurface, r, y + _menuDropdownItemHeight / 2, _wm->_colorBlack, _wm->_colorWhite);
-			} else if (_wm->_pixelformat.bytesPerPixel == 2) {
-				drawMenuDelimiter<uint16>(*_composeSurface, r, y + _menuDropdownItemHeight / 2, _wm->_colorBlack, _wm->_colorWhite);
-			} else {
-				drawMenuDelimiter<uint32>(*_composeSurface, r, y + _menuDropdownItemHeight / 2, _wm->_colorBlack, _wm->_colorWhite);
-			}
-		}
-
-		y += getItemHeight(menu->items[i]);
+	Common::Rect r(getContent(menu).width(), 0);
+	r.translate(0, -menu->scroll);
+	for (int i = 0; i < (int)menu->items.size(); i++) {
+		r.bottom = r.top + getItemHeight(menu->items[i]);
+		if (r.bottom > 0 && r.top < s.h)
+			drawItem(&s, menu->items[i], r, i == menu->highlight, isEnabled && menu->items[i]->enabled, (content.left + content.top) & 1);
+		r.top = r.bottom;
 	}
 
-	_selectedItem = menu->highlight;
-
-	if (recursive && topMenuEnabled && menu->highlight != -1 && menu->items[menu->highlight]->enabled && menu->items[menu->highlight]->submenu != nullptr)
-		renderSubmenu(menu->items[menu->highlight]->submenu, false);
-
-	if (_wm->_mode & kWMModalMenuMode) {
-		// TODO: Instead of cropping, reposition the submenu
-		int w = r->width() + 2;
-		if (r->left + w >= _composeSurface->w)
-			w = _composeSurface->w - 1 - r->left;
-
-		int h = r->height() + 2;
-		if (r->top + h >= _composeSurface->h)
-			h = _composeSurface->h - 1 - r->top;
-
-		Graphics::ManagedSurface g;
-		g.copyFrom(*_wm->_screenCopy);
-		g.transBlitFrom(*_composeSurface, _wm->_colorGreen);
-		g_system->copyRectToScreen(g.getBasePtr(r->left, r->top), g.pitch, r->left, r->top, w, h);
-	}
+	if (menu->scroll > 0)
+		drawScrollArrow(&s, true);
+	if (r.top > s.h)
+		drawScrollArrow(&s, false);
 }
 
-void MacMenu::drawSubMenuArrow(ManagedSurface *dst, int x, int y, int color) {
-	int height = 11;
-	for (int col = 0; col < 6; col++) {
-		if (_align != kTextAlignRight) {
-			dst->vLine(x + col, y + col + 1, y + col + height + 1, color);
-		} else {
-			dst->vLine(x - col, y + col + 1, y + col + height + 1, color);
+void MacMenu::drawScrollArrow(ManagedSurface *s, bool up) const {
+	const int top = up ? 0 : s->h - kMenuScrollHeight;
+	s->fillRect(Common::Rect(0, top, s->w, top + kMenuScrollHeight), _hasStyle ? _backColor : _wm->_colorWhite);
+
+	const int x = _textLeft - 1;
+	for (int i = 0; i < 6; i++)
+		s->hLine(x + 5 - i, top + (up ? 5 + i : 10 - i), x + 5 + i, _hasStyle ? _textColor : _wm->_colorBlack);
+}
+
+void MacMenu::drawItem(ManagedSurface *s, const MacMenuItem *item, const Common::Rect &r, bool isSelected, bool isEnabled, bool isOddPattern) const {
+	const uint32 backColor = _hasStyle ? _backColor : _wm->_colorWhite;
+
+	if (item->text.empty() && item->unicodeText.empty()) {
+		const int y = r.top + r.height() / 2;
+		s->hLine(0, y, r.right - 1, hasGray() ? _wm->_colorGray80 : _wm->_colorBlack);
+		if (!hasGray())
+			drawPattern(s, Common::Rect(0, y, r.right, y + 1), !isOddPattern, backColor);
+
+		return;
+	}
+
+	uint32 color = _hasStyle ? _textColor : _wm->_colorBlack;
+	if (!isEnabled && hasGray())
+		color = _wm->_colorGray80;
+
+	if (isSelected && isEnabled) {
+		color = _hasStyle ? _backColor : _wm->_colorWhite;
+		if (_isWin95Look)	// Only as high as the text
+			s->fillRect(Common::Rect(0, r.top - (_wm->_fontMan->hasBuiltInFonts() ? 1 : 0), r.right, r.top + _font->getFontHeight()), _wm->_colorBlack);
+		else
+			s->fillRect(r, _hasStyle ? _textColor : _wm->_colorBlack);
+	}
+
+	// The text is in the middle of the place for the icon
+	const bool isRight = _align == kTextAlignRight, hasIcon = item->iconId && !_isWin95Look;
+	const int y = r.top + (hasIcon ? (r.height() - kMenuDropdownItemHeight) / 2 : 0);
+	const bool hasPattern = !isEnabled && !hasGray();
+	int textEnd = r.right;
+	int x = isRight ? -(_isWin95Look ? kMenuWin95RightDropdownPadding + 1 : _textLeft + 2) : _textLeft;
+	if (item->unicode) {
+		Common::UnicodeBiDiText utxt(item->unicodeText);
+		_font->drawString(s, utxt.visual, x, y, r.width() + 2, color, _align, 0, true);
+		underlineAccelerator(s, _font, utxt, x + (isRight ? r.width() + 2 - _font->getStringWidth(item->unicodeText) : 0), y, item->shortcutPos, color);
+	} else {
+		if (hasIcon) {
+			drawIcon(s, item, x, r.top + 1, color);
+			x += kMenuIconText;
 		}
-		height -= 2;
+
+		const Font *font = getItemFont(item->style);
+		font->drawString(s, item->text, x, y, isRight ? r.width() + 2 : 0x7fff, color, _align);
+		if (!isRight)
+			textEnd = MIN<int>(textEnd, x + font->getStringWidth(item->text));
+	}
+
+	if (item->checked) {
+		const bool hasBuiltInFonts = _wm->_fontMan->hasBuiltInFonts();
+		int mark = item->checkSymbol ? item->checkSymbol : kMenuCheckMark;
+
+		// The other fonts do not have the marks of the system font
+		const Font *font = mark < 32 || (mark == 0xc3 && hasBuiltInFonts) ? getMenuFont() : getItemFont(kMacFontRegular);
+		if (hasBuiltInFonts && (mark == kMenuCheckMark || mark == 0xc3))
+			mark = 0xd7;
+		font->drawChar(s, mark, isRight ? r.right - kMenuMarkMargin - font->getCharWidth(mark) : kMenuMarkMargin, y, color);
+	}
+
+	// What an italic letter has beyond its width stays solid
+	if (hasPattern)
+		drawPattern(s, Common::Rect(r.left, r.top, textEnd, r.bottom), isOddPattern, backColor);
+
+	if (item->shortcut && item->shortcutPos == -1) {
+		getItemFont(kMacFontRegular)->drawString(s, getAcceleratorString(item, ""), isRight ? _keyRight : r.right - _keyRight, y, r.width(), color);
+		if (hasPattern && !isRight)
+			drawPattern(s, Common::Rect(MAX<int>(textEnd, r.right - _keyRight - 2), r.top, r.right, r.bottom), isOddPattern, backColor);
+	}
+
+	if (item->submenu) {
+		// A disabled one has its own pattern
+		const int top = r.top + (_isWin95Look ? 1 : r.height() / 2 - 6), last = _isWin95Look ? 11 : 10;
+		const int step = hasPattern ? 2 : 1;
+		for (int i = 0; i < 6; i++) {
+			for (int j = i; j <= last - i; j += step)
+				s->setPixel(isRight ? _arrowRight - 1 - i : r.right - _arrowRight + i, top + j, color);
+		}
 	}
 }
 
@@ -1505,59 +1546,37 @@ bool MacMenu::checkIntersects(Common::Rect &rect) {
 	return false;
 }
 
-static void scrollCallback(void *data) {
-	MacMenu *menu = (MacMenu *)data;
-	MacMenuSubMenu *subMenu = menu->_menustack.back();
-
-	int maxVis = subMenu->bbox.height() / menu->getDropdownItemHeight();
-	int numVis = subMenu->items.size() - subMenu->visStart - subMenu->visEnd + ABS(subMenu->scroll);
-	numVis = MIN(numVis, maxVis);
-
-	int ovTop = subMenu->visStart + subMenu->scroll; // Number of items overflowing from top
-	int ovBot = subMenu->items.size() - ovTop - numVis; // Number of items overflowing from bottom
-
-	if (menu->getScrollDirection() == -1) {
-		if (ovTop) {
-			subMenu->scroll--;
-			menu->renderSubmenu(subMenu);
-		}
-	} else {
-		if (ovBot) {
-			subMenu->scroll++;
-			menu->renderSubmenu(subMenu);
-		}
-	}
+void MacMenu::saySelection() {
+	const MacMenuSubMenu *menu = _menustack.back();
+	if (menu->highlight == -1)
+		return;
+	const MacMenuItem *item = menu->items[menu->highlight];
+	_wm->sayText(item->unicode ? item->unicodeText : Common::U32String(item->text, getMenuEncoding()));
 }
 
 bool MacMenu::mouseClick(int x, int y) {
 	if (_dimensionsDirty)		// Nothing was drawn yet
 		calcDimensions();
 
+	const Common::Point pos(x, y);
 	if (_bbox.contains(x, y)) {
 		for (uint i = 0; i < _items.size(); i++) {
 			if (_items[i]->bbox.contains(x, y)) {
-				if ((uint)_activeItem == i)
+				if ((uint)_activeItem == i && (_menustack.empty() || (_menustack.size() == 1 && _menustack[0]->highlight == -1)))
 					return true; // We catch the event but do not do anything
 
-				if (_activeItem != -1) { // Restore background
-					if (_items[_activeItem]->submenu != nullptr) {
-						if (_wm->_mode & kWMModalMenuMode)
-							g_system->copyRectToScreen(_wm->_screenCopy->getPixels(), _wm->_screenCopy->pitch, 0, 0, _wm->_screenCopy->w, _wm->_screenCopy->h);
-
-						_menustack.pop_back(); // Drop previous submenu
-						_contentIsDirty = true;
-						_wm->setFullRefresh(true);
-					}
-				}
-
 				_activeItem = i;
-				_activeSubItem = -1;
-				_selectedItem = -1;
-				if (_items[_activeItem]->submenu != nullptr) {
-					_menustack.push_back(_items[_activeItem]->submenu);
-					_items[_activeItem]->submenu->highlight = -1;
-					_contentIsDirty = true;
+				closeSubMenus();
+
+				if (_items[i]->submenu) {
+					_items[i]->submenu->highlight = -1;
+					_items[i]->submenu->scroll = 0;
+					_menustack.push_back(_items[i]->submenu);
 				}
+
+				_contentIsDirty = true;
+				_wm->setFullRefresh(true);
+				break;
 			}
 		}
 
@@ -1571,123 +1590,12 @@ bool MacMenu::mouseClick(int x, int y) {
 	if (!_active)
 		return false;
 
-	bool topMenuEnabled = _activeItem == -1 || _items[_activeItem]->enabled;
-
-	if (_menustack.size() > 0 && _menustack.back()->bbox.contains(x, y)) {
-		MacMenuSubMenu *menu = _menustack.back();
-		int numSubItem = ytoItem(menu, y);
-		int selectedOption = numSubItem;
-		numSubItem += menu->visStart + menu->scroll;
-		numSubItem = MIN((uint)numSubItem, menu->items.size() - 1);
-
-		if (numSubItem != _activeSubItem) {
-			if (_wm->_mode & kWMModalMenuMode) {
-				if (_activeSubItem == -1 || (topMenuEnabled && menu->items[_activeSubItem]->enabled && menu->items[_activeSubItem]->submenu != nullptr))
-					g_system->copyRectToScreen(_wm->_screenCopy->getPixels(), _wm->_screenCopy->pitch, 0, 0, _wm->_screenCopy->w, _wm->_screenCopy->h);
-			}
-
-			int maxVis = menu->bbox.height() / _menuDropdownItemHeight;
-			int numItemsVisible = menu->items.size() - menu->visStart - menu->visEnd + ABS(menu->scroll);
-			numItemsVisible = MIN(numItemsVisible, maxVis);
-
-			int ovTop = menu->visStart + menu->scroll;
-			int ovBot = menu->items.size() - ovTop - numItemsVisible;
-
-			// If the user clicks on the "Scroll Up Arrow" or the "Scroll Down Arrow" then ignore the selection
-			if (!(ovTop && selectedOption == 0) && !(ovBot && numItemsVisible == maxVis && ytoItem(menu, y) == numItemsVisible - 1)) {
-				_activeSubItem = numSubItem;
-				menu->highlight = _activeSubItem;
-			}
-
-			if (selectedOption == 0) {
-				if (ovTop) {
-					if (!_scrollTimerActive) {
-						_scrollDirection = -1;
-						_scrollTimerActive = true;
-						g_system->getTimerManager()->installTimerProc(&scrollCallback, SCROLL_DELAY, this, "Scroll Up Handler");
-					}
-				}
-			} else if (selectedOption == numItemsVisible - 1) {
-				if (ovBot && numItemsVisible == maxVis) {
-					if (!_scrollTimerActive) {
-						_scrollDirection = 1;
-						_scrollTimerActive = true;
-						g_system->getTimerManager()->installTimerProc(&scrollCallback, SCROLL_DELAY, this, "Scroll Down Handler");
-					}
-				}
-			} else {
-				if (_scrollTimerActive) {
-					_scrollTimerActive = false;
-					g_system->getTimerManager()->removeTimerProc(&scrollCallback);
-				}
-			}
-
-			_contentIsDirty = true;
-			_wm->setFullRefresh(true);
-		}
-
-		return true;
-	} else {
-		if (_scrollTimerActive) {
-			_scrollTimerActive = false;
-			g_system->getTimerManager()->removeTimerProc(&scrollCallback);
-		}
+	if (selectItem(pos)) {
+		saySelection();
+		_contentIsDirty = true;
+		_wm->setFullRefresh(true);
 	}
-
-	if (topMenuEnabled && _activeSubItem != -1) {
-		Graphics::MacMenuItem *subitem = _menustack.back()->items[_activeSubItem];
-
-		if (subitem->submenu != nullptr && subitem->enabled && subitem->submenu->bbox.contains(x, y)) {
-			_menustack.push_back(subitem->submenu);
-
-			_activeSubItem = 0;
-			_contentIsDirty = true;
-			_wm->setFullRefresh(true);
-
-			_menustack.back()->highlight = 0;
-
-			return true;
-		}
-	}
-
-	if (_menustack.size() > 1) {
-		if (_menustack[_menustack.size() - 2]->bbox.contains(x, y)) {
-			_menustack.back()->highlight = -1; // Erase it for the closed popup
-
-			if (_wm->_mode & kWMModalMenuMode) {
-				int x1 = _menustack.back()->bbox.left;
-				int y1 = _menustack.back()->bbox.top;
-				uint w = _menustack.back()->bbox.width() + 2;
-				uint h = _menustack.back()->bbox.height() + 2;
-
-				if (x1 + (int)w > _wm->_screenCopy->w)
-					w = _wm->_screenCopy->w - 1 - x1;
-				if (y1 + (int)h > _wm->_screenCopy->h)
-					h = _wm->_screenCopy->h - 1 - y1;
-
-				g_system->copyRectToScreen(_wm->_screenCopy->getBasePtr(x1, y1), _wm->_screenCopy->pitch, x1, y1, w, h);
-			}
-
-			_menustack.pop_back();
-
-			MacMenuSubMenu *menu = _menustack.back();
-
-			_activeSubItem = menu->highlight = ytoItem(menu, y);
-
-			_contentIsDirty = true;
-			_wm->setFullRefresh(true);
-
-			return true;
-		}
-	}
-
-	if (_activeItem != -1) {
-		_activeSubItem = -1;
-
-		return true;
-	}
-
-	return false;
+	return _activeItem != -1;
 }
 
 bool MacMenu::contains(int x, int y) {
@@ -1697,17 +1605,7 @@ bool MacMenu::contains(int x, int y) {
 		if (_menustack[i]->bbox.contains(x, y))
 			return true;
 	}
-	if (_activeSubItem != -1 && _menustack.back()->items[_activeSubItem]->submenu != nullptr)
-		if (_menustack.back()->items[_activeSubItem]->submenu->bbox.contains(x, y))
-			return true;
 	return false;
-}
-
-void MacMenu::drawScrollArrow(int arrowX, int arrowY, int direction) {
-	int arrowHeight = getMenuFont()->getFontHeight() / 2;
-
-	for (int j = 0; j <= arrowHeight / 2; j++)
-		_composeSurface->hLine(arrowX - j, arrowY + j * direction, arrowX + j, _wm->_colorBlack);
 }
 
 bool MacMenu::mouseMove(int x, int y) {
@@ -1743,11 +1641,6 @@ bool MacMenu::checkCallback(bool unicode) {
 void MacMenu::closeMenu() {
 	setActive(false);
 
-	if (_scrollTimerActive) {
-		_scrollTimerActive = false;
-		g_system->getTimerManager()->removeTimerProc(&scrollCallback);
-	}
-
 	if (_wm->_mode & kWMModeAutohideMenu)
 		_isVisible = false;
 
@@ -1755,14 +1648,8 @@ void MacMenu::closeMenu() {
 		_wm->disableScreenCopy();
 	}
 
-	for (uint i = 0; i < _menustack.size(); i++) {
-		_menustack[i]->highlight = -1;
-	}
-
+	closeSubMenus();
 	_activeItem = -1;
-	_activeSubItem = -1;
-	_selectedItem = -1;
-	_menustack.clear();
 
 	_wm->setFullRefresh(true);
 }
@@ -1772,29 +1659,30 @@ bool MacMenu::mouseRelease(int x, int y) {
 		return false;
 
 	bool haveCallBack = false;
-	if (_activeItem != -1 && _activeSubItem != -1 && _items[_activeItem]->enabled && _menustack.back()->items[_activeSubItem]->enabled) {
+	const int selected = _menustack.empty() ? -1 : _menustack.back()->highlight;
+	if (selected == -1 ? _menustack.size() > 1 && getContent(_menustack[_menustack.size() - 2]).contains(x, y) : _menustack.back()->items[selected]->submenu != nullptr) {
 		// no action if item has submenu
-		if (_menustack.back()->items[_activeSubItem]->submenu) {
-			return false;
-		}
-		if (_menustack.back()->items[_activeSubItem]->unicode) {
-			if (checkCallback(true)) {
-				(*_unicodeccallback)(_menustack.back()->items[_activeSubItem]->action,
-									 _menustack.back()->items[_activeSubItem]->unicodeText, _cdata);
-				haveCallBack = true;
-			}
-		} else {
-			if (checkCallback()) {
-				(*_ccallback)(_menustack.back()->items[_activeSubItem]->action,
-							  _menustack.back()->items[_activeSubItem]->text, _cdata);
-				haveCallBack = true;
-			}
-		}
+		return false;
 	}
 
 	// Set last active items and subitems before leaving!
 	_lastActiveItem = _activeItem;
-	_lastActiveSubItem = _activeSubItem;
+	_lastActiveSubItem = selected;
+
+	if (selected != -1) {
+		MacMenuItem *item = _menustack.back()->items[selected];
+		if (item->unicode) {
+			if (checkCallback(true)) {
+				(*_unicodeccallback)(item->action, item->unicodeText, _cdata);
+				haveCallBack = true;
+			}
+		} else {
+			if (checkCallback()) {
+				(*_ccallback)(item->action, item->text, _cdata);
+				haveCallBack = true;
+			}
+		}
+	}
 
 	// if the mode is not win95, or the click position is outside of the menu, then we close it
 	if (!(_wm->_mode & kWMModeWin95) || !contains(x, y) || haveCallBack)
@@ -1927,6 +1815,7 @@ void MacMenu::eventLoop() {
 		}
 
 		if (_active) {
+			draw(_wm->_screen);	// It can scroll
 			g_system->updateScreen();
 			g_system->delayMillis(10);
 		}

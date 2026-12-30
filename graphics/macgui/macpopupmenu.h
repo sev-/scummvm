@@ -22,8 +22,6 @@
 #ifndef GRAPHICS_MACGUI_MACPOPUPMENU_H
 #define GRAPHICS_MACGUI_MACPOPUPMENU_H
 
-#include "common/hashmap.h"
-
 #include "graphics/macgui/macmenu.h"
 
 namespace Graphics {
@@ -54,37 +52,13 @@ public:
 	const Common::Array<int> &getSelection() const { return _selection; }
 
 private:
-	struct Level {	// An open menu
-		MacMenuSubMenu *menu;
-		Common::Rect rect;		// Of the items, also of those which are not on the screen
-		Common::Rect visible;
-		int selected;
-	};
-
-	static MacMenuItem *getItem(const Level &level, int item);
-	const Font *getItemFont(int style);
-	int getHeight(const MacMenuItem *item) const;
-	bool openLevel(MacMenuSubMenu *menu, int x, int y, int item, const Common::Rect *parent = nullptr);
-	bool select(const Common::Point &pos);		// True if something has changed
-	bool isSelected() const;
+	bool place(int x, int y, int item);
 	bool contains(const Common::Point &pos) const;
-	Common::Rect getItemRect(const Level &level, int item) const;	// Empty if it is not visible
-	int getItemAt(const Level &level, const Common::Point &pos) const;
-	bool scroll(const Common::Point &pos);
 	void drawPopUp();
-	void drawLevel(const Level &level);
-	void drawItem(const Level &level, int item, const Common::Rect &r);
-	void drawArrow(const Common::Rect &r, bool up);
 
 	ManagedSurface _background;
-	Common::Array<Level> _levels;
 	Common::Array<int> _selection;
 	bool _staysOpen = false;
-
-	bool _hasStyle = false;
-	MacFont _itemFont;
-	uint32 _textColor;
-	uint32 _backColor;
 };
 
 } // End of namespace Graphics
