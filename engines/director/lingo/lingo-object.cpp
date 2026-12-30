@@ -86,6 +86,7 @@
 #include "director/lingo/xlibs/f/feiprefs.h"
 #include "director/lingo/xlibs/f/fileexists.h"
 #include "director/lingo/xlibs/f/fileio.h"
+#include "director/lingo/xlibs/f/fillxobj.h"
 #include "director/lingo/xlibs/f/findereventsxcmd.h"
 #include "director/lingo/xlibs/f/findfolder.h"
 #include "director/lingo/xlibs/f/findsys.h"
@@ -476,6 +477,7 @@ static const struct XLibProto {
 	XLIBDEF(FileExists,			kXObj,			300),	// D3
 	XLIBDEF(FileFlexXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(FileIO,				kXObj | kXtraObj,200),	// D2
+	XLIBDEF(FillXObj,			kXObj,			300),	// D3
 	XLIBDEF(FileUtilXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(FileXtra,			kXtraObj,		500),	// D5
 	XLIBDEF(FileXtra4Xtra,			kXtraObj,					500),	// D5
