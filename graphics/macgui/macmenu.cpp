@@ -61,7 +61,8 @@ enum {
 	kMenuTopMargin = 7,
 	kMenuBottomMargin = 12,
 	kMenuOverlap = 4,
-	kMenuScrollHeight = 16
+	kMenuScrollHeight = 16,
+	kMenuMaxLevels = 5
 };
 
 enum {
@@ -1107,8 +1108,10 @@ void MacMenu::placeMenu(const MacMenuItem *title) {
 	int left = title->bbox.left + (_isWin95Look ? 0 : _isMacOS9Look ? 1 : -1);
 	if (_align == kTextAlignRight)	// The titles are already on the other side
 		left = _bbox.width() - title->bbox.right - (_isWin95Look ? 0 : 1);
-	menu->opensLeft = left + menu->bbox.width() - 2 > right;
-	if (menu->opensLeft)
+
+	const bool isTooWide = left + menu->bbox.width() - 2 > right;
+	menu->opensLeft = _isWin95Look && isTooWide;
+	if (isTooWide)
 		left = right - (menu->bbox.width() - 2);
 	if (_align == kTextAlignRight)
 		left = _bbox.width() - left - (menu->bbox.width() - 2);
@@ -1146,6 +1149,8 @@ void MacMenu::placeSubMenu(MacMenuSubMenu *menu, const MacMenuSubMenu *parent) {
 		x = hasLeft ? left : _bbox.width() - width - kMenuEdgeMargin;
 	else
 		x = hasRight ? right : kMenuEdgeMargin;
+	if (!_isWin95Look && _align != kTextAlignRight)
+		menu->opensLeft = x <= content.left;	// Also if it had no room at any side
 	moveMenu(menu, x, top);
 }
 
@@ -1197,7 +1202,7 @@ bool MacMenu::openSubMenu() {
 		return false;
 	const MacMenuSubMenu *parent = _menustack.back();
 	MacMenuSubMenu *submenu = parent->items[parent->highlight]->submenu;
-	if (!submenu)
+	if (!submenu || (!_isWin95Look && _menustack.size() == kMenuMaxLevels))
 		return false;
 
 	submenu->highlight = -1;
