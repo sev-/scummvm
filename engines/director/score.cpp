@@ -415,7 +415,9 @@ void Score::step() {
 			// Like input events, idle is only sent when no Lingo is mid-execution.
 			// Otherwise a handler frozen by "go" (e.g. one called from idle itself)
 			// can be overtaken by a re-entrant idle before it resumes.
-			if (!_skipIdle && !_window->frozenLingoStateCount())
+			// Director 4 doesn't send it while the tempo channel waits for a video.
+			const bool isVideoWait = _waitForVideoChannel && g_director->getVersion() >= 400 && g_director->getVersion() < 500;
+			if (!_skipIdle && !isVideoWait && !_window->frozenLingoStateCount())
 				_movie->processEvent(kEventIdle);
 			_movie->processRollovers();
 			_soundManager->processIdleSounds();
