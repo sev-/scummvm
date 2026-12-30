@@ -204,7 +204,7 @@ public:
 	// They live in lingo/lingo-events.cpp
 	void sendScriptChannelEvent(LEvent event);
 	void setSpriteBehaviors(int channelId, const Common::Array<BehaviorElement> &behaviors);
-	void finishJump(uint32 frozenCount);
+	void finishJump(uint32 frozenCount, uint16 firstVersion = kFileVer600);
 	void killScriptInstances(int frameNum);
 	void createScriptInstances(int frameNum, bool isNewFrame = false);
 	void createChannelInstances(int channelId, int frameNum);
@@ -369,6 +369,7 @@ private:
 	bool _needsStartMovie = false;	///< Sent after the first frame has been drawn
 	int _enterFrameLevel = 0;	// How many enterFrame events are being sent
 	uint32 _enteredFrames = 0;	// By "go" in frame events
+	int _jumpDepth = 0;
 	bool _isStepping = false;	// The timeout objects and the actorList are called for the new frame
 	bool _enterFrameAgain = false;	// startMovie went to another frame
 	uint16 _lastEditedSprite = 0;	// Stays when its field is closed
