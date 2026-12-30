@@ -326,13 +326,13 @@ Datum DynamicsBodyObject::getProp(const Common::String &propName) {
 	case kBodyOrientation:
 		return makeRotation(body.rotation);
 	case kBodyMass:
-		return Datum(body.mass);
+		return Datum(body.shownMass);
 	case kBodyLinearVelocity:
 		return makeVector(body.linearVelocity);
 	case kBodyAngularVelocity:
 		return makeVector(body.angularVelocity);
 	case kBodyLinearMomentum:
-		return makeVector(body.linearVelocity * body.mass);
+		return makeVector(body.linearVelocity * body.shownMass);
 	case kBodyAngularMomentum:
 		return makeVector(body.getAngularMomentum());
 	case kBodyCenterOfMass:
@@ -377,18 +377,21 @@ void DynamicsBodyObject::setProp(const Common::String &propName, const Datum &va
 	case kBodyMass:
 		if (isNumber(value)) {
 			// What is waiting acts on the mass of before
-			const float factor = body.mass ? value.asFloat() / body.mass : 1;
+			body.shownMass = value.asFloat();
+			if (body.shownMass <= 0)
+				break;
+			const float factor = body.shownMass / body.mass;
 			body.impulse *= factor;
 			body.angularImpulse *= factor;
 			body.waitingForce *= factor;
 			body.waitingTorque *= factor;
-			body.mass = value.asFloat();
+			body.mass = body.shownMass;
 		}
 		break;
 
 	case kBodyLinearVelocity:
 	case kBodyLinearMomentum:
-		if (!getVector(value, vector) || body.isFixed || body.isPinned || (prop == kBodyLinearMomentum && body.mass == 0))
+		if (!getVector(value, vector) || body.isFixed || body.isPinned || (prop == kBodyLinearMomentum && body.shownMass == 0))
 			break;
 
 		body.linearVelocity = prop == kBodyLinearVelocity ? vector : vector * (1 / body.mass);
