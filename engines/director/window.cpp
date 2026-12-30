@@ -969,15 +969,27 @@ static bool inkBlitText(Channel *channel, DirectorPlotData pd, Common::Rect srcR
 
 	// Since Director 7 a blend replaces the ink of the letters
 	const bool isBlended = g_director->getVersion() >= 700 && pd.alpha && ink != kInkTypeBackgndTrans;
+	const TextCastMember *member = (TextCastMember *)sprite->_cast;
+	Graphics::MacButton *button = dynamic_cast<Graphics::MacButton *>(text);
+	const int border = button ? 0 : member->_borderSize, shadow = button ? 0 : member->_boxShadow, gutter = button ? 0 : member->_gutterSize;
+
+	// Up to Director 6 a gutter makes texts opaque with most inks
+	const bool isOpaque = ink == kInkTypeCopy || (gutter && ink != kInkTypeTransparent && ink != kInkTypeReverse &&
+		ink != kInkTypeGhost && ink != kInkTypeBackgndTrans && (g_director->getVersion() < 700 || (ink == kInkTypeMatte && border)));
 	bool hasBackground = false, isBlackOnWhite = true;
 
 	switch (ink) {
 	case kInkTypeCopy:
 	case kInkTypeMatte:
-		if (!isBlended)
+		if (!isBlended && !shadow && !(isOpaque && ink == kInkTypeMatte))
 			return false;
 
 		hasBackground = true;
+		break;
+
+	case kInkTypeBackgndTrans:
+		if (!shadow)
+			return false;
 		break;
 
 	case kInkTypeTransparent:
@@ -1013,16 +1025,15 @@ static bool inkBlitText(Channel *channel, DirectorPlotData pd, Common::Rect srcR
 		return false;
 	}
 
-	Graphics::MacButton *button = dynamic_cast<Graphics::MacButton *>(text);
 	if (button && button->_active)	// shortcut: a pressed button gets the ink as a whole, its letters are inverted already
 		return false;
 
-	const TextCastMember *member = (TextCastMember *)sprite->_cast;
 	Common::Rect inner = pd.srf->getBounds();
 	if (!button) {
-		const int border = member->_borderSize, shadow = member->_boxShadow;
-		if ((!border && ink != kInkTypeCopy) || g_director->getVersion() < 700)
+		if ((!border && ink != kInkTypeCopy) || g_director->getVersion() < 700 || (ink == kInkTypeMatte && !gutter))
 			hasBackground = false;
+		if (isOpaque)
+			hasBackground = true;
 		inner = Common::Rect(border, border, MAX<int>(border, inner.right - border - shadow), MAX<int>(border, inner.bottom - border - shadow));
 	}
 
@@ -1039,7 +1050,9 @@ static bool inkBlitText(Channel *channel, DirectorPlotData pd, Common::Rect srcR
 	bool isCopied = true, hasLetters = true, hasBoxes = true;
 	const uint32 textColor = sprite->getForeColor(), backColor = sprite->getBackColor();
 	uint32 letterColor = textColor, boxColor = backColor;
-	if (isPlainText || ink == kInkTypeTransparent || ink == kInkTypeMask) {
+	if (isOpaque && !isBlended) {
+		hasLetters = hasBoxes = false;	// They are drawn with the background
+	} else if (isPlainText || ink == kInkTypeTransparent || ink == kInkTypeMask || ink == kInkTypeBackgndTrans) {
 		hasBoxes = false;
 	} else if (ink == kInkTypeGhost) {
 		letterColor = backColor;
@@ -1052,7 +1065,7 @@ static bool inkBlitText(Channel *channel, DirectorPlotData pd, Common::Rect srcR
 		hasLetters = false;
 	} else if (ink == kInkTypeNotGhost) {
 		hasLetters = false;
-	} else {
+	} else if (ink != kInkTypeMatte) {
 		isCopied = false;
 		if (isBlackOnWhite) {
 			letterColor = pd.colorBlack;
@@ -1060,7 +1073,7 @@ static bool inkBlitText(Channel *channel, DirectorPlotData pd, Common::Rect srcR
 		}
 	}
 
-	const bool keepsColors = isPlainText || ink == kInkTypeTransparent || ink == kInkTypeMask || (!isCopied && !isBlackOnWhite);
+	const bool keepsColors = isPlainText || ink == kInkTypeTransparent || ink == kInkTypeMask || ink == kInkTypeBackgndTrans || ink == kInkTypeMatte || (!isCopied && !isBlackOnWhite);
 
 	const Graphics::PixelFormat maskFormat = Graphics::PixelFormat::createFormatCLUT8();
 	Graphics::ManagedSurface base(pd.srf->w, pd.srf->h, pd.srf->format), letters(pd.srf->w, pd.srf->h, pd.srf->format);
@@ -1069,12 +1082,17 @@ static bool inkBlitText(Channel *channel, DirectorPlotData pd, Common::Rect srcR
 	for (int y = 0; y < pd.srf->h; y++) {
 		for (int x = 0; x < pd.srf->w; x++) {
 			const uint32 color = pd.srf->getPixel(x, y);
-			const bool isFrame = !inner.contains(x, y) || scrollBar.contains(x, y);
+
+			// The shadow lies behind the whole text, its two free corners are never drawn
+			const bool isCorner = shadow && ((x < shadow && y >= pd.srf->h - shadow) || (y < shadow && x >= pd.srf->w - shadow));
+			const bool isShadow = shadow && !hasBackground && x >= shadow && y >= shadow;
+			const bool isInside = inner.contains(x, y);
+			const bool isFrame = !isInside || scrollBar.contains(x, y);
 			const bool isBox = !isFrame && text->getCharBoxMask()->getPixel(x, y);
 			const bool isLetter = isBox && text->getGlyphMask()->getPixel(x, y);
 
-			base.setPixel(x, y, isBox ? backColor : color);
-			baseMask.setPixel(x, y, isFrame || (!isBox && color != backColor) || (hasBackground && (!outline || outline->getPixel(x, y))));
+			base.setPixel(x, y, isShadow && isInside && !scrollBar.contains(x, y) ? pd.colorBlack : isBox && !(isOpaque && !isBlended) ? backColor : color);
+			baseMask.setPixel(x, y, !isCorner && (isFrame || isShadow || (!isBox && color != backColor) || (hasBackground && (!outline || outline->getPixel(x, y)))));
 			letters.setPixel(x, y, keepsColors ? color : isLetter ? letterColor : boxColor);	// Texts can have several colors
 			lettersMask.setPixel(x, y, isBox && (isLetter ? hasLetters : hasBoxes));
 		}
