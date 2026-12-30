@@ -605,8 +605,8 @@ bool Cast::loadConfig() {
 	else
 		_movieRect = g_director->_fixStageRect;
 
-	if (_isExternal || (g_director->getVersion() < 500)) {
-		// For D4 and below, and for external castlibs,
+	if (_isExternal || _version < kFileVer500) {
+		// For files of D4 and below, and for external castlibs,
 		// the config chunk is the source of truth about
 		// where the members start and end.
 		_castArrayStart = _castArrayStartForChecksum = stream->readUint16();
