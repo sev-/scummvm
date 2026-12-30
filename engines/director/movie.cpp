@@ -351,10 +351,14 @@ bool Movie::loadArchive() {
 		_vm->setPalette(_cast->_defaultPalette);
 
 	// Cast
-	for (auto &it : _casts) {
-		if (it._value != _cast && it._value->getArchive())
-			it._value->loadConfig();
-		it._value->loadCast();
+	Common::Array<Cast *> casts;	// Loading adds those to which they refer
+	for (auto &it : _casts)
+		casts.push_back(it._value);
+
+	for (auto &cast : casts) {
+		if (cast != _cast && cast->getArchive())
+			cast->loadConfig();
+		cast->loadCast();
 	}
 	// Need to check if the default palette is valid; if not, assume it's the Mac one.
 	if (g_director->hasPalette(_cast->_defaultPalette)) {
@@ -687,10 +691,10 @@ bool Movie::loadCastLibFrom(uint16 libId, Common::Path &filename) {
 	Cast *cast = new Cast(this, libId, false, true, libResourceId);
 	cast->setCastName(name);
 	cast->setArchive(castArchive);
+	_casts.setVal(libId, cast);	// Before loading, casts can refer to each other
 	cast->loadConfig();
 	cast->loadCast();
 
-	_casts.setVal(libId, cast);
 	// Keep the default-cast shortcut from dangling when lib 1 is swapped.
 	if (replacingDefault)
 		_cast = cast;
