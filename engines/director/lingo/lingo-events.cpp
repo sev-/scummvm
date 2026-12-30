@@ -1009,7 +1009,6 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 	Movie *movie = _vm->getCurrentMovie();
 	Score *sc = movie->getScore();
 
-	bool behavioursCompleted = false;
 	bool isClickOver = false;
 
 	// Other events can be sent while a handler runs, for example endSprite by "go"
@@ -1060,7 +1059,7 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		}
 
 		if (el.eventHandlerSourceType == kFieldHandler) {
-			if (_passEvent)
+			if (_passEvent && movie->_consumedEventId != el.eventId)
 				movie->typeKey(el.keyState);
 			continue;
 		}
@@ -1122,8 +1121,12 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		movie->_lastEventId[queuedEvent] = el.eventId;
 
 		const int consumedEventId = movie->_consumedEventId;
-		if (isBehavior && !_passCalled)
+
+		if (isBehavior && !_passCalled) {
+			if (isInputEvent && !completed && movie->_consumedEventId != el.eventId)
+				movie->_jumpedEventId = el.eventId;
 			movie->_consumedEventId = el.eventId;
+		}
 
 		if (spriteFrameEvent) {
 			// Jumping to another frame skips the remaining behaviors of this sprite
@@ -1151,13 +1154,10 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 			// Reset it for further event processing, or for the script which caused this event
 			movie->_currentSpriteNum = prevSpriteNum;
 
-			// We need to execute all behaviours before deciding if we pass
-			// through or not
-			if (isBehavior && !queue.empty() && queue.front().eventId == el.eventId && queue.front().eventHandlerSourceType == kSpriteHandler) {
-				behavioursCompleted |= completed;
-				completed = true;
-			} else {
-				completed |= behavioursCompleted;
+			// All behaviors get the event, but a jump skips the remaining ones
+			if (isBehavior && isInputEvent && !completed) {
+				while (!queue.empty() && queue.front().eventId == el.eventId && queue.front().eventHandlerSourceType == kSpriteHandler)
+					queue.pop();
 			}
 		}
 

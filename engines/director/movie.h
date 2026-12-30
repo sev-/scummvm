@@ -239,6 +239,7 @@ public:
 
 	int _nextEventId;
 	int _consumedEventId = 0;	// The last one which a behavior did not pass on
+	int _jumpedEventId = 0;	// The same, but its handler jumped and can still pass it on
 	int _inputEventId = 0;	// The one which runs now or ran last
 	Common::Queue<LingoEvent> _inputEventQueue;
 

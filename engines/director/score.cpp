@@ -239,6 +239,8 @@ bool Score::processFrozenScripts(bool recursion, int count) {
 		g_lingo->_passCalled = false;
 
 		bool completed = g_lingo->execute();
+		if (g_lingo->_passCalled && currentScript == g_lingo->_currentInputEvent && _movie->_consumedEventId == _movie->_jumpedEventId)
+			_movie->_consumedEventId = 0;
 		if (g_lingo->_passEvent && !g_lingo->_passCalled) {
 			g_lingo->_passEvent = passEvent;
 			g_lingo->_passCalled = passCalled;
