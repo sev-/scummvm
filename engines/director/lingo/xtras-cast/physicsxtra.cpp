@@ -53,14 +53,15 @@
 
 #include "director/director.h"
 #include "director/lingo/xtras-cast/physicsvalues.h"
+#include "director/lingo/xtras-cast/physicsworld.h"
 #include "director/lingo/xtras-cast/physicsxtra.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
 #include "director/lingo/xtras-cast/shockwave3dxtra.h"
-#include "director/w3d/w3dphysics.h"
 
 namespace Director {
 
 using namespace PhysicsValues;
+using namespace PhysicsXtra;
 
 typedef Math::Vector3d Vec;
 
@@ -68,82 +69,9 @@ typedef Math::Vector3d Vec;
 static const float kSleepTime = 0.4f;
 static const float kSleepAngularVelocity = 0.15f;
 
-// The values which a body has from the world, until it gets its own
-enum DynamicsValue {
-	kValueFriction,
-	kValueRestitution,
-	kValueLinearDamping,
-	kValueAngularDamping,
-	kValueContactTolerance,
-	kValueSleepThreshold,
-	kValueSleepMode,	// 1 for #linearVelocity, otherwise #energy
-	kValueCount
-};
-
 static const char *const valueNames[] = {
 	"friction", "restitution", "linearDamping", "angularDamping", "contactTolerance", "sleepThreshold", "sleepMode", nullptr
 };
-
-namespace {
-
-struct DynamicsBody : public PhysicsBody {
-	float values[kValueCount];
-	bool isOwnValue[kValueCount] = {};
-	float sleepVelocity = 0.15f, sleepEnergy = 0;	// The threshold which was set last for each mode
-	Vec impulse, angularImpulse, waitingForce, waitingTorque;	// Until the next simulate()
-	bool isPushed = false, isMoved = false;	// Since the last simulate(), these wake it up
-	bool isStopping = false;		// It sleeps then
-	Datum userData, collisionGroup = Datum(0), axisAffinity = Datum(1);
-
-	void setValue(int value, float number);
-	void applyPending();
-};
-
-typedef Common::SharedPtr<DynamicsBody> DynamicsBodyPtr;
-
-struct DynamicsReport {
-	DynamicsBodyPtr bodies[2];
-	Common::Array<Vec> points;
-	Vec normal;
-};
-
-} // End of anonymous namespace
-
-struct DynamicsWorld : public PhysicsSpace {
-	DynamicsWorld() : PhysicsSpace(kPhysicsImplicit) {}
-
-	Common::SharedPtr<W3DWorld> models;
-	Vec scalingFactor;
-	float values[kValueCount] = { 0, 0, 0, 0, 0.01f, 0, 0 };
-	bool isPaused = false;
-	double time = 0;
-	Common::String callback;
-	Datum callbackScript;
-
-	// Pairs of bodies
-	struct Pair {
-		const PhysicsBody *bodies[2];
-		Pair(const PhysicsBody *a, const PhysicsBody *b) : bodies{ a, b } {}
-		bool operator==(const Pair &other) const {
-			return (bodies[0] == other.bodies[0] && bodies[1] == other.bodies[1]) || (bodies[0] == other.bodies[1] && bodies[1] == other.bodies[0]);
-		}
-	};
-	typedef Common::Array<Pair> PairList;
-	PairList disabledPairs;	// They do not collide
-	PairList reportedPairs;	// The handler is called for them
-
-	DynamicsBodyPtr findBody(const Common::String &name) const;
-	void removeBody(const DynamicsBodyPtr &body);
-	void clear();
-	void setPairs(PairList &list, const DynamicsBody *a, const DynamicsBody *b, bool isAdded) const;	// nullptr for all
-	Common::Array<DynamicsReport> simulate(float duration, int count);
-
-protected:
-	bool canCollide(const PhysicsBody &a, const PhysicsBody &b) override;
-	bool isResting(PhysicsBody &body, float step) override;
-};
-
-typedef Common::SharedPtr<DynamicsWorld> DynamicsWorldPtr;
 
 static bool hasPair(const DynamicsWorld::PairList &list, const PhysicsBody &a, const PhysicsBody &b) {
 	return Common::find(list.begin(), list.end(), DynamicsWorld::Pair(&a, &b)) != list.end();
@@ -278,25 +206,6 @@ enum {
 
 namespace {
 
-// rigidBody("name"). Every access makes a new object, they are equal if they stand for the same body.
-class DynamicsBodyObject : public ValueObject<DynamicsBodyObject> {
-public:
-	DynamicsBodyObject(const DynamicsWorldPtr &world, const DynamicsBodyPtr &body) : ValueObject("PhysicsRigidBody"), _world(world), _body(body) {}
-
-	Common::String asString() override { return _body->isRemoved ? Common::String("<Void>") : Common::String::format("rigidBody(\"%s\")", _body->name.c_str()); }
-	bool hasProp(const Common::String &propName) override { return !_body->isRemoved && (findName(bodyProps, propName) >= 0 || findName(valueNames, propName) >= 0); }
-	Datum getProp(const Common::String &propName) override;
-	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
-	Symbol getMethod(const Common::String &methodName) override;
-	bool equals(const AbstractObject *obj) const override {
-		const DynamicsBodyObject *other = dynamic_cast<const DynamicsBodyObject *>(obj);
-		return other && other->_body.get() == _body.get();
-	}
-
-	DynamicsWorldPtr _world;
-	DynamicsBodyPtr _body;
-};
-
 // What the handler of registerCollisionCallback() gets a list of
 class DynamicsReportObject : public ValueObject<DynamicsReportObject> {
 public:
@@ -313,7 +222,11 @@ private:
 
 } // End of anonymous namespace
 
-static Datum makeBody(const DynamicsWorldPtr &world, const PhysicsBodyPtr &body) {
+bool DynamicsBodyObject::hasProp(const Common::String &propName) {
+	return !_body->isRemoved && (findName(bodyProps, propName) >= 0 || findName(valueNames, propName) >= 0);
+}
+
+Datum PhysicsXtra::makeBody(const DynamicsWorldPtr &world, const PhysicsBodyPtr &body) {
 	return Datum(new DynamicsBodyObject(world, body.staticCast<DynamicsBody>()));
 }
 
@@ -332,11 +245,11 @@ static bool getValue(int value, const Datum &datum, float &number) {
 	return datum.type == SYMBOL && (number || mode.equalsIgnoreCase("energy"));
 }
 
-static void addProp(Datum &list, const char *name, const Datum &value) {
+void PhysicsXtra::addProp(Datum &list, const char *name, const Datum &value) {
 	list.u.parr->arr.push_back(PCell(makeSymbol(name), value));
 }
 
-static Datum makePropList() {
+Datum PhysicsXtra::makePropList() {
 	Datum d;
 	d.type = PARRAY;
 	d.u.parr = new PArray;
@@ -772,7 +685,11 @@ static PhysicsXtraCastMember *getMember() {
 	return static_cast<PhysicsXtraCastMember *>(g_lingo->_state->me.u.obj);
 }
 
-static void reportError(const char *error) {
+DynamicsWorldPtr PhysicsXtra::getWorld() {
+	return getMember()->_world;
+}
+
+void PhysicsXtra::reportError(const char *error) {
 	g_lingo->lingoError("%s", error);
 	g_lingo->pushVoid();
 }
@@ -892,7 +809,7 @@ static void m_createRigidBody(int nargs) {
 	static const char *const shapes[] = { "box", "sphere", "convexShape", "concaveShape", nullptr };
 
 	Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	const DynamicsWorldPtr world = getMember()->_world;
+	const DynamicsWorldPtr world = getWorld();
 	if (!world) {
 		reportError("Error");
 		return;
@@ -941,7 +858,7 @@ static DynamicsBodyPtr getBody(const DynamicsWorldPtr &world, const Datum &value
 
 static void m_deleteRigidBody(int nargs) {
 	const Datum value = g_lingo->pop();
-	const DynamicsWorldPtr world = getMember()->_world;
+	const DynamicsWorldPtr world = getWorld();
 	if (value.type != STRING && !(value.type == OBJECT && dynamic_cast<DynamicsBodyObject *>(value.u.obj))) {
 		reportError("Wrong type");
 		return;
@@ -955,7 +872,7 @@ static void m_deleteRigidBody(int nargs) {
 
 static void m_getRigidBody(int nargs) {
 	const Datum name = g_lingo->pop();
-	const DynamicsWorldPtr world = getMember()->_world;
+	const DynamicsWorldPtr world = getWorld();
 	if (name.type != STRING) {
 		reportError("String expected");
 		return;
@@ -968,7 +885,7 @@ static void m_getRigidBody(int nargs) {
 template<bool isSleeping>
 static void m_getRigidBodies(int nargs) {
 	g_lingo->dropStack(nargs);
-	const DynamicsWorldPtr world = getMember()->_world;
+	const DynamicsWorldPtr world = getWorld();
 	Datum list = makeList();
 	if (world)
 		for (auto &it : world->_bodies)
@@ -991,7 +908,7 @@ static Datum makeHit(const DynamicsWorldPtr &world, const PhysicsHit &hit) {
 template<bool isClosest>
 static void m_rayCast(int nargs) {
 	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	const DynamicsWorldPtr world = getMember()->_world;
+	const DynamicsWorldPtr world = getWorld();
 	Vec origin, direction;
 	if (args.size() != 2) {
 		reportError("Wrong number of parameters");
@@ -1057,7 +974,7 @@ static void m_setPairs(int nargs) {
 template<DynamicsWorld::PairList DynamicsWorld::*pairs, bool isInList>
 static void m_getPairs(int nargs) {
 	g_lingo->dropStack(nargs);
-	const DynamicsWorldPtr world = getMember()->_world;
+	const DynamicsWorldPtr world = getWorld();
 	g_lingo->push(world ? makePairs(world, (*world).*pairs, isInList) : makeList());
 }
 
