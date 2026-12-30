@@ -41,7 +41,17 @@ enum DynamicsValue {
 	kValueCount
 };
 
+// A static body with the shape of a matrix with heights
+struct DynamicsTerrain {
+	Datum matrix;		// A copy which nobody else has
+	float friction = 0, restitution = 0;
+	Math::Vector3d position;
+	Datum orientation;
+	float scales[3];	// Of the rows, the columns and the heights
+};
+
 struct DynamicsBody : public PhysicsBody {
+	Common::SharedPtr<DynamicsTerrain> terrain;	// It is another object for Lingo then
 	float shownMass = 0;	// The one Lingo gets, until it is set the body moves as with a mass of 1
 	float values[kValueCount];
 	bool isOwnValue[kValueCount] = {};
@@ -79,6 +89,8 @@ struct DynamicsJoint {
 	float stiffness = 0, damping = 0;
 	Math::Vector3d axis;			// Only of kLinear
 	float angle = 0;
+	Math::Vector3d drivePosition, driveAxis;
+	float driveAngle = 0;
 	Math::Vector3d globalAnchor, axes[2], normals[2];	// These and the others only of kSixWays
 	// As they were set, the joint may have refused them
 	PhysicsFreeJoint::Motion motions[PhysicsFreeJoint::kMotionCount];
@@ -91,8 +103,6 @@ struct DynamicsJoint {
 			motion = PhysicsFreeJoint::kFree;
 	}
 	PhysicsDistanceJoint &getDistance() const { return static_cast<PhysicsDistanceJoint &>(*joint); }
-	Math::Vector3d drivePosition, driveAxis;
-	float driveAngle = 0;
 	PhysicsFreeJoint &getFree() const { return static_cast<PhysicsFreeJoint &>(*joint); }
 	bool isValid() const;			// One of the ends has to be able to move
 	void update();					// The joint, when a value changed
@@ -169,7 +179,17 @@ void addProp(Datum &list, const char *name, const Datum &value);
 Datum makePropList();
 Datum makeBody(const DynamicsWorldPtr &world, const PhysicsBodyPtr &body);
 
-// The methods of the member for springs and constraints
+Datum makeTerrain(const DynamicsWorldPtr &world, const DynamicsBodyPtr &body);
+DynamicsBodyPtr getTerrain(const DynamicsWorldPtr &world, const Datum &value);	// Of the object
+
+// The methods of the member for terrains
+void m_createTerrainDesc(int nargs);
+void m_createTerrain(int nargs);
+void m_getTerrain(int nargs);
+void m_getTerrains(int nargs);
+void m_deleteTerrain(int nargs);
+
+// For springs and constraints
 void m_createSpring(int nargs);
 void m_createAngularJoint(int nargs);
 void m_createLinearJoint(int nargs);
