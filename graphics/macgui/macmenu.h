@@ -245,6 +245,7 @@ private:
 	bool _isMacOS9Look;
 	bool _hasGrayItems = false;
 	bool _hasGrayTitles = false;
+	bool _hasNarrowTitles = false;
 
 private:
 	bool checkCallback(bool unicode = false);
@@ -256,6 +257,10 @@ private:
 	const Common::String getAcceleratorString(const MacMenuItem *item, const char *prefix) const;
 	int getItemAt(const MacMenuSubMenu *menu, int y) const;	// -1 if there is none to select
 	int calcSubMenuWidth(const MacMenuSubMenu *menu) const;
+	int getTitleSpacing(const MacMenuItem *title) const;
+	Common::Array<int> calcTitleWidths() const;
+	bool fitsInBar(const Common::Array<int> &widths) const;
+	Common::String shortenText(const Font *font, const Common::String &text, int width) const;
 	void placeMenu(const MacMenuItem *title);
 	void placeSubMenu(MacMenuSubMenu *menu, const MacMenuSubMenu *parent);
 
