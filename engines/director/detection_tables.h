@@ -2780,8 +2780,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	                                      "CYBER.MMM",      "d:c3b0a84cd1a8ae966c38a3deceed6496", 237702,  310),
 	WINGAME2("gustown", "Retail Revised", "GUS.EXE",        "t:0334eb4d4e54a7585838520019fa1f9d", 684211,
 	                                      "MAINMENU.DIR",   "d:f7b1af165c42e487df55a8be7195ade7", 2057392, 400),
-	WINGAME2("gustown", "Golden Master",  "CTOWN.EXE",      "t:9e9e9324fa36ab84f5ca333e248172a7", 703915,
-	                                      "MAINMENU.DIR",   "d:9a4551a60f683646c167460af27dbf9d", 2135060, 400),
+	WINGAME2f("gustown", "Golden Master",  "CTOWN.EXE",      "t:9e9e9324fa36ab84f5ca333e248172a7", 703915,
+	                                      "MAINMENU.DIR",   "d:9a4551a60f683646c167460af27dbf9d", 2135060, 400, GF_DESKTOP|GF_640x480),
 	MACDEMO1("gustown", "Demo",           "CyberTown Demo", "7f443f2e63fd497a9ad85b10dc880a91",   384223,  313),
 
 	MACGAME1("hawaiihigh", "", "Click for Adventure! (8mb)", "rt:2a37313361f96a8232feb27db3593d7c", 383286, 310),
@@ -4592,10 +4592,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME2("gusmuse", "", "Gus Goes to the Museum", "r:ccfbfc1a0ac231db40a250babaa6ad7c", 285282,
 			"Content/Intro.dir", "t:2b6830757b15dc6546a492df2c3fd032", 115390, 404),
-	WINGAME2("gusmuse", "", "MUSEUM.EXE", "t:a94c1f2c2bb45335edaed96cb99243f7", 697019,
-			"CONTENT/INTRO.DIR", "t:2b6830757b15dc6546a492df2c3fd032", 115390, 404),
-	WINGAME2_l("gusmuse", "", "MUSEUM.EXE", "t:a94c1f2c2bb45335edaed96cb99243f7", 697019,
-			"CONTENT/INTRO.DIR", "t:40fb23b25fd6e873338e9f52d10983f7", 217402, Common::NL_NLD, 404),
+	WINGAME2f("gusmuse", "", "MUSEUM.EXE", "t:a94c1f2c2bb45335edaed96cb99243f7", 697019,
+			"CONTENT/INTRO.DIR", "t:2b6830757b15dc6546a492df2c3fd032", 115390, 404, GF_DESKTOP|GF_640x480),
+	WINGAME2f_l("gusmuse", "", "MUSEUM.EXE", "t:a94c1f2c2bb45335edaed96cb99243f7", 697019,
+			"CONTENT/INTRO.DIR", "t:40fb23b25fd6e873338e9f52d10983f7", 217402, Common::NL_NLD, 404, GF_DESKTOP|GF_640x480),
 
 	MACDEMO1("gusolis", "Demo", "Cyberopolis DEMO",			"r:77f4098988d5386794d1530065f514cd", 303961, 404),
 	MACGAME2("gusolis", "",		"Gus Goes to Cyberopolis",	"r:68ed73866232194a9a5609040dc1f242", 291988,
@@ -4609,11 +4609,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("guspark", "",		"Gus goes to CyberStone Park", "r:ccfbfc1a0ac231db40a250babaa6ad7c", 285282, 404),
 	MACGAME1("guspark", "",		"Gus goes to CyberStone Park", "tr:6cb8084d74e94d6f04f619ee9b423a06", 288490, 404),
-	WINGAME1("guspark", "",		"PCINST/CYBSTONE.EXE", "d:ac22c7568c90ab4af7396148521f446e", 707439, 404),
-	WINGAME2("guspark", "",		"PCINST/CYBSTONE.EXE", "t:296e7735cc8fbf8d2fb6046cef88ee4c", 703913,
-								"CONTENT/INTRO.DIR",   "d:05fbf807ea9b766a12c2c08483cc6fa7", 1082406, 404),
-	WINGAME2_l("guspark", "",	"CYBSTONE.EXE",		   "d:dc0be57ab8e9f9b54de24ac41b1b4854", 703913,
-								"CONTENT/INTRO.DIR",   "d:fb97a887ac99dcb5a1a78520cc00c7d9", 1092858, Common::PT_BRA, 404),
+	WINGAME1f("guspark", "",		"PCINST/CYBSTONE.EXE", "d:ac22c7568c90ab4af7396148521f446e", 707439, 404, GF_DESKTOP|GF_640x480),
+	WINGAME2f("guspark", "",		"PCINST/CYBSTONE.EXE", "t:296e7735cc8fbf8d2fb6046cef88ee4c", 703913,
+								"CONTENT/INTRO.DIR",   "d:05fbf807ea9b766a12c2c08483cc6fa7", 1082406, 404, GF_DESKTOP|GF_640x480),
+	WINGAME2f_l("guspark", "",	"CYBSTONE.EXE",		   "d:dc0be57ab8e9f9b54de24ac41b1b4854", 703913,
+								"CONTENT/INTRO.DIR",   "d:fb97a887ac99dcb5a1a78520cc00c7d9", 1092858, Common::PT_BRA, 404, GF_DESKTOP|GF_640x480),
 
 	MACDEMO1("gustown", "Demo", "Gus Goes To CyberTown DEMO", "r:77f4098988d5386794d1530065f514cd", 303961, 404),
 	// Guus in Cyberstad (demo)
