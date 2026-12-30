@@ -34,6 +34,7 @@ public:
 	XtraWidget(const Common::Rect &bbox);
 	~XtraWidget();
 	void createMask();
+	virtual void paint() {}	// Called before the picture or the mask is used
 
 	Graphics::ManagedSurface *_mask = nullptr;	// How much of each pixel is visible, 0 to 255
 	bool _usesInk = false;	// Drawn like a bitmap, with the ink, the blend and the colors of the sprite
