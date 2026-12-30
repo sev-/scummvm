@@ -1107,8 +1107,15 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		const uint prevSpriteNum = movie->_currentSpriteNum;
 		const uint32 frozenCount = window->frozenLingoStateCount();
 		const uint16 prevLoopChannel = movie->_handlerLoopChannel;
-		movie->_handlerLoopChannel = el.loopSpriteId && _vm->getVersion() >= 700 ? el.channelId : 0;
 
+		// A press and its release stay in the film loop of the pressed sprite, whichever script gets them
+		const bool isClick = queuedEvent == kEventMouseDown || queuedEvent == kEventRightMouseDown || queuedEvent == kEventMouseUp ||
+			queuedEvent == kEventRightMouseUp || queuedEvent == kEventMouseUpOutSide;
+		uint16 loopChannel = el.loopSpriteId ? el.channelId : 0;
+		if (isClick && !loopChannel && movie->_pressedLoopSprite.channelId)
+			loopChannel = movie->_lastClickedSpriteId;
+
+		movie->_handlerLoopChannel = _vm->getVersion() >= 700 ? loopChannel : 0;
 		bool completed = processEvent(el.event, el.scriptType, el.scriptId, isBehavior && el.loopSpriteId ? el.loopSpriteId : el.channelId, el.scriptInstance, &el.args);
 		movie->_handlerLoopChannel = prevLoopChannel;
 		movie->_lastEventId[queuedEvent] = el.eventId;
