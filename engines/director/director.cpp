@@ -253,7 +253,7 @@ void DirectorEngine::forgetWindow(Window *window) {
 
 	const bool wasActive = window->isShown() && window->getMacWindow()->isActive();
 	window->setVisible(false, true);
-	if (wasActive && getVersion() >= 1000)
+	if (wasActive && getVersion() >= 600)
 		window->activateNext();
 	window->getSoundManager()->stopSoundsOf(window);
 	_windowsToForget.push_back(window);
@@ -265,6 +265,27 @@ Window *DirectorEngine::findWindow(const Common::String &name) {
 			return static_cast<Window *>(it.u.obj);
 	}
 	return name.equalsIgnoreCase("Stage") ? _stage : nullptr;
+}
+
+void DirectorEngine::processDeactivation(Window *window) {
+	Movie *movie = window->getCurrentMovie();
+	if (!movie || window->frozenLingoStateCount() || movie->_inputEventQueue.empty() || movie->_inputEventQueue.front().event != kEventDeactivateWindow)
+		return;
+
+	setCurrentWindow(window);
+	g_lingo->switchStateFromWindow();
+	g_lingo->processEvents(movie->_inputEventQueue, true);
+}
+
+// A window hears that it is not active any more before the one which took its place
+void DirectorEngine::processDeactivations() {
+	Window *window = _currentWindow;
+	processDeactivation(_stage);
+	for (auto &it : _windowList)
+		processDeactivation(it);
+
+	setCurrentWindow(window);
+	g_lingo->switchStateFromWindow();
 }
 
 bool DirectorEngine::isWindowRegistered(Window *window) const {
@@ -312,7 +333,7 @@ void DirectorEngine::setVersion(uint16 version) {
 	if (_lingo->_theResult.type == VOID || (_lingo->_theResult.type == INT && _lingo->_theResult.u.i == 0))
 		_lingo->_theResult = version < 600 ? Datum(0) : Datum();
 	_stage->initOptions();
-	_wm->setBackgroundWindow(_stage->getMacWindow(), _version >= 500);
+	_wm->setBackgroundWindow(_stage->getMacWindow(), _version >= 500, _version >= 1000);
 	_lingo->reloadBuiltIns();
 }
 
@@ -387,8 +408,8 @@ Common::Error DirectorEngine::run() {
 	_stage->incRefCount();
 
 	// Set this as background so it doesn't come to foreground when multiple windows present
-	// Before D5 a click on it leaves the other windows active
-	_wm->setBackgroundWindow(_stage->getMacWindow(), _version >= 500);
+	// Before D5 a click on it leaves the other windows active, since D10 it comes in front of them
+	_wm->setBackgroundWindow(_stage->getMacWindow(), _version >= 500, _version >= 1000);
 
 	if (!desktopEnabled())
 		_stage->disableBorder();
@@ -448,18 +469,13 @@ Common::Error DirectorEngine::run() {
 				processEventQUIT();
 		}
 
+		processDeactivations();
 		setCurrentWindow(_stage);
 		g_lingo->switchStateFromWindow();
 		loop = _currentWindow->step();
 
-		// The stage hears that it is not active any more before the window which took its place
-		if (loop && getVersion() >= 1000 && _stage->getCurrentMovie() && !_stage->frozenLingoStateCount()) {
-			Common::Queue<LingoEvent> &events = _stage->getCurrentMovie()->_inputEventQueue;
-			if (!events.empty() && events.front().event == kEventDeactivateWindow)
-				g_lingo->processEvents(events, true);
-		}
-
 		if (loop) {
+			processDeactivations();
 			for (auto &it : _windowList) {
 				setCurrentWindow(it);
 				g_lingo->switchStateFromWindow();

@@ -267,6 +267,8 @@ public:
 	void sendSizeEvents();
 	void show();	// by Lingo
 	void hide();
+	bool hasWindowEvents() const;
+	void leaveActivation();
 	void activateNext();
 	void sendFirstActivation();
 	void moveToBack();
@@ -356,7 +358,6 @@ private:
 	bool _wasMinimized = false;	// At the last events about its size
 	bool _wasOpened = false;
 	bool _isActivationIgnored = false;
-	bool _isActiveBehind = false;	// Moved to the back while it was active
 	Movie *_currentMovie;
 	Common::String _currentPath;
 	Common::StringArray _movieQueue;
