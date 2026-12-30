@@ -1157,6 +1157,24 @@ void LB::b_value(int nargs) {
 		return;
 	}
 
+	// A malformed number is an error, but not as the only thing behind a whole number: "5 12ab" is 5
+	const char *second = expr.c_str();
+	while (Common::isDigit(*second))
+		second++;
+
+	if (second != expr.c_str() && Common::isSpace(*second) && g_director->getVersion() >= 400) {
+		while (Common::isSpace(*second))
+			second++;
+
+		const bool isNumber = Common::isDigit(*second);
+		while (Common::isAlnum(*second))
+			second++;
+		if (isNumber && !*second) {
+			g_lingo->push(Datum(atoi(expr.c_str())));
+			return;
+		}
+	}
+
 	Common::String code = "return " + expr;
 	// Compile the code to an anonymous function and call it
 	ScriptContext *sc = g_lingo->_compiler->compileAnonymous(code, kLPPTrimGarbage | kLPPNeedOperands);

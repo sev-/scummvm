@@ -77,6 +77,16 @@ static bool hasDotSyntax() {
 			yyless(dot - yytext); \
 	}
 
+static bool isOperandExpected();
+
+// A character which means nothing in Lingo is an operand without a value: "2 + 3 * \" is 2
+#define UNKNOWN_CHAR() { \
+		if (isOperandExpected()) { \
+			yylval.s = new Common::String("VOID"); \
+			return tVARID; \
+		} \
+	}
+
 // Push lines in stack
 static void pushLine(uint num) {
 	LingoCompiler *compiler = g_lingo->_compiler;
@@ -200,26 +210,32 @@ number \xE2(\x85[\xA0-\xBF]|\x91[\xA0-\xB3])
 kana \xE3(\x80[\x85\x87\x9C]|\x81[\x81-\xBF]|\x82[\x80-\x96\xA1-\xBF]|\x83[\x80-\xBA\xBC]|\x88[\xB1-\xB9])
 kanji ((\xE4[\xB8-\xBF]|[\xE5-\xE9][\x80-\xBF])[\x80-\xBF]|\xEF[\xA4-\xAB][\x80-\xBF])
 wide \xEF(\xBC[\x90-\x99\xA1-\xBA]|\xBD[\x81-\x9A\xA6-\xBF]|\xBE[\x80-\x9F])
-japanese ({greek}|{number}|{kana}|{kanji}|{wide})
-japanesename ([_[:alpha:]]|{japanese})([_\.[:alnum:]]|{japanese})*
+since11 (\xC2[\x82-\x8C\x8E\x91-\x9C\x9E\x9F]|\xC4\xB1|\xC5[\xBD\xBE])
+japanese ({greek}|{since11}|{number}|{kana}|{kanji}|{wide})
+japanesename ([_[:alpha:]]|{japanese}|{accent})([_\.[:alnum:]]|{japanese}|{accent})*
+accent (\xC3[\x80-\x96\x98-\xB6\xB8-\xBF]|\xC4[\x80-\xB0\xB2-\xBF]|\xC5[\x80-\xBC\xBF]|[\xC7-\xC9\xCE-\xDF][\x80-\xBF]|\xC6[\x80-\x91\x93-\xBF]|\xCA[\x80-\xAF])
+accentname ([_[:alpha:]]|{accent})([_\.[:alnum:]]|{accent})*
 exponent [eE][+-]?[[:digit:]]+
 constfloat [[:digit:]]*\.[[:digit:]]*
 constexponent ([[:digit:]]+\.?[[:digit:]]*|\.[[:digit:]]+){exponent}
 constinteger [[:digit:]]+
 conststring \"[^\"\r\n]*\"
-operator [-+*/%^:,()><&\[\]]
+operator [-+*/:,()><&\[\]]
 newline (" "|\t|\xC2\xAC)*[\n\r]
 spc (" "|\t|\xC2\xAC)
 eventname (keyDown|keyUp|mouseDown|mouseUp|timeOut)
 unparsedstmt [^\r\n]*
 
-%s JAPANESE
+/* ACCENTS: names with accents, since Director 5.
+   shortcut: their capitals are other names, until the hash tables of names fold them */
+%s JAPANESE ACCENTS
 
 %%
 
 {spc}+		{ count(); }
 
 <JAPANESE>[#]{japanesename}	|
+<ACCENTS>[#]{accentname}	|
 [#]{identifier}	{ CUT_AT_DOT(); count(); yylval.s = new Common::String(yytext + 1); return tSYMBOL; }	// D3, skip '#'
 
 abbreviated	{ count(); return tABBREVIATED; }
@@ -239,6 +255,7 @@ delete		{ count(); return tDELETE; }
 down		{ count(); return tDOWN; }
 else		{ count(); return tELSE; }
 <JAPANESE>end{spc}+{japanesename}	|
+<ACCENTS>end{spc}+{accentname}	|
 end({spc}+{identifier})?	{
 		count();
 
@@ -349,6 +366,7 @@ xtras		{ count(); return tXTRAS; } // D5
 [=]				{ count(); return tEQ; }
 
 <JAPANESE>{japanesename}	|
+<ACCENTS>{accentname}	|
 {identifier}		{
 		CUT_AT_DOT();
 		count();
@@ -399,7 +417,15 @@ xtras		{ count(); return tXTRAS; } // D5
 {operator}		{ count(); return *yytext; }
 {newline}		{ count(); return '\n'; }
 {conststring}	{ count(); yylval.s = cleanupString(&yytext[1]); yylval.s->deleteLastChar(); return tSTRING; }
-.				{ count(); }
+[{}]			{
+		count();
+		if (g_director->getVersion() < 700)
+			UNKNOWN_CHAR();
+		if (g_lingo->_compiler->_needOperands)
+			return ')';	// A syntax error, unless the value is complete
+	}
+[\xC2-\xF4][\x80-\xBF]+	|
+.				{ count(); UNKNOWN_CHAR(); }
 
 %%
 
@@ -461,6 +487,25 @@ static int setLastToken(int token) {
 	return token;
 }
 
+static bool isOperator(int token) {
+	switch (token) {
+	case '+': case '-': case '*': case '/': case '<': case '>': case '&':
+	case tGE: case tLE: case tEQ: case tNEQ: case tAND: case tOR: case tNOT: case tMOD:
+	case tCONCAT: case tCONTAINS: case tSTARTS:
+		return true;
+	default:
+		return false;
+	}
+}
+
+static bool isOperandExpected() {
+	if (g_director->getVersion() < 400)
+		return false;
+	// value() ends at the first thing which does not fit
+	return g_lingo->_compiler->_needOperands || isOperator(lastToken) || lastToken == '(' || lastToken == '[' || lastToken == ',' ||
+		(lastToken == ':' && parenDepth);
+}
+
 // An operator right before the current token, or this is a malformed number
 bool isAfterOperator() {
 	if (lastToken == kBadNumber)
@@ -469,14 +514,7 @@ bool isAfterOperator() {
 	if (lastToken == '[')
 		return g_director->getVersion() >= 700 && tokenBefore != tINT && tokenBefore != tFLOAT;
 
-	switch (tokenBefore) {
-	case '+': case '-': case '*': case '/': case '<': case '>': case '&':
-	case tGE: case tLE: case tEQ: case tNEQ: case tAND: case tOR: case tNOT: case tMOD:
-	case tCONCAT: case tCONTAINS: case tSTARTS:
-		return true;
-	default:
-		return false;
-	}
+	return isOperator(tokenBefore);
 }
 
 int yylex() {
@@ -582,6 +620,8 @@ int LingoCompiler::parse(const char *code) {
 	yy_switch_to_buffer(bp);
 	if (hasJapaneseNames())
 		BEGIN(JAPANESE);
+	else if (g_director->getVersion() >= 500)
+		BEGIN(ACCENTS);
 	else
 		BEGIN(INITIAL);
 	yyparse();
