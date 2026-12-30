@@ -9648,6 +9648,16 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("ironmask", "", "The Iron Mask/THE IRON MASK", "rt:7ced336daedca948c706d30fe2e1ab08", 112530, Common::IT_ITA, 702),
 	WINGAME2_l("ironmask", "", "SETUP/TIM.exe",	"t:52da695755f1c0e782f263b97357c9f1", 2916546,
 							   "SETUP/TIM.cst",	"d:475dd4a97b839520d80ba7cfe979074b",  741362, Common::IT_ITA, 702),
+	// Released as freeware, without the check of the date
+	MACGAME2_l("ironmask", "Freeware", "The Iron Mask/THE IRON MASK", "rt:7ced336daedca948c706d30fe2e1ab08", 112530,
+									   "The Iron Mask/TIM.cst",	"d:324db4ccd68778f3db465ad668ad7f68", 741950, Common::IT_ITA, 702),
+	WINGAME2_l("ironmask", "Freeware", "SETUP/TIM.exe",	"t:52da695755f1c0e782f263b97357c9f1", 2916546,
+									   "SETUP/TIM.cst",	"d:324db4ccd68778f3db465ad668ad7f68", 741950, Common::IT_ITA, 702),
+	// The folder with both versions
+	MACGAME2_l("ironmask", "Freeware", "mac/The Iron Mask/THE IRON MASK", "rt:7ced336daedca948c706d30fe2e1ab08", 112530,
+									   "mac/The Iron Mask/TIM.cst",	"d:324db4ccd68778f3db465ad668ad7f68", 741950, Common::IT_ITA, 702),
+	WINGAME2_l("ironmask", "Freeware", "win/SETUP/TIM.exe",	"t:52da695755f1c0e782f263b97357c9f1", 2916546,
+									   "win/SETUP/TIM.cst",	"d:324db4ccd68778f3db465ad668ad7f68", 741950, Common::IT_ITA, 702),
 
 	// Polish demo is found on magazine covermount of CyberMycha - Oct 2000
 	// Zobacz i Znajdź: Tajemnice Domu Strachów (Polish title), localized by Optimus Pascal Multimedia of Bielsko-Biała
