@@ -1064,11 +1064,15 @@ void Score::enterNextFrame(bool isInEvent) {
 			return;
 		}
 
-		if (_version >= kFileVer800 && !_window->_playbackPaused)
+		// A frame which one of these scripts goes to does not call them again
+		const bool isStepping = _isStepping;
+		const uint32 enteredFrames = _enteredFrames;
+		_isStepping = true;
+		if (_version >= kFileVer800 && !_window->_playbackPaused && !isStepping)
 			LingoTimeout::sendEvent("prepareFrame");
 
 		// Director 5 and above actually check for recursion for the perFrameHook.
-		if (_version >= kFileVer500) {
+		if (_version >= kFileVer500 && !(isStepping && _version >= kFileVer600)) {
 			// new frame, first call the perFrameHook (if one exists)
 			if (!_window->_newMovieStarted && !_window->_playbackPaused) {
 				// Call the perFrameHook as soon as a frame switch is done.
@@ -1080,8 +1084,16 @@ void Score::enterNextFrame(bool isInEvent) {
 					_lingo->executePerFrameHook(_curFrameNumber, 0);
 				}
 			}
-			if (_window->frozenLingoStateCount() > count)
-				return;
+		}
+
+		_isStepping = isStepping;
+		if (_version >= kFileVer500 && _window->frozenLingoStateCount() > count)
+			return;
+
+		// The sounds of the other frame are playing already
+		if (_enteredFrames != enteredFrames) {
+			oldSound1 = _currentFrame->_mainChannels.sound1;
+			oldSound2 = _currentFrame->_mainChannels.sound2;
 		}
 
 		if (_version >= kFileVer600) {

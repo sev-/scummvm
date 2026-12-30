@@ -244,7 +244,7 @@ void sendEvent(const Common::String &event) {
 		Window *window = g_director->getCurrentWindow();
 		const uint32 frozenCount = window->frozenLingoStateCount();
 		callTarget(method, timeout->_target, d);
-		if (event == "exitFrame")
+		if (event == "exitFrame" || event == "prepareFrame")
 			window->getCurrentMovie()->getScore()->finishJump(frozenCount);
 	}
 }
