@@ -414,7 +414,9 @@ void Score::step() {
 			_lingo->processEvents(_movie->_inputEventQueue, true);
 		}
 
-		if (_version >= kFileVer300 && !_window->_newMovieStarted && _playState != kPlayStopped && _window->isIdleDue()) {
+		// Since Director 7 the delay command also stops idle and the other events sent with it
+		const bool isIdleDelayed = g_director->getVersion() >= 700 && g_system->getMillis() < _nextFrameDelay;
+		if (_version >= kFileVer300 && !_window->_newMovieStarted && _playState != kPlayStopped && !isIdleDelayed && _window->isIdleDue()) {
 			// Like input events, idle is only sent when no Lingo is mid-execution.
 			// Otherwise a handler frozen by "go" (e.g. one called from idle itself)
 			// can be overtaken by a re-entrant idle before it resumes.
@@ -967,7 +969,9 @@ void Score::update() {
 		// When Lingo::func_goto* is called, _nextFrame is set
 		// and _skipFrameAdvance is set to true.
 		// exitFrame is not called in this case.
-		if (_haveInteractivity && !_window->_skipFrameAdvance && !_exitFrameCalled) {
+		// Since Director 7 it comes after a delay which enterFrame has begun.
+		const bool isExitDelayed = g_director->getVersion() >= 700 && g_system->getMillis() < _nextFrameDelay;
+		if (_haveInteractivity && !_window->_skipFrameAdvance && !_exitFrameCalled && !isExitDelayed) {
 			// Exit the current frame. This can include scopeless ScoreScripts.
 			const uint32 enteredFrames = _enteredFrames;
 			_frameEvent = kEventExitFrame;
@@ -998,8 +1002,11 @@ void Score::update() {
 	if (_version < kFileVer100 && _exitFrameCalled)
 		showWindowVW();
 
-	// Check for delay. In VideoWorks a jump ends it
-	if (g_system->getMillis() < _nextFrameDelay && !(hasJump && _version < kFileVer100)) {
+	if (g_system->getMillis() < _nextFrameDelay) {
+		// Before Director 7 exitFrame is sent again and again until the delay is over
+		if (_version >= kFileVer300 && g_director->getVersion() < 700 && !_window->_playbackPaused)
+			_exitFrameCalled = false;
+
 		if (_movie->_videoPlayback) {
 			updateWidgets(true);
 			_window->render();
