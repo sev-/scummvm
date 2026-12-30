@@ -243,6 +243,7 @@ public:
 	void moveWindowToBack(int id, bool staysActive = false);
 
 	int getActiveWindow() { return _activeWindow; }
+	bool isActiveBehindFloating(int id) const { return _activeOrdinaryWindow == id; }
 
 	/**
 	 * Accessor to the windows in their order, the last one is in front.
@@ -479,7 +480,10 @@ private:
 	bool _needsRemoval;
 
 	int _lastId;
+	void raiseWindow(BaseMacWindow *window);
+
 	int _activeWindow;
+	int _activeOrdinaryWindow = -1;	// The last active one which doesn't float
 
 	bool _fullRefresh;
 

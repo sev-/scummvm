@@ -18,6 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "common/algorithm.h"
 #include "common/array.h"
 #include "common/list.h"
 #include "common/system.h"
@@ -838,26 +839,56 @@ void MacWindowManager::setActiveWindow(int id, bool toFront) {
 
 	_activeWindow = id;
 
+	if (!_windows[id]->isFloating()) {
+		// This one kept its look behind floating windows
+		const int previous = _activeOrdinaryWindow;
+		_activeOrdinaryWindow = id;
+		if (previous != id && _windows.contains(previous) && _windows[previous])
+			_windows[previous]->setActive(false);
+	}
+
 	_windows[id]->setActive(true);
 
-	if (toFront) {
-		_windowStack.remove(_windows[id]);
-		_windowStack.push_back(_windows[id]);
-	}
+	if (toFront)
+		raiseWindow(_windows[id]);
 
 	_fullRefresh = true;
 }
 
+void MacWindowManager::raiseWindow(BaseMacWindow *window) {
+	_windowStack.remove(window);
+	Common::List<BaseMacWindow *>::iterator position = _windowStack.end();
+
+	while (!window->isFloating() && position != _windowStack.begin()) {
+		Common::List<BaseMacWindow *>::iterator below = position;
+		--below;
+		if (!(*below)->isFloating())
+			break;
+
+		position = below;
+	}
+
+	_windowStack.insert(position, window);
+}
+
 void MacWindowManager::moveWindowToFront(int id) {
-	_windowStack.remove(_windows[id]);
-	_windowStack.push_back(_windows[id]);
+	raiseWindow(_windows[id]);
 
 	_fullRefresh = true;
 }
 
 void MacWindowManager::moveWindowToBack(int id, bool staysActive) {
 	_windowStack.remove(_windows[id]);
-	_windowStack.push_front(_windows[id]);
+	Common::List<BaseMacWindow *>::iterator position = _windowStack.begin();
+
+	if (_windows[id]->isFloating() && _backgroundWindow) {
+		// It does not get behind the background
+		position = Common::find(_windowStack.begin(), _windowStack.end(), (BaseMacWindow *)_backgroundWindow);
+		if (position != _windowStack.end())
+			++position;
+	}
+
+	_windowStack.insert(position, _windows[id]);
 
 	if (_activeWindow == id && !staysActive) {
 		for (auto it = _windowStack.reverse_begin(); it != _windowStack.end(); --it) {
@@ -1342,6 +1373,8 @@ void MacWindowManager::removeMarked() {
 			_lockedWidget = nullptr;
 		if (_activeWindow == (*it)->getId())
 			_activeWindow = -1;
+		if (_activeOrdinaryWindow == (*it)->getId())
+			_activeOrdinaryWindow = -1;
 
 		delete *it;
 		_fullRefresh = true;

@@ -95,7 +95,7 @@ public:
 	 * Accessor method to the id of the window.
 	 * @return The id set in the constructor.
 	 */
-	int getId() { return _id; }
+	int getId() const { return _id; }
 
 	/**
 	 * Accessor method to the type of window.
@@ -187,6 +187,12 @@ public:
 	 */
 	void setDraggable(bool draggable) { _draggable = draggable; }
 
+	/**
+	 * A floating window stays in front of the ones which don't float, and always looks active.
+	 */
+	void setFloating(bool isFloating) { _isFloating = isFloating; }
+	bool isFloating() const { return _isFloating; }
+
 protected:
 	int _id;
 	WindowType _type;
@@ -199,6 +205,7 @@ protected:
 	bool _visible;
 
 	bool _draggable;
+	bool _isFloating = false;
 };
 
 /**
@@ -334,6 +341,10 @@ public:
 	 * @return True if the window is active.
 	 */
 	bool isActive() const;
+	/**
+	 * Whether the window is drawn like an active one, which also happens with palettes and behind them.
+	 */
+	bool looksActive() const;
 
 	/**
 	 * Mutator to change the title of the window.
