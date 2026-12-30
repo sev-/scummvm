@@ -42,6 +42,7 @@ enum DynamicsValue {
 };
 
 struct DynamicsBody : public PhysicsBody {
+	float shownMass = 0;	// The one Lingo gets, until it is set the body moves as with a mass of 1
 	float values[kValueCount];
 	bool isOwnValue[kValueCount] = {};
 	float sleepVelocity = 0.15f, sleepEnergy = 0;	// The threshold which was set last for each mode
@@ -50,6 +51,7 @@ struct DynamicsBody : public PhysicsBody {
 	bool isStopping = false;		// It sleeps then
 	Datum userData, collisionGroup = Datum(0), axisAffinity = Datum(1);
 
+	DynamicsBody() { mass = 1; }
 	void setValue(int value, float number);
 	void applyPending();
 };
