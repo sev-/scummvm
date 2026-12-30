@@ -1304,6 +1304,10 @@ void DigitalVideoCastMember::setMovieRate(double rate) {
 			return;
 	}
 
+	// It doesn't play backwards before D9, but stops
+	if (_isXtra && rate < 0.0 && g_director->getVersion() < 900)
+		rate = 0.0;
+
 	_playback->channel->_movieRate = rate;
 
 	if (_playback->channel->_stopTime == 0)
