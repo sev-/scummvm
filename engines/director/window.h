@@ -364,6 +364,7 @@ private:
 	bool _isHiddenMinimized = false;	// Minimized without a bar
 	bool _wasMinimized = false;	// At the last events about its size
 	bool _wasOpened = false;
+	bool _wasCreated = false;
 	bool _isActivationIgnored = false;
 	Movie *_currentMovie;
 	Common::String _currentPath;
@@ -398,6 +399,9 @@ private:
 	void drawFrameCounter(Graphics::ManagedSurface *blitTo);
 	bool hasSizeBox() const;
 	bool isResizable() const;
+	int getSizeBoxSize() const;
+	int getPaletteShift() const;
+	void movePaletteUp();
 	bool isMacDirector7() const;	// Some details of its windows are its own
 	bool isWindowsDirector6() const;	// Every window which appears gets active, the event comes later
 	bool isWindowsDirector7() const;	// And later: more events, at once
