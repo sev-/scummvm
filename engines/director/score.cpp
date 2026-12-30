@@ -1345,12 +1345,9 @@ void Score::incrementFilmLoops() {
 	if (_window->_playbackPaused)
 		return;
 
-	// In D4, film loops freeze while an explicit jump holds the playhead on
-	// one frame (a natural single-frame loop still advances them); D5+ always
-	// animate. Movie cast members are independent and always keep running.
-	bool filmLoopsFrozen = (_vm->getVersion() < 500 && _curFrameNumber == _filmLoopsLastFrame && _frameHeldByJump);
-	if (!filmLoopsFrozen)
-		_filmLoopsLastFrame = _curFrameNumber;
+	// In D4, film loops only go on in frames which are reached without a jump.
+	// Movie cast members are independent and always keep running.
+	const bool filmLoopsFrozen = _vm->getVersion() < 500 && _frameHeldByJump;
 
 	for (auto &it : _channels) {
 		if (!it->_sprite->_cast)
