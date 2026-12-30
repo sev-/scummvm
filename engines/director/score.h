@@ -221,8 +221,12 @@ public:
 	void killScriptInstances(int frameNum);
 	void createScriptInstances(int frameNum, bool isNewFrame = false);
 	void createChannelInstances(int channelId, int frameNum);
+	void createBehaviors(Datum &list, const Common::Array<BehaviorElement> &behaviors, int channelId);
+	void updateFilmLoopBehaviors(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop);
+	static int getFilmLoopSpan(const Frame &frame, uint channelId);
+	void sendFilmLoopEvent(LEvent event, const Datum &list, int channelId);
 	void updateBehaviorSpriteNums(const Datum &list);
-	Datum createScriptInstance(BehaviorElement *behavior, int channelId);
+	Datum createScriptInstance(const BehaviorElement *behavior, int channelId);
 
 	// Inside of new, beginSprite and prepareFrame: what Lingo changes counts at once for the
 	// place where a sprite was drawn last

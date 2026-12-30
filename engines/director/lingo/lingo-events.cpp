@@ -1302,7 +1302,7 @@ void Score::updateBehaviorSpriteNums(const Datum &list) {
 	}
 }
 
-Datum Score::createScriptInstance(BehaviorElement *element, int channelId) {
+Datum Score::createScriptInstance(const BehaviorElement *element, int channelId) {
 	// The new handler can record the score, which replaces the frame with the behavior
 	const BehaviorElement copy = *element, *behavior = &copy;
 
@@ -1431,6 +1431,25 @@ void Score::createScriptInstances(int frameNum, bool isNewFrame) {
 		createChannelInstances(i, frameNum);
 }
 
+void Score::createBehaviors(Datum &list, const Common::Array<BehaviorElement> &behaviors, int channelId) {
+	list.type = ARRAY;
+	list.u.farr = new FArray;
+
+	for (uint j = 0; j < behaviors.size(); j++) {
+		Datum instance = createScriptInstance(&behaviors[j], channelId);
+
+		if (instance.type != OBJECT) {
+			if (!instance.isVoid())
+				warning("Score::createBehaviors(): Could not instantiate behavior %s", behaviors[j].toString().c_str());
+
+			continue;
+		}
+
+		if (list.type == ARRAY)
+			list.u.farr->arr.push_back(instance);
+	}
+}
+
 // Also called when a script changes a sprite which has not begun yet
 void Score::createChannelInstances(int channelId, int frameNum) {
 	Channel *channel = _channels[channelId];
@@ -1456,23 +1475,8 @@ void Score::createChannelInstances(int channelId, int frameNum) {
 	debugC(1, kDebugLingoExec, "Score::createChannelInstances(): Creating script instances for channel %d, %d behaviors, frames [%d-%d]",
 		channelId + 1, sprite->_behaviors.size(), channel->_startFrame, channel->_endFrame);
 
-	channel->_scriptInstanceList.type = ARRAY;
-	channel->_scriptInstanceList.u.farr = new FArray;
-
 	_updatesSprites++;
-	for (uint j = 0; j < sprite->_behaviors.size(); j++) {
-		Datum instance = createScriptInstance(&sprite->_behaviors[j], channelId);
-
-		if (instance.type != OBJECT) {
-			if (!instance.isVoid())
-				warning("Score::createChannelInstances(): Could not instantiate behavior %s", sprite->_behaviors[j].toString().c_str());
-
-			continue;
-		}
-
-		if (channel->_scriptInstanceList.type == ARRAY)
-			channel->_scriptInstanceList.u.farr->arr.push_back(instance);
-	}
+	createBehaviors(channel->_scriptInstanceList, sprite->_behaviors, channelId);
 
 	bool prevDis = _disableGoPlayUpdateStage;
 	_disableGoPlayUpdateStage = true;

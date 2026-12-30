@@ -1404,14 +1404,32 @@ void Score::beginFilmLoop(Common::SharedPtr<FilmLoopState> &state, FilmLoopCastM
 		if (it)
 			it->isNew = true;
 
-	// Since D7 the film loops in the first frame begin at once, and are a frame ahead
+	const Frame *first = loop->_score->_scoreCache[0];
+	if (state->behaviors.size() < first->_sprites.size())
+		state->behaviors.resize(first->_sprites.size());
+	for (uint i = 0; i < first->_sprites.size(); i++)
+		state->behaviors[i].startFrame = getFilmLoopSpan(*first, i);
+
+	// Since D7 behaviors and film loops in the first frame begin at once, and these loops are a frame ahead
 	if (g_director->getVersion() >= 700 && !loop->_isBusy) {
 		loop->_isBusy = true;
+		loop->incRefCount();	// The scripts may erase it
+
 		const Common::SharedPtr<FilmLoopState> current = state;
 		assignFilmLoop(current, loop);
+		updateFilmLoopBehaviors(current, loop);
 		stepInnerFilmLoops(current, loop);
 		loop->_isBusy = false;
+		loop->decRefCount();
 	}
+}
+
+// The first frame of the sprite in a channel, 0 without one. Channel 0 is the frame script
+int Score::getFilmLoopSpan(const Frame &frame, uint channelId) {
+	if (!channelId)
+		return frame._mainChannels.behaviors.empty() ? 0 : frame._mainChannels.scriptSpriteInfo.startFrame;
+	const Sprite *sprite = frame._sprites[channelId];
+	return sprite->_castId.isNull() ? 0 : sprite->_spriteInfo.startFrame;
 }
 
 void Score::stepFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop) {
@@ -1425,9 +1443,12 @@ void Score::stepFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLoop
 		state->frame = loop->_looping ? 0 : last;
 
 	loop->_isBusy = true;
+	loop->incRefCount();
 	stepInnerFilmLoops(state, loop);
 	assignFilmLoop(state, loop);
+	updateFilmLoopBehaviors(state, loop);
 	loop->_isBusy = false;
+	loop->decRefCount();
 }
 
 void Score::stepInnerFilmLoops(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop) {
@@ -1443,8 +1464,10 @@ void Score::stepInnerFilmLoops(const Common::SharedPtr<FilmLoopState> &state, Fi
 // The film loops in a new frame of this one
 void Score::assignFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop) {
 	const Common::Array<Sprite *> &sprites = loop->_score->_scoreCache[state->frame]->_sprites;
-	if (state->loops.size() < sprites.size())
+	if (state->loops.size() < sprites.size()) {
 		state->loops.resize(sprites.size());
+		state->behaviors.resize(sprites.size());
+	}
 
 	for (uint i = 0; i < sprites.size(); i++) {
 		const CastMemberID id = sprites[i]->_castId;
@@ -1456,6 +1479,65 @@ void Score::assignFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLo
 		if (FilmLoopCastMember *member = getFilmLoop(id))
 			beginFilmLoop(inner, member, id);
 	}
+}
+
+void Score::sendFilmLoopEvent(LEvent event, const Datum &list, int channelId) {
+	if (list.type != ARRAY)
+		return;
+
+	const bool prevDis = _disableGoPlayUpdateStage;
+	const uint prevSpriteNum = _movie->_currentSpriteNum;
+	_disableGoPlayUpdateStage = true;
+	const DatumArray instances = list.u.farr->arr;	// The handlers may change it
+	for (auto &it : instances)
+		if (it.type == OBJECT)
+			_lingo->processEvent(event, kScoreScript, CastMemberID(), channelId, it.u.obj);
+
+	_disableGoPlayUpdateStage = prevDis;
+	_movie->_currentSpriteNum = prevSpriteNum;
+}
+
+// The behaviors of the sprites in a film loop get beginSprite, up to D6.5 also endSprite, but no frame events
+void Score::updateFilmLoopBehaviors(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop) {
+	if (g_director->getVersion() < 600 || !_haveInteractivity)
+		return;
+
+	struct Change {
+		uint channelId;
+		bool isOver;
+		Common::Array<BehaviorElement> behaviors;
+	};
+
+	Common::Array<Change> changes;	// The handlers may change the film loop
+	const Frame *frame = loop->_score->_scoreCache[state->frame];
+	for (uint i = 0; i < frame->_sprites.size(); i++) {
+		const Common::Array<BehaviorElement> &behaviors = i ? frame->_sprites[i]->_behaviors : frame->_mainChannels.behaviors;
+		FilmLoopState::Behaviors &old = state->behaviors[i];
+		const int startFrame = getFilmLoopSpan(*frame, i);
+
+		// Since D7 the first behaviors stay as long as the film loop
+		const bool isOver = g_director->getVersion() < 700 && startFrame != old.startFrame && !old.instances.isVoid();
+		old.startFrame = startFrame;
+		if (isOver || (old.instances.isVoid() && !behaviors.empty()))
+			changes.push_back({i, isOver, behaviors});
+	}
+
+	_updatesSprites++;
+
+	for (auto &it : changes) {
+		Datum &list = state->behaviors[it.channelId].instances;
+		if (it.isOver) {
+			sendFilmLoopEvent(kEventEndSprite, list, it.channelId);
+			list = Datum();
+		}
+
+		if (!it.behaviors.empty()) {
+			createBehaviors(list, it.behaviors, it.channelId);
+			sendFilmLoopEvent(kEventBeginSprite, list, it.channelId);
+		}
+	}
+
+	_updatesSprites--;
 }
 
 // Several sprites may show the same member, but the first one which is updated

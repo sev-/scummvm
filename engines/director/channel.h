@@ -46,6 +46,11 @@ struct FilmLoopState {
 	uint frame = 0;
 	bool isNew = true;	// Its first frame comes without a step
 	Common::Array<Common::SharedPtr<FilmLoopState>> loops;	// The film loops in its channels
+	struct Behaviors {
+		Datum instances;	// VOID or a list
+		int startFrame = 0;	// Of the sprite in this channel now
+	};
+	Common::Array<Behaviors> behaviors;	// Of its sprites, 0 is the frame script
 };
 
 class Channel {
