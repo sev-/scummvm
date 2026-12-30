@@ -50,7 +50,7 @@ void MacPopUp::appendItems(const Common::String &items) {
 }
 
 void MacPopUp::setStyle(const MacFont &font, uint32 textColor, uint32 backColor) {
-	setLook(false);
+	setLook(false, false);
 	_hasStyle = true;
 	_itemFont = font;
 	_textColor = textColor;
