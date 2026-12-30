@@ -23,6 +23,7 @@
 #define DIRECTOR_LINGO_XTRAS_CAST_PHYSICSWORLD_H
 
 #include "director/lingo/lingo-values.h"
+#include "director/w3d/w3dcontroller.h"
 #include "director/w3d/w3djoints.h"
 
 namespace Director {
@@ -112,6 +113,31 @@ struct DynamicsJoint {
 
 typedef Common::SharedPtr<DynamicsJoint> DynamicsJointPtr;
 
+struct DynamicsController : public PhysicsController {
+	Common::String name;
+	Common::SharedPtr<W3DNode> model;
+	Math::Vector3d smoothPosition, shownPosition;	// The second one since the last simulate()
+	Datum userData;
+	bool isRemoved = false;			// Lingo may still have it
+};
+
+typedef Common::SharedPtr<DynamicsController> DynamicsControllerPtr;
+
+struct DynamicsHit {
+	DynamicsControllerPtr controller, other;	// The other one or the body of the hit
+	PhysicsController::Hit hit;
+};
+
+// A handler which Lingo has registered
+struct DynamicsCallback {
+	Common::String name;
+	Datum script;
+
+	void set(const Common::Array<Datum> &args);	// The name and maybe the script
+	void clear() { *this = DynamicsCallback(); }
+	void call(const Datum &list) const;
+};
+
 struct DynamicsWorld : public PhysicsSpace {
 	DynamicsWorld() : PhysicsSpace(kPhysicsImplicit) {}
 
@@ -120,8 +146,7 @@ struct DynamicsWorld : public PhysicsSpace {
 	float values[kValueCount] = { 0, 0, 0, 0, 0.01f, 0, 0 };
 	bool isPaused = false;
 	double time = 0;
-	Common::String callback;
-	Datum callbackScript;
+	DynamicsCallback callback, bodyHitCallback, controllerHitCallback;
 
 	// Pairs of bodies
 	struct Pair {
@@ -135,11 +160,16 @@ struct DynamicsWorld : public PhysicsSpace {
 	PairList disabledPairs;	// They do not collide
 	PairList reportedPairs;	// The handler is called for them
 	Common::Array<DynamicsJointPtr> joints;
+	Common::Array<DynamicsControllerPtr> controllers;
+	Common::Array<DynamicsHit> bodyHits, controllerHits;	// Since the last simulate()
 
 	DynamicsBodyPtr findBody(const Common::String &name) const;
 	void removeBody(const DynamicsBodyPtr &body);
 	DynamicsJointPtr findJoint(const Common::String &name) const;
 	void removeJoint(const DynamicsJointPtr &joint);
+	DynamicsControllerPtr findController(const Common::String &controllerName) const;
+	void removeController(const DynamicsControllerPtr &controller);
+	bool showControllers();	// Moves their models, returns false if one is gone
 	void clear();
 	void setPairs(PairList &list, const DynamicsBody *a, const DynamicsBody *b, bool isAdded) const;	// nullptr for all
 	Common::Array<DynamicsReport> simulate(float duration, int count);
@@ -188,6 +218,13 @@ void m_createTerrain(int nargs);
 void m_getTerrain(int nargs);
 void m_getTerrains(int nargs);
 void m_deleteTerrain(int nargs);
+
+// For controllers
+void m_createController(int nargs);
+void m_getController(int nargs);
+void m_getControllers(int nargs);
+void m_deleteController(int nargs);
+Datum makeHits(const DynamicsWorldPtr &world, const Common::Array<DynamicsHit> &hits);
 
 // For springs and constraints
 void m_createSpring(int nargs);

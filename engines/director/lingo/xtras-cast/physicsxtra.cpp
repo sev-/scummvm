@@ -37,11 +37,9 @@
  *
  * Not implemented:
  * - Cloth: createClothResource(), createCloth(), deleteCloth().
- * - Controllers: createController(), deleteController(),
- *   register/removeControllerHitCallback(), register/removeControllerRigidBodyHitCallback().
  * - Proxies: createProxyTemplate(), addProxyTemplate(),
  *   loadProxyTemplate(), createRigidBodyFromProxy().
- * - The axisAffinity and the collisionGroup of a body are only kept.
+ * - The axisAffinity of a body is only kept.
  *
  *************************************/
 
@@ -154,8 +152,27 @@ void DynamicsWorld::removeBody(const DynamicsBodyPtr &body) {
 void DynamicsWorld::clear() {
 	while (!_bodies.empty())
 		removeBody(_bodies.back().staticCast<DynamicsBody>());
+	while (!controllers.empty())
+		removeController(controllers.back());
+	bodyHits.clear();
+	controllerHits.clear();
 	callback.clear();
-	callbackScript = Datum();
+	bodyHitCallback.clear();
+	controllerHitCallback.clear();
+}
+
+void DynamicsCallback::set(const Common::Array<Datum> &args) {
+	name = args[0].asString();
+	script = args.size() > 1 ? args[1] : Datum();
+}
+
+void DynamicsCallback::call(const Datum &list) const {
+	const DynamicsCallback handler = *this;	// It may register another one
+	const bool hasScript = handler.script.type == OBJECT;
+	if (hasScript)
+		g_lingo->push(handler.script);
+	g_lingo->push(list);
+	g_lingo->executeHandler(handler.name, hasScript ? 2 : 1);
 }
 
 void DynamicsWorld::setPairs(PairList &list, const DynamicsBody *a, const DynamicsBody *b, bool isAdded) const {
@@ -557,8 +574,8 @@ Datum DynamicsReportObject::getProp(const Common::String &propName) {
 	return list;
 }
 
-// The pairs of bodies which are in the list, or the ones which are not
-// The pairs without a callback have terrains as if they were bodies
+// The pairs of bodies which are in the list, or the ones which are not. The second ones have
+// terrains as if they were bodies.
 static Datum makePairs(const DynamicsWorldPtr &world, const DynamicsWorld::PairList &list, bool isInList) {
 	Datum result = makeList();
 	const Common::Array<PhysicsBodyPtr> &bodies = world->_bodies;
@@ -750,7 +767,7 @@ Common::Array<DynamicsReport> DynamicsWorld::simulate(float duration, int count)
 	Common::Array<DynamicsReport> reports;
 	for (int step = 0; step < count; step++) {
 		PhysicsSpace::step(duration / count);
-		if (callback.empty())
+		if (callback.name.empty())
 			continue;
 
 		for (uint i = 0; i < _contacts.size();) {
@@ -798,17 +815,26 @@ static void m_simulate(int nargs) {
 		return;
 
 	const Common::Array<DynamicsReport> reports = world->simulate(duration, member->_subSteps);
-	if (reports.empty())
-		return;
+	if (!world->showControllers()) {
+		g_lingo->pop();
+		g_lingo->push(Datum(0));
+	}
 
-	Datum list = makeList();
-	for (auto &it : reports)
-		list.u.farr->arr.push_back(Datum(new DynamicsReportObject(world, it)));
-	const bool hasScript = world->callbackScript.type == OBJECT;
-	if (hasScript)
-		g_lingo->push(world->callbackScript);
-	g_lingo->push(list);
-	g_lingo->executeHandler(world->callback, hasScript ? 2 : 1);
+	const Common::Array<DynamicsHit> bodyHits = world->bodyHits, controllerHits = world->controllerHits;
+	world->bodyHits.clear();
+	world->controllerHits.clear();
+
+	if (!reports.empty()) {
+		Datum list = makeList();
+		for (auto &it : reports)
+			list.u.farr->arr.push_back(Datum(new DynamicsReportObject(world, it)));
+		world->callback.call(list);
+	}
+
+	if (!bodyHits.empty() && !world->bodyHitCallback.name.empty())
+		world->bodyHitCallback.call(makeHits(world, bodyHits));
+	if (!controllerHits.empty() && !world->controllerHitCallback.name.empty())
+		world->controllerHitCallback.call(makeHits(world, controllerHits));
 }
 
 template<bool isPaused>
@@ -968,19 +994,43 @@ static void m_rayCast(int nargs) {
 
 static void m_registerCollisionCallback(int nargs) {
 	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
-	if (const DynamicsWorldPtr world = getMember()->_world) {
-		world->callback = args[0].asString();
-		world->callbackScript = args.size() > 1 ? args[1] : Datum();
-	}
+	if (const DynamicsWorldPtr world = getMember()->_world)
+		world->callback.set(args);
 	g_lingo->pushVoid();
 }
 
 static void m_removeCollisionCallback(int nargs) {
 	g_lingo->dropStack(nargs);
-	if (const DynamicsWorldPtr world = getMember()->_world) {
+	if (const DynamicsWorldPtr world = getMember()->_world)
 		world->callback.clear();
-		world->callbackScript = Datum();
+	g_lingo->pushVoid();
+}
+
+// For the hits of controllers
+template<DynamicsCallback DynamicsWorld::*callback>
+static void m_registerHitCallback(int nargs) {
+	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	if (args.empty() || args.size() > 2) {
+		reportError("Wrong number of parameters");
+	} else if (args[0].type != SYMBOL) {
+		reportError("Symbol expected");
+	} else {
+		if (const DynamicsWorldPtr world = getWorld())
+			((*world).*callback).set(args);
+		g_lingo->pushVoid();
 	}
+}
+
+template<DynamicsCallback DynamicsWorld::*callback>
+static void m_removeHitCallback(int nargs) {
+	g_lingo->dropStack(nargs);
+	if (nargs) {
+		reportError("Wrong number of parameters");
+		return;
+	}
+
+	if (const DynamicsWorldPtr world = getWorld())
+		((*world).*callback).clear();
 	g_lingo->pushVoid();
 }
 
@@ -1032,23 +1082,17 @@ static void m_getNothing(int nargs) {
 PHYSICS_STUB(addProxyTemplate)
 PHYSICS_STUB(createCloth)
 PHYSICS_STUB(createClothResource)
-PHYSICS_STUB(createController)
 PHYSICS_STUB(createProxyTemplate)
 PHYSICS_STUB(createRigidBodyFromProxy)
 PHYSICS_STUB(deleteCloth)
-PHYSICS_STUB(deleteController)
 PHYSICS_STUB(loadProxyTemplate)
-PHYSICS_STUB(registerControllerHitCallback)
-PHYSICS_STUB(registerControllerRigidBodyHitCallback)
-PHYSICS_STUB(removeControllerHitCallback)
-PHYSICS_STUB(removeControllerRigidBodyHitCallback)
 
 static const MethodProto worldMethods[] = {
 	{ "addProxyTemplate",			m_addProxyTemplate,							-1, 0, 1100 },
 	{ "createAngularJoint",			m_createAngularJoint,						-1, 0, 1100 },
 	{ "createCloth",				m_createCloth,								-1, 0, 1100 },
 	{ "createClothResource",		m_createClothResource,						-1, 0, 1100 },
-	{ "createController",			m_createController,							-1, 0, 1100 },
+	{ "createController",			m_createController,							-1, 0, 1150 },
 	{ "createD6Joint",				m_createD6Joint,							-1, 0, 1100 },
 	{ "createLinearJoint",			m_createLinearJoint,						-1, 0, 1100 },
 	{ "createProxyTemplate",		m_createProxyTemplate,						-1, 0, 1100 },
@@ -1059,7 +1103,7 @@ static const MethodProto worldMethods[] = {
 	{ "createTerrainDesc",			m_createTerrainDesc,						-1, 0, 1100 },
 	{ "deleteCloth",				m_deleteCloth,								-1, 0, 1100 },
 	{ "deleteConstraint",			m_deleteConstraint,							-1, 0, 1100 },
-	{ "deleteController",			m_deleteController,							-1, 0, 1100 },
+	{ "deleteController",			m_deleteController,							-1, 0, 1150 },
 	{ "deleteRigidBody",			m_deleteRigidBody,							1, 1, 1100 },
 	{ "deleteSpring",				m_deleteSpring,								-1, 0, 1100 },
 	{ "deleteTerrain",				m_deleteTerrain,							-1, 0, 1100 },
@@ -1074,8 +1118,8 @@ static const MethodProto worldMethods[] = {
 	{ "getCollisionDisabledPairs",	m_getPairs<&DynamicsWorld::disabledPairs, true>,	0, 0, 1100 },
 	{ "getConstraint",				m_getConstraint,								-1, 0, 1100 },
 	{ "getConstraints",				m_getConstraints,								-1, 0, 1100 },
-	{ "getController",				m_getNothing,								-1, 0, 1100 },
-	{ "getControllers",				m_getNoList,								-1, 0, 1100 },
+	{ "getController",				m_getController,							-1, 0, 1150 },
+	{ "getControllers",				m_getControllers,							-1, 0, 1150 },
 	{ "getRigidBodies",				m_getRigidBodies<false>,					0, 0, 1100 },
 	{ "getRigidBody",				m_getRigidBody,								1, 1, 1100 },
 	{ "getSimulationTime",			m_getSimulationTime,						0, 0, 1100 },
@@ -1090,11 +1134,11 @@ static const MethodProto worldMethods[] = {
 	{ "rayCastAll",					m_rayCast<false>,							-1, 0, 1100 },
 	{ "rayCastClosest",				m_rayCast<true>,							-1, 0, 1100 },
 	{ "registerCollisionCallback",	m_registerCollisionCallback,				1, 2, 1100 },
-	{ "registerControllerHitCallback",			m_registerControllerHitCallback,			-1, 0, 1100 },
-	{ "registerControllerRigidBodyHitCallback",	m_registerControllerRigidBodyHitCallback,	-1, 0, 1100 },
+	{ "registerControllerHitCallback",			m_registerHitCallback<&DynamicsWorld::controllerHitCallback>,	-1, 0, 1150 },
+	{ "registerControllerRigidBodyHitCallback",	m_registerHitCallback<&DynamicsWorld::bodyHitCallback>,	-1, 0, 1150 },
 	{ "removeCollisionCallback",	m_removeCollisionCallback,					0, 0, 1100 },
-	{ "removeControllerHitCallback",			m_removeControllerHitCallback,				-1, 0, 1100 },
-	{ "removeControllerRigidBodyHitCallback",	m_removeControllerRigidBodyHitCallback,		-1, 0, 1100 },
+	{ "removeControllerHitCallback",			m_removeHitCallback<&DynamicsWorld::controllerHitCallback>,	-1, 0, 1150 },
+	{ "removeControllerRigidBodyHitCallback",	m_removeHitCallback<&DynamicsWorld::bodyHitCallback>,	-1, 0, 1150 },
 	{ "resumeSimulation",			m_setPaused<false>,							0, 0, 1100 },
 	{ "simulate",					m_simulate,									0, 0, 1100 },
 	{ nullptr, nullptr, 0, 0, 0 }
