@@ -889,7 +889,7 @@ void MacText::setActive(bool active) {
 	if (_active && _editable) {
 		removeCursorTimer(cursorTimerOwner);
 		cursorTimerOwner = this;
-		g_system->getTimerManager()->installTimerProc(&cursorTimerHandler, 200000, this, "macEditableText");
+		g_system->getTimerManager()->installTimerProc(&cursorTimerHandler, _hasOwnerDrawnCursor ? 500000 : 200000, this, "macEditableText");
 
 		if (_autoSelect) {
 			// inactive -> active, we reset the selection
@@ -1210,7 +1210,7 @@ bool MacText::draw(bool forceRedraw) {
 	Common::Point offset(calculateOffset());
 
 	// if we are drawing the selection text or we are selecting, then we don't draw the cursor
-	if (!((_inTextSelection || _selectedText.endY != -1) && _active)) {
+	if (!((_inTextSelection || _selectedText.endY != -1) && _active) && !_hasOwnerDrawnCursor) {
 		if (!_cursorState)
 			_composeSurface->blitFrom(*_cursorSurface2, *_cursorRect, Common::Point(_cursorX + offset.x, _cursorY + offset.y));
 		else
@@ -2587,8 +2587,35 @@ void MacText::updateCursorPos() {
 	_cursorDirty = true;
 }
 
+Common::Rect MacText::getCursorRect() {
+	if (!_hasOwnerDrawnCursor || !_active || _cursorOff || !_cursorState || _inTextSelection || _selectedText.endY != -1)
+		return Common::Rect();
+
+	Common::Rect rect(*_cursorRect);
+	const Common::Point offset(calculateOffset());
+	rect.moveTo(_cursorX + offset.x, _cursorY + offset.y);
+	return rect.findIntersectingRect(Common::Rect(_dims.width(), _dims.height()));
+}
+
+Common::Rect MacText::getRectFrom(int row, int col) {
+	const Common::Rect dims(_dims.width(), _dims.height());
+	if (_canvas._text.empty())
+		return dims;
+
+	row = CLIP<int>(row, 0, _canvas._text.size() - 1);
+	const Common::Point offset(calculateOffset());
+	const int x = _canvas.getLineWidth(row, false, MAX(col, 0)) + _canvas.getAlignOffset(row) + offset.x;
+	const int y = _canvas._text[row].y - _scrollPos + offset.y;
+	const bool isLast = row == (int)_canvas._text.size() - 1;
+	Common::Rect rect(isLast ? MIN<int>(x, dims.right) : 0, MIN<int>(y, dims.bottom), dims.right, isLast ? CLIP<int>(y + getLineHeight(row), y, MAX<int>(dims.bottom, y)) : dims.bottom);
+
+	return rect.findIntersectingRect(dims);
+}
+
 void MacText::undrawCursor() {
 	_cursorDirty = true;
+	if (_hasOwnerDrawnCursor)
+		return;
 
 	Common::Point offset(calculateOffset());
 	_composeSurface->blitFrom(*_cursorSurface2, *_cursorRect, Common::Point(_cursorX + offset.x, _cursorY + offset.y));

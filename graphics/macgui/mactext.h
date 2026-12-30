@@ -72,7 +72,14 @@ public:
 
 	bool isTrackingMouse() const override { return _inTextSelection || _bar.isPressed(); }
 
-	bool needsRedraw() override { return _contentIsDirty || _cursorDirty; }
+	bool needsRedraw() override { return _contentIsDirty || (_cursorDirty && !_hasOwnerDrawnCursor); }
+
+	/** Leave the text cursor to the owner, who can show it in front of everything. It blinks every half second then. */
+	void setOwnerDrawnCursor() { _hasOwnerDrawnCursor = true; }
+	/** Where the text cursor is in the widget. Empty while it is not shown. */
+	Common::Rect getCursorRect();
+	/** The place of a character and of everything behind it. */
+	Common::Rect getRectFrom(int row, int col);
 
 	bool isInScrollBar(int x, int y) const;
 	/** Show a picture in the place of the text, whose lines are only used for scrolling. */
@@ -277,6 +284,7 @@ public:
 	bool _cursorDirty;
 	Common::Rect *_cursorRect;
 	bool _cursorOff;
+	bool _hasOwnerDrawnCursor = false;
 	bool _selectable;
 
 	int _scrollPos;
