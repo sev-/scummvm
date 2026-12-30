@@ -39,8 +39,10 @@ namespace Graphics {
 enum {
 	kMenuHeight = 20,
 	kMenuLeftMargin = 7,
+	kMenuMacOS9LeftMargin = 6,
 	kMenuSpacing = 13,
 	kMenuDropdownItemHeight = 16,
+	kMenuMacOS9LineHeight = 6,
 	kMenuStyleLineHeight = 9,		// With a font of its own
 	kMenuMarkMargin = 2,
 	kMenuCheckMark = 18,
@@ -113,7 +115,7 @@ MacMenu::MacMenu(int id, const Common::Rect &bounds, MacWindowManager *wm)
 	_dimensionsDirty = true;
 	_overlayDirty = false;
 
-	setLook((_wm->_mode & kWMModeWin95) && !(_wm->_mode & kWMModeForceMacFontsInWin95));
+	setLook((_wm->_mode & kWMModeWin95) && !(_wm->_mode & kWMModeForceMacFontsInWin95), _wm->_mode & kWMModeMacOS9);
 
 	if (_wm->_mode & kWMModeAutohideMenu)
 		_isVisible = false;
@@ -195,13 +197,14 @@ static Common::U32String readUnicodeString(Common::SeekableReadStream *stream) {
 	return strData;
 }
 
-void MacMenu::setLook(bool isWin95) {
+void MacMenu::setLook(bool isWin95, bool isMacOS9) {
 	_isWin95Look = isWin95;
+	_isMacOS9Look = isMacOS9 && !isWin95;
 	_menuDropdownItemHeight = isWin95 ? kMenuWin95DropdownItemHeight : kMenuDropdownItemHeight;
-	_textLeft = isWin95 ? kMenuWin95LeftDropdownPadding - 1 : 14;
-	_textRight = isWin95 ? kMenuWin95RightDropdownPadding - 5 : 10;
-	_keyRight = kMenuAcceleratorWidth;
-	_arrowRight = isWin95 ? 13 : 14;
+	_textLeft = isWin95 ? kMenuWin95LeftDropdownPadding - 1 : isMacOS9 ? 18 : 14;
+	_textRight = isWin95 ? kMenuWin95RightDropdownPadding - 5 : isMacOS9 ? 12 : 10;
+	_keyRight = isMacOS9 && !isWin95 ? 30 : kMenuAcceleratorWidth;
+	_arrowRight = isWin95 ? 13 : isMacOS9 ? 12 : 14;
 }
 
 void MacMenu::setAlignment(Graphics::TextAlign align) {
@@ -575,11 +578,14 @@ void MacMenu::calcDimensions() {
 
 	for (MacMenuItem *title : _items) {
 		int w = title->unicode ? _font->getStringWidth(title->unicodeText) : _font->getStringWidth(title->text);
+		if (_isMacOS9Look && !title->unicode && (title->text == "\xf0" || title->text == "\x14"))
+			w = 15;
 
-		title->bbox.left = x - kMenuLeftMargin;
+		// In Mac OS 9 the titles touch each other
+		title->bbox.left = x - (_isMacOS9Look ? 9 : kMenuLeftMargin);
 		title->bbox.top = 1;
 		title->bbox.right = title->bbox.left + w + kMenuSpacing;
-		title->bbox.bottom = title->bbox.top + _font->getFontHeight() + (_wm->_fontMan->hasBuiltInFonts() ? 3 : 2);
+		title->bbox.bottom = _isMacOS9Look ? kMenuHeight - 1 : title->bbox.top + _font->getFontHeight() + (_wm->_fontMan->hasBuiltInFonts() ? 3 : 2);
 
 		if (_align == kTextAlignRight)
 			title->bbox.moveTo(_bbox.right + _bbox.left - title->bbox.right, title->bbox.top);
@@ -945,6 +951,9 @@ int MacMenu::getItemHeight(const MacMenuItem *item) const {
 		return item->text.empty() && item->unicodeText.empty() ? kMenuStyleLineHeight : getItemFont(item->style)->getFontHeight();
 	if (_isWin95Look)
 		return _menuDropdownItemHeight;
+	if (_isMacOS9Look && item->text.empty() && item->unicodeText.empty())
+		return kMenuMacOS9LineHeight;
+
 	// Shadows and outlines make a Mac font higher
 	const bool isShadow = item->style & kMacFontShadow, isOutline = item->style & kMacFontOutline;
 	const int height = _menuDropdownItemHeight + (isShadow && isOutline ? 4 : isShadow ? 3 : isOutline ? 2 : 0);
@@ -1042,7 +1051,7 @@ void MacMenu::placeMenu(const MacMenuItem *title) {
 		return;
 
 	const int right = _bbox.width() - (_isWin95Look ? kMenuWin95RightDropdownPadding + 1 : kMenuEdgeMargin);
-	int left = title->bbox.left + (_isWin95Look ? 0 : -1);
+	int left = title->bbox.left + (_isWin95Look ? 0 : _isMacOS9Look ? 1 : -1);
 	if (_align == kTextAlignRight)	// The titles are already on the other side
 		left = _bbox.width() - title->bbox.right - (_isWin95Look ? 0 : 1);
 	menu->opensLeft = left + menu->bbox.width() - 2 > right;
@@ -1057,7 +1066,7 @@ void MacMenu::placeSubMenu(MacMenuSubMenu *menu, const MacMenuSubMenu *parent) {
 	const Common::Rect content = getContent(parent);
 	const int width = menu->bbox.width() - 2, height = menu->bbox.height() - 2;
 	int top = content.top - parent->scroll;
-	if (_isWin95Look || _hasStyle) {
+	if (_isMacOS9Look || _isWin95Look || _hasStyle) {
 		top += getItemsHeight(parent, parent->highlight) + (_isWin95Look ? 1 : 0);
 	} else {
 		// System 7 searches the item at the pointer again, but only knows two heights
@@ -1171,7 +1180,7 @@ bool MacMenu::scrollMenu() {
 	return true;
 }
 
-void MacMenu::drawIcon(ManagedSurface *s, const MacMenuItem *item, int x, int y, uint32 color) const {
+void MacMenu::drawIcon(ManagedSurface *s, const MacMenuItem *item, int x, int y, uint32 color, bool isFilled) const {
 	if (item->icon.size() != kMenuIconSize)
 		return;
 
@@ -1197,17 +1206,87 @@ void MacMenu::drawIcon(ManagedSurface *s, const MacMenuItem *item, int x, int y,
 	x += (kMenuIconSize - (right - left)) / 2 - left;
 	y += (kMenuIconSize - (bottom - top)) / 2 - top;
 
+	// What cannot be reached from the edges is inside of the picture
+	uint32 outside[kMenuIconSize];
+	for (int row = 0; row < kMenuIconSize; row++)
+		outside[row] = (row && row < kMenuIconSize - 1 ? 0x80000001 : 0xffffffff) & ~item->icon[row];
+
+	for (bool isChanged = isFilled; isChanged;) {
+		isChanged = false;
+
+		for (int row = 0; row < kMenuIconSize; row++) {
+			const uint32 grown = outside[row] | outside[row] << 1 | outside[row] >> 1 | (row ? outside[row - 1] : 0) | (row < kMenuIconSize - 1 ? outside[row + 1] : 0);
+			const uint32 reached = grown & ~item->icon[row];
+			isChanged |= reached != outside[row];
+			outside[row] = reached;
+		}
+	}
+
 	const Common::Rect clip(s->w, s->h);	// The item can be cut
 	for (int row = 0; row < kMenuIconSize; row++) {
 		for (int column = 0; column < kMenuIconSize; column++) {
-			if ((item->icon[row] & (0x80000000 >> column)) && clip.contains(x + column, y + row))
+			const uint32 bit = 0x80000000 >> column;
+			if (!clip.contains(x + column, y + row))
+				continue;
+
+			if (item->icon[row] & bit)
 				s->setPixel(x + column, y + row, color);
+			else if (isFilled && !(outside[row] & bit))
+				s->setPixel(x + column, y + row, _wm->_colorWhite);
 		}
 	}
 }
 
 bool MacMenu::hasGray() const {
 	return _hasGrayItems && _wm->_colorGray80 != _wm->_colorWhite && _wm->_colorGray80 != _wm->_colorBlack;
+}
+
+bool MacMenu::hasMacOS9Colors() const {
+	if (!_isMacOS9Look)
+		return false;
+	const uint32 face = _wm->findBestColor(0xdd, 0xdd, 0xdd), dark = _wm->findBestColor(0x33, 0x33, 0x99);
+	return face != _wm->_colorBlack && dark != _wm->_colorBlack && dark != face;
+}
+
+MacMenu::Colors MacMenu::getMenuColors() const {
+	Colors colors;
+	if (hasMacOS9Colors()) {
+		colors.face = _wm->findBestColor(0xdd, 0xdd, 0xdd);
+		colors.light = _wm->_colorWhite;
+		colors.dark = _wm->findBestColor(0x99, 0x99, 0x99);
+	} else {
+		colors.face = colors.light = colors.dark = _hasStyle ? _backColor : _wm->_colorWhite;
+	}
+
+	return colors;
+}
+
+MacMenu::Colors MacMenu::getSelectionColors() const {
+	Colors colors;
+	if (hasMacOS9Colors()) {
+		colors.face = _wm->findBestColor(0x33, 0x33, 0x99);
+		colors.light = _wm->findBestColor(0x66, 0x66, 0xcc);
+		colors.dark = _wm->findBestColor(0, 0, 0x88);
+	} else {
+		colors.face = colors.light = colors.dark = _hasStyle ? _textColor : _wm->_colorBlack;
+	}
+
+	return colors;
+}
+
+// Fills a part of the menu. Its edges are only drawn where they are those of the menu, the other two corners belong to none
+void MacMenu::drawFace(ManagedSurface *s, const Common::Rect &r, const Colors &colors) const {
+	s->fillRect(r, colors.face);
+	if (colors.light == colors.face)
+		return;
+
+	const bool isFirst = r.top <= 0, isLast = r.bottom >= s->h;
+	s->vLine(0, r.top, r.bottom - (isLast ? 2 : 1), colors.light);
+	if (isFirst)
+		s->hLine(0, 0, s->w - 2, colors.light);
+	s->vLine(s->w - 1, r.top + (isFirst ? 1 : 0), r.bottom - 1, colors.dark);
+	if (isLast)
+		s->hLine(1, s->h - 1, s->w - 1, colors.dark);
 }
 
 // Without gray every second pixel is missing, like in a chessboard
@@ -1240,9 +1319,9 @@ static uint32 mixWhite(uint32 color) {	// QuickDraw has 16 bits for a color
 	return (color * 0x101 + 0xffff) >> 9;
 }
 
-// Screens with colors have a colored apple
-bool MacMenu::drawApple(int x, int y, bool isEnabled) {
-	static const struct { uint16 pixels; uint32 color; } rows[] = {
+// Screens with colors have a colored apple, in Mac OS 9 the black and white ones have a picture as well
+bool MacMenu::drawApple(int x, int y, uint32 textColor, bool isEnabled) {
+	static const struct { uint16 pixels; uint32 color; } system7Rows[] = {
 		{ 0x0180, 0x00bb00 },
 		{ 0x0300, 0x00bb00 },
 		{ 0x0200, 0x00bb00 },
@@ -1258,18 +1337,57 @@ bool MacMenu::drawApple(int x, int y, bool isEnabled) {
 		{ 0x3fc0, 0x0000dd },
 		{ 0x1980, 0x0000dd },
 	};
+
+	static const uint32 colors[] = {
+		0x00bb00, 0x008800, 0x004400, 0x99cc66, 0x444444, 0xccff99, 0x66ff66, 0x007700,
+		0xffcc33, 0xffffff, 0xffff00, 0xff9933, 0x996633, 0xcc6600, 0xffffcc, 0xff6600,
+		0xffcc99, 0xbb0000, 0xff99cc, 0xdd0000, 0x880000, 0x660000, 0xcc3399, 0xff0099,
+		0x993399, 0x663366, 0x0000aa, 0x3366cc, 0x000088, 0x003399
+	};
+
+	static const char *const rows[] = {
+		"       AB   ",
+		"      ACDE  ",
+		"      BDE   ",
+		"  AAB  AAB  ",
+		" BFGAAABBHE ",
+		"IJJKKIILLMEE",
+		"IJKKKIILMEE ",
+		"NOPPPPNNME  ",
+		"NQPPPPPNMM  ",
+		"RSTTTTTRRUV ",
+		" WXXXXXWWYZE",
+		" WWXXXWWYZYE",
+		"  abbcdbbcEE",
+		"   ccEEccEE ",
+		"    EE  EE  "
+	};
+
+	static const uint16 bits[] = {
+		0x0100, 0x0300, 0x0200, 0x39c0, 0x7fe0, 0xffc0, 0xff80, 0xff80,
+		0xff80, 0xffc0, 0x7fe0, 0x7fe0, 0x3fc0, 0x1980
+	};
+
+	const bool isMacOS9 = hasMacOS9Colors();
 	const uint32 yellow = _wm->findBestColor(0xff, 0xff, 0);
-	if (!_hasGrayItems || yellow == _wm->_colorWhite || yellow == _wm->_colorBlack)
+	const bool hasColors = isMacOS9 || (_hasGrayItems && yellow != _wm->_colorWhite && yellow != _wm->_colorBlack);
+	if (!hasColors && !_isMacOS9Look)
 		return false;
 
-	for (int i = 0; i < ARRAYSIZE(rows); i++) {
+	for (int i = 0; i < (isMacOS9 ? ARRAYSIZE(rows) : ARRAYSIZE(bits)); i++) {
 		for (int j = 0; j < 12; j++) {
-			uint32 color = rows[i].color;
-			if (!(rows[i].pixels & (0x8000 >> j)))
+			uint32 color = 0;
+			if (isMacOS9 ? rows[i][j] == ' ' : !((hasColors ? system7Rows[i].pixels : bits[i]) & (0x8000 >> j)))
 				continue;
+
+			if (isMacOS9)
+				color = colors[rows[i][j] >= 'a' ? rows[i][j] - 'a' + 26 : rows[i][j] - 'A'];
+			else if (hasColors)
+				color = system7Rows[i].color;
 			if (!isEnabled)	// Half of it is white
 				color = mixWhite(color >> 16) << 16 | mixWhite((color >> 8) & 0xff) << 8 | mixWhite(color & 0xff);
-			_composeSurface->setPixel(x + j, y + i, _wm->findBestColor(color >> 16, (color >> 8) & 0xff, color & 0xff));
+
+			_composeSurface->setPixel(x + j, y + i, hasColors ? _wm->findBestColor(color >> 16, (color >> 8) & 0xff, color & 0xff) : textColor);
 		}
 	}
 	return true;
@@ -1281,8 +1399,42 @@ void MacMenu::drawBar() {
 
 	// Fill in the corners with black
 	_composeSurface->fillRect(r, _wm->_colorBlack);
-	_composeSurface->drawRoundRect(r, shouldUseDesktopArc ? kDesktopArc : 0, _wm->_colorWhite, true);
-	_composeSurface->fillRect(Common::Rect(r.left, 7, r.right, kMenuHeight), _wm->_colorWhite);
+
+	if (hasMacOS9Colors()) {
+		const uint32 dark = getMenuColors().dark;
+		_composeSurface->fillRect(Common::Rect(r.left, 1, r.right, kMenuHeight - 2), getMenuColors().face);
+		_composeSurface->hLine(r.left, 0, r.right - 1, _wm->_colorWhite);
+		_composeSurface->hLine(r.left, kMenuHeight - 2, r.right - 1, dark);
+		_composeSurface->vLine(r.left, 8, kMenuHeight - 3, _wm->_colorWhite);
+		_composeSurface->vLine(r.right - 1, 8, kMenuHeight - 3, dark);
+		_composeSurface->setPixel(r.left, kMenuHeight - 2, getMenuColors().face);
+
+		// The two rounded corners, outside of the lines there is black
+		static const byte left[8][8] = {
+			{ 0x00, 0x00, 0x00, 0x00, 0x00, 0x55, 0xaa, 0xdd }, { 0x00, 0x00, 0x00, 0x55, 0xaa, 0xff, 0xff, 0xff },
+			{ 0x00, 0x00, 0x55, 0xdd, 0xff, 0xdd, 0xdd, 0xdd }, { 0x00, 0x55, 0xdd, 0xff, 0xdd, 0xdd, 0xdd, 0xdd },
+			{ 0x00, 0xaa, 0xff, 0xdd, 0xdd, 0xdd, 0xdd, 0xdd }, { 0x55, 0xff, 0xdd, 0xdd, 0xdd, 0xdd, 0xdd, 0xdd },
+			{ 0xaa, 0xff, 0xdd, 0xdd, 0xdd, 0xdd, 0xdd, 0xdd }, { 0xdd, 0xff, 0xdd, 0xdd, 0xdd, 0xdd, 0xdd, 0xdd }
+		};
+
+		static const byte right[8][8] = {
+			{ 0xdd, 0xaa, 0x55, 0x22, 0x00, 0x00, 0x00, 0x00 }, { 0xdd, 0xcc, 0xbb, 0x88, 0x55, 0x00, 0x00, 0x00 },
+			{ 0xdd, 0xdd, 0xdd, 0xbb, 0x88, 0x55, 0x00, 0x00 }, { 0xdd, 0xdd, 0xdd, 0xdd, 0xbb, 0x88, 0x55, 0x00 },
+			{ 0xdd, 0xdd, 0xdd, 0xdd, 0xdd, 0xbb, 0x88, 0x22 }, { 0xdd, 0xdd, 0xdd, 0xdd, 0xdd, 0xdd, 0xaa, 0x55 },
+			{ 0xdd, 0xdd, 0xdd, 0xdd, 0xdd, 0xdd, 0xbb, 0x77 }, { 0xdd, 0xdd, 0xdd, 0xdd, 0xdd, 0xdd, 0xcc, 0x88 }
+		};
+
+		for (int y = 0; y < 8; y++) {
+			for (int x = 0; x < 8; x++) {
+				_composeSurface->setPixel(r.left + x, y, _wm->findBestColor(left[y][x], left[y][x], left[y][x]));
+				_composeSurface->setPixel(r.right - 8 + x, y, _wm->findBestColor(right[y][x], right[y][x], right[y][x]));
+			}
+		}
+	} else {
+		_composeSurface->drawRoundRect(r, shouldUseDesktopArc ? kDesktopArc : 0, _wm->_colorWhite, true);
+		_composeSurface->fillRect(Common::Rect(r.left, 7, r.right, kMenuHeight), _wm->_colorWhite);
+	}
+
 	_composeSurface->hLine(r.left, kMenuHeight - 1, r.right - 1, _wm->_colorBlack);
 
 	for (uint i = 0; i < _items.size(); i++)
@@ -1290,26 +1442,40 @@ void MacMenu::drawBar() {
 }
 
 void MacMenu::drawTitle(const MacMenuItem *title, bool isOpen) {
+	const bool hasColors = hasMacOS9Colors();
 	const uint32 backColor = isOpen ? _wm->_colorBlack : _wm->_colorWhite;
 	Common::Rect r = title->bbox;
-	r.left -= _isWin95Look ? 1 : 2;
-	r.right += 3;
-	r.bottom++;
-	if (_align == kTextAlignRight)
-		r.translate(-2, 0);
+	if (_isMacOS9Look) {
+		r.top = 0;
+	} else {
+		r.left -= _isWin95Look ? 1 : 2;
+		r.right += 3;
+		r.bottom++;
+		if (_align == kTextAlignRight)
+			r.translate(-2, 0);
+	}
 
-	if (isOpen)
+	if (isOpen && hasColors) {
+		const Colors colors = getSelectionColors();
+		_composeSurface->fillRect(r, colors.face);
+		_composeSurface->hLine(r.left, r.top, r.right - 1, colors.light);
+		_composeSurface->hLine(r.left, r.bottom - 1, r.right - 1, colors.dark);
+	} else if (isOpen) {
 		_composeSurface->fillRect(r, backColor);
+	}
 
 	uint32 color = isOpen ? _wm->_colorWhite : _wm->_colorBlack;
 	bool hasPattern = !title->enabled;
-	if (hasPattern && (isOpen || _hasGrayTitles) && hasGray()) {
+	if (hasPattern && (hasColors || (hasGray() && (isOpen || _hasGrayTitles)))) {
 		hasPattern = false;
-		color = _wm->_colorGray80;
+		if (!hasColors)
+			color = _wm->_colorGray80;
+		else if (!isOpen)
+			color = _wm->findBestColor(0x77, 0x77, 0x77);
 	}
 
 	const int width = title->bbox.width();
-	const int x = title->bbox.left + (_align == kTextAlignRight ? -kMenuLeftMargin : kMenuLeftMargin);
+	const int x = title->bbox.left + (_align == kTextAlignRight ? -kMenuLeftMargin : _isMacOS9Look ? kMenuMacOS9LeftMargin : kMenuLeftMargin);
 	const int y = title->bbox.top + (_wm->_fontMan->hasBuiltInFonts() ? 2 : 1);
 	if (title->unicode) {
 		const int accOff = _align == kTextAlignRight ? width - _font->getStringWidth(title->unicodeText) : 0;
@@ -1317,8 +1483,9 @@ void MacMenu::drawTitle(const MacMenuItem *title, bool isOpen) {
 
 		_font->drawString(_composeSurface, utxt.visual, x, y, width, color, _align, 0, true);
 		underlineAccelerator(_composeSurface, _font, utxt, x + accOff, y, title->shortcutPos, color);
-	} else if ((title->text == "\xf0" || title->text == "\x14") && drawApple(x - 1, title->bbox.top + 1, title->enabled)) {
-		hasPattern = false;	// It has mixed colors then
+	} else if ((title->text == "\xf0" || title->text == "\x14") && drawApple(x + (_isMacOS9Look ? 2 : -1), title->bbox.top + 1, isOpen && !title->enabled ? _wm->_colorWhite : _wm->_colorBlack, title->enabled)) {
+		if (hasColors || hasGray())	// It has mixed colors then
+			hasPattern = false;
 	} else {
 		const Font *font = getMenuFont(title->style);
 		Common::String text = title->text;
@@ -1329,10 +1496,12 @@ void MacMenu::drawTitle(const MacMenuItem *title, bool isOpen) {
 		}
 
 		font->drawString(_composeSurface, text, x, y, width, color, Graphics::kTextAlignLeft, 0, true);
+		if (_isMacOS9Look && isOpen)
+			hasPattern = false;
 	}
 
 	if (hasPattern)
-		drawPattern(_composeSurface, Common::Rect(x, 1, r.right, kMenuHeight - 2), false, backColor);
+		drawPattern(_composeSurface, Common::Rect(x, 1, r.right, kMenuHeight - 2), _isMacOS9Look && isOpen, backColor);
 }
 
 bool MacMenu::draw(ManagedSurface *g, bool forceRedraw) {
@@ -1391,15 +1560,18 @@ void MacMenu::drawMenu(ManagedSurface *dst, const MacMenuSubMenu *menu, bool isE
 	if (content.isEmpty())
 		return;
 
-	const uint32 frameColor = _hasStyle ? _textColor : _wm->_colorBlack;
+	const bool hasColors = hasMacOS9Colors();
+	const uint32 frameColor = _hasStyle ? _textColor : _wm->_colorBlack, shadowColor = hasColors ? _wm->findBestColor(0x22, 0x22, 0x22) : frameColor;
+	const int shadow = _isMacOS9Look ? 2 : 3;
 	dst->frameRect(frame, frameColor);
 	for (int i = 0; i < (_isWin95Look ? 2 : 1); i++) {
-		dst->vLine(frame.right + i, frame.top + 3, frame.bottom + (_isWin95Look ? 1 : 0), frameColor);
-		dst->hLine(frame.left + 3, frame.bottom + i, frame.right + (_isWin95Look ? 1 : 0), frameColor);
+		dst->vLine(frame.right + i, frame.top + shadow, frame.bottom + (_isWin95Look ? 1 : 0), shadowColor);
+		dst->hLine(frame.left + shadow, frame.bottom + i, frame.right + (_isWin95Look ? 1 : 0), shadowColor);
 	}
 
 	ManagedSurface s(*dst, content);
-	s.clear(_hasStyle ? _backColor : _wm->_colorWhite);
+	const Colors colors = getMenuColors();
+	drawFace(&s, Common::Rect(s.w, s.h), colors);
 
 	Common::Rect r(getContent(menu).width(), 0);
 	r.translate(0, -menu->scroll);
@@ -1418,27 +1590,32 @@ void MacMenu::drawMenu(ManagedSurface *dst, const MacMenuSubMenu *menu, bool isE
 
 void MacMenu::drawScrollArrow(ManagedSurface *s, bool up) const {
 	const int top = up ? 0 : s->h - kMenuScrollHeight;
-	s->fillRect(Common::Rect(0, top, s->w, top + kMenuScrollHeight), _hasStyle ? _backColor : _wm->_colorWhite);
+	drawFace(s, Common::Rect(0, top, s->w, top + kMenuScrollHeight), getMenuColors());
 
-	const int x = _textLeft - 1;
+	const int x = _textLeft + (_isMacOS9Look ? 0 : -1);
 	for (int i = 0; i < 6; i++)
 		s->hLine(x + 5 - i, top + (up ? 5 + i : 10 - i), x + 5 + i, _hasStyle ? _textColor : _wm->_colorBlack);
 }
 
 void MacMenu::drawItem(ManagedSurface *s, const MacMenuItem *item, const Common::Rect &r, bool isSelected, bool isEnabled, bool isOddPattern) const {
-	const uint32 backColor = _hasStyle ? _backColor : _wm->_colorWhite;
+	const bool hasColors = hasMacOS9Colors();
+	const uint32 backColor = getMenuColors().face;
 
 	if (item->text.empty() && item->unicodeText.empty()) {
-		const int y = r.top + r.height() / 2;
-		s->hLine(0, y, r.right - 1, hasGray() ? _wm->_colorGray80 : _wm->_colorBlack);
-		if (!hasGray())
+		const int y = r.top + (_isMacOS9Look ? 2 : r.height() / 2);
+		s->hLine(0, y, r.right - 1, hasColors ? _wm->findBestColor(0x88, 0x88, 0x88) : hasGray() ? _wm->_colorGray80 : _wm->_colorBlack);
+		if (hasColors)
+			s->hLine(0, y + 1, r.right - 1, _wm->_colorWhite);
+		else if (!hasGray())
 			drawPattern(s, Common::Rect(0, y, r.right, y + 1), !isOddPattern, backColor);
 
 		return;
 	}
 
 	uint32 color = _hasStyle ? _textColor : _wm->_colorBlack;
-	if (!isEnabled && hasGray())
+	if (!isEnabled && hasColors)
+		color = _wm->findBestColor(0x77, 0x77, 0x77);
+	else if (!isEnabled && hasGray())
 		color = _wm->_colorGray80;
 
 	if (isSelected && isEnabled) {
@@ -1446,13 +1623,13 @@ void MacMenu::drawItem(ManagedSurface *s, const MacMenuItem *item, const Common:
 		if (_isWin95Look)	// Only as high as the text
 			s->fillRect(Common::Rect(0, r.top - (_wm->_fontMan->hasBuiltInFonts() ? 1 : 0), r.right, r.top + _font->getFontHeight()), _wm->_colorBlack);
 		else
-			s->fillRect(r, _hasStyle ? _textColor : _wm->_colorBlack);
+			drawFace(s, r, getSelectionColors());
 	}
 
 	// The text is in the middle of the place for the icon
 	const bool isRight = _align == kTextAlignRight, hasIcon = item->iconId && !_isWin95Look;
 	const int y = r.top + (hasIcon ? (r.height() - kMenuDropdownItemHeight) / 2 : 0);
-	const bool hasPattern = !isEnabled && !hasGray();
+	const bool hasPattern = !isEnabled && !hasColors && !hasGray();
 	int textEnd = r.right;
 	int x = isRight ? -(_isWin95Look ? kMenuWin95RightDropdownPadding + 1 : _textLeft + 2) : _textLeft;
 	if (item->unicode) {
@@ -1461,14 +1638,27 @@ void MacMenu::drawItem(ManagedSurface *s, const MacMenuItem *item, const Common:
 		underlineAccelerator(s, _font, utxt, x + (isRight ? r.width() + 2 - _font->getStringWidth(item->unicodeText) : 0), y, item->shortcutPos, color);
 	} else {
 		if (hasIcon) {
-			drawIcon(s, item, x, r.top + 1, color);
+			if (_isMacOS9Look)	// Without the colors of the selection
+				drawIcon(s, item, x - 2, r.top + 1, isEnabled ? _wm->_colorBlack : hasColors ? _wm->findBestColor(0x88, 0x88, 0x88) : color, true);
+			else
+				drawIcon(s, item, x, r.top + 1, color, false);
+
 			x += kMenuIconText;
 		}
 
+		// A text without enough place is cut. Mac OS 9 shows it
 		const Font *font = getItemFont(item->style);
-		font->drawString(s, item->text, x, y, isRight ? r.width() + 2 : 0x7fff, color, _align);
+		Common::String text = item->text;
+		const int width = r.right - x - (item->shortcut ? _keyRight : 0);
+		if (_isMacOS9Look && font->getStringWidth(text) >= width) {
+			const char *dots = _wm->_fontMan->hasBuiltInFonts() ? "..." : "\xc9";
+			while (!text.empty() && font->getStringWidth(text + dots) > width)
+				text.deleteLastChar();
+			text += dots;
+		}
+		font->drawString(s, text, x, y, isRight ? r.width() + 2 : 0x7fff, color, _align);
 		if (!isRight)
-			textEnd = MIN<int>(textEnd, x + font->getStringWidth(item->text));
+			textEnd = MIN<int>(textEnd, x + font->getStringWidth(text));
 	}
 
 	if (item->checked) {
@@ -1487,15 +1677,15 @@ void MacMenu::drawItem(ManagedSurface *s, const MacMenuItem *item, const Common:
 		drawPattern(s, Common::Rect(r.left, r.top, textEnd, r.bottom), isOddPattern, backColor);
 
 	if (item->shortcut && item->shortcutPos == -1) {
-		getItemFont(kMacFontRegular)->drawString(s, getAcceleratorString(item, ""), isRight ? _keyRight : r.right - _keyRight, y, r.width(), color);
+		getItemFont(kMacFontRegular)->drawString(s, getAcceleratorString(item, ""), isRight ? _keyRight : r.right - _keyRight - (_isMacOS9Look ? 2 : 0), y, r.width(), color);
 		if (hasPattern && !isRight)
 			drawPattern(s, Common::Rect(MAX<int>(textEnd, r.right - _keyRight - 2), r.top, r.right, r.bottom), isOddPattern, backColor);
 	}
 
 	if (item->submenu) {
-		// A disabled one has its own pattern
+		// A disabled one has its own pattern, except in Mac OS 9
 		const int top = r.top + (_isWin95Look ? 1 : r.height() / 2 - 6), last = _isWin95Look ? 11 : 10;
-		const int step = hasPattern ? 2 : 1;
+		const int step = hasPattern && !_isMacOS9Look ? 2 : 1;
 		for (int i = 0; i < 6; i++) {
 			for (int j = i; j <= last - i; j += step)
 				s->setPixel(isRight ? _arrowRight - 1 - i : r.right - _arrowRight + i, top + j, color);

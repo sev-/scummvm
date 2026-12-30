@@ -217,7 +217,7 @@ protected:
 	uint32 _textColor = 0;
 	uint32 _backColor = 0;
 
-	void setLook(bool isWin95);
+	void setLook(bool isWin95, bool isMacOS9);
 	void sizeSubMenu(MacMenuSubMenu *menu);
 	void moveMenu(MacMenuSubMenu *menu, int left, int top) const;	// The inner side of the frame
 	void closeSubMenus(uint count = 0);
@@ -232,12 +232,17 @@ protected:
 	int getItemsHeight(const MacMenuSubMenu *menu, uint count) const;
 
 private:
+	struct Colors {
+		uint32 face, light, dark;		// The light and dark edges are inside of the frame
+	};
+
 	TextAlign _align;
 	int _textLeft;		// These are distances from the inner sides of the frame
 	int _textRight;
 	int _keyRight;
 	int _arrowRight;
 	bool _isWin95Look;
+	bool _isMacOS9Look;
 	bool _hasGrayItems = false;
 	bool _hasGrayTitles = false;
 
@@ -255,11 +260,15 @@ private:
 	void placeSubMenu(MacMenuSubMenu *menu, const MacMenuSubMenu *parent);
 
 	bool hasGray() const;
+	bool hasMacOS9Colors() const;
+	Colors getMenuColors() const;
+	Colors getSelectionColors() const;
 	void drawBar();
 	void drawTitle(const MacMenuItem *title, bool isOpen);
-	bool drawApple(int x, int y, bool isEnabled);
+	bool drawApple(int x, int y, uint32 color, bool isEnabled);
+	void drawFace(ManagedSurface *s, const Common::Rect &r, const Colors &colors) const;
 	void drawItem(ManagedSurface *s, const MacMenuItem *item, const Common::Rect &r, bool isSelected, bool isEnabled, bool isOddPattern) const;
-	void drawIcon(ManagedSurface *s, const MacMenuItem *item, int x, int y, uint32 color) const;
+	void drawIcon(ManagedSurface *s, const MacMenuItem *item, int x, int y, uint32 color, bool isFilled) const;
 	void drawScrollArrow(ManagedSurface *s, bool up) const;
 	void saySelection();
 

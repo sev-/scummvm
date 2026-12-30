@@ -26,7 +26,7 @@
 
 namespace Graphics {
 
-/** A menu of System 7 which opens at any place, while the mouse button is down. It can have submenus. */
+/** A menu which opens at any place, while the mouse button is down. It can have submenus. */
 class MacPopUp : public MacMenu {
 public:
 	/** @param items In the format of the Menu Manager, separated by semicolons or returns */
