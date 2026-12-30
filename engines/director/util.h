@@ -122,6 +122,8 @@ uint32 readVarInt(Common::SeekableReadStream &stream);
 Common::SeekableReadStreamEndian *readZlibData(Common::SeekableReadStream &stream, uint32 len, uint32 *outLen, bool bigEndian);
 
 uint16 humanVersion(uint16 ver);
+// The first file version of a Director version
+uint16 fileVersion(uint16 humanVer);
 
 // Of the built-in palettes, like #systemMac. The ID is not changed for unknown ones.
 void getPaletteBySymbol(const Common::String &name, CastMemberID &id);

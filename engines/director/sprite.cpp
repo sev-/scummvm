@@ -370,11 +370,16 @@ bool Sprite::isAutoTab() const {
 }
 
 // Clicks and the pointer go through sprites without handlers for them
-bool Sprite::hasMouseHandler(const ScriptContext *script, bool isRollover) {
+bool Sprite::hasMouseHandler(const ScriptContext *script, bool isRollover) const {
 	if (!script)
 		return false;
+
+	// In movies before D6 any script makes a sprite active
+	if (!isRollover && (_movie->_version < kFileVer600 || _movie->_allowOutdatedLingo))
+		return true;
+
 	// Before Director 7 empty scripts keep the clicks away from the sprites below
-	if (!isRollover && g_director->getVersion() < 700 && script->_eventHandlers.empty() && script->_functionHandlers.empty())
+	if (!isRollover && _movie->_version < kFileVer700 && script->_eventHandlers.empty() && script->_functionHandlers.empty())
 		return true;
 
 	static const LEvent clicks[] = { kEventMouseDown, kEventMouseUp, kEventRightMouseDown, kEventRightMouseUp };

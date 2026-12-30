@@ -5278,7 +5278,7 @@ void LB::b_updateStage(int nargs) {
 		return;
 	}
 
-	if (movie->_version >= kFileVer700) {
+	if (g_director->getVersion() >= 700) {
 		// Handlers cannot call this again
 		score->_disableGoPlayUpdateStage = true;
 		score->runMemberEvents();

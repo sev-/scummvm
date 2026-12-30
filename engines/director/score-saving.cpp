@@ -301,9 +301,9 @@ static Common::Array<SavedSprite> updateSpriteList(const Common::Array<Frame *> 
 }
 
 bool Score::writeFrames(Common::MemoryWriteStreamDynamic &out) {
-	const bool hasSpriteList = _version >= kFileVer600;
-	const ScoreLayout layout(_version);
-	if (!_framesStream || _scoreCache.empty() || _version < kFileVer500 || (hasSpriteList && !_spriteDetailIndexValid) || _spriteRecordSize != layout.spriteSize)
+	const bool hasSpriteList = _fileVersion >= kFileVer600;
+	const ScoreLayout layout(_fileVersion);
+	if (!_framesStream || _scoreCache.empty() || _fileVersion < kFileVer500 || (hasSpriteList && !_spriteDetailIndexValid) || _spriteRecordSize != layout.spriteSize)
 		return false;
 
 	const uint32 numSprites = _scoreCache[0]->_sprites.size() - 1;
@@ -317,7 +317,7 @@ bool Score::writeFrames(Common::MemoryWriteStreamDynamic &out) {
 	_framesStream->seek(_firstFramePosition - 2);
 	const uint16 numDisplayed = _framesStream->readUint16();
 	Frame source(this, numSprites);
-	bool result = readOriginalFrames(*_framesStream, _firstFramePosition, numOriginals, frameSize, source, _version, originals);
+	bool result = readOriginalFrames(*_framesStream, _firstFramePosition, numOriginals, frameSize, source, _fileVersion, originals);
 
 	Common::Array<ByteArray> entries;
 	if (hasSpriteList) {
@@ -347,7 +347,7 @@ bool Score::writeFrames(Common::MemoryWriteStreamDynamic &out) {
 		frames.push_back(new Frame(*frame));
 
 	if (hasSpriteList) {
-		const Common::Array<SavedSprite> sprites = updateSpriteList(frames, originals, _version, entries);
+		const Common::Array<SavedSprite> sprites = updateSpriteList(frames, originals, _fileVersion, entries);
 		for (const auto &sprite : sprites) {
 			for (int i = sprite.start; i <= sprite.end; i++)
 				getSpriteListIdx(*frames[i - 1], sprite.channel) = sprite.id;
@@ -358,7 +358,7 @@ bool Score::writeFrames(Common::MemoryWriteStreamDynamic &out) {
 	Common::MemoryWriteStreamDynamic frameData(DisposeAfterUse::YES);
 	ByteArray previous(frameSize);
 	for (const auto &frame : frames) {
-		ByteArray data = serializeFrame(*frame, _version);
+		ByteArray data = serializeFrame(*frame, _fileVersion);
 		assert(data.size() == frameSize);
 
 		if (frame->_sourceFrame) {
@@ -417,7 +417,7 @@ bool Score::writeFrames(Common::MemoryWriteStreamDynamic &out) {
 	uint32 size = 0;
 	for (const auto &entry : entries)
 		size += entry.size();
-	const uint32 padding = _version < kFileVer700 ? 1 : 0;
+	const uint32 padding = _fileVersion < kFileVer700 ? 1 : 0;
 
 	out.writeUint32BE(12 + 12 + (entries.size() + 1) * 4 + size + padding);
 	out.writeSint32BE(_scoreWrapperVer);

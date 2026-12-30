@@ -229,6 +229,7 @@ private:
 	void seekToMemberInList(int frame);
 
 	void loadFrameSpriteDetails(bool skipLog);
+	void convertScoreScripts();
 
 	BehaviorElement loadSpriteBehavior(Common::MemoryReadStreamEndian *stream, bool skipLog);
 	SpriteInfo loadSpriteInfo(int spriteId, bool skipLog);
@@ -251,7 +252,8 @@ public:
 	Common::Array<uint32> _keyFrames; // D7+
 
 	// On demand frames loading
-	uint32 _version;
+	uint32 _version;		// The movie is played by the rules of this version
+	uint32 _fileVersion;	// The format of the score
 	Frame *_currentFrame;
 	uint32 _curFrameNumber;
 	uint32 _numFrames;
