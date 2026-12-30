@@ -209,9 +209,8 @@ bool CastMember::hasField(int field) {
 Datum CastMember::getField(int field) {
 	Datum d;
 
-	CastMemberInfo *castInfo = _cast->getCastMemberInfo(_castId);
-	if (!castInfo)
-		warning("CastMember::getField(): CastMember info for %d not found", _castId);
+	// Members without a name, a script etc. may have no info
+	const CastMemberInfo *castInfo = _cast->getCastMemberInfo(_castId);
 
 	switch (field) {
 	case kTheAutoHilite:
