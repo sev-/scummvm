@@ -231,8 +231,8 @@ static inline void decodeFrameTmpl(Common::SeekableReadStream &stream, PixelInt 
 	// Number of 4x4 blocks in frame
 	int32 totalBlocks = blockWidth * blockHeight;
 
-	// Process chunk data
-	while ((uint32)stream.pos() < chunkSize) {
+	// Process chunk data. Some samples have the same picture twice
+	while (totalBlocks > 0 && (uint32)stream.pos() < chunkSize) {
 		byte opcode = stream.readByte(); // Get opcode
 		byte numBlocks = (opcode & 0x1f) + 1; // Extract block counter from opcode
 
