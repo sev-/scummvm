@@ -249,12 +249,14 @@ public:
 public:
 	void setMarkdownText(const Common::U32String &str);
 
+protected:
+	void createMasks();
+
 private:
 	void init(uint32 fgcolor, uint32 bgcolor, int maxWidth, TextAlign textAlignment, int interlinear, uint16 textShadow, bool macFontMode);
 	bool isCutAllowed();
 
 	void recalcDims();
-	void createMasks();
 
 	void drawSelection(int xoff, int yoff);
 	void updateCursorPos();

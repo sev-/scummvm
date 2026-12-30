@@ -59,6 +59,7 @@ void MacButton::init() {
 
 	_composeSurface->create(_dims.width(), _dims.height(), _wm->_pixelformat);
 	_composeSurface->clear(_bgcolor);
+	createMasks();
 }
 
 // The right and bottom edges belong to the button. No pixel is drawn twice, as it can be inverted.
