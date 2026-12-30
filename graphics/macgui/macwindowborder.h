@@ -60,7 +60,8 @@ enum {
 	kWindowBorderWindowsFixed,
 	kWindowBorderWindowsFixedNoClose,
 	kWindowBorderWindowsNoTitle,
-	kWindowBorderWindowsLine
+	kWindowBorderWindowsLine,
+	kWindowBorderWindowsLineShadow
 };
 
 struct BorderOffsets {

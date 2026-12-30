@@ -591,6 +591,9 @@ bool MacWindow::isInZoomButton(int x, int y) const {
 // From the right: close, maximize, minimize
 Common::Rect MacWindow::getWindowsButton(int index) const {
 	const BorderOffsets &offsets = _macBorder.getOffset();
+	if (!offsets.closeButtonWidth)
+		return Common::Rect();
+
 	Common::Point pos(_innerDims.right - offsets.closeButtonLeft, _innerDims.top - offsets.closeButtonTop);
 	if (isMinimized())
 		pos = Common::Point(_dims.right - 3 - offsets.closeButtonLeft, _dims.top + 22 - offsets.closeButtonTop);
