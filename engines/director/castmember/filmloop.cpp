@@ -135,10 +135,12 @@ Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, u
 	if (_score && _score->_scoreCache.empty())	// A new one
 		return &_subchannels;
 
-	if (!_score || frame >= _score->_scoreCache.size()) {
-		warning("FilmLoopCastMember::getSubChannels(): Film loop frame %d requested, only %d available", frame, _score ? _score->_scoreCache.size() : 0);
+	if (!_score) {
+		warning("FilmLoopCastMember::getSubChannels(): Film loop without a score, frame %d requested", frame);
 		return &_subchannels;
 	}
+	// A new loop begins with its second frame
+	frame %= _score->_scoreCache.size();
 
 	// get the list of sprite IDs for this frame
 	Common::Array<int> spriteIds;
@@ -220,10 +222,11 @@ CastMemberID FilmLoopCastMember::getSubChannelSound1(uint frame) {
 	if (_score && _score->_scoreCache.empty())
 		return CastMemberID();
 
-	if (!_score || frame >= _score->_scoreCache.size()) {
-		warning("FilmLoopCastMember::getSubChannelSound1(): Film loop frame %d requested, only %d available", frame, _score ? _score->_scoreCache.size() : 0);
+	if (!_score) {
+		warning("FilmLoopCastMember::getSubChannelSound1(): Film loop without a score, frame %d requested", frame);
 		return CastMemberID();
 	}
+	frame %= _score->_scoreCache.size();
 
 	return _score->_scoreCache[frame]->_mainChannels.sound1;
 }
@@ -232,10 +235,11 @@ CastMemberID FilmLoopCastMember::getSubChannelSound2(uint frame) {
 	if (_score && _score->_scoreCache.empty())
 		return CastMemberID();
 
-	if (!_score || frame >= _score->_scoreCache.size()) {
-		warning("FilmLoopCastMember::getSubChannelSound2(): Film loop frame %d requested, only %d available", frame, _score ? _score->_scoreCache.size() : 0);
+	if (!_score) {
+		warning("FilmLoopCastMember::getSubChannelSound2(): Film loop without a score, frame %d requested", frame);
 		return CastMemberID();
 	}
+	frame %= _score->_scoreCache.size();
 
 	return _score->_scoreCache[frame]->_mainChannels.sound2;
 }
