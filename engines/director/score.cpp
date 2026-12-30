@@ -231,7 +231,18 @@ bool Score::processFrozenScripts(bool recursion, int count) {
 		const uint spriteNum = _movie->_currentSpriteNum;
 		if (state)
 			_movie->_currentSpriteNum = state->currentSpriteNum;
+
+		// The flags belong to the event which is being processed now, unless the script changes them
+		const bool passEvent = g_lingo->_passEvent, passCalled = g_lingo->_passCalled;
+		g_lingo->_passEvent = true;
+		g_lingo->_passCalled = false;
+
 		bool completed = g_lingo->execute();
+		if (g_lingo->_passEvent && !g_lingo->_passCalled) {
+			g_lingo->_passEvent = passEvent;
+			g_lingo->_passCalled = passCalled;
+		}
+
 		_movie->_currentSpriteNum = spriteNum;
 
 		if (!completed || (recursion ? _window->frozenLingoRecursionCount() : _window->frozenLingoStateCount()) >= remainCount) {

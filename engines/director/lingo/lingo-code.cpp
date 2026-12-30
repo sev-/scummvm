@@ -385,9 +385,7 @@ void Lingo::popContext(bool aborting) {
 
 	// Undo the pushContext window switch.
 	Window *retWindow = fp->retWindow;
-	if (fp->retSpriteNum >= 0 && _vm->getCurrentMovie())
-		_vm->getCurrentMovie()->_currentSpriteNum = fp->retSpriteNum;
-
+	const Common::SharedPtr<PendingCalls> pendingCalls = fp->pendingCalls;
 	delete fp;
 
 	if (retWindow) {
@@ -400,6 +398,9 @@ void Lingo::popContext(bool aborting) {
 	}
 
 	g_debugger->popContextHook();
+
+	if (pendingCalls && !aborting)
+		pendingCalls->resume(pendingCalls);
 }
 
 void Lingo::freezeState() {

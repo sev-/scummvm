@@ -864,7 +864,15 @@ bool Lingo::execute(int targetFrame) {
 		if (targetFrame > 0 && !_abortAll && _vm->getCurrentMovie()->getScore()->_playState != kPlayStopped)
 			keep = targetFrame;
 		while (_state->callstack.size() > keep) {
+			// Neither do they if the handler has changed the frame
+			const Common::SharedPtr<PendingCalls> pendingCalls = _state->callstack.back()->pendingCalls;
 			popContext(true);
+
+			if (pendingCalls && !_abortAll && _vm->getCurrentMovie()->getScore()->_playState != kPlayStopped) {
+				_abort = false;
+				pendingCalls->resume(pendingCalls);
+				return execute(targetFrame);
+			}
 		}
 	}
 	// A finished state can be reused for the next handler
