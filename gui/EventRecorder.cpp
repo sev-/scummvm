@@ -628,17 +628,26 @@ bool EventRecorder::checkGameHash(const ADGameDescription *gameDesc) {
 		if (fileDesc->md5 == nullptr)
 			continue;
 
+		// The record has no separator between the name and the MD5, which can have a prefix like "d:".
+		// So the file is split at the wrong place when it is read
+		const Common::String wanted = Common::String(fileDesc->fileName) + fileDesc->md5;
+		bool found = false;
+		for (auto &record : _playbackFile->getHeader().hashRecords)
+			found |= record._key + record._value == wanted;
+		if (found) {
+			debugC(1, kDebugLevelEventRec, "playback:action=\"Check game hash\" filename=%s filehash=%s storedhash=%s result=equal", fileDesc->fileName, fileDesc->md5, fileDesc->md5);
+			continue;
+		}
+
 		if (_playbackFile->getHeader().hashRecords.find(fileDesc->fileName) == _playbackFile->getHeader().hashRecords.end()) {
 			warning("MD5 hash for file %s not found in record file", fileDesc->fileName);
 			debugC(1, kDebugLevelEventRec, "playback:action=\"Check game hash\" filename=%s filehash=%s storedhash=\"\" result=different", fileDesc->fileName, fileDesc->md5);
 			return false;
 		}
-		if (_playbackFile->getHeader().hashRecords[fileDesc->fileName] != fileDesc->md5) {
-			warning("Incorrect version of game file %s. Stored MD5 is %s. MD5 of loaded game is %s", fileDesc->fileName, _playbackFile->getHeader().hashRecords[fileDesc->fileName].c_str(), fileDesc->md5);
-			debugC(1, kDebugLevelEventRec, "playback:action=\"Check game hash\" filename=%s filehash=%s storedhash=%s result=different", fileDesc->fileName, fileDesc->md5, _playbackFile->getHeader().hashRecords[fileDesc->fileName].c_str());
-			return false;
-		}
-		debugC(1, kDebugLevelEventRec, "playback:action=\"Check game hash\" filename=%s filehash=%s storedhash=%s result=equal", fileDesc->fileName, fileDesc->md5, _playbackFile->getHeader().hashRecords[fileDesc->fileName].c_str());
+
+		warning("Incorrect version of game file %s. Stored MD5 is %s. MD5 of loaded game is %s", fileDesc->fileName, _playbackFile->getHeader().hashRecords[fileDesc->fileName].c_str(), fileDesc->md5);
+		debugC(1, kDebugLevelEventRec, "playback:action=\"Check game hash\" filename=%s filehash=%s storedhash=%s result=different", fileDesc->fileName, fileDesc->md5, _playbackFile->getHeader().hashRecords[fileDesc->fileName].c_str());
+		return false;
 	}
 	return true;
 }
