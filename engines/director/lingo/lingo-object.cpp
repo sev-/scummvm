@@ -2239,9 +2239,9 @@ void Window::setField(int field, const Datum &value) {
 			area.bottom = CLIP(rect[3].asInt(), -0x7fff, 0x7fff);
 
 			setDrawRect(area);
-		} else {
-			g_lingo->lingoError("Rect expected");
 		}
+
+		// Other values are ignored
 		break;
 
 	case kTheRect:
