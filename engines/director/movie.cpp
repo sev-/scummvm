@@ -376,7 +376,9 @@ bool Movie::loadArchive() {
 	bool windowSizeIsDefault = (_window->getSurface()->w <= 1 && _window->getSurface()->h <= 1);
 	if (!_isEmbedded && (_window == _vm->getStage() || windowSizeIsDefault)) {
 		if (_window->getSurface()->w != _movieRect.width() || _window->getSurface()->h != _movieRect.height()) {
-			_window->resizeInner(_movieRect.width(), _movieRect.height());
+			// A new window has a title bar, only then it gets its type
+			const Common::Point minSize = _window->getMinSize(), firstMinSize = _window->getFirstMinSize();
+			_window->resizeInner(MAX<int>(_movieRect.width(), MAX(minSize.x, firstMinSize.x)), MAX<int>(_movieRect.height(), MAX(minSize.y, firstMinSize.y)));
 
 			if (_window == _vm->getStage()) {
 				recenter = true;
