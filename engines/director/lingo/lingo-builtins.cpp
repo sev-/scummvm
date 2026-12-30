@@ -4396,7 +4396,11 @@ static void installMenu(const Common::String &menuStxt) {
 	// Menu definitions use the character 0xc3 to denote a checkmark.
 	// For Mac, this is √. For Windows, this is Ã.
 
-	Common::String line;
+	// Director 4 cannot read longer lines, it takes the one before again, always as an item
+	const bool hasMaxLength = g_director->getVersion() >= 400 && g_director->getVersion() < 500 && g_director->getPlatform() == Common::kPlatformMacintosh;
+	const uint kMaxLineLength = 127;
+
+	Common::String line, lastItem;
 
 	for (auto it = menuStxt.begin(); it != menuStxt.end(); ++it) {
 		line.clear();
@@ -4416,11 +4420,16 @@ static void installMenu(const Common::String &menuStxt) {
 		// clang reports linenum variable is unused
 		// linenum++;
 
+		if (hasMaxLength && line.size() > kMaxLineLength)
+			line = lastItem;
+		lastItem = line;
+
 		if (line.hasPrefixIgnoreCase("menu:")) {
 			const char *p = &line.c_str()[5];
 
 			while (*p && (*p == ' ' || *p == '\t'))
 				p++;
+			lastItem = p;
 
 			if (!strcmp(p, "@"))
 				p = "\xf0";	// Apple symbol
