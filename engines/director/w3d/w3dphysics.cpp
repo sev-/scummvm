@@ -31,6 +31,9 @@ namespace Director {
 typedef Math::Vector3d Vec;
 
 static const int kIterations = 20;
+// How often the ones with the joints are, and how much of an error they correct
+static const int kRowIterations = 5;
+static const float kRowCorrection = 0.7f;
 // The part of a wrong distance which is corrected in each step
 static const float kSeparation = 0.2f;
 // Faces are preferred to edges, otherwise a body at rest would change between them
@@ -2094,12 +2097,103 @@ static void push(PhysicsContact &contact, const Vec &impulse) {
 		contact.bodies[1]->applyImpulse(-impulse, contact.point);
 }
 
-void PhysicsSpace::solve(float time) {
+void PhysicsRow::setSpring(float newStiffness, float newDamping) {
+	isSpring = true;
+	stiffness = newStiffness;
+	damping = MAX(newDamping, 0.00001f);
+}
+
+namespace {
+
+struct RowSolver {
+	const PhysicsRow &row;
+	Vec linearChanges[2], angularChanges[2];	// Of the velocities by an impulse of 1
+	float share, bias, target;
+	float impulse = 0;
+
+	RowSolver(const PhysicsRow &source, float time);
+	float getSpeed() const;
+	void solve(bool hasBias);
+};
+
+} // End of anonymous namespace
+
+RowSolver::RowSolver(const PhysicsRow &source, float time) : row(source) {
+	float change = 0;
+	for (int i = 0; i < 2; i++) {
+		const PhysicsBody *body = row.bodies[i];
+		if (!body || !body->canMove() || !body->isActive || body->mass <= 0)
+			continue;
+
+		const Vec turn = row.isAngular ? row.direction : cross(row.arms[i], row.direction);
+		angularChanges[i] = body->applyInertia(turn, true);
+		change += dot(angularChanges[i], turn);
+		if (!row.isAngular) {
+			linearChanges[i] = row.direction * (1 / body->mass);
+			change += dot(linearChanges[i], row.direction);
+		}
+	}
+
+	bias = kRowCorrection * row.error / time;
+
+	if (row.isSpring) {
+		const float strength = time * row.stiffness + row.damping;
+		bias *= time * row.stiffness / strength;
+		change += 1 / (time * strength);
+	}
+
+	share = change > 0 ? 1 / change : 0;
+	target = row.target;
+	const float speed = getSpeed();
+	if (row.restitution > 0 && speed < -kBounceSpeed)
+		target = -speed * row.restitution;
+
+	// It may move up to a limit
+	if (row.low == 0 && !row.isSpring && row.error < 0) {
+		target += bias;
+		bias = 0;
+	}
+}
+
+float RowSolver::getSpeed() const {
+	float speed = 0;
+	for (int i = 0; i < 2; i++) {
+		const PhysicsBody *body = row.bodies[i];
+		if (!body || !body->canMove())
+			continue;
+
+		const Vec velocity = row.isAngular ? body->angularVelocity : getVelocity(*body, row.arms[i]);
+		speed += i == 0 ? dot(velocity, row.direction) : -dot(velocity, row.direction);
+	}
+
+	return speed;
+}
+
+// There is no memory of what a spring did, so it pulls again each time
+void RowSolver::solve(bool hasBias) {
+	const float next = CLIP(impulse + ((hasBias ? bias : 0) + target - getSpeed()) * share, row.low, row.high);
+	for (int i = 0; i < 2; i++) {
+		if (!row.bodies[i])
+			continue;
+
+		const float push = i == 0 ? next - impulse : impulse - next;
+		row.bodies[i]->linearVelocity += linearChanges[i] * push;
+		row.bodies[i]->angularVelocity += angularChanges[i] * push;
+	}
+
+	impulse = next;
+}
+
+Common::Array<Vec> PhysicsSpace::solve(float time, const Common::Array<PhysicsRow> &rows) {
+	Common::Array<Vec> moves;
+	Common::Array<RowSolver> joints;
+	for (auto &it : rows)
+		joints.push_back(RowSolver(it, time));
+
 	struct Prepared {
 		Vec arms[2];
 		float resistance;
 	};
-
 	Common::Array<Prepared> prepared(_contacts.size());
 	for (uint i = 0; i < _contacts.size(); i++) {
 		PhysicsContact &contact = _contacts[i];
@@ -2117,6 +2211,20 @@ void PhysicsSpace::solve(float time) {
 	}
 
 	for (int iteration = 0; iteration < kIterations; iteration++) {
+		if (!joints.empty() && iteration % (kIterations / kRowIterations) == 0) {
+			// The last time only makes the velocities right, the bodies move with the ones of before
+			const bool isLast = iteration == kIterations - kIterations / kRowIterations;
+			if (isLast) {
+				for (auto &body : _bodies) {
+					moves.push_back(body->linearVelocity);
+					moves.push_back(body->angularVelocity);
+				}
+			}
+
+			for (auto &it : joints)
+				it.solve(!isLast);
+		}
+
 		for (uint i = 0; i < _contacts.size(); i++) {
 			PhysicsContact &contact = _contacts[i];
 			const Vec *arms = prepared[i].arms;
@@ -2125,7 +2233,6 @@ void PhysicsSpace::solve(float time) {
 			const float impulse = MAX(contact.impulse + (contact.target - dot(velocity, contact.normal)) * prepared[i].resistance, 0.0f);
 			if (impulse != contact.impulse)
 				push(contact, contact.normal * (impulse - contact.impulse));
-
 			contact.impulse = impulse;
 			if (contact.friction == 0)
 				continue;
@@ -2135,7 +2242,6 @@ void PhysicsSpace::solve(float time) {
 			Vec friction = contact.frictionImpulse;
 			if (velocity.length() > 0)
 				friction -= velocity * getResistance(contact, arms, normalized(velocity));
-
 			const float limit = contact.friction * contact.impulse;
 			if (friction.length() > limit)
 				friction = normalized(friction) * limit;
@@ -2143,6 +2249,8 @@ void PhysicsSpace::solve(float time) {
 			contact.frictionImpulse = friction;
 		}
 	}
+
+	return moves;
 }
 
 // Moves bodies apart which are too close, without giving them a velocity
@@ -2606,13 +2714,27 @@ void PhysicsSpace::step(float time) {
 		}
 	}
 
-	solve(time);
+	Common::Array<PhysicsRow> rows;
+	addRows(rows);
+
+	for (auto &row : rows) {
+		PhysicsBody *a = row.bodies[0], *b = row.bodies[1];
+		if (!a || !b || a->isFixed || b->isFixed || a->isActive == b->isActive)
+			continue;
+
+		PhysicsBody &active = a->isActive ? *a : *b, &other = a->isActive ? *b : *a;
+		if (!other.isPinned && active.restTime == 0)
+			other.activate();
+	}
+
+	const Common::Array<Vec> moves = solve(time, rows);
 	separate();
 
-	for (auto &body : _bodies)
-		if (body->canMove() && body->isActive)
-			body->turn(body->linearVelocity, body->angularVelocity, time);
-	applyForces(time);
+	for (uint i = 0; i < _bodies.size(); i++) {
+		PhysicsBody &body = *_bodies[i];
+		if (body.canMove() && body.isActive)
+			body.turn(moves.empty() ? body.linearVelocity : moves[2 * i], moves.empty() ? body.angularVelocity : moves[2 * i + 1], time);
+	}
 
 	for (auto &body : _bodies) {
 		if (body->canMove() && body->isActive && isResting(*body, time)) {
