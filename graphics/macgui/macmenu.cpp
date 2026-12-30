@@ -1722,13 +1722,9 @@ void MacMenu::drawItem(ManagedSurface *s, const MacMenuItem *item, const Common:
 		// A text without enough place is cut. Mac OS 9 shows it
 		const Font *font = getItemFont(item->style);
 		Common::String text = item->text;
-		const int width = r.right - x - (item->shortcut ? _keyRight : 0);
-		if (_isMacOS9Look && font->getStringWidth(text) >= width) {
-			const char *dots = _wm->_fontMan->hasBuiltInFonts() ? "..." : "\xc9";
-			while (!text.empty() && font->getStringWidth(text + dots) > width)
-				text.deleteLastChar();
-			text += dots;
-		}
+		if (_isMacOS9Look)
+			text = shortenText(font, text, r.right - x - (item->shortcut ? _keyRight : item->submenu ? kMenuAcceleratorWidth : 0));
+
 		font->drawString(s, text, x, y, isRight ? r.width() + 2 : 0x7fff, color, _align);
 		if (!isRight)
 			textEnd = MIN<int>(textEnd, x + font->getStringWidth(text));
@@ -1752,7 +1748,7 @@ void MacMenu::drawItem(ManagedSurface *s, const MacMenuItem *item, const Common:
 	if (item->shortcut && item->shortcutPos == -1) {
 		getItemFont(kMacFontRegular)->drawString(s, getAcceleratorString(item, ""), isRight ? _keyRight : r.right - _keyRight - (_isMacOS9Look ? 2 : 0), y, r.width(), color);
 		if (hasPattern && !isRight)
-			drawPattern(s, Common::Rect(MAX<int>(textEnd, r.right - _keyRight - 2), r.top, r.right, r.bottom), isOddPattern, backColor);
+			drawPattern(s, Common::Rect(r.right - _keyRight - 2, r.top, r.right, r.bottom), isOddPattern, backColor);
 	}
 
 	if (item->submenu) {
