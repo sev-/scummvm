@@ -269,6 +269,24 @@ bool Movie::leaveField() {
 	return true;
 }
 
+// The scripts have passed the key on
+void Movie::typeKey(const Common::KeyState &key) {
+	if (key.keycode == Common::KEYCODE_TAB && leaveField())
+		return;
+
+	Graphics::MacWidget *widget = _vm->_wm->getActiveWidget();
+	if (!_score->_acceptsKeysVW || !widget || !widget->isEditable())
+		return;
+
+	// Hidden while text is typed in Director 2 to 4 for Mac, not in 6 and later
+	if (_vm->getVersion() < 500 && _vm->getPlatform() == Common::kPlatformMacintosh)
+		_vm->_isCursorObscured = true;
+	Common::Event event;
+	event.type = Common::EVENT_KEYDOWN;
+	event.kbd = key;
+	widget->processEvent(event);
+}
+
 // Before Director 7 a held sprite goes to the mouse in every frame, also if that rests
 void Movie::dragHeldSprite() {
 	if (_vm->getVersion() >= 200 && _vm->getVersion() < 700 && _currentDraggedChannel && _currentDraggedChannel->_sprite->_moveable)
@@ -501,6 +519,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 			return true;
 		}
 
+		_vm->_pressedKeyState = event.kbd;
 		_vm->_pressedKeyCode = _vm->_KeyCodes.contains(event.kbd.keycode) ? _vm->_KeyCodes[event.kbd.keycode] : 0;
 		_vm->_pressedKey = event.kbd.keycode == Common::KEYCODE_KP_ENTER ? 3 : event.kbd.ascii;
 
@@ -538,17 +557,9 @@ bool Movie::processSysEvent(Common::Event &event) {
 		if (_timeOutKeyDown)
 			_lastTimeOut = _lastEventTime;
 
-		result = processInputEvent(kEventKeyDown, getKeySprite());
-		if (result && event.kbd.keycode == Common::KEYCODE_TAB && leaveField())
-			result = false;
-		if (!sc->_acceptsKeysVW)
-			result = false;
-
-		// Hidden while text is typed in Director 2 to 4 for Mac, not in 6 and later
-		if (result && _vm->getVersion() < 500 && _vm->getPlatform() == Common::kPlatformMacintosh && _vm->_wm->getActiveWidget() && _vm->_wm->getActiveWidget()->isEditable())
-			_vm->_isCursorObscured = true;
+		processInputEvent(kEventKeyDown, getKeySprite());
 		g_director->loadSlowdownCooloff();
-		return result;
+		return false;	// typeKey() gives it to the field after the scripts
 
 	case Common::EVENT_KEYUP:
 		_vm->_pressedKeys.erase(event.kbd.keycode);

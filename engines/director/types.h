@@ -94,7 +94,8 @@ enum EventHandlerSourceType {
 	kCastHandler = 3,
 	kFrameHandler = 4,
 	kMovieHandler = 5,
-	kXtraHandler = 6	// The cast member of an Xtra
+	kXtraHandler = 6,	// The cast member of an Xtra
+	kFieldHandler = 7	// The field with the text cursor
 };
 
 enum ScriptFlag {

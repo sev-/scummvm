@@ -195,6 +195,7 @@ public:
 	bool _controlBarDragged;
 	bool processControlBar(const Common::Event &event);
 	bool leaveField();
+	void typeKey(const Common::KeyState &key);
 	uint16 _currentHoveredSpriteId;
 	uint _currentSpriteNum;
 	uint16 _currentMouseDownChannelId;

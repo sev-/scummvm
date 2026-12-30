@@ -891,10 +891,14 @@ bool Movie::flushInputEvents() {
 void Movie::queueInputEvent(LEvent event, int targetId, Common::Point pos) {
 	Common::Queue<LingoEvent> queue;
 	queueEvent(queue, event, targetId, pos);
+	// The scripts decide about it when all their lines have run, also those after a "go"
+	if (event == kEventKeyDown)
+		queue.push(LingoEvent(event, _nextEventId, kFieldHandler, true, pos));
 	while (!queue.empty()) {
 		LingoEvent el = queue.pop();
 		el.key = _vm->_pressedKey;
 		el.keyCode = _vm->_pressedKeyCode;
+		el.keyState = _vm->_pressedKeyState;
 		_inputEventQueue.push(el);
 	}
 }
@@ -1054,6 +1058,12 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 			continue;
 		}
 
+		if (el.eventHandlerSourceType == kFieldHandler) {
+			if (_passEvent)
+				movie->typeKey(el.keyState);
+			continue;
+		}
+
 		if (el.scriptType == kNoneScript) {
 			debugC(9, kDebugEvents, "Lingo::processEvents: no matching script for event (%s, %s, %s, %d), continuing",
 				_eventHandlerTypes[el.event], scriptType2str(el.scriptType), el.scriptId.asString().c_str(), el.channelId
@@ -1145,6 +1155,11 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 
 		if (isInputEvent && !completed) {
 			debugC(5, kDebugEvents, "Lingo::processEvents: context frozen on an input event, stopping");
+
+			// Since Director 6 the events of the new frame undo a stop before the "go"
+			if (_vm->getVersion() >= 600 && el.eventHandlerSourceType == kPrimaryHandler)
+				_passEvent = true;
+
 			LingoState *state = g_director->getCurrentWindow()->getLastFrozenLingoState();
 			if (state && !state->callstack.empty()) {
 				_currentInputEvent = state->callstack.front()->sp;

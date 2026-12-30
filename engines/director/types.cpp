@@ -231,10 +231,11 @@ const char *const eventHandlerSourceType[] = {
 	"FrameHandler",
 	"MovieHandler",
 	"XtraHandler",
+	"FieldHandler",
 };
 
 const char *eventHandlerSourceType2str(EventHandlerSourceType type) {
-	if (type <= kXtraHandler)
+	if (type <= kFieldHandler)
 		return eventHandlerSourceType[type];
 
 	warning("BUILDBOT: Unknown EventHandlerSourceType: %d", type);

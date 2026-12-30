@@ -381,6 +381,7 @@ public:
 	int _keyCode;
 	uint16 _pressedKey; // Of the last key pressed, its event may still wait
 	int _pressedKeyCode;
+	Common::KeyState _pressedKeyState;
 	Common::KeyCode _heldKey; // Nothing if it is released again
 	Common::HashMap<int, bool> _pressedKeys; // By Common::KeyCode, also modifiers
 	byte _keyFlags;

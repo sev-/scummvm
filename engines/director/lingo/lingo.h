@@ -300,6 +300,7 @@ struct LingoEvent {
 	uint16 loopSpriteId = 0;	// The script is of this sprite in the film loop of the channel
 	uint16 key = 0;	// Of a key event, more keys can follow before it is processed
 	int keyCode = 0;
+	Common::KeyState keyState;
 	DatumArray args;	// Behind "me", if the script gets it
 
 	LingoEvent(LEvent e, int ei, ScriptType st, bool pass, CastMemberID si = CastMemberID(), Common::Point mp = Common::Point(-1, -1), int bi = -1) {
