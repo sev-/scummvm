@@ -279,6 +279,16 @@ void DirectorEngine::processDeactivation(Window *window) {
 	g_lingo->processEvents(movie->_inputEventQueue, true);
 }
 
+// A jump is a part of its handler: no script of another window may run before it is over
+Window *DirectorEngine::findJumpingWindow() const {
+	if (_stage->getCurrentMovie() && _stage->getCurrentMovie()->getScore()->isJumping())
+		return _stage;
+	for (auto &it : _windowList)
+		if (it->getCurrentMovie() && it->getCurrentMovie()->getScore()->isJumping())
+			return it;
+	return nullptr;
+}
+
 // A window hears that it is not active any more before the one which took its place
 void DirectorEngine::processDeactivations() {
 	Window *window = _currentWindow;
@@ -472,15 +482,21 @@ Common::Error DirectorEngine::run() {
 		}
 
 		processDeactivations();
-		setCurrentWindow(_stage);
-		g_lingo->switchStateFromWindow();
-		loop = _currentWindow->step();
+		Window *jumping = findJumpingWindow();
+		if (!jumping || jumping == _stage) {
+			setCurrentWindow(_stage);
+			g_lingo->switchStateFromWindow();
+			loop = _currentWindow->step();
+		}
 
 		if (loop) {
 			processDeactivations();
 
 			// A movie in a window may open more of them
 			for (uint i = 0; i < _windowList.size(); i++) {
+				jumping = findJumpingWindow();
+				if (jumping && jumping != _windowList[i])
+					continue;
 				if (Common::find(_windowsToForget.begin(), _windowsToForget.end(), _windowList[i]) != _windowsToForget.end())
 					continue;
 

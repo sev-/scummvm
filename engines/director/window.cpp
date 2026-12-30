@@ -1629,8 +1629,10 @@ bool Window::step() {
 				}
 				g_director->_firstMovie = false;
 
-				if (!goodMovie)
+				if (!goodMovie) {
+					_currentMovie->getScore()->_playState = kPlayStopped;
 					return false;
+				}
 
 				_currentMovie->getScore()->_playState = kPlayLoaded;
 
