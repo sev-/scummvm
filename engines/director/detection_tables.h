@@ -9332,8 +9332,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 						   "lannoo16.ico", "f:9231efc69ee870ea63b58ddbf8db37f7", 766, Common::NL_NLD, 602),
 
 	// Ein Fall für TKKG: Der Schatz der Maya (bilingual DE/EN)
-	MACGAME2("tkkg3", "", "TKKG start", "017b653021b4e4896e6a50cc5fedb24c", 1032378,
-						  "SCORE.DXR",  "d:03b65143b31d75bf149da998877029b0", 11197, 602),
+	MACGAME2("tkkg3", "", "TKKG 3/TKKG start", "017b653021b4e4896e6a50cc5fedb24c", 1032378,
+						  "TKKG 3/SCORE.DXR",  "d:03b65143b31d75bf149da998877029b0", 11197, 602),
 	WINGAME1t("tkkg3", "", "TKKG3_95.EX_", "c5dcc31f2d26e29c18f87e0524eac70f", 1513532, 602),
 	// Een zaak voor TKKG 1: De schat van de Maya's (bilingual NL/EN) (Demo)
 	WINDEMO2t_l("tkkg3", "Demo", "start.exe", "e39e34d0866c08539cb557af3a45c00e", 1289732,
@@ -9349,8 +9349,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("tkkg4", "", "tkkg4_95.exe", "t:8d61eba98b5da877fe293e97cf0fcadd", 1513570, Common::NL_NLD, 602),
 
 	// Ein Fall für TKKG: Verrat an TKKG (bilingual DE/EN)
-	MACGAME2("tkkg5", "", "TKKG Start", "cf534db714fe9bd4c6059755094f9bed", 1037002,
-						  "Score.dxr",  "d:a9fc73baaaae5693650b555b173eb328", 27052, 602),
+	MACGAME2("tkkg5", "", "TKKG 5/TKKG Start", "cf534db714fe9bd4c6059755094f9bed", 1037002,
+						  "TKKG 5/Score.dxr",  "d:a9fc73baaaae5693650b555b173eb328", 27052, 602),
 	WINGAME1("tkkg5", "", "TKKG5_95.ex_", "t:4e86d530315553774f70ad9ad61e0c52", 1597094, 602),
 	WINGAME1("tkkg5", "", "TKKG5_32.ex_", "t:4e86d530315553774f70ad9ad61e0c52", 1597094, 602),
 
