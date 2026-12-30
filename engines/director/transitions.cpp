@@ -1108,74 +1108,41 @@ static byte dissolvePatterns[][8] = {
 
 void Window::dissolvePatternsTrans(TransParams &t, Common::Rect &clipRect, Graphics::ManagedSurface *nextFrame) {
 	Graphics::ManagedSurface *composeSurface = _window->getSurface();
-	int patternSteps = 64;
+	const int kPatternSteps = ARRAYSIZE(dissolvePatterns);
 
-	for (int i = 0; i < t.steps; i++) {
-		int patternIndex = (patternSteps - 1) * (i + 1) / t.steps;
-		uint32 startTime = g_system->getMillis();
+	int chunk = t.chunkSize, first = MAX(chunk / 2, 1);
+	if (g_director->getVersion() >= 700) {
+		chunk = (chunk + 1) / 2;
+
+		// Large areas get fewer pictures, but still enough to look like patterns
+		const int kShortestFullTrans = 8000, kMinSteps = 8;
+		const int time = (int64)(t.duration / chunk) * 640 / clipRect.width() * 480 / clipRect.height();
+		if (time < kShortestFullTrans)
+			chunk = CLIP<int>(chunk * kShortestFullTrans / MAX(time, 1), 1, kPatternSteps / kMinSteps);
+		first = chunk + 1;
+	}
+
+	t.isLastAtOnce = true;
+	initTransSteps(t, divUp(MAX(kPatternSteps - first, 0), chunk) + 1, false);
+	if (g_director->getVersion() >= 700)
+		t.duration = t.duration * chunk * t.limit / kPatternSteps;
+
+	// The patterns are aligned to the stage, since D7 to the area
+	const bool isAreaAligned = g_director->getVersion() >= 700;
+	const int left = isAreaAligned ? clipRect.left : 0, top = isAreaAligned ? clipRect.top : 0;
+
+	for (int i = 1; i <= t.steps; i++) {
+		const int patternIndex = MIN(first + chunk * (getTransPos(t, i) - 1), kPatternSteps) - 1;
 		for (int y = clipRect.top; y < clipRect.bottom; y++) {
-			byte pat = dissolvePatterns[patternIndex][y % 8];
-			if (g_director->_pixelformat.bytesPerPixel == 1) {
-
-				byte *dst = (byte *)composeSurface->getBasePtr(clipRect.left, y);
-				byte *src = (byte *)nextFrame->getBasePtr(clipRect.left, y);
-
-				for (int x = clipRect.left; x < clipRect.right;) {
-					byte mask = 0x80;
-					for (int b = 0; b < 8 && x < clipRect.right; b++, x++) {
-						if (pat & mask)
-							*dst = *src;
-
-						dst++;
-						src++;
-						mask >>= 1;
-					}
-				}
-			} else if (g_director->_pixelformat.bytesPerPixel == 2) {
-				uint16 *dst = (uint16 *)composeSurface->getBasePtr(clipRect.left, y);
-				uint16 *src = (uint16 *)nextFrame->getBasePtr(clipRect.left, y);
-
-				for (int x = clipRect.left; x < clipRect.right;) {
-					byte mask = 0x80;
-					for (int b = 0; b < 8 && x < clipRect.right; b++, x++) {
-						if (pat & mask)
-							*dst = *src;
-						dst++;
-						src++;
-						mask >>= 1;
-					}
-				}
-			} else {
-				uint32 *dst = (uint32 *)composeSurface->getBasePtr(clipRect.left, y);
-				uint32 *src = (uint32 *)nextFrame->getBasePtr(clipRect.left, y);
-
-				for (int x = clipRect.left; x < clipRect.right;) {
-					byte mask = 0x80;
-					for (int b = 0; b < 8 && x < clipRect.right; b++, x++) {
-						if (pat & mask)
-							*dst = *src;
-
-						dst++;
-						src++;
-						mask >>= 1;
-					}
-				}
+			const byte pattern = dissolvePatterns[patternIndex][(y - top) & 7];
+			for (int x = clipRect.left; x < clipRect.right; x++) {
+				if (pattern & (0x80 >> ((x - left) & 7)))
+					composeSurface->setPixel(x, y, nextFrame->getPixel(x, y));
 			}
 		}
 
-		stepTransition(t, i);
-
-		g_lingo->executePerFrameHook(t.frame, i + 1, false);
-
-		if (_vm->processSysEvents(true)) {
-			exitTransition(t, nextFrame, clipRect);
+		if (!showTransStep(t, clipRect, nextFrame, i))
 			break;
-		}
-
-		uint32 endTime = g_system->getMillis();
-		int diff = MAX(0, (int)t.stepDuration - (int)(endTime - startTime));
-		debugC(6, kDebugImages, "Window::dissolvePatternsTrans(): delaying for %d", diff);
-		g_director->delayMillis(diff);
 	}
 }
 
@@ -1499,14 +1466,6 @@ void Window::initTransParams(TransParams &t, Common::Rect &clipRect) {
 		t.yStepSize = t.chunkSize;
 		t.stripSize = (h + t.blinds - 1) / t.blinds;
 		t.steps = (t.stripSize + t.yStepSize - 1) / t.yStepSize;
-		break;
-
-	case kTransDirDissolve:
-		if (t.type == kTransDissolvePixelsFast ||
-			t.type == kTransDissolveBitsFast)
-			t.duration = 250;						// Smallest possible delay
-		t.steps = MIN<int>(MAX_STEPS(t.duration), 64);
-		t.stepDuration = t.duration / t.steps;
 		break;
 
 	default:
