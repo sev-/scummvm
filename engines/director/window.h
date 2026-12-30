@@ -394,6 +394,7 @@ private:
 	bool _isModal;
 	Common::Rect _drawRect;	// Where the movie is drawn in the window, empty for its natural place
 	Graphics::ManagedSurface *_movieSurface;	// The unscaled movie, if it has a _drawRect
+	uint32 getInvertMask() const;
 	Common::String _sharedCastFilenameHint;
 	Common::String _soundsFilenameHint;
 
