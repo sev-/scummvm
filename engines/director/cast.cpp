@@ -913,9 +913,10 @@ void Cast::loadCastReferences(Common::SeekableReadStreamEndian &stream) {
 						castLib = it._key;
 				}
 
+				if (!castLib)	// Director adds it to the casts of the movie
+					castLib = _movie->addExternalCast(Common::Path(path).removeExtension().baseName(), name);
 				if (!castLib)
-					warning("STUB: Cast::loadCastReferences(): '%s' isn't a cast of the movie, it should be loaded for %s",
-						utf8ToPrintable(name).c_str(), _castName.c_str());
+					warning("Cast::loadCastReferences(): No cast '%s' for %s", utf8ToPrintable(name).c_str(), _castName.c_str());
 			}
 		}
 
