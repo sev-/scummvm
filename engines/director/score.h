@@ -184,7 +184,10 @@ public:
 	bool renderTransition(uint16 frameId, RenderMode mode);
 	void renderFrame(uint16 frameId, RenderMode mode = kRenderModeNormal, bool sound1Changed = true, bool sound2Changed = true);
 	void runMemberEvents();
-	void incrementFilmLoops();
+	void updateLinkedMovies();
+	void updateFrameSprites();
+	void stepFilmLoops();
+	void beginFilmLoops();
 	void updateSprites(RenderMode mode = kRenderModeNormal, bool withClean = false);
 	void clearAutoPuppets();
 	bool renderPrePaletteCycle(RenderMode mode = kRenderModeNormal);

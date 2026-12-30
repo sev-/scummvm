@@ -170,7 +170,7 @@ public:
 
 	// Used in film loops
 	uint _filmLoopFrame;
-	bool _isFilmLoopNew = false;	// It stays on its first frame for the next step
+	bool _isFilmLoopNew = true;	// Its first frame comes without a step
 
 	Common::Rect _lastRenderedBbox;
 	Common::Point _lastRenderedPos;	// Of the registration point

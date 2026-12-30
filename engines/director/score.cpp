@@ -710,7 +710,7 @@ void Score::updateCurrentFrame() {
 
 		// Finally, update the channels and buffer any dirty rectangles.
 		// This will ignore any channel data that is overridden with the puppet flag.
-		updateSprites(kRenderModeNormal, true);
+		updateFrameSprites();
 	} else if (!_window->_playbackPaused) {
 		// Loading the same frame; e.g. "go to frame".
 		// This is mostly a no-op, however any sprite changes for
@@ -718,8 +718,7 @@ void Score::updateCurrentFrame() {
 
 		// If playback has been paused on a frame, the sprites aren't cleaned.
 		clearAutoPuppets();
-		updateSprites(kRenderModeNormal, true);
-
+		updateFrameSprites();
 	}
 
 	if (_frameHeldByJump)
@@ -729,6 +728,16 @@ void Score::updateCurrentFrame() {
 		_resumeRecording = false;
 		beginRecording();
 	}
+}
+
+void Score::updateFrameSprites() {
+	// Up to D6.5 a film loop which leaves the stage in this frame still goes on
+	if (g_director->getVersion() < 700)
+		stepFilmLoops();
+	updateSprites(kRenderModeNormal, true);
+	if (g_director->getVersion() >= 700)
+		stepFilmLoops();
+	beginFilmLoops();
 }
 
 void Score::clearAutoPuppets() {
@@ -1261,18 +1270,20 @@ void Score::renderFrame(uint16 frameId, RenderMode mode, bool sound1Changed, boo
 		playFadeVW(true);
 
 	if (_skipTransition) {
-		incrementFilmLoops();
+		updateLinkedMovies();
 		_window->render();
 		_skipTransition = false;
 	} else if (_window->_playbackPaused) {
 		updateSprites(mode);
-		incrementFilmLoops();
+
+		updateLinkedMovies();
 		_window->render();
 	} else if (!renderTransition(frameId, mode)) {
 		bool skip = renderPrePaletteCycle(mode);
 		setLastPalette();
 		updateSprites(mode);
-		incrementFilmLoops();
+
+		updateLinkedMovies();
 		_window->render();
 		if (!skip)
 			renderPaletteCycle(mode);
@@ -1339,41 +1350,44 @@ void Score::runMemberEvents() {
 			member->runEvents();
 }
 
-// increment filmloops or movie cast members
-void Score::incrementFilmLoops() {
-	// Film loops do not advance while the movie is paused
+// A movie cast member steps its own embedded score like a normal movie, not the film loop flipbook
+void Score::updateLinkedMovies() {
 	if (_window->_playbackPaused)
 		return;
 
+	for (auto &it : _channels)
+		if (it->_sprite->_cast && it->_sprite->_cast->_type == kCastMovie)
+			((MovieCastMember *)it->_sprite->_cast)->update();
+}
+
+// The film loops which were on the stage already go on by a frame
+void Score::stepFilmLoops() {
 	// In D4, film loops only go on in frames which are reached without a jump.
-	// Movie cast members are independent and always keep running.
-	const bool filmLoopsFrozen = _vm->getVersion() < 500 && _frameHeldByJump;
+	// The first frame of the movie is set up twice
+	if (_firstRun || _window->_playbackPaused || (_vm->getVersion() < 500 && _frameHeldByJump))
+		return;
 
 	for (auto &it : _channels) {
-		if (!it->_sprite->_cast)
+		if (!it->_sprite->_cast || it->_sprite->_cast->_type != kCastFilmLoop || it->_isFilmLoopNew)
 			continue;
-		CastType type = it->_sprite->_cast->_type;
 
-		if (type == kCastMovie) {
-			// A movie cast member steps its own embedded score like a normal
-			// movie, not the film loop flipbook.
-			((MovieCastMember *)it->_sprite->_cast)->update();
-		} else if (type == kCastFilmLoop && it->_isFilmLoopNew) {
-			it->_isFilmLoopNew = false;
-		} else if (type == kCastFilmLoop && !filmLoopsFrozen) {
-			FilmLoopCastMember *fl = ((FilmLoopCastMember *)it->_sprite->_cast);
-			if (fl->_score && !fl->_score->_scoreCache.empty()) {
-				if (fl->_looping) {
-					it->_filmLoopFrame += 1;
-					it->_filmLoopFrame %= fl->_score->_scoreCache.size();
-				} else if (it->_filmLoopFrame < (fl->_score->_scoreCache.size() - 1)) {
-					it->_filmLoopFrame += 1;
-				}
-			} else if (!fl->_score) {	// New ones are empty
-				warning("Score::incrementFilmLoops(): invalid film loop in castId %s", it->_sprite->_castId.asString().c_str());
+		const FilmLoopCastMember *fl = (const FilmLoopCastMember *)it->_sprite->_cast;
+		if (fl->_score && !fl->_score->_scoreCache.empty()) {
+			if (fl->_looping) {
+				it->_filmLoopFrame += 1;
+				it->_filmLoopFrame %= fl->_score->_scoreCache.size();
+			} else if (it->_filmLoopFrame < (fl->_score->_scoreCache.size() - 1)) {
+				it->_filmLoopFrame += 1;
 			}
+		} else if (!fl->_score) {	// New ones are empty
+			warning("Score::stepFilmLoops(): invalid film loop in castId %s", it->_sprite->_castId.asString().c_str());
 		}
 	}
+}
+
+void Score::beginFilmLoops() {
+	for (auto &it : _channels)
+		it->_isFilmLoopNew = false;
 }
 
 // Several sprites may show the same member, but the first one which is updated
