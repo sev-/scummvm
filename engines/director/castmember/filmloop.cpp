@@ -315,7 +315,8 @@ void FilmLoopCastMember::resolveCastLib(CastMemberID &id) {
 	// Files before Director 5 have only one cast
 	if (_cast->_version < kFileVer500)
 		return;
-	id.castLib = id.member ? _cast->castLibFromReference(id.castLib) : 0;
+	// The main channels have it unsigned
+	id.castLib = id.member ? _cast->castLibFromReference((int16)id.castLib) : 0;
 	if (!id.castLib)
 		id.member = 0;
 }

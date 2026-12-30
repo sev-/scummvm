@@ -1758,7 +1758,7 @@ CastMemberID Channel::getSubChannelSound1() {
 		if (_sprite->_cast->_type == kCastFilmLoop)
 			return ((FilmLoopCastMember *)_sprite->_cast)->getSubChannelSound1(getFilmLoopFrame());
 		else if (_sprite->_cast->_type == kCastMovie)
-			return ((MovieCastMember *)_sprite->_cast)->getSubChannelSound2(getFilmLoopFrame());
+			return ((MovieCastMember *)_sprite->_cast)->getSubChannelSound1(getFilmLoopFrame());
 	}
 	warning("Channel doesn't have any sub-channels");
 	return CastMemberID();
@@ -1767,7 +1767,7 @@ CastMemberID Channel::getSubChannelSound1() {
 CastMemberID Channel::getSubChannelSound2() {
 	if (_sprite->_cast) {
 		if (_sprite->_cast->_type == kCastFilmLoop)
-			return ((FilmLoopCastMember *)_sprite->_cast)->getSubChannelSound1(getFilmLoopFrame());
+			return ((FilmLoopCastMember *)_sprite->_cast)->getSubChannelSound2(getFilmLoopFrame());
 		else if (_sprite->_cast->_type == kCastMovie)
 			return ((MovieCastMember *)_sprite->_cast)->getSubChannelSound2(getFilmLoopFrame());
 	}

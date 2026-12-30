@@ -51,6 +51,8 @@ struct FilmLoopState {
 		int startFrame = 0;	// Of the sprite in this channel now
 	};
 	Common::Array<Behaviors> behaviors;	// Of its sprites, 0 is the frame script
+	bool isStepped = false;
+	CastMemberID sounds[2];	// The last ones of its sound channels
 };
 
 class Channel {
