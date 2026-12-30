@@ -122,6 +122,12 @@ Window::~Window() {
 	_window = nullptr;
 }
 
+// Like the original this inverts the bits, so 256 colors become the ones with the opposite numbers
+uint32 Window::getInvertMask() const {
+	const Graphics::PixelFormat &format = _wm->_pixelformat;
+	return format.isCLUT8() ? 0xff : format.ARGBToColor(0, 255, 255, 255);
+}
+
 void Window::invertChannel(Channel *channel, const Common::Rect &destRect) {
 	const Graphics::Surface *mask;
 
@@ -141,6 +147,7 @@ void Window::invertChannel(Channel *channel, const Common::Rect &destRect) {
 	int yoff = srcRect.top - channel->getBbox().top;
 
 	Graphics::ManagedSurface *composeSurface = _window->getSurface();
+	const uint32 invertMask = getInvertMask();
 
 	if (_wm->_pixelformat.bytesPerPixel == 1) {
 		for (int i = 0; i < srcRect.height(); i++) {
@@ -149,7 +156,7 @@ void Window::invertChannel(Channel *channel, const Common::Rect &destRect) {
 
 			for (int j = 0; j < srcRect.width(); j++, src++)
 				if (!mask || (msk && (*msk++)))
-					*src = _wm->inverter(*src);
+					*src ^= invertMask;
 		}
 	} else if (_wm->_pixelformat.bytesPerPixel == 2) {
 		for (int i = 0; i < srcRect.height(); i++) {
@@ -158,7 +165,7 @@ void Window::invertChannel(Channel *channel, const Common::Rect &destRect) {
 
 			for (int j = 0; j < srcRect.width(); j++, src++)
 				if (!mask || (msk && (*msk++)))
-					*src = _wm->inverter(*src);
+					*src ^= invertMask;
 		}
 	} else {
 
@@ -168,7 +175,7 @@ void Window::invertChannel(Channel *channel, const Common::Rect &destRect) {
 
 			for (int j = 0; j < srcRect.width(); j++, src++)
 				if (!mask || (msk && (*msk++)))
-					*src = _wm->inverter(*src);
+					*src ^= invertMask;
 		}
 	}
 }
