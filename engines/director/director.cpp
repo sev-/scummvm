@@ -106,6 +106,7 @@ DirectorEngine::DirectorEngine(OSystem *syst, const DirectorGameDescription *gam
 	_forceDate.tm_mon = -1;
 	_forceDate.tm_year = -1;
 	_forceDate.tm_wday = -1;
+	_hasItalianDate = false;
 	_loadSlowdownFactor = 0;
 	_loadSlowdownCooldownTime = 0;
 	_fileIOType = 0;

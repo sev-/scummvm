@@ -369,6 +369,7 @@ public:
 	byte _fpsLimit;
 	void (*_deskAccessory)() = nullptr;	// Opened, but runs after the next frame
 	TimeDate _forceDate;
+	bool _hasItalianDate; // The date and the time are those of an Italian system
 	uint32 _loadSlowdownFactor;
 	uint32 _loadSlowdownCooldownTime;
 	int _fileIOType;
