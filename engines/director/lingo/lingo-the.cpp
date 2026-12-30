@@ -3837,12 +3837,14 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 				}
 			}
 
-			if (id.member <= getMembersNum(id.castLib)) {
+			if (emptyAllowed) {
+				// The value is known
+			} else if (id.member <= getMembersNum(id.castLib)) {
 				// Cast member ID is within range (i.e. less than max)
 				// In real Director, accessing -any- of the properties will
 				// be allowed, but return garbage.
-				warning("Lingo::getObjectProp(): %s not found, but within cast ID range", id.asString().c_str());
-			} else if (!emptyAllowed) {
+				warning("Lingo::getObjectProp(): '%s' of empty %s", propName.c_str(), id.asString().c_str());
+			} else {
 				// Cast member ID is out of range, throw a Lingo error
 				g_lingo->lingoError("Lingo::getObjectProp(): %s not found and out of cast ID range", id.asString().c_str());
 			}
