@@ -52,7 +52,6 @@ public:
 	// if what is left of it is shorter than the minimum.
 	void move(const Common::Array<PhysicsBodyPtr> &bodies, const Common::Array<const PhysicsController *> &others, const Math::Vector3d &way, float minimum);
 
-private:
 	struct Contact : public Hit {
 		float distance = 0;
 		bool hasSurface = false;
@@ -63,7 +62,9 @@ private:
 		const Common::Array<const PhysicsController *> &others;
 	};
 
+	// What it meets first on its way
 	bool findContact(const Obstacles &obstacles, const Math::Vector3d &direction, float length, Contact &contact) const;
+private:
 	// Slides along what it meets, returns whether there was something
 	bool slide(const Obstacles &obstacles, const Math::Vector3d &way, float minimum, int count, Contact &contact, bool isLevel = false);
 };
