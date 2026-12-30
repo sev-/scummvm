@@ -63,8 +63,6 @@ Channel::Channel(Score *sc, Sprite *sp, int priority) {
 	_startTime = 0;
 	_stopTime = 0;
 
-	_filmLoopFrame = 0;
-
 	_visible = true;
 	_widgetDirty = true;
 	_isDirtyDrawn = false;
@@ -102,8 +100,7 @@ Channel& Channel::operator=(const Channel &channel) {
 	_stopTime = channel._stopTime;
 	_lastPosition = channel._lastPosition;
 
-	_filmLoopFrame = channel._filmLoopFrame;
-	_isFilmLoopNew = channel._isFilmLoopNew;
+	_filmLoop = channel._filmLoop;
 
 	_visible = channel._visible;
 	_widgetDirty = channel._widgetDirty;
@@ -1091,8 +1088,7 @@ void Channel::setCast(CastMemberID memberID) {
 		} else if (_sprite->_cast->_type == kCastFilmLoop ||
 					_sprite->_cast->_type == kCastMovie) {
 			// brand new film loop, reset the frame counter.
-			_filmLoopFrame = 0;
-			_isFilmLoopNew = true;
+			restartFilmLoop();
 		}
 	}
 
@@ -1347,8 +1343,7 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 
 		// if there's a brand new film loop in the new sprite, reset the frame counter
 		if (nextSprite->_cast && nextSprite->_cast->_type == kCastFilmLoop) {
-			_filmLoopFrame = 0;
-			_isFilmLoopNew = true;
+			restartFilmLoop();
 		}
 	}
 
@@ -1739,10 +1734,17 @@ bool Channel::hasSubChannels() {
 Common::Array<Channel> *Channel::getSubChannels() {
 	if (_sprite->_cast) {
 		Common::Rect bbox = getBbox();
-		if (_sprite->_cast->_type == kCastFilmLoop)
-			return ((FilmLoopCastMember *)_sprite->_cast)->getSubChannels(bbox, _filmLoopFrame);
-		else if (_sprite->_cast->_type == kCastMovie)
-			return ((MovieCastMember *)_sprite->_cast)->getSubChannels(bbox, _filmLoopFrame);
+		if (_sprite->_cast->_type == kCastFilmLoop) {
+			FilmLoopCastMember *loop = (FilmLoopCastMember *)_sprite->_cast;
+			Common::Array<Channel> *list = loop->getSubChannels(bbox, getFilmLoopFrame());
+			for (uint i = 0; _filmLoop && i < list->size(); i++) {
+				if (loop->_subchannelIds[i] < _filmLoop->loops.size())
+					(*list)[i]._filmLoop = _filmLoop->loops[loop->_subchannelIds[i]];
+			}
+
+			return list;
+		} else if (_sprite->_cast->_type == kCastMovie)
+			return ((MovieCastMember *)_sprite->_cast)->getSubChannels(bbox, getFilmLoopFrame());
 	}
 	warning("Channel doesn't have any sub-channels");
 	return nullptr;
@@ -1751,9 +1753,9 @@ Common::Array<Channel> *Channel::getSubChannels() {
 CastMemberID Channel::getSubChannelSound1() {
 	if (_sprite->_cast) {
 		if (_sprite->_cast->_type == kCastFilmLoop)
-			return ((FilmLoopCastMember *)_sprite->_cast)->getSubChannelSound1(_filmLoopFrame);
+			return ((FilmLoopCastMember *)_sprite->_cast)->getSubChannelSound1(getFilmLoopFrame());
 		else if (_sprite->_cast->_type == kCastMovie)
-			return ((MovieCastMember *)_sprite->_cast)->getSubChannelSound2(_filmLoopFrame);
+			return ((MovieCastMember *)_sprite->_cast)->getSubChannelSound2(getFilmLoopFrame());
 	}
 	warning("Channel doesn't have any sub-channels");
 	return CastMemberID();
@@ -1762,9 +1764,9 @@ CastMemberID Channel::getSubChannelSound1() {
 CastMemberID Channel::getSubChannelSound2() {
 	if (_sprite->_cast) {
 		if (_sprite->_cast->_type == kCastFilmLoop)
-			return ((FilmLoopCastMember *)_sprite->_cast)->getSubChannelSound1(_filmLoopFrame);
+			return ((FilmLoopCastMember *)_sprite->_cast)->getSubChannelSound1(getFilmLoopFrame());
 		else if (_sprite->_cast->_type == kCastMovie)
-			return ((MovieCastMember *)_sprite->_cast)->getSubChannelSound2(_filmLoopFrame);
+			return ((MovieCastMember *)_sprite->_cast)->getSubChannelSound2(getFilmLoopFrame());
 	}
 	warning("Channel doesn't have any sub-channels");
 	return CastMemberID();
@@ -1773,7 +1775,7 @@ CastMemberID Channel::getSubChannelSound2() {
 Common::String Channel::formatInfo() {
 	return Common::String::format("[sprite: %s], visible: %d, constraint: %d, movieRate: %f, movieTime: %d (%f), filmLoopFrame: %d, startTime: %d, stopTime: %d",
 		_sprite->formatInfo().c_str(), _visible,
-		_constraint, _movieRate, _movieTime, (float)(_movieTime/60.0f), _filmLoopFrame, _startTime, _stopTime);
+		_constraint, _movieRate, _movieTime, (float)(_movieTime/60.0f), getFilmLoopFrame(), _startTime, _stopTime);
 }
 
 } // End of namespace Director
