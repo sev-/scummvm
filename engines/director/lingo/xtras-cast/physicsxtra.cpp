@@ -866,6 +866,7 @@ static void m_getSimulationTime(int nargs) {
 
 Datum PhysicsXtra::addBody(const DynamicsWorldPtr &world, const DynamicsBodyPtr &body, const Common::String &name, bool isStatic) {
 	body->name = name;
+	body->name.toLowercase();
 	body->isFixed = isStatic;
 	body->values[kValueSleepMode] = world->values[kValueSleepMode];
 	for (int i = 0; i < kValueCount; i++)
