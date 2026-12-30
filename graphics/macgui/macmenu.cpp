@@ -41,6 +41,9 @@ enum {
 	kMenuLeftMargin = 7,
 	kMenuMacOS9LeftMargin = 6,
 	kMenuSpacing = 13,
+	kMenuNarrowSpacing = 9,
+	kMenuSystemWidth = 77,			// Help and the application at the right side of the bar, and its margins
+	kMenuMacOS9SystemWidth = 57,	// Without Help
 	kMenuDropdownItemHeight = 16,
 	kMenuMacOS9LineHeight = 6,
 	kMenuStyleLineHeight = 9,		// With a font of its own
@@ -573,18 +576,68 @@ void MacMenu::removeMenuItem(MacMenuSubMenu *submenu, uint pos) {
 	delete submenu->items.remove_at(pos);
 }
 
-void MacMenu::calcDimensions() {
-	int x = 18;
+static bool isApple(const MacMenuItem *title) {
+	return !title->unicode && (title->text == "\xf0" || title->text == "\x14");
+}
 
-	for (MacMenuItem *title : _items) {
-		int w = title->unicode ? _font->getStringWidth(title->unicodeText) : _font->getStringWidth(title->text);
-		if (_isMacOS9Look && !title->unicode && (title->text == "\xf0" || title->text == "\x14"))
+int MacMenu::getTitleSpacing(const MacMenuItem *title) const {
+	return _hasNarrowTitles && !(_isMacOS9Look && isApple(title)) ? kMenuNarrowSpacing : kMenuSpacing;
+}
+
+Common::Array<int> MacMenu::calcTitleWidths() const {
+	const Font *font = _hasNarrowTitles ? getMenuFont(kMacFontCondense) : _font;
+	Common::Array<int> widths;
+	for (const MacMenuItem *title : _items) {
+		int w = title->unicode ? _font->getStringWidth(title->unicodeText) : font->getStringWidth(title->text);
+		if (_isMacOS9Look && isApple(title))
 			w = 15;
+		widths.push_back(w + getTitleSpacing(title));
+	}
+
+	if (_isMacOS9Look)	// The system adds this menu, it gets narrower like the others
+		widths.push_back(font->getStringWidth("Help") + (_hasNarrowTitles ? kMenuNarrowSpacing : kMenuSpacing));
+	return widths;
+}
+
+// The bar of Mac OS shares its width with the menus of the system at the right side
+bool MacMenu::fitsInBar(const Common::Array<int> &widths) const {
+	int width = _isMacOS9Look ? kMenuMacOS9SystemWidth : kMenuSystemWidth;
+	for (int w : widths)
+		width += w;
+	return width <= _bbox.width();
+}
+
+void MacMenu::calcDimensions() {
+	_hasNarrowTitles = false;
+	Common::Array<int> widths = calcTitleWidths();
+	if (!_isWin95Look && !fitsInBar(widths)) {
+		_hasNarrowTitles = true;
+		widths = calcTitleWidths();
+
+		// Mac OS 9 also shortens the widest title, again and again
+		const int minWidth = 2 * _font->getCharWidth('M') + 4;
+		while (_isMacOS9Look && !fitsInBar(widths)) {
+			uint widest = 0;
+			for (uint i = 1; i < widths.size(); i++) {
+				if (widths[i] > widths[widest])
+					widest = i;
+			}
+
+			if (widths[widest] <= minWidth)
+				break;
+
+			widths[widest] -= minWidth / 2;
+		}
+	}
+
+	int x = 18;
+	for (uint i = 0; i < _items.size(); i++) {
+		MacMenuItem *title = _items[i];
 
 		// In Mac OS 9 the titles touch each other
 		title->bbox.left = x - (_isMacOS9Look ? 9 : kMenuLeftMargin);
 		title->bbox.top = 1;
-		title->bbox.right = title->bbox.left + w + kMenuSpacing;
+		title->bbox.right = title->bbox.left + widths[i];
 		title->bbox.bottom = _isMacOS9Look ? kMenuHeight - 1 : title->bbox.top + _font->getFontHeight() + (_wm->_fontMan->hasBuiltInFonts() ? 3 : 2);
 
 		if (_align == kTextAlignRight)
@@ -593,7 +646,7 @@ void MacMenu::calcDimensions() {
 		sizeSubMenu(title->submenu);
 		placeMenu(title);
 
-		x += w + kMenuSpacing;
+		x += widths[i];
 	}
 
 	for (uint i = 1; i < _menustack.size(); i++)
@@ -1441,6 +1494,17 @@ void MacMenu::drawBar() {
 		drawTitle(_items[i], (uint)_activeItem == i);
 }
 
+Common::String MacMenu::shortenText(const Font *font, const Common::String &text, int width) const {
+	if (font->getStringWidth(text) <= width)
+		return text;
+
+	const char *dots = _wm->_fontMan->hasBuiltInFonts() ? "..." : "\xc9";
+	Common::String result = text + dots;
+	for (uint length = text.size(); length && font->getStringWidth(result) > width; length--)
+		result = text.substr(0, length - 1) + dots;
+	return font->getStringWidth(result) > width ? "" : result;
+}
+
 void MacMenu::drawTitle(const MacMenuItem *title, bool isOpen) {
 	const bool hasColors = hasMacOS9Colors();
 	const uint32 backColor = isOpen ? _wm->_colorBlack : _wm->_colorWhite;
@@ -1449,7 +1513,7 @@ void MacMenu::drawTitle(const MacMenuItem *title, bool isOpen) {
 		r.top = 0;
 	} else {
 		r.left -= _isWin95Look ? 1 : 2;
-		r.right += 3;
+		r.right += _hasNarrowTitles ? 2 : 3;
 		r.bottom++;
 		if (_align == kTextAlignRight)
 			r.translate(-2, 0);
@@ -1475,7 +1539,9 @@ void MacMenu::drawTitle(const MacMenuItem *title, bool isOpen) {
 	}
 
 	const int width = title->bbox.width();
-	const int x = title->bbox.left + (_align == kTextAlignRight ? -kMenuLeftMargin : _isMacOS9Look ? kMenuMacOS9LeftMargin : kMenuLeftMargin);
+	int x = title->bbox.left + (_align == kTextAlignRight ? -kMenuLeftMargin : _isMacOS9Look ? kMenuMacOS9LeftMargin : kMenuLeftMargin);
+	if (_hasNarrowTitles && _align != kTextAlignRight && !(_isMacOS9Look && isApple(title)))
+		x -= _isMacOS9Look ? 2 : 3;
 	const int y = title->bbox.top + (_wm->_fontMan->hasBuiltInFonts() ? 2 : 1);
 	if (title->unicode) {
 		const int accOff = _align == kTextAlignRight ? width - _font->getStringWidth(title->unicodeText) : 0;
@@ -1483,16 +1549,18 @@ void MacMenu::drawTitle(const MacMenuItem *title, bool isOpen) {
 
 		_font->drawString(_composeSurface, utxt.visual, x, y, width, color, _align, 0, true);
 		underlineAccelerator(_composeSurface, _font, utxt, x + accOff, y, title->shortcutPos, color);
-	} else if ((title->text == "\xf0" || title->text == "\x14") && drawApple(x + (_isMacOS9Look ? 2 : -1), title->bbox.top + 1, isOpen && !title->enabled ? _wm->_colorWhite : _wm->_colorBlack, title->enabled)) {
+	} else if (isApple(title) && drawApple(x + (_isMacOS9Look ? 2 : -1), title->bbox.top + 1, isOpen && !title->enabled ? _wm->_colorWhite : _wm->_colorBlack, title->enabled)) {
 		if (hasColors || hasGray())	// It has mixed colors then
 			hasPattern = false;
 	} else {
-		const Font *font = getMenuFont(title->style);
+		const Font *font = getMenuFont(title->style | (_hasNarrowTitles ? kMacFontCondense : 0));
 		Common::String text = title->text;
 		if (text == "\xf0") {
 			font = _wm->_fontMan->getFont(Graphics::MacFont(kMacFontSymbol, 12, 0));
 			if (_wm->_fontMan->hasBuiltInFonts()) // Replace with (c) symbol if we have built-in fonts
 				text = "\xa9";
+		} else if (_isMacOS9Look && _hasNarrowTitles) {
+			text = shortenText(font, text, width - kMenuNarrowSpacing);
 		}
 
 		font->drawString(_composeSurface, text, x, y, width, color, Graphics::kTextAlignLeft, 0, true);
