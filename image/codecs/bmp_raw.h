@@ -29,11 +29,11 @@ namespace Image {
 /**
  * Bitmap raw image decoder.
  *
- * Used by BMP/AVI.
+ * Used by BMP/AVI and QuickTime.
  */
 class BitmapRawDecoder : public Codec {
 public:
-	BitmapRawDecoder(int width, int height, int bitsPerPixel, bool ignoreAlpha, bool flip = false);
+	BitmapRawDecoder(int width, int height, int bitsPerPixel, bool ignoreAlpha, bool isQuickTime = false);
 	~BitmapRawDecoder() override;
 
 	const Graphics::Surface *decodeFrame(Common::SeekableReadStream &stream) override;
@@ -44,10 +44,9 @@ private:
 	int _width, _height;
 	int _bitsPerPixel;
 	bool _ignoreAlpha;
+	bool _isQuickTime;
 
-	// this flag indicates whether bitmapRawDecoder is created to decode QTvideo or raw images.
-	// because we need to flip the image when we are dealing with QTvideo
-	bool _flip;
+	void decodeQuickTime(Common::SeekableReadStream &stream);
 };
 
 } // End of namespace Image
