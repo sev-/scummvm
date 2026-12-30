@@ -35,11 +35,11 @@
  *   properties of a body, and each one is there only once.
  * - #convexDecomposed: deeper than 4 cuts, Director also gets thin boxes from
  *   flat pieces.
+ * - axisAffinity rounds very small numbers to 0 in Director, here it is only kept.
  * - The bodies which rayCastAll() finds have another order.
  *
  * Not implemented:
  * - Templates made by addProxyTemplate() are not saved with the 3D member.
- * - The axisAffinity of a body is only kept.
  *
  *************************************/
 
@@ -375,7 +375,7 @@ Datum DynamicsBodyObject::getProp(const Common::String &propName) {
 	case kBodyCollisionGroup:
 		return body.collisionGroup;
 	case kBodyAxisAffinity:
-		return body.axisAffinity;
+		return Datum(body.axisAffinity ? 1 : 0);
 	default: {
 		const int value = findName(valueNames, propName);
 		return value == kValueSleepMode ? makeSleepMode(body.values[value]) : Datum(body.values[value]);
@@ -476,7 +476,10 @@ void DynamicsBodyObject::setProp(const Common::String &propName, const Datum &va
 		break;
 
 	case kBodyAxisAffinity:
-		body.axisAffinity = value;
+		if (value.type != INT && value.type != FLOAT && value.type != VOID)
+			g_lingo->lingoError("Integer expected");
+		else
+			body.axisAffinity = value.type != VOID && value.asInt() != 0;
 		break;
 
 	case -1: {
@@ -707,14 +710,12 @@ void PhysicsXtraCastMember::init(const Common::SharedPtr<W3DWorld> &models, cons
 	destroy();
 	_world = DynamicsWorldPtr(new DynamicsWorld());
 	_world->models = models;
-	_world->scalingFactor = scalingFactor;
+	_world->scalingFactor = scalingFactor;	// Has no effect in Director either
 	_isAutomatic = isAutomatic;
 	_timeStep = timeStep;
 	_subSteps = subSteps;
 
 	_lastTime = g_system->getMillis();
-	if (!(scalingFactor == Vec(1, 1, 1)))
-		warning("STUB: PhysicsXtraCastMember::init(): The scalingFactor has no effect");
 }
 
 void PhysicsXtraCastMember::destroy() {

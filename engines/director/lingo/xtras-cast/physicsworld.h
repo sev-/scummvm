@@ -61,7 +61,8 @@ struct DynamicsBody : public PhysicsBody {
 	Math::Vector3d impulse, angularImpulse, waitingForce, waitingTorque;	// Until the next simulate()
 	bool isPushed = false, isMoved = false;	// Since the last simulate(), these wake it up
 	bool isStopping = false;		// It sleeps then
-	Datum userData, collisionGroup = Datum(0), axisAffinity = Datum(1);
+	Datum userData, collisionGroup = Datum(0);
+	bool axisAffinity = true;		// Only kept
 
 	DynamicsBody() { mass = 1; }
 	void setValue(int value, float number);
