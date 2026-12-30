@@ -41,13 +41,12 @@ typedef Common::Array<MacMenuItem *> ItemArray;
 
 struct MacMenuSubMenu {
 	ItemArray items;
-	Common::Rect bbox;
+	Common::Rect bbox;		// With the frame
 	int highlight;
-	int visStart; // Visible start
-	int visEnd; // Visible end
-	int scroll;
+	int scroll;				// Distance from the first item to the visible part. Negative if there is free space above it
+	bool opensLeft;			// The submenus go on in this direction
 
-	MacMenuSubMenu() : highlight(-1), visStart(0), visEnd(0), scroll(0) {}
+	MacMenuSubMenu() : highlight(-1), scroll(0), opensLeft(false) {}
 
 	~MacMenuSubMenu();
 
@@ -191,14 +190,7 @@ public:
 	int getLastSelectedSubmenuItem() { return _lastActiveSubItem; };
 	void getMenuShortCut(uint16 key, int &menuItem, int &submenuItem);
 
-	bool drawColorApple(int x, int y);
-	void renderSubmenu(MacMenuSubMenu *menu, bool recursive = true);
-
-	int getScrollDirection() { return _scrollDirection; }
-
-	int getDropdownItemHeight() { return _menuDropdownItemHeight; }
-
-	/** Draw disabled items and separators in gray like a Mac with colors, not with a pattern. */
+	/** Draw disabled items and separators in gray like a Mac with colors. Without a gray in the palette they get a pattern. */
 	void setGrayItems(bool enable) { _hasGrayItems = enable; }
 
 	void setOverlayDirty(bool dirty) { _overlayDirty = dirty; _contentIsDirty |= dirty; }
@@ -214,19 +206,32 @@ protected:
 	int _menuDropdownItemHeight;
 
 	int _activeItem;
-	int _activeSubItem;
 
-	const Font *getMenuFont(int slant = kMacFontRegular);
-	void drawIcon(ManagedSurface *g, const MacMenuItem *item, int x, int y, uint32 color);
-	const Common::String getAcceleratorString(MacMenuItem *item, const char *prefix);
+	bool _hasStyle = false;		// The items have their own font and colors
+	MacFont _itemFont;
+	uint32 _textColor = 0;
+	uint32 _backColor = 0;
+
+	void setLook(bool isWin95);
+	void sizeSubMenu(MacMenuSubMenu *menu);
+	void moveMenu(MacMenuSubMenu *menu, int left, int top) const;	// The inner side of the frame
+	void closeSubMenus(uint count = 0);
+	/** @return True if something has changed */
+	bool selectItem(const Common::Point &pos);
+	bool openSubMenu();
+	bool scrollMenu();
+	void drawMenu(ManagedSurface *dst, const MacMenuSubMenu *menu, bool isEnabled);
+
+	static Common::Rect getContent(const MacMenuSubMenu *menu);	// Without the frame
 	int getItemHeight(const MacMenuItem *item) const;
-	void calcSubMenuBounds(MacMenuSubMenu *menu, int x, int y);
+	int getItemsHeight(const MacMenuSubMenu *menu, uint count) const;
 
 private:
-	ManagedSurface _tempSurface;
 	TextAlign _align;
-	int _menuLeftDropdownPadding;
-	int _menuRightDropdownPadding;
+	int _textLeft;		// These are distances from the inner sides of the frame
+	int _textRight;
+	int _keyRight;
+	int _arrowRight;
 	bool _isWin95Look;
 	bool _hasGrayItems = false;
 
@@ -235,9 +240,22 @@ private:
 	void processTabs();
 	void processSubmenuTabs(MacMenuSubMenu *submenu);
 
-	int getItemsHeight(const MacMenuSubMenu *menu, uint count) const;
-	int ytoItem(const MacMenuSubMenu *menu, int y) const;	// Counted from the first visible one
-	int calcSubMenuWidth(MacMenuSubMenu *menu);
+	const Font *getMenuFont(int slant = kMacFontRegular) const;
+	const Font *getItemFont(int style) const;
+	const Common::String getAcceleratorString(const MacMenuItem *item, const char *prefix) const;
+	int getItemAt(const MacMenuSubMenu *menu, int y) const;	// -1 if there is none to select
+	int calcSubMenuWidth(const MacMenuSubMenu *menu) const;
+	void placeMenu(const MacMenuItem *title);
+	void placeSubMenu(MacMenuSubMenu *menu, const MacMenuSubMenu *parent);
+
+	bool hasGray() const;
+	void drawBar();
+	void drawTitle(const MacMenuItem *title, bool isOpen);
+	bool drawApple(int x, int y, bool isEnabled);
+	void drawItem(ManagedSurface *s, const MacMenuItem *item, const Common::Rect &r, bool isSelected, bool isEnabled, bool isOddPattern) const;
+	void drawIcon(ManagedSurface *s, const MacMenuItem *item, int x, int y, uint32 color) const;
+	void drawScrollArrow(ManagedSurface *s, bool up) const;
+	void saySelection();
 
 	bool keyEvent(Common::Event &event);
 	bool mouseRelease(int x, int y);
@@ -245,10 +263,7 @@ private:
 
 	bool processMenuShortCut(uint16 ascii);
 
-	void drawSubMenuArrow(ManagedSurface *dst, int x, int y, int color);
 	bool contains(int x, int y);
-
-	void drawScrollArrow(int arrowX, int arrowY, int direction);
 
 	MacMenuItem *findMenuItem(const Common::String &menuId, const Common::String &itemId);
 	MacMenuItem *findMenuItem(int menuId, int itemId);
@@ -257,15 +272,14 @@ private:
 	uint16 _fontID;
 	uint16 _fontSize;
 	const Font *_font;
-	Font *_loadedFont;
+	mutable Font *_loadedFont;
 
 	int _lastActiveItem;
 	int _lastActiveSubItem;
 
-	int _selectedItem;
-
-	bool _scrollTimerActive;
-	int _scrollDirection;
+	Common::Point _mousePos;
+	uint32 _submenuTime = 0;
+	uint32 _nextScroll = 0;
 
 	void (*_ccallback)(int action, Common::String &text, void *data);
 	void (*_unicodeccallback)(int action, Common::U32String &text, void *data);
