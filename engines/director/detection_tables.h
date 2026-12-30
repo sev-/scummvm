@@ -235,6 +235,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "guscarn",			"Gus Goes to the Kooky Carnival" },
 	{ "gusmuse",			"Gus Goes to the Megarific Museum" },
 	{ "gusolis",			"Gus Goes to Cyberopolis" },
+	{ "guspaint",			"Gus and the CyberBuds: Sing, Play and Paint-a-Long" },
 	{ "guspark",			"Gus Goes to CyberStone Park" },
 	{ "gussshc",			"Gus and the CyberBuds Software SchoolHouse Collection" },
 	{ "gustown",			"Gus Goes to Cybertown" },
@@ -4601,6 +4602,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 								"MMVLogo.Dxr",				"d:8971eb558c342d539aef41bf0b6e1268", 81586, 404),
 	WINGAME2("gusolis", "",		"CYBEROP.EXE",              "t:f5d3263ba73e2d069de2bc50e56f8f99", 686707,
 								"MMVLOGO.DXR",				"d:8971eb558c342d539aef41bf0b6e1268", 81586, 404),
+
+	MACGAME1("guspaint", "",	"Sing, Play & Paint (16Mb)", "r:ef792a31f891e75f30cdad3784af8a90", 486740, 404),
+	MACGAME1("guspaint", "",	"Sing, Play & Paint (8Mb)",	 "r:ef792a31f891e75f30cdad3784af8a90", 486740, 404),
+	WINGAME1("guspaint", "",	"SPP.EXE",					 "t:e4a96bebd906cf58b2c3551713fc11cb", 688875, 404),
 
 	MACGAME1("guspark", "",		"Gus goes to CyberStone Park", "r:ccfbfc1a0ac231db40a250babaa6ad7c", 285282, 404),
 	MACGAME1("guspark", "",		"Gus goes to CyberStone Park", "tr:6cb8084d74e94d6f04f619ee9b423a06", 288490, 404),
