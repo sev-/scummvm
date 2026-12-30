@@ -177,6 +177,8 @@ void PhysicsXtra::m_loadProxyTemplate(int nargs) {
 	const Shockwave3DXtraCastMember *member = getWorldMember(args[1]);
 	const int index = member ? W3DWorld::find(member->_world->_modelResources, args[0].asString()) : -1;
 	const PhysicsTemplatePtr shape = index >= 0 ? member->_world->_modelResources[index]->physics : PhysicsTemplatePtr();
+	if (!shape)
+		warning("STUB: Physics: loadProxyTemplate(): '%s' is unknown, templates in the file of a 3D member are not read", args[0].asString().c_str());
 	g_lingo->push(shape ? Datum(new DynamicsProxyObject(shape)) : Datum());
 }
 
