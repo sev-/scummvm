@@ -666,6 +666,7 @@ public:
 
 public:
 	void executePerFrameHook(int frame, int subframe, bool stepFrame = true);
+	void stepActorList(int frame);
 
 	void addBreakpoint(Breakpoint &bp);
 	bool delBreakpoint(int id);
