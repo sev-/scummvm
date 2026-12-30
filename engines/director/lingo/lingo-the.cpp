@@ -2233,6 +2233,46 @@ static bool isQuickTimeXtra(const Sprite *sprite) {
 	return sprite->_cast && sprite->_cast->_type == kCastDigitalVideo && ((DigitalVideoCastMember *)sprite->_cast)->_isXtra;
 }
 
+// Sprite 0 is the channel of the frame script. It has a cursor, behaviors and a span only,
+// anything else is not kept and has no value. Returns false for those
+static bool getFrameSprite(int field, Datum &d) {
+	switch (field) {
+	case kTheCursor:
+	case kTheEndFrame:
+	case kTheScriptInstanceList:
+	case kTheStartFrame:
+		return false;
+	case kTheLoc:
+		d = Datum(Common::Point(0, 0));
+		break;
+	case kTheMember:
+		d = CastMemberID(0, 0);
+		break;
+	case kTheRect:
+		d = Datum(Common::Rect());
+		break;
+	case kTheBgColor:
+	case kTheColor:
+	case kTheFlipH:
+	case kTheFlipV:
+	case kTheLocZ:
+	case kTheQuad:
+	case kTheRotation:
+	case kTheSkew:
+	case kTheStartTime:
+	case kTheVisible:
+		if (g_director->getVersion() >= 700)
+			g_lingo->lingoError("Property not found");
+		d = 0;
+		break;
+	default:
+		d = 0;
+		break;
+	}
+
+	return true;
+}
+
 Datum Lingo::getTheSprite(Datum &id1, int field) {
 	Datum d;
 	int id = 0;
@@ -2243,14 +2283,17 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		return d;
 	}
 
-	if ((id1.type == SPRITEREF) || (id1.type == INT)) {
-		id = id1.u.i;
+	if (id1.type == SPRITEREF || id1.isNumeric() || (id1.type == VOID && g_director->getVersion() >= 400)) {
+		id = id1.asInt();
 	} else if (id1.type == STRING && g_director->getVersion() >= 1000) {
 		id = MAX(score->getSpriteByName(id1.asString()), 1);
 	} else {
-		warning("Lingo::getTheSprite(): Unknown the sprite id type: %s", id1.type2str());
+		g_lingo->lingoError("Integer expected");
 		return d;
 	}
+
+	if (id == 0 && getFrameSprite(field, d))
+		return d;
 
 	Channel *channel = score->getChannelById(id);
 	if (!channel)
@@ -2608,14 +2651,18 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		return;
 	}
 
-	if ((id1.type == SPRITEREF) || (id1.type == INT)) {
-		id = id1.u.i;
+	if (id1.type == SPRITEREF || id1.isNumeric() || (id1.type == VOID && g_director->getVersion() >= 400)) {
+		id = id1.asInt();
 	} else if (id1.type == STRING && g_director->getVersion() >= 1000) {
 		id = MAX(score->getSpriteByName(id1.asString()), 1);
 	} else {
-		warning("Lingo::setTheSprite(): Unknown the sprite id type: %s", id1.type2str());
+		g_lingo->lingoError("Integer expected");
 		return;
 	}
+
+	Datum unused;
+	if (id == 0 && getFrameSprite(field, unused))
+		return;
 
 	Channel *channel = score->getChannelById(id);
 	if (!channel)
