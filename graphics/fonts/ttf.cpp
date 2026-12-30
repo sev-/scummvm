@@ -172,6 +172,7 @@ public:
 	int getFontHeight() const override;
 	Common::String getFontName() const override;
 	int getFontAscent() const override;
+	int getFontDescent() const override;
 	void getUnderline(int &offset, int &thickness) const override;
 
 	int getMaxCharWidth() const override;
@@ -610,6 +611,10 @@ Common::String TTFFont::getFontName() const {
 
 int TTFFont::getFontAscent() const {
 	return _ascent;
+}
+
+int TTFFont::getFontDescent() const {
+	return -_descent;
 }
 
 void TTFFont::getUnderline(int &offset, int &thickness) const {
