@@ -70,6 +70,7 @@ public:
 	// Font API
 	int getFontHeight() const override { return _pixHeight; }	//< pixels, not points - for points, see getFontSizeInPointsAtDPI()
 	int getFontAscent() const override { return _ascent; }
+	int getFontDescent() const override { return _pixHeight - _ascent; }
 	int getMaxCharWidth() const override { return _maxWidth; }
 	Common::String getName() const { return _name; }
 	int getCharWidth(uint32 chr) const override;
