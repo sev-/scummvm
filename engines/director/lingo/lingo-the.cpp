@@ -4133,6 +4133,33 @@ static Common::String getJapaneseTime(const TimeDate &t, int field) {
 	return Common::String::format("%d:%02d %s", hour, t.tm_min, half);
 }
 
+static const char *monthsItalian[] = {
+	"gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno",
+	"luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"
+};
+
+static const char *wdayItalian[] = {
+	"domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"
+};
+
+// The abbreviated date is what The Iron Mask reads, the other forms are not measured
+static Common::String getItalianDate(const TimeDate &t, int field) {
+	const int year = t.tm_year + 1900;
+	const char *comma = g_director->getPlatform() == Common::kPlatformWindows ? "" : ",";
+	if (field == kTheAbbr)
+		return Common::String::format("%.3s%s %d %.3s %d", wdayItalian[t.tm_wday], comma, t.tm_mday, monthsItalian[t.tm_mon], year);
+	if (field == kTheLong)
+		return Common::String::format("%s%s %d %s %d", wdayItalian[t.tm_wday], comma, t.tm_mday, monthsItalian[t.tm_mon], year);
+	return Common::String::format("%02d/%02d/%02d", t.tm_mday, t.tm_mon + 1, year % 100);
+}
+
+static Common::String getItalianTime(const TimeDate &t, int field) {
+	const char *end = g_director->getPlatform() == Common::kPlatformWindows ? " " : "";
+	if (field == kTheLong)
+		return Common::String::format("%d:%02d:%02d%s", t.tm_hour, t.tm_min, t.tm_sec, end);
+	return Common::String::format("%d:%02d%s", t.tm_hour, t.tm_min, end);
+}
+
 Datum Lingo::getTheDate(int field) {
 	TimeDate t;
 	g_system->getTimeAndDate(t);
@@ -4152,6 +4179,11 @@ Datum Lingo::getTheDate(int field) {
 
 	if (g_director->getLanguage() == Common::JA_JPN) {
 		d.u.s = new Common::String(getJapaneseDate(t, field));
+		return d;
+	}
+
+	if (g_director->_hasItalianDate) {
+		d.u.s = new Common::String(getItalianDate(t, field));
 		return d;
 	}
 
@@ -4226,6 +4258,11 @@ Datum Lingo::getTheTime(int field) {
 
 	if (g_director->getLanguage() == Common::JA_JPN) {
 		d.u.s = new Common::String(getJapaneseTime(t, field));
+		return d;
+	}
+
+	if (g_director->_hasItalianDate) {
+		d.u.s = new Common::String(getItalianTime(t, field));
 		return d;
 	}
 

@@ -79,6 +79,11 @@ struct CachedFile {
 		"TRIBECA.ini",
 			(const byte *)"[Main]\r\nCDROM=d:", -1
 	},
+	{ "ironmask", Common::kPlatformWindows,
+		// The installer writes the drive of the CD into this file.
+		"drive.txt",
+			(const byte *)"D:\\\r\n", -1
+	},
 	{ "trektech", Common::kPlatformWindows,
 		"NCC1701D.INI",
 			(const byte *)"cdromdrive=D\n", -1
@@ -255,6 +260,10 @@ static void quirkHollywoodHigh() {
 	g_director->_forceDate.tm_wday = 0;
 }
 
+static void quirkItalianDate() {
+	g_director->_hasItalianDate = true;
+}
+
 static void quirkLzone() {
 	SearchMan.addSubDirectoryMatching(g_director->_gameDataDir, "win_data", 0, 2);
 }
@@ -340,6 +349,12 @@ const struct Quirk {
 	{ "wrath", Common::kPlatformWindows, &quirkLimit15FPS },
 
 	{ "hollywoodhigh", Common::kPlatformWindows, &quirkHollywoodHigh },
+
+	// The Iron Mask asks for passwords which were sent to the players by phone
+	// and e-mail. Since April 2000 it skips them, but it knows only the
+	// Italian names of the months.
+	{ "ironmask", Common::kPlatformWindows, &quirkItalianDate },
+	{ "ironmask", Common::kPlatformMacintosh, &quirkItalianDate },
 
 	{ "lzone", Common::kPlatformWindows, &quirkLzone },
 
