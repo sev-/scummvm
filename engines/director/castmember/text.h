@@ -132,6 +132,8 @@ public:
 	uint16 _fgpalinfo1, _fgpalinfo2, _fgpalinfo3;
 	ButtonType _buttonType;
 	bool _editable;
+	int _selStart = -1;	// Selection when it was edited last, or made by hilite since then
+	int _selEnd = -1;
 	int _lineSpacing;
 
 	Common::U32String _ftext;

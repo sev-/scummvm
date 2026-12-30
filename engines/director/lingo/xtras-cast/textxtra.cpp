@@ -2083,7 +2083,10 @@ void TextXtra::setKeyboardFocus(int spriteId, bool isAllSelected) {
 	const bool isField = channel && channel->_sprite->_cast->_type == kCastText;
 
 	// The one of a text member is made when it is drawn
-	g_director->_wm->setActiveWidget(isField ? channel->_widget : nullptr);
+	if (isField)
+		score->editField(spriteId, isAllSelected);
+	else
+		g_director->_wm->setActiveWidget(nullptr);
 
 	if (TextXtraCastMember *member = getTextMember(channel)) {
 		if (isAllSelected) {
@@ -2100,6 +2103,17 @@ void TextXtra::setKeyboardFocus(int spriteId, bool isAllSelected) {
 	}
 }
 
+static bool isField(const Channel *channel) {
+	return channel && channel->_sprite->_cast && channel->_sprite->_cast->_type == kCastText;
+}
+
+// Something else than a field gets the keys
+bool TextXtra::hasKeyboardFocus() {
+	Movie *movie = g_director->getCurrentMovie();
+	Channel *channel = movie->_keyboardFocusSprite > 0 ? movie->getScore()->getChannelById(movie->_keyboardFocusSprite) : nullptr;
+	return canUseKeys(channel) && !isField(channel);
+}
+
 int TextXtra::getKeyboardFocus() {
 	Movie *movie = g_director->getCurrentMovie();
 	Score *score = movie->getScore();
@@ -2112,11 +2126,11 @@ int TextXtra::getKeyboardFocus() {
 	if (channel && channel->_sprite->_cast && channel->_sprite->_cast->_type == kCastText)
 		return movie->_keyboardFocusSprite = active;
 
-	if (movie->_keyboardFocusSprite > 0 && canUseKeys(score->getChannelById(movie->_keyboardFocusSprite)))
+	if (hasKeyboardFocus())
 		return movie->_keyboardFocusSprite;
 
 	for (uint i = 1; i < score->_channels.size(); i++) {
-		if (canUseKeys(score->_channels[i])) {
+		if (canUseKeys(score->_channels[i]) && !isField(score->_channels[i])) {	// See Score::openEditableField()
 			setKeyboardFocus(i, true);
 			return i;
 		}

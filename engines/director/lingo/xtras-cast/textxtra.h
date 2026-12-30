@@ -193,6 +193,7 @@ void dragMouse(uint16 spriteId, const Common::Point &location);
 // The sprite which gets the keys, 0 if they are switched off. Without one, the
 // first sprite which can use them gets them, or it is -1.
 int getKeyboardFocus();
+bool hasKeyboardFocus();
 void setKeyboardFocus(int spriteId, bool isAllSelected);
 
 inline bool isLineBreak(uint32 c) { return c == '\r' || c == '\n'; }

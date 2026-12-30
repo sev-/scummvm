@@ -418,8 +418,6 @@ Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Co
 	// Director 2 does not make a field higher while something is typed
 	if (g_director->getVersion() < 300)
 		widget->setFixDims(true);
-
-	widget->setSelRange(g_director->getCurrentMovie()->_selStart, g_director->getCurrentMovie()->_selEnd);
 	widget->setScrollToLastLine(g_director->getVersion() < 700);
 	widget->setWindowsScrollBar(g_director->getVersion() >= 700 && g_director->getPlatform() == Common::kPlatformWindows);
 	widget->setScrollOnRelease(g_director->getVersion() < 700 && g_director->getPlatform() == Common::kPlatformMacintosh);
@@ -475,17 +473,6 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 		widget = createWindowOrWidget(bbox, dims, macFont);
 		if (_textType != kTextTypeScrolling) {
 			((Graphics::MacText *)widget)->setEditable(channel->_sprite->_editable || _editable);
-		}
-
-		// shortcut: the cursor starts at 0 again, even if something was typed into the field before
-		if (_editable && !channel->_sprite->isAutoTab() && g_director->getCurrentMovie()->_selEnd == -1)
-			((Graphics::MacText *)widget)->setSelRange(0, 0);
-
-		// since we disable the ability of setActive in setEdtiable, then we need to set active widget manually
-		if (channel->_sprite->_editable || _editable) {
-			Graphics::MacWidget *activeWidget = g_director->_wm->getActiveWidget();
-			if (activeWidget == nullptr || !activeWidget->isEditable())
-				g_director->_wm->setActiveWidget(widget);
 		}
 		break;
 

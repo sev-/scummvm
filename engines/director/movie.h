@@ -198,7 +198,6 @@ public:
 	bool _currentMouseDownSpriteImmediate = false;
 	CastMemberID _currentKeyDownCastID;
 	CastMemberID _currentKeyDownSpriteScriptID;
-	uint16 _currentEditableTextChannel;
 	int _keyboardFocusSprite = -1;	// See TextXtra::getKeyboardFocus()
 	uint32 _lastEventTime;
 	uint32 _lastRollTime;
@@ -237,8 +236,6 @@ public:
 	int _inputEventId = 0;	// The one which runs now or ran last
 	Common::Queue<LingoEvent> _inputEventQueue;
 
-	int _selStart;
-	int _selEnd;
 
 	uint16 _currentHiliteChannelId;
 	uint16 _lastEnteredChannelId;

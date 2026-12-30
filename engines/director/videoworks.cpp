@@ -1596,10 +1596,6 @@ void Score::loadActionsVW() {
 	if (g_lingo->_globalvars.contains("vwCheckBoxType"))
 		_movie->_checkBoxType = g_lingo->_globalvars["vwCheckBoxType"].asInt();
 
-	// All text of a field is marked
-	_movie->_selStart = 0;
-	_movie->_selEnd = 0x7fff;
-
 	// Codes below 16 are commands, for the others the list has the text
 	_actions[kVWContinue] = "continue";
 	_actions[2] = "vwReturn 0";

@@ -28,6 +28,7 @@ namespace Graphics {
 	struct Surface;
 	class ManagedSurface;
 	class Font;
+	class MacText;
 	class MacWindow;
 }
 
@@ -159,6 +160,11 @@ public:
 	int getNextLabelNumber(int referenceFrame);
 
 	uint16 getSpriteIDOfActiveWidget();
+	Graphics::MacText *getEditedField();
+	void editField(uint16 spriteId, bool isAllSelected);
+	void closeField(uint16 spriteId);
+	void setFieldEditable(uint16 spriteId, bool isEditable);
+	void noteEditableFields();
 	uint16 getSpriteIDFromPos(Common::Point pos);
 	uint16 getMouseSpriteIDFromPos(Common::Point pos);
 	uint16 getRolloverSpriteIDFromPos(Common::Point pos);	// For mouseEnter, mouseLeave and mouseWithin
@@ -212,6 +218,9 @@ public:
 
 private:
 	void enterNextFrame(bool isInEvent = false);
+	void storeFieldSelection();
+	bool canEditField(uint16 spriteId);
+	void openEditableField();
 	void updateCurrentFrame();
 	void updateNextFrameTime();
 	void updateJumpTempo(uint32 prevFrameNumber);
@@ -361,6 +370,8 @@ private:
 	int _enterFrameLevel = 0;	// How many enterFrame events are being sent
 	uint32 _enteredFrames = 0;	// By "go" in frame events
 	bool _enterFrameAgain = false;	// startMovie went to another frame
+	uint16 _lastEditedSprite = 0;	// Stays when its field is closed
+	uint16 _notedFrame = 0;	// See noteEditableFields()
 };
 
 } // End of namespace Director

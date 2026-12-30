@@ -147,6 +147,9 @@ public:
 	bool _needsDraw;
 	bool _isChanged;	///< Not only drawn again with the whole stage
 	bool _visible;
+	CastMemberID _widgetCastId;	// The member _widget was made for
+	bool _wasVisible = false;	// See Score::noteEditableFields()
+	bool _wasMemberEditable = false;
 	bool _hideFromStage; // Used in DT for hiding the channel from rendering
 	uint _constraint;
 	Graphics::ManagedSurface *_mask;

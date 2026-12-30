@@ -1258,15 +1258,8 @@ bool Channel::getEditable() {
 
 void Channel::setEditable(bool editable) {
 	if (_sprite->_cast && _sprite->_cast->_type == kCastText) {
-		// if the sprite is editable, then we refresh the selEnd and setStart
 		if (_widget) {
 			((Graphics::MacText *)_widget)->setEditable(editable);
-			// we only set the first editable text member in score active
-			if (editable) {
-				Graphics::MacWidget *activewidget = g_director->_wm->getActiveWidget();
-				if (activewidget == nullptr || !activewidget->isEditable())
-					g_director->_wm->setActiveWidget(_widget);
-			}
 		}
 	}
 }
@@ -1276,10 +1269,6 @@ void Channel::setEditable(bool editable) {
 void Channel::updateGlobalAttr() {
 	if (!_sprite->_cast)
 		return;
-
-	// update text info, including selEnd and selStart
-	if (_sprite->_cast->_type == kCastText && _sprite->_editable && _widget)
-		((Graphics::MacText *)_widget)->setSelRange(g_director->getCurrentMovie()->_selStart, g_director->getCurrentMovie()->_selEnd);
 
 	// update button info, including checkBoxType
 	if (Graphics::MacButton *button = dynamic_cast<Graphics::MacButton *>(_widget)) {	// The sprite can show a button as a text
@@ -1494,18 +1483,27 @@ void Channel::replaceWidget(CastMemberID previousCastId, bool force) {
 		return;
 	}
 
-	int cursor = -1;
+	const bool isSameMember = _sprite && _sprite->_castId == _widgetCastId;
+	bool wasEdited = false;
+	int selStart = -1, selEnd = -1;	// Everything
+	Common::U32String oldText;
 	if (_widget) {
-		// The cursor stays where it is when a script changes the text, only Director 5 and 6 select everything
-		const int version = g_director->getVersion();
-		if ((version < 500 || version >= 700 || _isTyped) && _sprite && _sprite->_castId == previousCastId && _widget->isEditable())
-			if (Graphics::MacText *text = dynamic_cast<Graphics::MacText *>(_widget))
-				cursor = text->getCursorIndex();
+		Graphics::MacText *text = dynamic_cast<Graphics::MacText *>(_widget);
+		wasEdited = text && _widget->_active && _widget->isEditable();
+		if (wasEdited)
+			oldText = text->getEditedString();
+
+		const int start = wasEdited ? text->getSelectionIndex(true) : 0;
+		const int end = wasEdited ? text->getSelectionIndex(false) : 0;
+		if (!oldText.empty() && (start > 0 || end < (int)oldText.size())) {
+			selStart = start;
+			selEnd = end;
+		}
 
 		delete _widget;
 		_widget = nullptr;
 	}
-
+	const bool wasTyped = _isTyped;
 	_isTyped = false;
 
 	if (_sprite && _sprite->_cast) {
@@ -1527,8 +1525,25 @@ void Channel::replaceWidget(CastMemberID previousCastId, bool force) {
 		_widget = _sprite->_cast->createWidget(bbox, this, _sprite->_spriteType);
 		if (_widget) {
 			_widget->_priority = _priority;
-			if (cursor != -1 && _sprite->_cast->_type == kCastText && _widget->_active)
-				((Graphics::MacText *)_widget)->setCursorIndex(cursor);
+
+			// Before Director 5, another member of the score in the same sprite is not the field which was edited
+			if (wasEdited && _sprite->_cast->_type == kCastText && _sprite->getEditable() && (isSameMember || _sprite->_puppet || g_director->getVersion() >= 500)) {
+				Graphics::MacText *text = (Graphics::MacText *)_widget;
+				text->setEditable(true);
+
+				const TextCastMember *member = static_cast<TextCastMember *>(_sprite->_cast);
+				const int version = g_director->getVersion();
+				if (!isSameMember && member->_selEnd >= 0)
+					text->setSelRange(member->_selStart, member->_selEnd);
+
+				// The selection stays when a script changes the text, only Director 5 and 6 select everything if there is just a cursor
+				else if (isSameMember && (version < 500 || version >= 700 || wasTyped || selStart != selEnd || text->getEditedString() == oldText))
+					text->setSelRange(selStart, selEnd);
+
+				g_director->_wm->setActiveWidget(_widget);
+			}
+
+			_widgetCastId = _sprite->_castId;
 			_widget->draw();
 
 			updateWidgetDims();
