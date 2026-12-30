@@ -80,6 +80,11 @@ struct TransParams {
 
 	int xpos, ypos;
 
+	int limit = 1;			// Number of small steps, each of the chunk size
+	bool isLastAtOnce = false;	// No delay after the complete picture
+	int perStep = 0;		// How many of them are in one picture, 0: as the time says
+	uint32 startTime = 0;
+
 	int stripSize;
 
 	const byte *sourcePal;
@@ -151,6 +156,7 @@ public:
 	// transitions.cpp
 	void exitTransition(TransParams &t, Graphics::ManagedSurface *nextFrame, Common::Rect clipRect);
 	void stepTransition(TransParams &t, int step);
+	bool showTransStep(TransParams &t, const Common::Rect &clipRect, Graphics::ManagedSurface *nextFrame, int step);
 	void playTransition(uint frame, RenderMode mode, uint16 transDuration, uint8 transArea, uint8 transChunkSize, TransitionType transType, CastMemberID paletteId, int stepTicks = -1, int blinds = 12, const TransitionXtra *xtra = nullptr);
 	bool playDissolvesVW(RenderMode mode);
 	void dissolveVW(const DissolveVW &dissolve, const Common::Rect &r, const Graphics::ManagedSurface &nextFrame);

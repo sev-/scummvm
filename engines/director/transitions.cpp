@@ -68,9 +68,10 @@ enum {
 };
 
 #define TRANS(t,a,d) {t,#t,a,d}
+
 #define TSTEP_FRAC 1024
 
-// cap transition framerate to 60fps
+// One picture per tick at most
 #define MAX_STEPS(duration) ((duration)*60/1000)
 
 struct {
@@ -155,6 +156,100 @@ void Window::stepTransition(TransParams &t, int step) {
 	g_director->draw();
 }
 
+static int divUp(int a, int b) {
+	return (a + b - 1) / b;
+}
+
+// A transition consists of small steps of the chunk size. For more than fit into its time several are shown at once
+static void initTransSteps(TransParams &t, int limit) {
+	t.limit = MAX(limit, 1);
+	t.perStep = 0;
+
+	if (debugChannelSet(-1, kDebugFast)) {
+		t.steps = 1;
+	} else if (t.stepTicks >= 0) {
+		t.steps = t.limit;
+		t.duration = t.limit * MAX(t.stepTicks, 1) * 1000 / 60;
+	} else if (g_director->getVersion() < 700) {
+		const int ticks = MAX<int>(MAX_STEPS(t.duration), 1);
+		t.steps = MIN(ticks, t.limit);
+
+		// D5 and D6 show the first picture at once and the last one when the time is over
+		if (t.limit > ticks && g_director->getVersion() >= 500 && g_director->getVersion() < 700) {
+			t.steps++;
+			t.duration = t.duration * t.steps / ticks;
+		}
+	} else {
+		// All pictures have the same number of small steps. It gets lower while the time between them is long enough
+		t.perStep = t.limit;
+
+		for (int count = 1; t.perStep > 1;) {
+			count += count / 4 + 1;
+			if (t.duration / count < 1000 / 60)
+				break;
+
+			t.perStep = divUp(t.limit, count);
+		}
+
+		t.steps = divUp(t.limit, t.perStep);
+
+		// The complete picture is there instead of an incomplete last one
+		if (!t.isLastAtOnce && t.limit % t.perStep) {
+			t.duration = t.duration * (t.steps - 1) / t.steps;
+			t.steps--;
+		}
+	}
+
+	t.stepDuration = t.duration / t.steps;
+}
+
+// The number of small steps which are done in a picture, counted from 1
+static int getTransPos(const TransParams &t, int step) {
+	if (t.perStep)
+		return MIN(step * t.perStep, t.limit);
+	if (g_director->getVersion() >= 500 && g_director->getVersion() < 700)
+		return (step * t.limit * 2 + t.steps) / (t.steps * 2);	// rounded
+	return divUp(step * t.limit, t.steps);
+}
+
+// Shows a picture and waits for the time of the next one. Returns false if the user has skipped the rest
+bool Window::showTransStep(TransParams &t, const Common::Rect &clipRect, Graphics::ManagedSurface *nextFrame, int step) {
+	if (_vm->processSysEvents(true)) {
+		exitTransition(t, nextFrame, clipRect);
+		return false;
+	}
+
+	// Since D7 the complete picture comes as an additional one, which has a delay too
+	const bool isLast = step == t.steps;
+	const bool isFinishLater = isLast && g_director->getVersion() >= 700 && !debugChannelSet(-1, kDebugFast);
+	if (isLast && !isFinishLater)
+		_window->getSurface()->blitFrom(*nextFrame, clipRect, Common::Point(clipRect.left, clipRect.top));
+
+	stepTransition(t, step);
+	g_lingo->executePerFrameHook(t.frame, step, false);
+
+	auto waitUntil = [&](int delays) {
+		const uint32 end = t.startTime + delays * t.duration / t.steps, now = g_system->getMillis();
+		debugC(6, kDebugImages, "Window::showTransStep(): delaying for %d", (int)(end - now));
+		if (end > now)
+			g_director->delayMillis(end - now);
+	};
+
+	// In D5 and D6 the last picture has no delay
+	if (!isLast || t.stepTicks >= 0 || g_director->getVersion() < 500 || g_director->getVersion() >= 700)
+		waitUntil(step);
+
+	if (isFinishLater) {
+		_window->getSurface()->blitFrom(*nextFrame, clipRect, Common::Point(clipRect.left, clipRect.top));
+		_window->setDirty(true);
+		g_director->draw();
+		if (!t.isLastAtOnce)
+			waitUntil(step + 1);
+	}
+
+	return true;
+}
+
 void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, uint8 transArea, uint8 transChunkSize, TransitionType transType, CastMemberID paletteId, int stepTicks, int blinds, const TransitionXtra *xtra) {
 	// Play a transition and return the number of subframes rendered
 	TransParams t;
@@ -168,9 +263,10 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 	}
 
 	t.type = transType;
-	t.duration = stepTicks >= 0 ? 32000 : MAX<uint16>(250, transDuration); // When duration is < 1/4s, make it 1/4
+	t.duration = MAX<uint16>(250, transDuration); // When duration is < 1/4s, make it 1/4
 	t.frame = frame;
 	t.blinds = blinds;
+	t.stepTicks = stepTicks;
 	t.chunkSize = stepTicks >= 0 && !transChunkSize ? 16 : MAX<uint>(1, transChunkSize);
 	t.area = MAX<uint>(0, transArea);
 
@@ -220,12 +316,11 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 		if (clipRect.isEmpty())
 			clipRect = Common::Rect(innerDims.width(), innerDims.height());
 
-		// Some transitions depend upon an even clipRect size
-		if (clipRect.width() % 2 == 1)
-			clipRect.right += 1;
-
-		if (clipRect.height() % 2 == 1)
-			clipRect.bottom += 1;
+		// Some transitions of Xtras depend upon an even clipRect size
+		if (!t.xtra.symbol.empty()) {
+			clipRect.right += clipRect.width() & 1;
+			clipRect.bottom += clipRect.height() & 1;
+		}
 
 		clipRect.clip(Common::Rect(innerDims.width(), innerDims.height()));
 
@@ -249,16 +344,18 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 		return;
 	}
 
+	if (clipRect.isEmpty()) {
+		warning("Window::playTransition(): zero-sized clip rect, aborting");
+		return;
+	}
+
 	Common::Rect rfrom, rto;
 
 	initTransParams(t, clipRect);
-	if (stepTicks >= 0)
-		t.stepDuration = MAX(stepTicks, 1) * 1000 / 60;
 
 	Graphics::ManagedSurface *blitFrom;
-	bool fullredraw = false;
 
-	uint32 transStartTime = g_system->getMillis();
+	const uint32 transStartTime = t.startTime = g_system->getMillis();
 
 	debugC(2, kDebugImages, "Window::playTransition(): type: %d, duration: %d, area: %d, chunkSize: %d, steps: %d, stepDuration: %d, xStepSize: %d, yStepSize: %d, stripSize: %d, clipRect: %d %d %d %d", t.type, t.duration, t.area, t.chunkSize, t.steps, t.stepDuration, t.xStepSize, t.yStepSize, t.stripSize, clipRect.left, clipRect.top, clipRect.right, clipRect.bottom);
 
@@ -293,7 +390,6 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 	case kTransAlgoReveal:
 	case kTransAlgoPush:
 		blitFrom = &currentFrame;
-		fullredraw = true;
 		break;
 
 	default:
@@ -301,15 +397,14 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 		break;
 	}
 
-	uint w = clipRect.width();
-	uint h = clipRect.height();
-	if (w == 0 || h == 0) {
-		warning("Window::playTransition(): zero-sized clip rect, aborting");
-		return;
-	}
+	const int w = clipRect.width();
+	const int h = clipRect.height();
 
-	for (uint16 i = 1; i < t.steps + 1; i++) {
-		uint32 startTime = g_system->getMillis();
+	// Since D7 the column or row in the middle of an odd size is not twice as far from the edge
+	const int xOdd = g_director->getVersion() < 700 ? 0 : w & 1, yOdd = g_director->getVersion() < 700 ? 0 : h & 1;
+	for (int i = 1; i <= t.steps; i++) {
+		const int x = t.xpos + t.xStepSize * getTransPos(t, i);
+		const int y = t.ypos + t.yStepSize * getTransPos(t, i);
 		bool stop = false;
 		rto = clipRect;
 		rfrom = clipRect;
@@ -321,167 +416,160 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 
 		switch (t.type) {
 		case kTransWipeRight:								// 1
-			rto.setWidth(MAX((int16)0, (int16)(t.xStepSize * i / TSTEP_FRAC)));
+			rto.setWidth(x);
 			rfrom = rto;
 			break;
 
 		case kTransWipeLeft:								// 2
-			rto.setWidth(MAX((int16)0, (int16)(t.xStepSize * i / TSTEP_FRAC)));
-			rto.translate(w - t.xStepSize * i / TSTEP_FRAC, 0);
+			rto.setWidth(x);
+			rto.translate(w - x, 0);
 			rfrom = rto;
 			debugC(5, kDebugImages, "WipeLeft: %d %d %d %d", rto.left, rto.top, rto.right, rto.bottom);
 			break;
 
 		case kTransWipeDown:								// 3
-			rto.setHeight(MAX((int16)0, (int16)(t.yStepSize * i / TSTEP_FRAC)));
+			rto.setHeight(y);
 			rfrom = rto;
 			break;
 
 		case kTransWipeUp:									// 4
-			rto.setHeight(MAX((int16)0, (int16)(t.yStepSize * i / TSTEP_FRAC)));
-			rto.translate(0, h - t.yStepSize * i / TSTEP_FRAC);
+			rto.setHeight(y);
+			rto.translate(0, h - y);
 			rfrom = rto;
 			break;
 
 		case kTransCenterOutHorizontal:						// 5
-			{
-				int x = (t.xStepSize * i / TSTEP_FRAC);
-				rto.setWidth(MAX((int16)0, (int16)(x * 2)));
-				rto.translate(w / 2 - x, 0);
-				rfrom = rto;
-			}
+			rto.setWidth(x * 2 - xOdd);
+			rto.translate((w + xOdd) / 2 - x, 0);
+			rto.clip(clipRect);
+			rfrom = rto;
 			break;
 
 		case kTransEdgesInHorizontal:						// 6
-			rto.setWidth(MAX((int16)0, (int16)(w - t.xStepSize * i * 2 / TSTEP_FRAC)));
-			rto.translate(t.xStepSize * i / TSTEP_FRAC, 0);
+			rto.setWidth(MAX((int16)0, (int16)(w - x * 2)));
+			rto.translate(x, 0);
 			rfrom = rto;
 			break;
 
 		case kTransCenterOutVertical:						// 7
-			{
-				int y = (t.yStepSize * i / TSTEP_FRAC);
-				rto.setHeight(MAX((int16)0, (int16)(y * 2)));
-				rto.translate(0, h / 2 - y);
-				rfrom = rto;
-			}
+			rto.setHeight(y * 2 - yOdd);
+			rto.translate(0, (h + yOdd) / 2 - y);
+			rto.clip(clipRect);
+			rfrom = rto;
 			break;
 
 		case kTransEdgesInVertical:							// 8
-			rto.setHeight(MAX((int16)0, (int16)(h - t.yStepSize * i * 2 / TSTEP_FRAC)));
-			rto.translate(0, t.yStepSize * i / TSTEP_FRAC);
+			rto.setHeight(MAX((int16)0, (int16)(h - y * 2)));
+			rto.translate(0, y);
 			rfrom = rto;
 			break;
 
 		case kTransCenterOutSquare: 						// 9
-			{
-				int y = t.yStepSize * i / TSTEP_FRAC;
-				rto.setHeight(MAX((int16)0, (int16)(y * 2)));
-				int x = t.xStepSize * i / TSTEP_FRAC;
-				rto.setWidth(MAX((int16)0, (int16)(x * 2)));
-				rto.translate(w / 2 - x, h / 2 - y);
-				rfrom = rto;
-			}
+			rto.setHeight(y * 2 - yOdd);
+			rto.setWidth(x * 2 - xOdd);
+			rto.translate((w + xOdd) / 2 - x, (h + yOdd) / 2 - y);
+			rto.clip(clipRect);
+			rfrom = rto;
 			break;
 
 		case kTransEdgesInSquare:							// 10
-			rto.setHeight(MAX((int16)0, (int16)(h - t.yStepSize * i * 2 / TSTEP_FRAC)));
-			rto.setWidth(MAX((int16)0, (int16)(w - t.xStepSize * i * 2 / TSTEP_FRAC)));
-			rto.moveTo(t.xStepSize * i / TSTEP_FRAC, t.yStepSize * i / TSTEP_FRAC);
+			rto.setHeight(MAX((int16)0, (int16)(h - y * 2)));
+			rto.setWidth(MAX((int16)0, (int16)(w - x * 2)));
+			rto.translate(x, y);
 			rfrom = rto;
 			break;
 
 		case kTransPushLeft:								// 11
-			rto.translate(w - t.xStepSize * i / TSTEP_FRAC, 0);
+			rto.translate(w - x, 0);
 			rfrom.right -= w - clipRect.findIntersectingRect(rto).width();
 			rto.clip(clipRect);
 			composeSurface->blitFrom(nextFrame, rfrom, Common::Point(rto.left, rto.top));
 
-			rfrom.translate(t.xStepSize * i / TSTEP_FRAC, 0);
-			rfrom.setWidth(MAX((int16)0, (int16)(w - t.xStepSize * i / TSTEP_FRAC)));
+			rfrom.translate(x, 0);
+			rfrom.setWidth(MAX((int16)0, (int16)(w - x)));
 			rto.moveTo(clipRect.left, clipRect.top);
 			break;
 
 		case kTransPushRight:								// 12
-			rfrom.translate(w - t.xStepSize * i / TSTEP_FRAC, 0);
-			rfrom.setWidth(MAX((int16)0, (int16)(t.xStepSize * i / TSTEP_FRAC)));
+			rfrom.translate(w - x, 0);
+			rfrom.setWidth(x);
 			composeSurface->blitFrom(nextFrame, rfrom, Common::Point(rto.left, rto.top));
 
-			rto.setWidth(MAX((int16)0, (int16)(w - t.xStepSize * i / TSTEP_FRAC)));
-			rto.translate(t.xStepSize * i / TSTEP_FRAC, 0);
+			rto.setWidth(MAX((int16)0, (int16)(w - x)));
+			rto.translate(x, 0);
 			rfrom.moveTo(clipRect.left, clipRect.top);
-			rfrom.setWidth(MAX((int16)0, (int16)(w - t.xStepSize * i / TSTEP_FRAC)));
+			rfrom.setWidth(MAX((int16)0, (int16)(w - x)));
 			break;
 
 		case kTransPushDown:								// 13
-			rfrom.translate(0, h - t.yStepSize * i / TSTEP_FRAC);
-			rfrom.setHeight(MAX((int16)0, (int16)(t.yStepSize * i / TSTEP_FRAC)));
+			rfrom.translate(0, h - y);
+			rfrom.setHeight(y);
 			composeSurface->blitFrom(nextFrame, rfrom, Common::Point(rto.left, rto.top));
 
-			rto.setHeight(MAX((int16)0, (int16)(h - t.yStepSize * i / TSTEP_FRAC)));
-			rto.translate(0, t.yStepSize * i / TSTEP_FRAC);
+			rto.setHeight(MAX((int16)0, (int16)(h - y)));
+			rto.translate(0, y);
 			rfrom.moveTo(clipRect.left, clipRect.top);
-			rfrom.setHeight(MAX((int16)0, (int16)(h - t.yStepSize * i / TSTEP_FRAC)));
+			rfrom.setHeight(MAX((int16)0, (int16)(h - y)));
 			break;
 
 		case kTransPushUp:									// 14
-			rto.translate(0, h - t.yStepSize * i / TSTEP_FRAC);
+			rto.translate(0, h - y);
 			rfrom.bottom -= h - clipRect.findIntersectingRect(rto).height();
 			rto.clip(clipRect);
 			composeSurface->blitFrom(nextFrame, rfrom, Common::Point(rto.left, rto.top));
 
-			rfrom.translate(0, t.yStepSize * i / TSTEP_FRAC);
-			rfrom.setHeight(MAX((int16)0, (int16)(h - t.yStepSize * i / TSTEP_FRAC)));
+			rfrom.translate(0, y);
+			rfrom.setHeight(MAX((int16)0, (int16)(h - y)));
 			rto.moveTo(clipRect.left, clipRect.top);
 			break;
 
 		case kTransRevealUp:								// 15
-			rto.translate(0, -t.yStepSize * i / TSTEP_FRAC);
+			rto.translate(0, -y);
 			rfrom.top += h - clipRect.findIntersectingRect(rto).height();
 			rto.clip(clipRect);
 			break;
 
 		case kTransRevealUpRight:							// 16
-			rto.translate(t.xStepSize * i / TSTEP_FRAC, -t.yStepSize * i / TSTEP_FRAC);
+			rto.translate(x, -y);
 			rfrom.top += h - clipRect.findIntersectingRect(rto).height();
 			rfrom.right -= w - clipRect.findIntersectingRect(rto).width();
 			rto.clip(clipRect);
 			break;
 
 		case kTransRevealRight:								// 17
-			rto.translate(t.xStepSize * i / TSTEP_FRAC, 0);
+			rto.translate(x, 0);
 			rfrom.right -= w - clipRect.findIntersectingRect(rto).width();
 			rto.clip(clipRect);
 			break;
 
 		case kTransRevealDownRight:							// 18
-			rto.translate(t.xStepSize * i / TSTEP_FRAC, t.yStepSize * i / TSTEP_FRAC);
+			rto.translate(x, y);
 			rfrom.bottom -= h - clipRect.findIntersectingRect(rto).height();
 			rfrom.right -= w - clipRect.findIntersectingRect(rto).width();
 			rto.clip(clipRect);
 			break;
 
 		case kTransRevealDown:								// 19
-			rto.translate(0, t.yStepSize * i / TSTEP_FRAC);
+			rto.translate(0, y);
 			rfrom.bottom -= h - clipRect.findIntersectingRect(rto).height();
 			rto.clip(clipRect);
 			break;
 
 		case kTransRevealDownLeft:							// 20
-			rto.translate(-t.xStepSize * i / TSTEP_FRAC, t.yStepSize * i / TSTEP_FRAC);
+			rto.translate(-x, y);
 			rfrom.bottom -= h - clipRect.findIntersectingRect(rto).height();
 			rfrom.left += w - clipRect.findIntersectingRect(rto).width();
 			rto.clip(clipRect);
 			break;
 
 		case kTransRevealLeft:								// 21
-			rto.translate(-t.xStepSize * i / TSTEP_FRAC, 0);
+			rto.translate(-x, 0);
 			rfrom.left += w - clipRect.findIntersectingRect(rto).width();
 			rto.clip(clipRect);
 			break;
 
 		case kTransRevealUpLeft:							// 22
-			rto.moveTo(-t.xStepSize * i / TSTEP_FRAC, -t.yStepSize * i / TSTEP_FRAC);
+			rto.translate(-x, -y);
 			rfrom.top += h - clipRect.findIntersectingRect(rto).height();
 			rfrom.left += w - clipRect.findIntersectingRect(rto).width();
 			rto.clip(clipRect);
@@ -498,54 +586,54 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 
 		case kTransCoverDown:								// 29
 			rto.setHeight(h);
-			rto.translate(0, -h + t.yStepSize * i / TSTEP_FRAC);
+			rto.translate(0, -h + y);
 			rfrom.top += h - clipRect.findIntersectingRect(rto).height();
 			rto.clip(clipRect);
 			break;
 
 		case kTransCoverDownLeft:							// 30
-			rto.translate(w - t.xStepSize * i / TSTEP_FRAC, -h + t.yStepSize * i / TSTEP_FRAC);
+			rto.translate(w - x, -h + y);
 			rfrom.top += h - clipRect.findIntersectingRect(rto).height();
 			rfrom.right -= w - clipRect.findIntersectingRect(rto).width();
 			rto.clip(clipRect);
 			break;
 
 		case kTransCoverDownRight:							// 31
-			rto.translate(-w + t.xStepSize * i / TSTEP_FRAC, -h + t.yStepSize * i / TSTEP_FRAC);
+			rto.translate(-w + x, -h + y);
 			rfrom.top += h - clipRect.findIntersectingRect(rto).height();
 			rfrom.left += w - clipRect.findIntersectingRect(rto).width();
 			rto.clip(clipRect);
 			break;
 
 		case kTransCoverLeft:								// 32
-			rto.translate(w - t.xStepSize * i / TSTEP_FRAC, 0);
+			rto.translate(w - x, 0);
 			rfrom.right -= w - clipRect.findIntersectingRect(rto).width();
 			rto.clip(clipRect);
 			break;
 
 		case kTransCoverRight:								// 33
-			rto.translate(-w + t.xStepSize * i / TSTEP_FRAC, 0);
+			rto.translate(-w + x, 0);
 			rfrom.left += w - clipRect.findIntersectingRect(rto).width();
 			rto.clip(clipRect);
 			break;
 
 		case kTransCoverUp:									// 34
-			rto.translate(0, h - t.yStepSize * i / TSTEP_FRAC);
+			rto.translate(0, h - y);
 			rfrom.bottom -= h - clipRect.findIntersectingRect(rto).height();
 			rto.clip(clipRect);
 			break;
 
 		case kTransCoverUpLeft:								// 35
-			rto.translate(w - t.xStepSize * i / TSTEP_FRAC, h - t.yStepSize * i / TSTEP_FRAC);
+			rto.translate(w - x, h - y);
 			rfrom.bottom -= h - clipRect.findIntersectingRect(rto).height();
 			rfrom.right -= w - clipRect.findIntersectingRect(rto).width();
 			rto.clip(clipRect);
 			break;
 
 		case kTransCoverUpRight:							// 36
-			rto.translate(-w + t.xStepSize * i / TSTEP_FRAC, h - t.yStepSize * i / TSTEP_FRAC);
+			rto.translate(-w + x, h - y);
 			rfrom.bottom -= h - clipRect.findIntersectingRect(rto).height();
-			rfrom.right -= w - clipRect.findIntersectingRect(rto).width();
+			rfrom.left += w - clipRect.findIntersectingRect(rto).width();
 			rto.clip(clipRect);
 			break;
 
@@ -591,30 +679,8 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 
 		composeSurface->blitFrom(*blitFrom, rfrom, Common::Point(rto.left, rto.top));
 
-		// The step sizes are rounded down, so the last step may not reach the end
-		if (i == t.steps)
-			composeSurface->blitFrom(nextFrame, clipRect, Common::Point(clipRect.left, clipRect.top));
-
-		if (_vm->processSysEvents(true)) {
-			exitTransition(t, &nextFrame, clipRect);
+		if (!showTransStep(t, clipRect, &nextFrame, i))
 			break;
-		}
-
-		if (fullredraw) {
-			stepTransition(t, i);
-		} else {
-			rto.clip(clipRect);
-
-			if (rto.height() > 0 && rto.width() > 0)
-				stepTransition(t, i);
-		}
-
-		uint32 endTime = g_system->getMillis();
-		int diff = MAX(0, (int)t.stepDuration - (int)(endTime - startTime));
-		debugC(6, kDebugImages, "Window::playTransition(): delaying for %d", diff);
-		g_director->delayMillis(diff);
-
-		g_lingo->executePerFrameHook(t.frame, i, false);
 	}
 
 	debugC(2, kDebugImages, "Window::playTransition(): Transition %d finished in %d ms", t.type, g_system->getMillis() - transStartTime);
@@ -1372,10 +1438,10 @@ void Window::transZoom(TransParams &t, Common::Rect &clipRect, Graphics::Managed
 void Window::initTransParams(TransParams &t, Common::Rect &clipRect) {
 	int w = clipRect.width();
 	int h = clipRect.height();
-	int m = MIN(w, h);
-	TransitionAlgo a = transProps[t.type].algo;
+	const TransitionAlgo algo = transProps[t.type].algo;
+	const bool isHalf = algo == kTransAlgoCenterOut || algo == kTransAlgoEdgesIn || algo == kTransAlgoZoom;
 
-	if (a == kTransAlgoCenterOut || a == kTransAlgoEdgesIn || a == kTransAlgoZoom) {
+	if (isHalf) {
 		w = (w + 1) >> 1;	// round up
 		h = (h + 1) >> 1;
 	}
@@ -1383,26 +1449,21 @@ void Window::initTransParams(TransParams &t, Common::Rect &clipRect) {
 	// If we requested fast transitions, speed everything up
 	// Ensure the chunksize isn't larger than the amount of pixels.
 	if (debugChannelSet(-1, kDebugFast))
-		t.chunkSize = MIN((uint) m, t.chunkSize*16);
+		t.chunkSize = CLIP<uint>(t.chunkSize * 16, 1, MAX(MIN(w, h), 1));
 
-	uint maxSteps = MAX_STEPS(t.duration);
-
+	const uint maxSteps = MAX_STEPS(t.duration);
+	int limit = -1;
 	switch (transProps[t.type].dir) {
 	case kTransDirHorizontal:
-		t.steps = MIN(MAX(w / t.chunkSize, (uint)1), maxSteps);
-		t.xStepSize = (w * TSTEP_FRAC) / t.steps;
+		limit = w / t.chunkSize;
 		break;
 
 	case kTransDirVertical:
-		t.steps = MIN(MAX(h / t.chunkSize, (uint)1), maxSteps);
-		t.yStepSize = (h * TSTEP_FRAC) / t.steps;
+		limit = h / t.chunkSize;
 		break;
 
 	case kTransDirBoth:
-		t.steps = MIN(MAX(m / t.chunkSize, (uint)1), maxSteps);
-
-		t.xStepSize = (w * TSTEP_FRAC) / t.steps;
-		t.yStepSize = (h * TSTEP_FRAC) / t.steps;
+		limit = MIN(w, h) / t.chunkSize;
 		break;
 
 	// Multipass algorithms, using pixel sizing
@@ -1458,13 +1519,42 @@ void Window::initTransParams(TransParams &t, Common::Rect &clipRect) {
 		break;
 
 	default:
-		t.steps = 1;
+		return;
 	}
 
-	if (debugChannelSet(-1, kDebugFast))
-		t.steps = 1;
+	if (limit < 0) {
+		if (debugChannelSet(-1, kDebugFast))
+			t.steps = 1;
 
-	t.stepDuration = t.duration / t.steps;
+		t.stepDuration = t.duration / t.steps;
+		return;
+	}
+
+	const bool isOldEdgesIn = t.type == kTransEdgesInSquare && g_director->getVersion() < 700;
+	if (isOldEdgesIn)
+		limit = MIN(clipRect.width(), clipRect.height()) / 2 / t.chunkSize;
+
+	t.isLastAtOnce = algo == kTransAlgoZoom;
+	initTransSteps(t, limit);
+
+	if (algo == kTransAlgoZoom) {
+		t.xStepSize = (w * TSTEP_FRAC) / t.steps;
+		t.yStepSize = (h * TSTEP_FRAC) / t.steps;
+		return;
+	}
+
+	// The first small step has the remainder too
+	t.xpos = w % t.limit;
+	t.ypos = h % t.limit;
+	t.xStepSize = w / t.limit;
+	t.yStepSize = h / t.limit;
+
+	if (g_director->getVersion() >= 700) {
+		if (!isHalf && transProps[t.type].dir != kTransDirBoth && limit > 0)
+			t.xStepSize = t.yStepSize = t.chunkSize;
+	} else if (isOldEdgesIn) {
+		t.xpos = 0;		// But not in this direction
+	}
 }
 
 } // End of namespace Director
