@@ -237,6 +237,7 @@ public:
 
 private:
 	void enterNextFrame(bool isInEvent = false);
+	bool sendEnterFrame(bool isInEvent = false);
 	void storeFieldSelection();
 	bool canEditField(uint16 spriteId);
 	void openEditableField();
@@ -335,6 +336,8 @@ public:
 	bool _cursorDirty;
 	bool _activeFade;
 	bool _exitFrameCalled;
+	bool _isTempoWait = false;	// A delay or a wait in the tempo channel of this frame
+	bool _enterFrameWaits = false;	// stepMovie and enterFrame come after it
 	bool _stopPlayCalled;
 	Cursor _defaultCursor;
 	CursorRef _currentCursor;

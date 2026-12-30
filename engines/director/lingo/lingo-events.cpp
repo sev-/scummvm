@@ -919,8 +919,9 @@ bool Movie::processInputEvent(LEvent event, int targetId, Common::Point pos) {
 	queueInputEvent(event, targetId, pos);
 
 	if (_lingo->_runningScripts || !_lingo->_state->callstack.empty() || _lingo->_currentInputEvent.type != VOIDSYM ||
-			getWindow()->frozenLingoStateCount()) {
-		// We're in the middle of executing something else, or a script waits for the frame of its "go".
+			getWindow()->frozenLingoStateCount() || _score->_enterFrameWaits) {
+		// We're in the middle of executing something else, or a script waits for the frame of its "go",
+		// or the tempo channel of Director 3 and 4 waits.
 		// Queue input event for later
 		return true;
 	}

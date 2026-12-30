@@ -362,6 +362,7 @@ void Score::startPlay() {
 	_playState = kPlayStarted;
 	_nextFrameTime = 0;
 	_nextFrameDelay = 0;
+	_enterFrameWaits = false;
 
 	if (!_currentFrame) {
 		warning("Score::startLoop(): Movie has no frames");
@@ -407,7 +408,9 @@ void Score::step() {
 			LingoTimeout::checkTimeouts();
 		if (!_window->_newMovieStarted && !_nextFrameDelay && !_window->frozenLingoStateCount())
 			_lingo->processIdleObjects();
-		if (!_movie->_inputEventQueue.empty() && !_window->frozenLingoStateCount()) {
+
+		// Director 3 and 4 send them after the wait of the tempo channel
+		if (!_movie->_inputEventQueue.empty() && !_enterFrameWaits && !_window->frozenLingoStateCount()) {
 			_lingo->processEvents(_movie->_inputEventQueue, true);
 		}
 
@@ -415,9 +418,8 @@ void Score::step() {
 			// Like input events, idle is only sent when no Lingo is mid-execution.
 			// Otherwise a handler frozen by "go" (e.g. one called from idle itself)
 			// can be overtaken by a re-entrant idle before it resumes.
-			// Director 4 doesn't send it while the tempo channel waits for a video.
-			const bool isVideoWait = _waitForVideoChannel && g_director->getVersion() >= 400 && g_director->getVersion() < 500;
-			if (!_skipIdle && !isVideoWait && !_window->frozenLingoStateCount())
+			// Director 3 and 4 don't send it while the tempo channel waits.
+			if (!_skipIdle && !_enterFrameWaits && !_window->frozenLingoStateCount())
 				_movie->processEvent(kEventIdle);
 			_movie->processRollovers();
 			_soundManager->processIdleSounds();
@@ -802,7 +804,9 @@ void Score::updateNextFrameTime() {
 		_frameTicks = 0;
 	}
 
-	if (!tempo || frameRate) {
+	_isTempoWait = tempo && !frameRate;
+
+	if (!_isTempoWait) {
 		// Frames which are not shown do not take time
 		_nextFrameTime = _frameStartTime + (_movie->_updateLock ? 0 : getFrameRateDelay());
 		debugC(5, kDebugEvents, "Score::updateNextFrameTime(): setting _nextFrameTime to %d based on a framerate of %d", _nextFrameTime, _currentFrameRate);
@@ -939,6 +943,14 @@ void Score::update() {
 				processFrozenScripts();
 			}
 			return;
+		}
+	}
+
+	if (_enterFrameWaits) {
+		_enterFrameWaits = false;
+		if (!hasJump && !_window->_playbackPaused) {
+			sendEnterFrame();
+			return;	// There is one idle before exitFrame
 		}
 	}
 
@@ -1188,44 +1200,19 @@ void Score::enterNextFrame(bool isInEvent) {
 
 	runDeskAccessory();
 
-	// then call the stepMovie hook (if one exists)
-	// D4 and above only call it if _allowOutdatedLingo is enabled.
-	count = _window->frozenLingoStateCount();
-
-	if (!_window->_playbackPaused && (_fileVersion < kFileVer400 || _movie->_allowOutdatedLingo)) {
-		_movie->processEvent(kEventStepMovie);
-	}
-	// If this stepMovie call is frozen, drop the next enterFrame event
-	if (_window->frozenLingoStateCount() > count)
-		return;
-
-	// If we've hit the recursion limit, don't enterFrame
-	if (_version >= kFileVer400 && !isInEvent && _window->frozenLingoRecursionCount() >= 2) {
-		debugC(1, kDebugEvents, "Score::update: exiting early due to recursion depth limit");
-		return;
-	}
-
-	// then call the enterFrame hook (if one exists)
-	count = _window->frozenLingoStateCount();
 	if (!_window->_playbackPaused) {
-		const LEvent frameEvent = _frameEvent;
-
-		_frameEvent = kEventEnterFrame;
-		_exitFrameCalled = false;
-		if (_version >= kFileVer600) {
-			// "go" in enterFrame sends it once more, but not again and again
-			if (_enterFrameLevel < 2) {
-				_enterFrameLevel++;
-				_movie->broadcastEvent(kEventEnterFrame);
-				_enterFrameLevel--;
-			}
-		} else if (_version >= kFileVer400) {
-			_movie->processEvent(kEventEnterFrame);
-		}
-
-		_frameEvent = frameEvent;
+		if (_movie->_timeOutPlay)
+			_movie->_lastTimeOut = _vm->getMacTicks();
 	}
 
+	// In Director 3 and 4 the delays and waits of the tempo channel are before stepMovie and enterFrame
+	_enterFrameWaits = _isTempoWait && _version >= kFileVer300 && g_director->getVersion() < 500 && !_window->_playbackPaused;
+	if (_enterFrameWaits)
+		return;
+
+	count = _window->frozenLingoStateCount();
+	if (!sendEnterFrame(isInEvent))
+		return;
 	if (_window->frozenLingoStateCount() > count || isInEvent)
 		return;
 
@@ -1241,12 +1228,47 @@ void Score::enterNextFrame(bool isInEvent) {
 		_movie->broadcastEvent(kEventEnterFrame);
 	}
 
-	if (!_window->_playbackPaused) {
-		if (_movie->_timeOutPlay)
-			_movie->_lastTimeOut = _vm->getMacTicks();
+	// TODO Director 6 - another order
+}
+
+bool Score::sendEnterFrame(bool isInEvent) {
+	// call the stepMovie hook (if one exists)
+	// D4 and above only call it if _allowOutdatedLingo is enabled.
+	const uint32 count = _window->frozenLingoStateCount();
+	if (!_window->_playbackPaused && (_fileVersion < kFileVer400 || _movie->_allowOutdatedLingo)) {
+		_movie->processEvent(kEventStepMovie);
 	}
 
-	// TODO Director 6 - another order
+	// If this stepMovie call is frozen, drop the next enterFrame event
+	if (_window->frozenLingoStateCount() > count)
+		return false;
+
+	// If we've hit the recursion limit, don't enterFrame
+	if (_version >= kFileVer400 && !isInEvent && _window->frozenLingoRecursionCount() >= 2) {
+		debugC(1, kDebugEvents, "Score::update: exiting early due to recursion depth limit");
+		return false;
+	}
+
+	// then call the enterFrame hook (if one exists)
+	if (!_window->_playbackPaused) {
+		const LEvent frameEvent = _frameEvent;
+		_frameEvent = kEventEnterFrame;
+		_exitFrameCalled = false;
+
+		if (_version >= kFileVer600) {
+			// "go" in enterFrame sends it once more, but not again and again
+			if (_enterFrameLevel < 2) {
+				_enterFrameLevel++;
+				_movie->broadcastEvent(kEventEnterFrame);
+				_enterFrameLevel--;
+			}
+		} else if (_version >= kFileVer400) {
+			_movie->processEvent(kEventEnterFrame);
+		}
+
+		_frameEvent = frameEvent;
+	}
+	return true;
 }
 
 void Score::renderFrame(uint16 frameId, RenderMode mode, bool sound1Changed, bool sound2Changed) {
