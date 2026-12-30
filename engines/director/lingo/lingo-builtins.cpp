@@ -5430,6 +5430,12 @@ void LB::b_updateStage(int nargs) {
 	movie->_updateLock = false;
 
 	const uint32 startTime = g_system->getMillis();
+
+	if (g_director->getVersion() >= 500) {
+		score->stepFilmLoops();
+		score->beginFilmLoops();
+	}
+
 	score->updateStageTempo();
 	score->updateWidgets(movie->_videoPlayback);
 	if (window->_puppetTransition) {
