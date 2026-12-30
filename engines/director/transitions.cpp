@@ -1148,182 +1148,134 @@ void Window::dissolvePatternsTrans(TransParams &t, Common::Rect &clipRect, Graph
 
 void Window::transMultiPass(TransParams &t, Common::Rect &clipRect, Graphics::ManagedSurface *nextFrame) {
 	Graphics::ManagedSurface *composeSurface = _window->getSurface();
-	Common::Rect rto;
-	uint w = clipRect.width();
-	uint h = clipRect.height();
-	bool flag = false;
+	const int w = clipRect.width();
+	const int h = clipRect.height();
+	const int version = g_director->getVersion();
+	const int chunk = t.chunkSize;
 
-	Common::Array<Common::Rect> rects;
-	rects.reserve(128);
+	auto copyRect = [&](int x, int y, int width, int height) {
+		Common::Rect r(clipRect.left + x, clipRect.top + y, clipRect.left + x + MAX(width, 0), clipRect.top + y + MAX(height, 0));
+		r.clip(clipRect);
+		if (!r.isEmpty())
+			composeSurface->blitFrom(*nextFrame, r, Common::Point(r.left, r.top));
+	};
 
-	for (uint16 i = 0; i < t.steps; i++) {
-		uint32 startTime = g_system->getMillis();
+	const TransitionDirection dir = transProps[t.type].dir;
+	const bool isVertical = dir == kTransDirStepsV || dir == kTransDirBlindsH;
+	const int size = isVertical ? h : w;
+	// The first small step has the remainder too
+	int start, step = chunk;
 
-		bool stop = false;
-		rto = clipRect;
+	if (transProps[t.type].algo == kTransAlgoStrips) {
+		t.xStepSize = divUp(w, kNumStrips);
+		t.yStepSize = divUp(h, kNumStrips);
+		t.stripSize = isVertical ? t.yStepSize : t.xStepSize;
+		start = size % chunk;
+
+		if (version < 700) {
+			const int count = MAX(size / chunk, 1);
+			start = size % count;
+			step = size / count;
+
+			int limit = count * 2;
+			if (version >= 600) {
+				// The strips follow a bit later. All but one type take the time for it
+				t.stripSize++;
+				if (t.type != kTransStripsTopBuildRight)
+					limit = MAX(limit + 6, 12);
+			}
+
+			initTransSteps(t, limit);
+		} else {
+			// The time is for both sides together, but it goes on until all strips are at the end
+			t.isLastAtOnce = true;
+			initTransSteps(t, w / chunk + h / chunk + 2);
+
+			if (!debugChannelSet(-1, kDebugFast)) {
+				t.limit = divUp(size + kNumStrips * t.stripSize - start, chunk);
+				t.steps = divUp(t.limit, t.perStep);
+				t.duration = t.stepDuration * t.steps;
+			}
+		}
+	} else {
+		// Of the checkerboard one color comes after the other
+		const bool isChecker = transProps[t.type].algo == kTransAlgoChecker;
+		if (version < 700) {
+			t.stripSize = isChecker ? divUp(w, kNumStrips) : divUp(size, t.blinds);
+			const int count = MAX(t.stripSize / chunk, version >= 500 ? 2 : 1);
+			start = t.stripSize % count;
+			step = t.stripSize / count;
+			initTransSteps(t, isChecker ? count * 2 : count);
+		} else {
+			t.stripSize = MAX(isChecker ? MAX(w / kNumStrips, chunk * 2) : size / t.blinds, 1);
+			start = t.stripSize % chunk;
+			initTransSteps(t, (isChecker ? t.stripSize * 2 : t.stripSize) / chunk);
+		}
+	}
+
+	// Since D7 the blinds are aligned to the stage
+	const int firstBlind = version < 700 ? 0 : -((isVertical ? clipRect.top : clipRect.left) % t.stripSize);
+
+	for (int i = 1; i <= t.steps; i++) {
+		const int length = start + step * getTransPos(t, i);
 
 		switch (t.type) {
 		case kTransVenetianBlind:							// 37
-			rto.setHeight(t.yStepSize * (i + 1));
-			for (int r = 0; r < t.blinds; r++) {
-				rto.moveTo(0, r * t.stripSize);
-				rects.push_back(rto);
-			}
-			break;
-
-		case kTransCheckerboard:							// 38
-			rto.setWidth(t.stripSize);
-			rto.setHeight((i % ((t.steps + 1) / 2)) * t.chunkSize);
-
-			flag = i + i > t.steps;
-
-			for (int y = 0; y < t.yStepSize; y++) {
-				for (int x = 0; x < t.xStepSize; x++) {
-					if ((x & 2) ^ (y & 2) ^ (int)flag) {
-						rto.moveTo(x * t.stripSize, y * t.stripSize);
-						rects.push_back(rto);
-					}
-				}
-			}
-			break;
-
-		case kTransStripsBottomBuildLeft:					// 39
-			for (int r = 0; r < kNumStrips; r++) {
-				int len = t.yStepSize * i - (kNumStrips - r - 1) * t.stripSize;
-				if (len > 0) {
-					rto.setHeight(len);
-					rto.setWidth(t.xStepSize);
-					rto.moveTo(t.xStepSize * r, h - len);
-					rects.push_back(rto);
-				}
-			}
-			break;
-
-		case kTransStripsBottomBuildRight:					// 40
-			for (int r = 0; r < kNumStrips; r++) {
-				int len = t.yStepSize * i - r * t.stripSize;
-				if (len > 0) {
-					rto.setHeight(len);
-					rto.setWidth(t.xStepSize);
-					rto.moveTo(t.xStepSize * r, h - len);
-					rects.push_back(rto);
-				}
-			}
-			break;
-
-		case kTransStripsLeftBuildDown:						// 41
-			for (int r = 0; r < kNumStrips; r++) {
-				int len = t.xStepSize * i - r * t.stripSize;
-				if (len > 0) {
-					rto.setWidth(len);
-					rto.setHeight(t.yStepSize);
-					rto.moveTo(0, t.yStepSize * r);
-					rects.push_back(rto);
-				}
-			}
-			break;
-
-		case kTransStripsLeftBuildUp:						// 42
-			for (int r = 0; r < kNumStrips; r++) {
-				int len = t.xStepSize * i - (kNumStrips - r - 1) * t.stripSize;
-				if (len > 0) {
-					rto.setWidth(len);
-					rto.setHeight(t.yStepSize);
-					rto.moveTo(0, t.yStepSize * r);
-					rects.push_back(rto);
-				}
-			}
-			break;
-
-		case kTransStripsRightBuildDown:					// 43
-			for (int r = 0; r < kNumStrips; r++) {
-				int len = t.xStepSize * i - r * t.stripSize;
-				if (len > 0) {
-					rto.setWidth(len);
-					rto.setHeight(t.yStepSize);
-					rto.moveTo(w - len, t.yStepSize * r);
-					rects.push_back(rto);
-				}
-			}
-			break;
-
-		case kTransStripsRightBuildUp:						// 44
-			for (int r = 0; r < kNumStrips; r++) {
-				int len = t.xStepSize * i - (kNumStrips - r - 1) * t.stripSize;
-				if (len > 0) {
-					rto.setWidth(len);
-					rto.setHeight(t.yStepSize);
-					rto.moveTo(w - len, t.yStepSize * r);
-					rects.push_back(rto);
-				}
-			}
-			break;
-
-		case kTransStripsTopBuildLeft:						// 45
-			for (int r = 0; r < kNumStrips; r++) {
-				int len = t.yStepSize * i - (kNumStrips - r - 1) * t.stripSize;
-				if (len > 0) {
-					rto.setHeight(len);
-					rto.setWidth(t.xStepSize);
-					rto.moveTo(t.xStepSize * r, 0);
-					rects.push_back(rto);
-				}
-			}
-			break;
-
-		case kTransStripsTopBuildRight:						// 46
-			for (int r = 0; r < kNumStrips; r++) {
-				int len = t.yStepSize * i - r * t.stripSize;
-				if (len > 0) {
-					rto.setHeight(len);
-					rto.setWidth(t.xStepSize);
-					rto.moveTo(t.xStepSize * r, 0);
-					rects.push_back(rto);
-				}
-			}
+			for (int y = firstBlind; y < h; y += t.stripSize)
+				copyRect(0, y, w, length);
 			break;
 
 		case kTransVerticalBinds:							// 49
-			rto.setWidth(t.xStepSize * (i + 1));
-			for (int r = 0; r < t.blinds; r++) {
-				rto.moveTo(r * t.stripSize, 0);
-				rects.push_back(rto);
+			for (int x = firstBlind; x < w; x += t.stripSize)
+				copyRect(x, 0, length, h);
+			break;
+
+		case kTransCheckerboard:							// 38
+			for (int y = 0; y < h; y += t.stripSize) {
+				for (int x = 0; x < w; x += t.stripSize)
+					copyRect(x, y, t.stripSize, MIN(t.stripSize, length - ((x + y) / t.stripSize & 1) * t.stripSize));
 			}
 			break;
 
-		default:
-			warning("Window::transMultiPass(): Unhandled transition type %s %d %d", transProps[t.type].name, t.duration, t.chunkSize);
-			stop = true;
-			break;
-		}
+		default:											// 39-46
+			for (int k = 0; k < kNumStrips; k++) {
+				const int x = k * t.xStepSize, y = k * t.yStepSize;
+				const int len = length - k * t.stripSize;
+				// Since D7 those from the left and the top come a bit later
+				const int late = version < 700 ? len : len + chunk - t.stripSize;
 
-		if (stop)
-			break;
-
-		for (uint r = 0; r < rects.size(); r++) {
-			rto = rects[r];
-			rto.translate(clipRect.left, clipRect.top);
-			rto.clip(clipRect);
-
-			if (rto.height() > 0 && rto.width() > 0) {
-				composeSurface->blitFrom(*nextFrame, rto, Common::Point(rto.left, rto.top));
+				switch (t.type) {
+				case kTransStripsBottomBuildLeft:			// 39
+					copyRect(w - x - t.xStepSize, h - len, t.xStepSize, len);
+					break;
+				case kTransStripsBottomBuildRight:			// 40
+					copyRect(x, h - len, t.xStepSize, len);
+					break;
+				case kTransStripsLeftBuildDown:				// 41
+					copyRect(0, y, late, t.yStepSize);
+					break;
+				case kTransStripsLeftBuildUp:				// 42
+					copyRect(0, h - y - t.yStepSize, late, t.yStepSize);
+					break;
+				case kTransStripsRightBuildDown:			// 43
+					copyRect(w - len, y, len, t.yStepSize);
+					break;
+				case kTransStripsRightBuildUp:				// 44
+					copyRect(w - len, h - y - t.yStepSize, len, t.yStepSize);
+					break;
+				case kTransStripsTopBuildLeft:				// 45
+					copyRect(w - x - t.xStepSize, 0, t.xStepSize, late);
+					break;
+				default:									// 46
+					copyRect(x, 0, t.xStepSize, late);
+					break;
+				}
 			}
-		}
-		stepTransition(t, i);
-		rects.clear();
-
-		g_lingo->executePerFrameHook(t.frame, i, false);
-
-		uint32 endTime = g_system->getMillis();
-		int diff = MAX(0, (int)t.stepDuration - (int)(endTime - startTime));
-		debugC(6, kDebugImages, "Window::transMultiPass(): delaying for %d", diff);
-		g_director->delayMillis(diff);
-
-		if (_vm->processSysEvents(true)) {
-			exitTransition(t, nextFrame, clipRect);
 			break;
 		}
 
+		if (!showTransStep(t, clipRect, nextFrame, i))
+			break;
 	}
 }
 
@@ -1409,8 +1361,7 @@ void Window::initTransParams(TransParams &t, Common::Rect &clipRect) {
 	if (debugChannelSet(-1, kDebugFast))
 		t.chunkSize = CLIP<uint>(t.chunkSize * 16, 1, MAX(MIN(w, h), 1));
 
-	const uint maxSteps = MAX_STEPS(t.duration);
-	int limit = -1;
+	int limit;
 	switch (transProps[t.type].dir) {
 	case kTransDirHorizontal:
 		limit = w / t.chunkSize;
@@ -1424,59 +1375,8 @@ void Window::initTransParams(TransParams &t, Common::Rect &clipRect) {
 		limit = MIN(w, h) / t.chunkSize;
 		break;
 
-	// Multipass algorithms, using pixel sizing
-	case kTransDirStepsH:
-		{
-			uint minChunkSize = (w - 1)/((maxSteps/2) - 1);
-			t.xStepSize = MAX(t.chunkSize, minChunkSize);
-			t.yStepSize = (h + kNumStrips - 1) / kNumStrips;
-			t.stripSize = (w + kNumStrips - 1) / kNumStrips;
-			t.steps = ((w + t.xStepSize - 1) / t.xStepSize) * 2;
-		}
-		break;
-
-	case kTransDirStepsV:
-		{
-			uint minChunkSize = (h - 1)/((maxSteps/2) - 1);
-			t.xStepSize = (w + kNumStrips - 1) / kNumStrips;
-			t.yStepSize = MAX(t.chunkSize, minChunkSize);
-			t.stripSize = (h + kNumStrips - 1) / kNumStrips;
-			t.steps = ((h + t.yStepSize - 1) / t.yStepSize) * 2;
-		}
-		break;
-
-	case kTransDirCheckers:
-		if (w > h)
-			t.stripSize = (w + kNumStrips - 1) / kNumStrips;
-		else
-			t.stripSize = (h + kNumStrips - 1) / kNumStrips;
-
-		t.steps = ((t.stripSize + t.chunkSize - 1) / t.chunkSize) * 2 + 2;
-		t.xStepSize = (w + t.stripSize - 1) / t.stripSize;		// number of checkers
-		t.yStepSize = (h + t.stripSize - 1) / t.stripSize;		// number of checkers
-		break;
-
-	case kTransDirBlindsV:
-		t.xStepSize = t.chunkSize;
-		t.stripSize = (w + t.blinds - 1) / t.blinds;
-		t.steps = (t.stripSize + t.xStepSize - 1) / t.xStepSize;
-		break;
-
-	case kTransDirBlindsH:
-		t.yStepSize = t.chunkSize;
-		t.stripSize = (h + t.blinds - 1) / t.blinds;
-		t.steps = (t.stripSize + t.yStepSize - 1) / t.yStepSize;
-		break;
-
 	default:
-		return;
-	}
-
-	if (limit < 0) {
-		if (debugChannelSet(-1, kDebugFast))
-			t.steps = 1;
-
-		t.stepDuration = t.duration / t.steps;
+		// The others have their own steps
 		return;
 	}
 
