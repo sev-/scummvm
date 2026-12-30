@@ -1215,7 +1215,7 @@ void Window::updateBorderType() {
 	} else if (g_director->getPlatform() == Common::kPlatformWindows) {
 		_window->setBorderType(getWindowsBorderType());
 	} else if (!_window->isTitleVisible()) {
-		_window->setBorderType(2);
+		_window->setBorderType(_options.empty() && g_director->getVersion() >= 700 ? 1 : 2);
 	} else {
 		int type = MAX(0, MIN(_windowType, 16));
 
