@@ -424,6 +424,7 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 	//	- disable redraw flag
 	debugC(7, kDebugImages, "Window::render(): starting draw cycle for frame %d", score->getCurrentFrameNum());
 	uint32 renderStartTime = g_system->getMillis();
+	_oldDrawTime = 0;
 
 	const Common::Array<Channel *> channels = getStageChannels();
 	for (auto &chan : channels) {
@@ -477,6 +478,9 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 			trails.push_back(chan);
 		else
 			renderChannel(chan, bbox, blitTo, chan == hiliteChannel);
+
+		// Measured with a Pentium 75 and Director 4
+		_oldDrawTime += 2 + bbox.width() * bbox.height() / 3000;
 		chan->_needsDraw = false;
 		chan->_isChanged = false;
 		chan->_isDirtyDrawn = true;

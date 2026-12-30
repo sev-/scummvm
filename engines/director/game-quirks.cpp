@@ -231,6 +231,10 @@ static void quirkWarlock() {
 	g_director->_fpsLimit = 15;
 }
 
+static void quirkSlowUpdateStage() {
+	g_director->_isUpdateStageSlow = true;
+}
+
 static void quirkLimit15FPS() {
 	g_director->_fpsLimit = 15;
 }
@@ -385,6 +389,14 @@ const struct Quirk {
 	{ "incarnatia", Common::kPlatformWindows, &quirkPretend16Bit },
 	{ "loewe4", Common::kPlatformWindows, &quirkPretend16Bit },
 
+	// They scroll and animate in loops which only wait for updateStage
+	{ "guscarn", Common::kPlatformUnknown, &quirkSlowUpdateStage },
+	{ "gusmuse", Common::kPlatformUnknown, &quirkSlowUpdateStage },
+	{ "gusolis", Common::kPlatformUnknown, &quirkSlowUpdateStage },
+	{ "guspaint", Common::kPlatformUnknown, &quirkSlowUpdateStage },
+	{ "guspark", Common::kPlatformUnknown, &quirkSlowUpdateStage },
+	{ "gustown", Common::kPlatformUnknown, &quirkSlowUpdateStage },
+
 	// And this one if there are more than 256 colors.
 	{ "guspaint", Common::kPlatformMacintosh, &quirkPretend8Bit },
 	{ "guspaint", Common::kPlatformWindows, &quirkPretend8Bit },
@@ -427,7 +439,6 @@ void DirectorEngine::gameQuirks(const char *target, Common::Platform platform) {
 				debugC(1, kDebugLoading, "Applying quirk for the target %s", target);
 
 				q->quirk();
-				break;
 			}
 	}
 

@@ -344,6 +344,7 @@ public:
 	int _idleHandlerPeriod = -1;	// In ticks, -1 if no script has set it
 	uint32 _idleHandlerNextTime = 0;
 	bool _newMovieFirstDraw;
+	uint32 _oldDrawTime = 0;	// How many ms a PC of 1995 needs for the sprites which were drawn last
 	bool _skipFrameAdvance;
 	bool _resetScreen;
 	bool _playbackPaused;
