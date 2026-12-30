@@ -1157,7 +1157,14 @@ void BudAPIXtra::m_baMultiDisplayList(int nargs) {
 BASTUB(m_baExitWindows, "The computer is not switched off", Datum())
 BASTUB(m_baRunProgram, "Other programs are not started", 2)	// Not found
 BASTUB(m_baWinHelp, "Help files are not shown", 0)
-BASTUB(m_baPrompt, "There is no dialog for a text, as if the user cancelled it", Common::String())
+// Caption, instruction, default text, and how it looks
+void BudAPIXtra::m_baPrompt(int nargs) {
+	g_lingo->dropStack(3);
+	Common::String text = g_lingo->pop().asString();
+	const Common::String message = g_lingo->pop().asString();
+	g_lingo->pop();			// The caption
+	g_lingo->push(showTextPrompt(message, text) ? text : Common::String());
+}
 BASTUB(m_baLogIn, "There is no dialog for names, as if the user cancelled it", newList())
 BASTUB(m_baHideTaskBar, "There is no task bar", 0)
 
