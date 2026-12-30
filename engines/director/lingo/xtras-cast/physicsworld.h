@@ -23,6 +23,7 @@
 #define DIRECTOR_LINGO_XTRAS_CAST_PHYSICSWORLD_H
 
 #include "director/lingo/lingo-values.h"
+#include "director/w3d/w3dcloth.h"
 #include "director/w3d/w3dcontroller.h"
 #include "director/w3d/w3djoints.h"
 
@@ -123,6 +124,14 @@ struct DynamicsController : public PhysicsController {
 
 typedef Common::SharedPtr<DynamicsController> DynamicsControllerPtr;
 
+struct DynamicsCloth : public PhysicsCloth {
+	Common::String name;
+	Datum userData;
+	bool isRemoved = false;			// Lingo may still have it
+};
+
+typedef Common::SharedPtr<DynamicsCloth> DynamicsClothPtr;
+
 struct DynamicsHit {
 	DynamicsControllerPtr controller, other;	// The other one or the body of the hit
 	PhysicsController::Hit hit;
@@ -161,6 +170,7 @@ struct DynamicsWorld : public PhysicsSpace {
 	PairList reportedPairs;	// The handler is called for them
 	Common::Array<DynamicsJointPtr> joints;
 	Common::Array<DynamicsControllerPtr> controllers;
+	Common::Array<DynamicsClothPtr> cloths;
 	Common::Array<DynamicsHit> bodyHits, controllerHits;	// Since the last simulate()
 
 	DynamicsBodyPtr findBody(const Common::String &name) const;
@@ -170,6 +180,9 @@ struct DynamicsWorld : public PhysicsSpace {
 	DynamicsControllerPtr findController(const Common::String &controllerName) const;
 	void removeController(const DynamicsControllerPtr &controller);
 	bool showControllers();	// Moves their models, returns false if one is gone
+	DynamicsClothPtr findCloth(const Common::String &name) const;
+	void removeCloth(const DynamicsClothPtr &cloth);
+	bool showCloths();		// The same
 	void clear();
 	void setPairs(PairList &list, const DynamicsBody *a, const DynamicsBody *b, bool isAdded) const;	// nullptr for all
 	Common::Array<DynamicsReport> simulate(float duration, int count);
@@ -234,6 +247,13 @@ void m_createProxyTemplate(int nargs);
 void m_addProxyTemplate(int nargs);
 void m_loadProxyTemplate(int nargs);
 void m_createRigidBodyFromProxy(int nargs);
+
+// For cloth
+void m_createClothResource(int nargs);
+void m_createCloth(int nargs);
+void m_getCloth(int nargs);
+void m_getCloths(int nargs);
+void m_deleteCloth(int nargs);
 
 // For springs and constraints
 void m_createSpring(int nargs);

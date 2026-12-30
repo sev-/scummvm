@@ -38,7 +38,6 @@
  * - The bodies which rayCastAll() finds have another order.
  *
  * Not implemented:
- * - Cloth: createClothResource(), createCloth(), deleteCloth().
  * - Templates made by addProxyTemplate() are not saved with the 3D member.
  * - The axisAffinity of a body is only kept.
  *
@@ -140,6 +139,8 @@ void DynamicsWorld::removeBody(const DynamicsBodyPtr &body) {
 	for (int i = _bodies.size() - 1; i >= 0; i--)
 		if (_bodies[i].get() == body.get())
 			_bodies.remove_at(i);
+	for (auto &it : cloths)
+		it->detach(*body);
 
 	setPairs(disabledPairs, body.get(), nullptr, false);
 	setPairs(reportedPairs, body.get(), nullptr, false);
@@ -155,6 +156,9 @@ void DynamicsWorld::clear() {
 		removeBody(_bodies.back().staticCast<DynamicsBody>());
 	while (!controllers.empty())
 		removeController(controllers.back());
+	while (!cloths.empty())
+		removeCloth(cloths.back());
+
 	bodyHits.clear();
 	controllerHits.clear();
 	callback.clear();
@@ -767,7 +771,14 @@ Common::Array<DynamicsReport> DynamicsWorld::simulate(float duration, int count)
 
 	Common::Array<DynamicsReport> reports;
 	for (int step = 0; step < count; step++) {
+		Common::Array<PhysicsCloth::Place> places;
+		if (!cloths.empty())
+			for (auto &it : _bodies)
+				places.push_back({ it->position, it->rotation });
+
 		PhysicsSpace::step(duration / count);
+		for (auto &it : cloths)
+			it->step(_bodies, places, _gravity, duration / count);
 		if (callback.name.empty())
 			continue;
 
@@ -816,7 +827,8 @@ static void m_simulate(int nargs) {
 		return;
 
 	const Common::Array<DynamicsReport> reports = world->simulate(duration, member->_subSteps);
-	if (!world->showControllers()) {
+	const bool hasControllers = world->showControllers();
+	if (!world->showCloths() || !hasControllers) {
 		g_lingo->pop();
 		g_lingo->push(Datum(0));
 	}
@@ -1067,27 +1079,6 @@ static void m_getPairs(int nargs) {
 }
 
 // There are none of the things which can not be made
-static void m_getNoList(int nargs) {
-	g_lingo->dropStack(nargs);
-	g_lingo->push(makeList());
-}
-
-static void m_getNothing(int nargs) {
-	g_lingo->dropStack(nargs);
-	g_lingo->pushVoid();
-}
-
-#define PHYSICS_STUB(name) \
-	static void m_##name(int nargs) { \
-		warning("STUB: Physics: " #name "()"); \
-		g_lingo->dropStack(nargs); \
-		g_lingo->pushVoid(); \
-	}
-
-PHYSICS_STUB(createCloth)
-PHYSICS_STUB(createClothResource)
-PHYSICS_STUB(deleteCloth)
-
 static const MethodProto worldMethods[] = {
 	{ "addProxyTemplate",			m_addProxyTemplate,							-1, 0, 1150 },
 	{ "createAngularJoint",			m_createAngularJoint,						-1, 0, 1100 },
@@ -1113,8 +1104,8 @@ static const MethodProto worldMethods[] = {
 	{ "disableCollisionCallback",	m_setPairs<&DynamicsWorld::reportedPairs, false>,	0, 2, 1100 },
 	{ "enableCollision",			m_setPairs<&DynamicsWorld::disabledPairs, false>,	0, 2, 1100 },
 	{ "enableCollisionCallback",	m_setPairs<&DynamicsWorld::reportedPairs, true>,	0, 2, 1100 },
-	{ "getCloth",					m_getNothing,								-1, 0, 1150 },
-	{ "getCloths",					m_getNoList,								-1, 0, 1150 },
+	{ "getCloth",					m_getCloth,									-1, 0, 1150 },
+	{ "getCloths",					m_getCloths,								-1, 0, 1150 },
 	{ "getCollisionCallbackDisabledPairs",	m_getPairs<&DynamicsWorld::reportedPairs, false>,	0, 0, 1100 },
 	{ "getCollisionDisabledPairs",	m_getPairs<&DynamicsWorld::disabledPairs, true>,	0, 0, 1100 },
 	{ "getConstraint",				m_getConstraint,								-1, 0, 1100 },
