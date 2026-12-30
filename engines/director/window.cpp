@@ -673,6 +673,8 @@ void Window::disableBorder() {
 	_window->disableBorder();
 }
 
+static const int kPaletteWindowType = 49;
+
 void Window::center(bool toCenter) {
 	_window->center(toCenter);
 }
@@ -1202,6 +1204,10 @@ int Window::getWindowsBorderType() const {
 		return Graphics::kWindowBorderWindowsFixed;
 	case 5:
 		return isOld ? Graphics::kWindowBorderWindowsLine : Graphics::kWindowBorderWindowsFixedNoClose;
+
+	case kPaletteWindowType:
+		return isOld ? Graphics::kWindowBorderWindowsFixedNoIcon : Graphics::kWindowBorderWindowsPalette;
+
 	default:
 		return Graphics::kWindowBorderWindowsSizeable;
 	}
@@ -1220,6 +1226,8 @@ void Window::updateBorderType() {
 		int type = MAX(0, MIN(_windowType, 16));
 
 		// The types 4 and 12 look the same but have no size box
+		if (_windowType == kPaletteWindowType)
+			type = Graphics::kWindowBorderMacPalette;
 		if ((type == 0 || type == 8) && (g_director->_wmMode & Graphics::kWMModeMacOS9) && !hasSizeBox())
 			type += 4;
 		_window->setBorderType(type);
