@@ -151,6 +151,7 @@ public:
 	const Common::SharedPtr<W3DItem> &getItem() const { return _item; }
 	bool isCamera() const { return _type == kCamera; }
 	bool isModel() const { return _type == kModel; }
+	bool isModelResource() const { return _type == kModelResource; }
 	bool isCollision() const { return _type == kCollision; }
 	// Of a model resource, or nullptr
 	const W3DSkeleton *getSkeleton() const { return _type == kModelResource ? static_cast<const W3DModelResource &>(*_item).skeleton.get() : nullptr; }

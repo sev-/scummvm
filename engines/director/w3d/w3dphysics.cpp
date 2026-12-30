@@ -277,6 +277,16 @@ PhysicsShape::PhysicsShape(Type t, const Common::Array<Vec> &triangles, bool isR
 	}
 }
 
+void PhysicsShape::add(const PhysicsShape &other) {
+	const uint first = vertices.size();
+	vertices.push_back(other.vertices);
+	for (auto &face : other.faces) {
+		faces.push_back(face);
+		for (uint &vertex : faces.back().vertices)
+			vertex += first;
+	}
+}
+
 void PhysicsShape::setSphere(const Common::Array<Vec> &points, const Vec &mean) {
 	type = kSphere;
 	center = Vec();
@@ -1276,6 +1286,14 @@ bool PhysicsBody::setModel(const W3DWorld &world, const Common::SharedPtr<W3DNod
 	rotation = pose.rotation;
 	setShape(Common::SharedPtr<PhysicsShape>(new PhysicsShape(type, triangles, !isHavok)));
 	return true;
+}
+
+Vec PhysicsBody::startAt(const W3DWorld &world, const Common::SharedPtr<W3DNode> &node) {
+	const W3DPose pose = getPose(world, *node);
+	model = node;
+	position = pose.position;
+	rotation = pose.rotation;
+	return pose.scale;
 }
 
 void PhysicsBody::setHavokShape(const W3DWorld &world, double scale) {

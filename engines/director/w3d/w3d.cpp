@@ -1337,7 +1337,7 @@ void W3DWorld::updateShaders(W3DNode &node) {
 	if (index < 0)
 		node.shaders.clear();
 	else	// Particles have a shader, but do not use it
-		node.shaders.resize(_modelResources[index]->type == kW3DResourceParticle ? 1 : _modelResources[index]->meshes.size());
+		node.shaders.resize(_modelResources[index]->type == kW3DResourceParticle || _modelResources[index]->type == kW3DResourcePhysics ? 1 : _modelResources[index]->meshes.size());
 	for (uint i = old; i < node.shaders.size(); i++)
 		node.shaders[i] = "DefaultShader";
 

@@ -102,7 +102,7 @@ static const char *const textureModeNames[] = {
 };
 static const char *const blendFunctionNames[] = { "replace", "add", "multiply", "blend", nullptr };
 static const char *const blendSourceNames[] = { "alpha", "constant", nullptr };
-static const char *const resourceTypeNames[] = { "fromFile", "plane", "box", "sphere", "cylinder", "particle", "mesh", "extruder", nullptr };
+static const char *const resourceTypeNames[] = { "fromFile", "plane", "box", "sphere", "cylinder", "particle", "mesh", "extruder", "physicsmesh", nullptr };
 static const char *const bevelTypeNames[] = { "none", "miter", "round", nullptr };
 static const char *const displayFaceNames[] = { "front", "back", "tunnel", nullptr };	// In the order of W3DExtruderFace
 static const char *const sideNames[] = { "", "front", "back", "both", nullptr };
