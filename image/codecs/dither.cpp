@@ -21,6 +21,7 @@
 
 #include "image/codecs/dither.h"
 
+#include "common/endian.h"
 #include "common/list.h"
 
 namespace Image {
@@ -68,11 +69,20 @@ DitherCodec::~DitherCodec() {
 
 namespace {
 
+struct Pixel24 {
+	byte bytes[3];
+};
+
 // Default template to convert a dither color
 inline uint16 readQT_RGB(uint32 srcColor, const Graphics::PixelFormat& format, const byte *palette) {
 	byte r, g, b;
 	format.colorToRGB(srcColor, r, g, b);
 	return makeQuickTimeDitherColor(r, g, b);
+}
+
+// Specialized version for 24bpp
+inline uint16 readQT_RGB24(const Pixel24 &srcColor, const Graphics::PixelFormat& format, const byte *palette) {
+	return readQT_RGB(READ_UINT24(srcColor.bytes), format, palette);
 }
 
 // Specialized version for 8bpp
@@ -141,6 +151,8 @@ const Graphics::Surface *DitherCodec::decodeFrame(Common::SeekableReadStream &st
 		ditherQuickTimeFrame<uint16>(*frame, *_ditherFrame, _ditherTable, readQT_RGB555);
 	else if (frame->format.bytesPerPixel == 2)
 		ditherQuickTimeFrame<uint16>(*frame, *_ditherFrame, _ditherTable, readQT_RGB);
+	else if (frame->format.bytesPerPixel == 3)
+		ditherQuickTimeFrame<Pixel24>(*frame, *_ditherFrame, _ditherTable, readQT_RGB24);
 	else if (frame->format.bytesPerPixel == 4)
 		ditherQuickTimeFrame<uint32>(*frame, *_ditherFrame, _ditherTable, readQT_RGB);
 
