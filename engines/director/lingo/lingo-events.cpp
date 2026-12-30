@@ -859,6 +859,7 @@ bool Movie::processInputEvent(LEvent event, int targetId, Common::Point pos) {
 		return true;
 	}
 	// Try and process input events now
+	_vm->processDeactivations();
 	_vm->setCurrentWindow(this->getWindow());
 	_lingo->processEvents(_inputEventQueue, true);
 	return _lingo->_passEvent;
