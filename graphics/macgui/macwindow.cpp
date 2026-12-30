@@ -143,6 +143,10 @@ void MacWindow::setActive(bool active) {
 
 bool MacWindow::isActive() const { return _active; }
 
+bool MacWindow::looksActive() const {
+	return _active || isFloating() || _wm->isActiveBehindFloating(getId());
+}
+
 void MacWindow::resize(int w, int h) {
 	w = MAX(w, (int)kWindowMinWidth);
 	h = MAX(h, (int)kWindowMinHeight);
@@ -251,7 +255,7 @@ void MacWindow::blit(ManagedSurface *g, Common::Rect &dest) {
 
 uint32 MacWindow::getBorderFlags() const {
 	uint32 flags = 0;
-	if (_active)
+	if (looksActive())
 		flags |= kWindowBorderActive;
 
 	// The types 1 to 15 which have no title bar
