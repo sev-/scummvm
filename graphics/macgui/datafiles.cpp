@@ -72,6 +72,7 @@ static const BorderName borders[] = {
 	{kWindowBorderWindowsFixedNoClose,	"",				{ 3,  3, 22,  3,		 5, -1,		true,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}},
 	{kWindowBorderWindowsNoTitle,		"",				{ 3,  3,  3,  3,		-1, -1,		true,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}},
 	{kWindowBorderWindowsLine,			"",				{ 1,  1,  1,  1,		-1, -1,		true,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}},
+	{kWindowBorderWindowsLineShadow,	"",				{ 1,  4,  1,  4,		-1, -1,		true,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}},
 	{0xFF, 					"No type",			 		{-1, -1, -1, -1,		-1, -1,		false,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}}
 };
 

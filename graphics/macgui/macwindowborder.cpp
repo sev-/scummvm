@@ -396,6 +396,14 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 		return;
 	}
 
+	if (_borderType == kWindowBorderWindowsLineShadow) {
+		const int size = 3;
+		g.fillRect(Common::Rect(size, g.h - size, g.w, g.h), black);
+		g.fillRect(Common::Rect(g.w - size, size, g.w, g.h), black);
+		g.frameRect(Common::Rect(g.w - size, g.h - size), black);
+		return;
+	}
+
 	drawEdge(r, light, black);
 	r.grow(-1);
 	drawEdge(r, white, shadow);
@@ -417,7 +425,11 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 		g.hLine(r.left, caption.bottom, r.right - 1, face);
 
 	const int backR = active ? 0 : 0x80, backG = backR, backB = 0x80;
-	for (int i = 0; i < ARRAYSIZE(windowIcon); i++) {
+
+	// Without the close button the icon and the other buttons are missing too
+	const bool hasSystemMenu = _borderOffsets.closeButtonWidth;
+	const int titleLeft = caption.left + (hasSystemMenu ? 20 : 2);
+	for (int i = 0; hasSystemMenu && i < ARRAYSIZE(windowIcon); i++) {
 		const uint32 color = windowIcon[i];
 		const int alpha = color & 0xff;
 		const int x = caption.left + 2 + i % 16;
@@ -437,7 +449,7 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 	};
 
 	int right = caption.right - 2;
-	if (_borderOffsets.closeButtonWidth) {
+	if (hasSystemMenu) {
 		const Common::Rect button(right - _borderOffsets.closeButtonWidth, caption.top + 2, right, caption.bottom - 2);
 		right = button.left - 2;
 		drawButton(button);
@@ -449,7 +461,7 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 	}
 
 	// Both buttons are there if the window has one of them, the other one is disabled
-	if (_window && (_window->isZoomable() || _window->isMinimizable())) {
+	if (hasSystemMenu && _window && (_window->isZoomable() || _window->isMinimizable())) {
 		Common::Rect button(right - _borderOffsets.closeButtonWidth, caption.top + 2, right, caption.bottom - 2);
 		drawButton(button);
 
@@ -497,8 +509,8 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 		return;
 
 	const Font *font = _wm->_fontMan->getFont(MacFont(fontId, 11, kMacFontBold));
-	if (font && right > caption.left + 20)
-		font->drawString(&g, _title, caption.left + 20, _borderOffsets.titleTop - _borderOffsets.left + frame, right - caption.left - 20,
+	if (font && right > titleLeft)
+		font->drawString(&g, _title, titleLeft, _borderOffsets.titleTop - _borderOffsets.left + frame, right - titleLeft,
 			active ? white : face, kTextAlignLeft, 0, true);
 }
 
