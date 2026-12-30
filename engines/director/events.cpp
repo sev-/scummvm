@@ -368,6 +368,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 
 	Common::Point pos;
 
+	const bool isWaitClick = sc->_waitForClick;
 	switch (event.type) {
 	case Common::EVENT_MOUSEMOVE:
 		pos = event.mouse;
@@ -418,12 +419,15 @@ bool Movie::processSysEvent(Common::Event &event) {
 	case Common::EVENT_LBUTTONDOWN:
 	case Common::EVENT_RBUTTONDOWN:
 		pos = event.mouse;
-		if (sc->_waitForClick) {
+		if (isWaitClick) {
 			sc->_waitForClick = false;
 			sc->renderCursor(pos, true);
-		} else {
-			pos = event.mouse;
-			if (!spriteId && !getMainLingoArch()->primaryEventHandlers.contains(kEventMouseDown))
+		}
+
+		// The click which ends the wait is sent like any other.
+		// TODO: Director 2 is not measured, there it only ends the wait.
+		if (!isWaitClick || g_director->getVersion() >= 300) {
+			if (!isWaitClick && !spriteId && !getMainLingoArch()->primaryEventHandlers.contains(kEventMouseDown))
 				_window->skipOverviewColumn();
 
 			// FIXME: Check if these are tracked with the right mouse button
