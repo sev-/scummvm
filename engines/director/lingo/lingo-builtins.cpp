@@ -4369,7 +4369,7 @@ static void installMenu(const Common::String &menuStxt) {
 	// int linenum = -1; // We increment it before processing
 
 	Graphics::MacMenu *menu = g_director->_wm->addMenu();
-	menu->setGrayItems(true);
+	menu->setGrayItems(true, true);
 	Graphics::MacMenuSubMenu *submenu = nullptr;
 	bool isInMenu = false;
 	Common::String command;
