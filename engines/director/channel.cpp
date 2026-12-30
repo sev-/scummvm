@@ -650,7 +650,9 @@ void Channel::updateFilters() {
 	Common::Array<Datum> filters;
 	const Common::Rect bbox = getBbox();
 	Common::Rect rect = bbox;
-	if (hasFilters()) {
+
+	// Film loops and movies can have filters, but Director does not draw them
+	if (hasFilters() && !hasSubChannels()) {
 		for (auto &it : _filterList.u.farr->arr) {
 			if (const FilterObject *filter = LingoFilter::toFilter(it)) {
 				state += filter->getState() + ";";
@@ -671,8 +673,6 @@ void Channel::updateFilters() {
 
 	_filterState = state;
 	setNeedsDraw();
-	if (!state.empty() && hasSubChannels())
-		warning("STUB: Channel::updateFilters(): The filters of film loops are not drawn");
 }
 
 // The filters get the picture of the sprite with its size and rotation on the stage, and what
