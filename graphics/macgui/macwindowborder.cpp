@@ -172,6 +172,36 @@ int MacWindowBorder::getMinHeight(uint32 flags) const {
 	return _border[flags]->getMinHeight();
 }
 
+// The parts of a Mac title bar which a long title leaves free. In Mac OS 9 it can be 62 to 66
+static const int kTitleMargins = 62;
+
+// Mac OS 9 moves the letters of a long title together first, then it cuts off the end. Returns the
+// width, and in condense by how much each letter is narrower
+static int shortenTitle(const Font *font, Common::String &title, int maxWidth, int &condense, const char *dots = "...") {
+	condense = 0;
+	int width = font->getStringWidth(title);
+	if (width < maxWidth)
+		return width;
+
+	condense = 1;
+	width -= title.size() - 1;
+	Common::String start(title);
+	for (bool isCut = false; width + isCut > maxWidth && !title.empty(); isCut = true) {
+		start.deleteLastChar();
+		title = start.empty() ? start : start + dots;
+		width = font->getStringWidth(title) - title.size() + 1;
+	}
+
+	return width;
+}
+
+static void drawCondensed(const Font *font, ManagedSurface *g, const Common::String &title, int x, int y, int condense, uint32 color) {
+	for (uint i = 0; i < title.size(); i++) {
+		font->drawChar(g, (byte)title[i], x, y, color);
+		x += font->getCharWidth((byte)title[i]) - condense;
+	}
+}
+
 void MacWindowBorder::setTitle(const Common::String& title, int width) {
 	_title = title;
 	const Graphics::Font *font = _wm->_fontMan->getFont(Graphics::MacFont(kMacFontSystem, 12));
@@ -182,6 +212,16 @@ void MacWindowBorder::setTitle(const Common::String& title, int width) {
 	for (uint32 i = 0; i < kWindowBorderMaxFlag; i++) {
 		if ((_border[i] != nullptr) && (i & kWindowBorderTitle)) {
 			int maxWidth = MAX<int>(width - _border[i]->getMinWidth() + getOffset().titlePadding, 0);
+			if (_useInternalBorder && getOffset().titlePadding) {
+				maxWidth = MAX<int>(width - 57, 0);
+
+				if (isMacOS9Border()) {
+					Common::String shortened(_title);
+					int condense;
+					maxWidth = shortenTitle(font, shortened, width - kTitleMargins, condense) + getOffset().titlePadding;
+				}
+			}
+
 			if (titleWidth > maxWidth)
 				titleWidth = maxWidth;
 			_border[i]->modifyTitleWidth(titleWidth, _useInternalBorder);
@@ -227,6 +267,17 @@ void MacWindowBorder::drawTitle(ManagedSurface *g, int titleOffset, int minWidth
 	int maxWidth = MAX<int>(width - minWidth - 7 - 4, 0);
 	if (titleWidth > maxWidth)
 		titleWidth = maxWidth;
+
+	if (_useInternalBorder && getOffset().titlePadding && font->getStringWidth(_title) >= width - kTitleMargins) {
+		Common::String title(_title);
+		int condense = 0;
+		if (isMacOS9Border())
+			shortenTitle(font, title, width - kTitleMargins, condense);
+
+		ManagedSurface bar(*g, Common::Rect(CLIP<int>(titleOffset + xOff + width - kTitleMargins, 0, width), getOffset().top));
+		drawCondensed(font, &bar, title, titleOffset + xOff, titleY + yOff, condense, titleColor);
+		return;
+	}
 
 	font->drawString(g, _title, titleOffset + xOff, titleY + yOff, titleWidth, titleColor);
 }
@@ -550,8 +601,6 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 			active ? white : face, kTextAlignLeft, 0, !isPalette);
 }
 
-static const char kMacEllipsis = '\xc9';
-
 // Director draws it over the frame of Windows, half as high as other captions
 void MacWindowBorder::drawWindowsPaletteDirector4(ManagedSurface &g, bool isActive) {
 	const uint32 black = _wm->_colorBlack, white = _wm->_colorWhite;
@@ -628,20 +677,8 @@ Common::Rect MacWindowBorder::drawPaletteTitle(ManagedSurface &g, uint32 color) 
 	const int left = isOld ? 27 : 24, right = g.w - (isOS9 ? 28 : isOld ? 30 : 12);
 
 	Common::String title(_title);
-	int width = font->getStringWidth(title), condense = 0;
-	if (isOS9 && width >= right - left) {
-		// First the letters are moved together, then the end is cut off
-		condense = 1;
-		width -= title.size() - 1;
-
-		for (bool isCut = false; width + isCut > right - left && !title.empty(); isCut = true) {
-			title = title.substr(0, title.size() - (isCut ? 2 : 1));
-			if (!title.empty())
-				title += kMacEllipsis;
-			width = font->getStringWidth(title) - title.size() + 1;
-		}
-	}
-
+	int condense = 0;
+	int width = isOS9 ? shortenTitle(font, title, right - left, condense, "\xc9") : font->getStringWidth(title);
 	if (title.empty())
 		return Common::Rect();
 
@@ -656,12 +693,7 @@ Common::Rect MacWindowBorder::drawPaletteTitle(ManagedSurface &g, uint32 color) 
 	width = MAX(MIN(width, right - x), 0);
 
 	ManagedSurface bar(g, Common::Rect(0, 0, x + width, _borderOffsets.top));
-	int letterX = x;
-	for (uint i = 0; i < title.size(); i++) {
-		font->drawChar(&bar, (byte)title[i], letterX, baseline - font->getFontAscent(), color);
-		letterX += font->getCharWidth((byte)title[i]) - condense;
-	}
-
+	drawCondensed(font, &bar, title, x, baseline - font->getFontAscent(), condense, color);
 	return Common::Rect(x, 0, x + width, 1);
 }
 
