@@ -375,6 +375,7 @@ public:
 	 */
 	bool processEvent(Common::Event &event) override;
 	bool hasAllFocus() override { return _beingDragged || _beingResized || isTitleBox(_highlightedPart); }
+	const MacWindowBorder &getMacBorder() const { return _macBorder; }
 	bool isMacOS9Border() const { return _macBorder.isMacOS9Border(); }
 
 	/**

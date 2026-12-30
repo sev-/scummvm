@@ -594,6 +594,11 @@ Common::Rect MacWindow::getWindowsButton(int index) const {
 	if (!offsets.closeButtonWidth)
 		return Common::Rect();
 
+	// The only button of a palette is at the left
+	if (offsets.closeButtonLeft < 0)
+		return index ? Common::Rect() : Common::Rect(Common::Point(_innerDims.left + offsets.closeButtonLeft, _innerDims.top - offsets.closeButtonTop),
+				offsets.closeButtonWidth, offsets.closeButtonWidth);
+
 	Common::Point pos(_innerDims.right - offsets.closeButtonLeft, _innerDims.top - offsets.closeButtonTop);
 	if (isMinimized())
 		pos = Common::Point(_dims.right - 3 - offsets.closeButtonLeft, _dims.top + 22 - offsets.closeButtonTop);
@@ -603,11 +608,17 @@ Common::Rect MacWindow::getWindowsButton(int index) const {
 }
 
 Common::Rect MacWindow::getTitleBox(WindowClick part) const {
-	// Not all borders of Mac OS 9 have a close box
-	if (part == kBorderCollapseButton)
-		return Common::Rect(Common::Point(_innerDims.right - 10, _innerDims.top - 17), 11, 11);
-
 	const BorderOffsets &offsets = _macBorder.getOffset();
+
+	// Not all borders of Mac OS 9 have a close box
+	if (part == kBorderCollapseButton) {
+		const int paletteBox = 9;
+		if (offsets.closeButtonWidth == paletteBox)
+			return Common::Rect(Common::Point(_innerDims.right - 8, _innerDims.top - offsets.closeButtonTop), paletteBox, paletteBox);
+
+		return Common::Rect(Common::Point(_innerDims.right - 10, _innerDims.top - 17), 11, 11);
+	}
+
 	Common::Point pos(_innerDims.left + offsets.closeButtonLeft, _innerDims.top - offsets.closeButtonTop);
 	if (part == kBorderMaximizeButton) {
 		pos.x = _innerDims.right - offsets.closeButtonLeft - offsets.closeButtonWidth;

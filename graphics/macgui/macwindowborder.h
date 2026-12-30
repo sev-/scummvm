@@ -54,14 +54,21 @@ enum {
 	kWindowBorderMacOSNoBorderScrollbar
 };
 
+// The frame of floating palettes on the Mac, drawn without bitmaps
+enum {
+	kWindowBorderMacPalette = 1900
+};
+
 // Frames of Windows 95, which are drawn without bitmaps
 enum {
 	kWindowBorderWindowsSizeable = 2000,
 	kWindowBorderWindowsFixed,
 	kWindowBorderWindowsFixedNoClose,
+	kWindowBorderWindowsFixedNoIcon,
 	kWindowBorderWindowsNoTitle,
 	kWindowBorderWindowsLine,
-	kWindowBorderWindowsLineShadow
+	kWindowBorderWindowsLineShadow,
+	kWindowBorderWindowsPalette	// Not of Windows but of Director
 };
 
 struct BorderOffsets {
@@ -172,6 +179,7 @@ public:
 	bool isWindowsBorder() const { return _useInternalBorder && _borderType >= kWindowBorderWindowsSizeable; }
 
 	bool isInternalBorder() const { return _useInternalBorder; }
+	bool hasCaption() const { return _borderOffsets.titleTop >= 0; }
 	bool isMacOS9Border() const;
 
 	void disableBorder();
@@ -183,7 +191,13 @@ public:
 	void setBorder(Graphics::ManagedSurface *surface, uint32 flags, int lo = -1, int ro = -1, int to = -1, int bo = -1);
 	void setBorder(Graphics::ManagedSurface *surface, uint32 flags, const BorderOffsets &offsets);
 private:
+	bool isMacPalette() const { return _useInternalBorder && _borderType == kWindowBorderMacPalette; }
+
 	void drawWindowsBorder(ManagedSurface &g, uint32 flags);
+	void drawWindowsPalette(ManagedSurface &g, bool isActive);
+	void drawMacPalette(ManagedSurface &g, bool isActive);
+	void drawMacOS9Palette(ManagedSurface &g, bool isActive);
+	Common::Rect drawPaletteTitle(ManagedSurface &g, uint32 color);
 
 	int _scrollPos, _scrollSize;
 	Common::String _title;
