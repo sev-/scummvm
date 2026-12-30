@@ -132,6 +132,32 @@ void Movie::flipButton(uint16 channelId) {
 		sprite->_cast->_hilite = _checkBoxAccess == 1 || !sprite->_cast->_hilite;
 }
 
+// The sprite in the film loop of the event's channel
+LoopSprite Movie::getEventLoopSprite(const LingoEvent &event) {
+	LoopSprite found;
+	switch (event.event) {
+	case kEventMouseEnter:
+	case kEventMouseWithin:
+		found = _enteredLoopSprite;
+		break;
+
+	case kEventMouseLeave:
+		found = _leftLoopSprite;
+		break;
+
+	case kEventMouseUpOutSide:
+		found = _pressedLoopSprite;
+		break;
+
+	default:
+		if (event.mousePos != Common::Point(-1, -1))
+			_score->getLoopSpriteFromPos(event.channelId, event.mousePos, false, found);
+		break;
+	}
+
+	return found;
+}
+
 void Movie::resolveScriptEvent(LingoEvent &event) {
 	// Resolve the script details of an event.
 	// This must be done at execution time, as it relies on
@@ -153,11 +179,25 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			eventHandlerSourceType2str(event.eventHandlerSourceType), event.mousePos.x, event.mousePos.y, spriteId);
 
 		if (event.event == kEventMouseDown || event.event == kEventRightMouseDown) {
-			_lastClickedSpriteId = spriteId; // the clickOn
+			_lastClickedSpriteId = _clickOn = _finalClickOn = spriteId; // the clickOn
+			_score->getLoopSpriteFromPos(spriteId, event.mousePos, false, _pressedLoopSprite);
+
+			if (_pressedLoopSprite.channelId) {
+				_finalClickOn = _pressedLoopSprite.channelId;
+			} else if (!spriteId && _vm->getVersion() >= 400) {
+				// A film loop counts also where nothing in it has a script
+				const uint16 loopId = _score->getSpriteIDFromPos(event.mousePos);
+				const CastMember *cast = _score->_channels[loopId]->_sprite->_cast;
+				if (cast && cast->_type == kCastFilmLoop)
+					_clickOn = _finalClickOn = loopId;
+			}
 		} else 	if (event.event == kEventMouseUp || event.event == kEventRightMouseUp) {
 			// Do not override when clicked on Score. It needs a pressed sprite since D4, since D7 it stays that one
-			if (spriteId && (_vm->getVersion() < 400 || (_vm->getVersion() < 700 && _currentMouseDownChannelId)))
+			if (spriteId && (_vm->getVersion() < 400 || (_vm->getVersion() < 700 && _currentMouseDownChannelId))) {
 				_lastClickedSpriteId = spriteId;
+				LoopSprite released;
+				_clickOn = _score->getLoopSpriteFromPos(spriteId, event.mousePos, false, released) ? released.channelId : spriteId;
+			}
 		}
 
 	}
@@ -207,6 +247,11 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				_currentMouseDownChannelId = event.channelId;
 				_currentMouseDownCastID = _score->_channels[event.channelId]->_sprite->_castId;
 				_currentMouseDownSpriteScriptID = _score->_channels[event.channelId]->_sprite->_scriptId;
+
+				if (_pressedLoopSprite.channelId) {
+					_currentMouseDownCastID = _pressedLoopSprite.castId;
+					_currentMouseDownSpriteScriptID = _pressedLoopSprite.scriptId;
+				}
 			} else {
 				_currentHiliteChannelId = 0;
 				_mouseDownWasInButton = false;
@@ -332,8 +377,11 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			} else {
 				// clickOn must reflect the release sprite so drop-target scripts
 				// can identify the channel
-				if ((event.event == kEventMouseUp || event.event == kEventRightMouseUp) && event.channelId && _vm->getVersion() < 700)
+				const LoopSprite loopSprite = getEventLoopSprite(event);
+				if ((event.event == kEventMouseUp || event.event == kEventRightMouseUp) && event.channelId && _vm->getVersion() < 700) {
 					_lastClickedSpriteId = event.channelId;
+					_clickOn = loopSprite.channelId ? loopSprite.channelId : event.channelId;
+				}
 
 				Frame *currentFrame = _score->_currentFrame;
 				assert(currentFrame != nullptr);
@@ -352,11 +400,10 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 					event.scriptInstance = behaviors[event.behaviorIndex].u.obj;
 					return;
 				} else {
-					if (!sprite->_scriptId.member) {
+					event.isInLoop = loopSprite.channelId != 0;
+					scriptId = event.isInLoop ? loopSprite.scriptId : sprite->_scriptId;
+					if (!scriptId.member)
 						return;
-					}
-
-					scriptId = sprite->_scriptId;
 				}
 			}
 
@@ -406,6 +453,9 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				isElsewhere = _vm->getVersion() >= 600 || (pressed && pressed->_castId.member);
 			}
 
+			const LoopSprite loopSprite = getEventLoopSprite(event);
+			if ((event.event == kEventMouseUp || event.event == kEventRightMouseUp) && loopSprite.channelId != _pressedLoopSprite.channelId)
+				isElsewhere = true;
 			if ((event.event == kEventKeyUp) || (event.event == kEventKeyDown))
 				targetCast = _currentKeyDownCastID;
 			if ((event.event == kEventMouseDown) || (event.event == kEventRightMouseDown) ||
@@ -415,8 +465,10 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				if (!event.channelId)
 					return;
 				Sprite *sprite = _score->getSpriteById(event.channelId);
-				targetCast = sprite->_castId;
+				targetCast = loopSprite.channelId ? loopSprite.castId : sprite->_castId;
 			}
+
+			event.isInLoop = loopSprite.channelId != 0;
 
 			ScriptContext *script = getScriptContext(kCastScript, targetCast);
 			if (script && script->_eventHandlers.contains(event.event)) {
@@ -943,6 +995,7 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 	Score *sc = movie->getScore();
 
 	bool behavioursCompleted = false;
+	bool isClickOver = false;
 
 	// Other events can be sent while a handler runs, for example endSprite by "go"
 	const bool prevPassEvent = _passEvent;
@@ -963,6 +1016,11 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		// fetch the sprite ID, script ID to call, etc if not present.
 		// Scripts without a handler change the event to kEventGeneric
 		const LEvent queuedEvent = el.event;
+		if (_vm->getVersion() < 700)
+			isClickOver |= queuedEvent == kEventMouseDown || queuedEvent == kEventRightMouseDown;
+		else
+			isClickOver |= queuedEvent == kEventMouseUp || queuedEvent == kEventRightMouseUp;
+
 		movie->resolveScriptEvent(el);
 
 		// if this is the first event in the handler chain,
@@ -1023,7 +1081,11 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 			movie->_inputEventId = el.eventId;
 		const uint prevSpriteNum = movie->_currentSpriteNum;
 		const uint32 frozenCount = window->frozenLingoStateCount();
+		const uint16 prevLoopChannel = movie->_handlerLoopChannel;
+		movie->_handlerLoopChannel = el.isInLoop && _vm->getVersion() >= 700 ? el.channelId : 0;
+
 		bool completed = processEvent(el.event, el.scriptType, el.scriptId, el.channelId, el.scriptInstance, &el.args);
+		movie->_handlerLoopChannel = prevLoopChannel;
 		movie->_lastEventId[queuedEvent] = el.eventId;
 
 		const int consumedEventId = movie->_consumedEventId;
@@ -1076,6 +1138,9 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		}
 
 	}
+
+	if (isClickOver)
+		movie->_clickOn = movie->_finalClickOn;
 
 	if (!isInputEvent) {
 		_passEvent = prevPassEvent;

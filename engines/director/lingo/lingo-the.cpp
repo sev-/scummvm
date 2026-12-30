@@ -765,7 +765,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 	case kTheClickOn:
 		// Even in D4, `the clickOn` uses the old "active" sprite instead of mouse sprite.
-		d = (int)movie->_lastClickedSpriteId;
+		d = (int)movie->_clickOn;
 		break;
 	case kTheColorDepth:
 		// bpp. 1, 2, 4, 8, 32
@@ -1107,9 +1107,10 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		{
 			// TODO: How is this handled with multiple casts in D5?
 			Common::Point pos = g_director->getCurrentWindow()->getMousePos();
-			uint16 spriteId = score->getSpriteIDFromPos(pos);
+			uint16 spriteId;
+			const Channel *ch = score->getMouseChannel(movie->_handlerLoopChannel, pos, spriteId);
 			if (spriteId) {
-				d = score->getSpriteById(spriteId)->_castId.toMultiplex();
+				d = ch->_sprite->_castId.toMultiplex();
 			} else {
 				d = -1;
 			}
@@ -1119,8 +1120,8 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		{
 			// maybe a better handling is iterate channels and check the text sprite that enclose the cursor
 			Common::Point pos = g_director->getCurrentWindow()->getMousePos();
-			uint16 spriteId = score->getSpriteIDFromPos(pos);
-			Channel *ch = score->getChannelById(spriteId);
+			uint16 spriteId;
+			Channel *ch = score->getMouseChannel(movie->_handlerLoopChannel, pos, spriteId);
 			d = ch->getMouseChar(pos.x, pos.y);
 		}
 		break;
@@ -1144,16 +1145,16 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheMouseItem:
 		{
 			Common::Point pos = g_director->getCurrentWindow()->getMousePos();
-			uint16 spriteId = score->getSpriteIDFromPos(pos);
-			Channel *ch = score->getChannelById(spriteId);
+			uint16 spriteId;
+			Channel *ch = score->getMouseChannel(movie->_handlerLoopChannel, pos, spriteId);
 			d = ch->getMouseItem(pos.x, pos.y);
 		}
 		break;
 	case kTheMouseLine:
 		{
 			Common::Point pos = g_director->getCurrentWindow()->getMousePos();
-			uint16 spriteId = score->getSpriteIDFromPos(pos);
-			Channel *ch = score->getChannelById(spriteId);
+			uint16 spriteId;
+			Channel *ch = score->getMouseChannel(movie->_handlerLoopChannel, pos, spriteId);
 			d = ch->getMouseLine(pos.x, pos.y);
 		}
 		break;
@@ -1165,9 +1166,10 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheMouseMember:
 		{
 			Common::Point pos = g_director->getCurrentWindow()->getMousePos();
-			uint16 spriteId = score->getSpriteIDFromPos(pos);
+			uint16 spriteId;
+			const Channel *ch = score->getMouseChannel(movie->_handlerLoopChannel, pos, spriteId);
 			if (spriteId) {
-				d = score->getSpriteById(spriteId)->_castId;
+				d = ch->_sprite->_castId;
 			} else {
 				d = getVoid();
 			}
@@ -1194,8 +1196,8 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		{
 			// same issue as MouseChar, check MouseChar above
 			Common::Point pos = g_director->getCurrentWindow()->getMousePos();
-			uint16 spriteId = score->getSpriteIDFromPos(pos);
-			Channel *ch = score->getChannelById(spriteId);
+			uint16 spriteId;
+			Channel *ch = score->getMouseChannel(movie->_handlerLoopChannel, pos, spriteId);
 			d = ch->getMouseWord(pos.x, pos.y);
 		}
 		break;
@@ -1322,7 +1324,11 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		}
 		break;
 	case kTheRollOver:
-		d = score->getSpriteIDFromPos(g_director->getCurrentWindow()->getMousePos());
+		{
+			uint16 spriteId;
+			score->getMouseChannel(movie->_handlerLoopChannel, g_director->getCurrentWindow()->getMousePos(), spriteId);
+			d = spriteId;
+		}
 		break;
 	case kTheRomanLingo:
 		d = g_lingo->_romanLingo;

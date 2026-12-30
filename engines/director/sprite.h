@@ -129,7 +129,7 @@ public:
 	bool getEditable();
 	bool isAutoTab() const;
 
-	bool respondsToMouse();
+	bool respondsToMouse(bool ignoreMoveable = false);
 	bool respondsToRollover();	// D6+
 	bool hasMouseHandler(const ScriptContext *script, bool isRollover) const;	// D6+
 	bool isActive();

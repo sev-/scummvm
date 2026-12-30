@@ -2336,14 +2336,69 @@ uint16 Score::getSpriteIDFromPos(Common::Point pos) {
 	return 0;
 }
 
+// A film loop without a script for the mouse passes the events on to its sprites.
+// Since Director 7 a moveable one keeps the clicks
+bool Score::getLoopSpriteFromPos(uint16 spriteId, Common::Point pos, bool isRollover, LoopSprite &found) {
+	found = LoopSprite();
+	Channel *channel = getChannelById(spriteId);
+	if (!channel || !channel->_visible || !channel->_sprite->_cast || channel->_sprite->_cast->_type != kCastFilmLoop)
+		return false;
+
+	const bool isD6 = g_director->getVersion() >= 600;
+	const bool isOwn = isRollover ? channel->_sprite->respondsToRollover() : channel->_sprite->respondsToMouse(g_director->getVersion() < 700);
+	if (isOwn || (isD6 && channel->hasMouseBehavior(isRollover)))
+		return false;
+
+	const FilmLoopCastMember *loop = (const FilmLoopCastMember *)channel->_sprite->_cast;
+	Common::Array<Channel> *inner = channel->getSubChannels();
+	for (int i = (int)inner->size() - 1; i >= 0; i--) {
+		Channel &c = (*inner)[i];
+		Sprite *sprite = c._sprite;
+		const bool isActive = isRollover ? sprite->respondsToRollover() : sprite->respondsToMouse();
+		if (!sprite->_cast || c.isMouseIn(pos) != kCollisionYes || !(isActive || (isD6 && c.hasMouseBehavior(isRollover))))
+			continue;
+
+		found.channelId = loop->_subchannelIds[i];
+		found.castId = sprite->_castId;
+		found.scriptId = sprite->_scriptId;
+		if (isD6 && !sprite->_behaviors.empty())
+			warning("STUB: Score::getLoopSpriteFromPos(): Behaviors of sprites in film loops get no events");
+		return true;
+	}
+
+	return false;
+}
+
+// The sprite under the mouse on the stage or in a film loop
+Channel *Score::getMouseChannel(uint16 loopId, Common::Point pos, uint16 &spriteId) {
+	Channel *loop = loopId ? getChannelById(loopId) : nullptr;
+	if (!loop || !loop->_sprite->_cast || loop->_sprite->_cast->_type != kCastFilmLoop) {
+		spriteId = getSpriteIDFromPos(pos);
+		return getChannelById(spriteId);
+	}
+
+	Common::Array<Channel> *inner = loop->getSubChannels();
+	for (int i = (int)inner->size() - 1; i >= 0; i--) {
+		if ((*inner)[i].isMouseIn(pos) == kCollisionYes) {
+			spriteId = ((const FilmLoopCastMember *)loop->_sprite->_cast)->_subchannelIds[i];
+			return &(*inner)[i];
+		}
+	}
+
+	spriteId = 0;
+
+	return getChannelById(0);
+}
+
 uint16 Score::getMouseSpriteIDFromPos(Common::Point pos) {
+	LoopSprite loopSprite;
 	const bool isD6 = g_director->getVersion() >= 600;
 	for (uint16 i : getChannelsInFront()) {
 		if (isD6 && !_channels[i]->_sprite->_cast)
 			continue;
 
 		CollisionTest test = _channels[i]->isMouseIn(pos);
-		if (test == kCollisionYes && (_channels[i]->_sprite->respondsToMouse() || (isD6 && _channels[i]->hasMouseBehavior(false))))
+		if (test == kCollisionYes && (_channels[i]->_sprite->respondsToMouse() || (isD6 && _channels[i]->hasMouseBehavior(false)) || getLoopSpriteFromPos(i, pos, false, loopSprite)))
 			return i;
 		else if (test == kCollisionHole)
 			break;
@@ -2356,12 +2411,13 @@ uint16 Score::getRolloverSpriteIDFromPos(Common::Point pos) {
 	if (g_director->getVersion() < 600)
 		return getMouseSpriteIDFromPos(pos);
 
+	LoopSprite loopSprite;
 	for (uint16 i : getChannelsInFront()) {
 		if (!_channels[i]->_sprite->_cast)
 			continue;
 
 		CollisionTest test = _channels[i]->isMouseIn(pos);
-		if (test == kCollisionYes && (_channels[i]->_sprite->respondsToRollover() || _channels[i]->hasMouseBehavior(true)))
+		if (test == kCollisionYes && (_channels[i]->_sprite->respondsToRollover() || _channels[i]->hasMouseBehavior(true) || getLoopSpriteFromPos(i, pos, true, loopSprite)))
 			return i;
 		else if (test == kCollisionHole)
 			break;

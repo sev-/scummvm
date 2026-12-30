@@ -525,6 +525,13 @@ enum DebugDrawModes {
 	kDebugDrawFrame = 1 << 1,
 };
 
+// The sprite in a film loop which gets a mouse event, channel 0 for none
+struct LoopSprite {
+	uint16 channelId = 0;	// In the score of the loop
+	CastMemberID castId;
+	CastMemberID scriptId;
+};
+
 struct Datum;
 struct PCell;
 typedef Common::Array<Datum> DatumArray;

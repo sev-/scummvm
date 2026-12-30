@@ -51,6 +51,7 @@ Movie::Movie(Window *window) {
 	_stageColor = _vm->_wm->_colorWhite;
 
 	_lastClickedSpriteId = 0;
+	_clickOn = _finalClickOn = 0;
 	_controlBarChannel = -1;
 	_controlBarDragged = false;
 	_currentSpriteNum = 0;

@@ -295,9 +295,13 @@ void Movie::processRollovers() {
 		_currentHoveredSpriteId = _score->getRolloverSpriteIDFromPos(_lastMousePos);
 	}
 
-	if (_currentHoveredSpriteId == _lastEnteredChannelId)
+	LoopSprite hovered;
+	_score->getLoopSpriteFromPos(_currentHoveredSpriteId, _lastMousePos, g_director->getVersion() >= 600, hovered);
+	if (_currentHoveredSpriteId == _lastEnteredChannelId && hovered.channelId == _enteredLoopSprite.channelId)
 		return;
 
+	_leftLoopSprite = _enteredLoopSprite;
+	_enteredLoopSprite = hovered;
 	const uint16 left = _lastEnteredChannelId;
 	_lastEnteredChannelId = _currentHoveredSpriteId;
 	if (left)
