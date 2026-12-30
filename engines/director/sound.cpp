@@ -460,15 +460,7 @@ bool DirectorSound::isChannelActive(int soundChannel) {
 	if (!assertChannel(soundChannel))
 		return false;
 
-	if (!_mixer->isSoundHandleActive(_channels[soundChannel]->handle))
-		return false;
-
-	// Looped sounds are considered to be inactive after the first play
-	// WORKAROUND HACK, needed for the7colors (D3)
-	if (_channels[soundChannel]->loopPtr != nullptr && g_director->getVersion() < 400 && !isChannelPuppet(soundChannel))
-		return _channels[soundChannel]->loopPtr->getCompleteIterations() < 1;
-
-	return true;
+	return _mixer->isSoundHandleActive(_channels[soundChannel]->handle);
 }
 
 bool DirectorSound::assertChannel(int soundChannel) {
@@ -1817,14 +1809,14 @@ bool SNDDecoder::hasLoopBounds() {
 }
 
 bool SNDDecoder::hasValidLoopBounds() {
-	return _data && _loopStart < _loopEnd && _loopEnd <= _size / (_channels * (_bits == 16 ? 2 : 1));
+	return _data && (int64)_loopEnd - _loopStart > 2 && _loopEnd <= _size / (_channels * (_bits == 16 ? 2 : 1));
 }
 
 bool SNDDecoder::cleanLoopBounds() {
 	if (!_data)
 		return true;
 
-	// Up to Director 5 a wrong loop is no loop
+	// Up to Director 5 a wrong loop is no loop, and neither is one of 1 or 2 frames
 	if (g_director->getVersion() < 600) {
 		if (hasValidLoopBounds())
 			return true;

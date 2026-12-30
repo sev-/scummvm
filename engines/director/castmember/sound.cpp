@@ -195,11 +195,14 @@ void SoundCastMember::load() {
 		_audio = audio;
 		_size = sndData->size();
 		if (_cast->_version < kFileVer400) {
-			// The looping flag wasn't added to sound cast members until D4.
-			// In older versions, always loop sounds that contain a loop start and end.
+			// Without loop bounds these sounds play once, whatever the flag says
 			if (_cast->_version < kFileVer300)
 				_goesOn = audio->checkEarlyLoop();
-			_looping = audio->hasLoopBounds();
+			else if (g_director->getVersion() < 600)
+				audio->cleanLoopBounds();
+
+			const CastMemberInfo *info = _cast->_version < kFileVer300 ? nullptr : _cast->getCastMemberInfo(_castId);
+			_looping = audio->hasLoopBounds() && !(info && (info->flags & kCastInfoNotLooped));
 		} else {
 			cleanLoop();
 		}
