@@ -2964,7 +2964,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		sprite->setAutoPuppet(kAPThickness, true);
 		break;
 	case kTheLoc:
-		{
+		if (d.type == POINT) {	// Anything else is ignored
 			const Common::Point pos = channel->constrainPosition(d.asPoint());
 			if (channel->getPosition() != pos)
 				channel->setNeedsDraw();
