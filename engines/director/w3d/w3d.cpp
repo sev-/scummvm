@@ -935,7 +935,8 @@ bool W3DWorld::finishModels(Common::Array<ModelState> &states) {
 			for (const auto &update : state.pendingUpdates)
 				mesh.faces[update.face].vertices[update.corner] = update.vertex;
 
-			if (mesh.positions.size() != state.numVertices || mesh.faces.size() != state.numFaces) {
+			// The number of vertices in the header is only a limit
+			if (mesh.faces.size() != state.numFaces) {
 				warning("W3DWorld::finishModels(): Mesh %d of model '%s' is not complete", j, _modelResources[i]->name.c_str());
 				return false;
 			}
