@@ -2473,8 +2473,8 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		break;
 
 	case kTheMostRecentCuePoint:
-		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo)
-			d = ((DigitalVideoCastMember *)sprite->_cast)->getMostRecentCuePoint();
+		if (DigitalVideoCastMember *video = channel->getVideo())
+			d = video->getMostRecentCuePoint();
 		else if (sprite->_cast && sprite->_cast->hasSpriteProp("mostRecentCuePoint"))
 			d = sprite->_cast->getSpriteProp(id, "mostRecentCuePoint");
 		else
@@ -2485,8 +2485,9 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		break;
 	case kTheMovieRate:
 		// make sure the movieRate is up to date
-		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo)
-			((DigitalVideoCastMember *)sprite->_cast)->isModified();
+		if (DigitalVideoCastMember *video = channel->getVideo())
+			video->isModified();
+
 		// real director will try and snap this to an integer if possible
 		if (!isQuickTimeXtra(sprite) && ABS(channel->_movieRate - round(channel->_movieRate)) < 0.000001) {
 			d = Datum((int)round(channel->_movieRate));
@@ -2596,8 +2597,8 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 	case kTheVolume:
 		if (isQuickTimeXtra(sprite))
 			d = sprite->_cast->getSpriteProp(id, "volumeLevel");
-		else if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo)
-			d = ((DigitalVideoCastMember *)sprite->_cast)->getVolume();
+		else if (DigitalVideoCastMember *video = channel->getVideo())
+			d = video->getVolume();
 		else
 			d = sprite->_volume;
 		break;
@@ -2799,8 +2800,9 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 			CastMember *castMember = movie->getCastMember(castId);
 
 			if (castMember && castMember->_type == kCastDigitalVideo) {
+				((DigitalVideoCastMember *)castMember)->setChannel(channel);
+
 				if (((DigitalVideoCastMember *)castMember)->loadVideoFromCast()) {
-					((DigitalVideoCastMember *)castMember)->setChannel(channel);
 					((DigitalVideoCastMember *)castMember)->startVideo();
 					// b_updateStage needs to have _videoPlayback set to render video
 					// in the regular case Score::updateSprites sets it.
@@ -3012,21 +3014,19 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		break;
 	case kTheMovieRate:
 		channel->_movieRate = d.asFloat();
-		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo) {
-			((DigitalVideoCastMember *)sprite->_cast)->setChannel(channel);
-			((DigitalVideoCastMember *)sprite->_cast)->setMovieRate(channel->_movieRate);
-		} else
+		if (DigitalVideoCastMember *video = channel->getVideo())
+			video->setMovieRate(channel->_movieRate);
+		else
 			warning("Setting movieTime for non-digital video");
 		break;
 	case kTheMovieTime:
 		channel->_movieTime = d.asInt();
 
 		if (isQuickTimeXtra(sprite))
-			channel->_movieTime = CLIP<int>(channel->_movieTime, 0, ((DigitalVideoCastMember *)sprite->_cast)->getMovieTotalTime());
-		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo) {
-			((DigitalVideoCastMember *)sprite->_cast)->setChannel(channel);
-			((DigitalVideoCastMember *)sprite->_cast)->setMovieTime(channel->_movieTime);
-		} else
+			channel->_movieTime = CLIP<int>(channel->_movieTime, 0, channel->getVideo()->getMovieTotalTime());
+		if (DigitalVideoCastMember *video = channel->getVideo())
+			video->setMovieTime(channel->_movieTime);
+		else
 			warning("Setting movieTime for non-digital video");
 		break;
 	case kThePuppet:
@@ -3084,18 +3084,16 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 	case kTheStartTime:
 		channel->_startTime = d.asInt();
-		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo) {
-			((DigitalVideoCastMember *)sprite->_cast)->setChannel(channel);
-			((DigitalVideoCastMember *)sprite->_cast)->seekMovie(channel->_startTime);
-		} else
+		if (DigitalVideoCastMember *video = channel->getVideo())
+			video->seekMovie(channel->_startTime);
+		else
 			warning("Setting startTime for non-digital video");
 		break;
 	case kTheStopTime:
 		channel->_stopTime = d.asInt();
-		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo) {
-			((DigitalVideoCastMember *)sprite->_cast)->setChannel(channel);
-			((DigitalVideoCastMember *)sprite->_cast)->setStopTime(channel->_stopTime);
-		} else
+		if (DigitalVideoCastMember *video = channel->getVideo())
+			video->setStopTime(channel->_stopTime);
+		else
 			warning("Setting stopTime for non-digital video");
 		break;
 	case kTheStretch:
@@ -3148,8 +3146,8 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 			break;
 		}
 
-		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo)
-			((DigitalVideoCastMember *)sprite->_cast)->setVolume(d.asInt());
+		if (DigitalVideoCastMember *video = channel->getVideo())
+			video->setVolume(d.asInt());
 		else
 			sprite->_volume = d.asInt();
 		break;

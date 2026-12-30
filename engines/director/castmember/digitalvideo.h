@@ -41,15 +41,43 @@ enum DigitalVideoType {
 };
 
 class XtraWidget;
+class DigitalVideoCastMember;
 
 struct VideoSpriteState;
+
+// Each sprite plays the video on its own
+struct VideoPlayback {
+	VideoPlayback() { close(); }
+	~VideoPlayback() { close(); }
+	void close();	// Back to the state without a file
+
+	DigitalVideoCastMember *member = nullptr;
+	Channel *channel = nullptr;	// Without one it only tells about the file
+
+	Common::String filename;
+	Video::VideoDecoder *video = nullptr;
+	Graphics::Surface *lastFrame = nullptr;
+	byte ditheringPalette[256 * 3];
+	bool getFirstFrame;
+	bool dirty;
+	int volume;	// Not heard when the sound of the member is off
+	uint32 lastBackwardStep;	// When the video was moved for a negative movieRate
+
+	Common::Rect movieRect;	// All pictures and texts together
+	Common::Rect pictureRect;	// The place of the picture in it
+
+	Common::Array<CuePoint> cuePoints;
+	bool hasReadCuePoints;
+	uint nextCuePoint;
+	int mostRecentCuePoint;	// From 1 on
+	uint lastCueTime;
+};
 
 class DigitalVideoCastMember : public CastMember {
 public:
 	DigitalVideoCastMember(Cast *cast, uint16 castId);
 	DigitalVideoCastMember(Cast *cast, uint16 castId, Common::SeekableReadStreamEndian &stream, uint16 version);
 	DigitalVideoCastMember(Cast *cast, uint16 castId, DigitalVideoCastMember &source);
-	~DigitalVideoCastMember();
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new DigitalVideoCastMember(cast, castId, *this)); }
 
@@ -62,7 +90,9 @@ public:
 
 	bool loadVideoFromCast();
 	bool loadVideo(Common::String path);
-	void setChannel(Channel *channel) { _channel = channel; }
+	void startSprite(Channel *channel) override { setChannel(channel); }
+	// From now on everything is about the playback of this sprite
+	void setChannel(Channel *channel);
 	void startVideo();
 	void stopVideo();
 	void rewindVideo();
@@ -75,7 +105,7 @@ public:
 	bool clickControlBar(int x, int width);
 	void dragControlBar(int x, int width);
 	bool endOfVideo();
-	int getVolume() const { return _volume; }
+	int getVolume() const { return _playback->volume; }
 	void setVolume(int volume);
 	void reloadVideo();
 
@@ -101,7 +131,7 @@ public:
 	const Common::Array<CuePoint> &getCuePoints();
 	// Returns the numbers of the ones which are passed since the last call
 	Common::Array<int> processCuePoints();
-	int getMostRecentCuePoint() const { return _mostRecentCuePoint; }
+	int getMostRecentCuePoint() const { return _playback->mostRecentCuePoint; }
 	bool getTrackEnabled(int track);
 	void setTrackEnabled(int track, bool value);
 
@@ -127,8 +157,6 @@ public:
 	void writeCastData(Common::SeekableWriteStream *writeStream) override;
 	bool canWriteCastData() override;
 
-	Common::String _filename;
-
 	uint32 _vflags;
 	bool _looping;
 	bool _pausedAtStart;
@@ -140,22 +168,14 @@ public:
 	int _scaleX, _scaleY;	// D7+: playback size percentages [x, y]; [100, 100] = original size
 	bool _showControls;
 	bool _directToStage;
-	int _volume;	// Of the sprite, not heard when the sound of the member is off
 	bool _avimovie, _qtmovie;
 	bool _isXtra = false;
-	bool _dirty;
 	bool _emptyFile;
 	bool _useLinkedPath;
 	FrameRateType _frameRateType;
 	DigitalVideoType _videoType;
 
-	byte _ditheringPalette[256*3];
-
 	uint16 _frameRate;
-	bool _getFirstFrame;
-
-	Video::VideoDecoder *_video;
-	Graphics::Surface *_lastFrame;
 
 	void updateControlBar(bool hadControlBar);
 
@@ -163,11 +183,10 @@ private:
 	void readCuePoints();
 	void syncCuePoints();
 
-	Common::Array<CuePoint> _cuePoints;
-	bool _cuePointsRead = false;
-	uint _nextCuePoint = 0;
-	int _mostRecentCuePoint = 0;	// From 1 on
-	uint _lastCueTime = 0;
+	Common::Array<Channel *> getChannels();	// Of all sprites which play it
+	void setAllDirty();
+
+	Common::SharedPtr<VideoPlayback> _playback;	// Of the last sprite which was used
 	bool _isStreamed = false;	// The file is played before all of it is loaded
 
 	// The rest is only used by the QuickTime Xtra
@@ -187,13 +206,6 @@ private:
 	void updateMovieRect();
 	void drawTextTracks(Graphics::ManagedSurface *surface);
 	bool playBackwards();
-
-	Common::Rect _movieRect;	// All pictures and texts together
-	Common::Rect _pictureRect;	// The place of the picture in it
-	uint32 _lastBackwardStep;	// When the video was moved for a negative movieRate
-
-public:
-	Channel *_channel;
 };
 
 } // End of namespace Director

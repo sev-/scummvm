@@ -37,6 +37,7 @@ class Sprite;
 class Cursor;
 class Score;
 class DigitalVideoCastMember;
+struct VideoPlayback;
 struct XtraSpriteState;
 
 class Channel {
@@ -83,6 +84,10 @@ public:
 	bool isMatteBoxIntersect(Channel *channel);
 	bool isMatteWithin(Channel *channel);
 	bool isActiveVideo();
+	DigitalVideoCastMember *getVideo();	// The member, about to use the playback of this sprite. Or nullptr
+	void closeVideo();
+	bool isInScore() const { return _score != nullptr; }	// The others are parts of film loops
+	bool isMemberModified();
 	bool isDirectToStage();
 
 	inline void setWidth(int w) { _sprite->setWidth(w); replaceWidget(); setNeedsDraw(); };
@@ -160,6 +165,7 @@ public:
 	int _movieTime;
 	int _startTime;
 	int _stopTime;
+	Common::SharedPtr<VideoPlayback> _videoPlayback;
 	Common::Point _lastPosition; // Of the last sprite with a member
 
 	// Used in film loops

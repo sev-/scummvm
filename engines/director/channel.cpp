@@ -120,13 +120,8 @@ Channel& Channel::operator=(const Channel &channel) {
 
 
 Channel::~Channel() {
-	// A digital video cast member can outlive this channel.
-	if (_score && _sprite && _sprite->_cast && _sprite->_cast->_type == kCastDigitalVideo) {
-		DigitalVideoCastMember *video = (DigitalVideoCastMember *)_sprite->_cast;
-		if (video->_channel == this) {
-			video->setChannel(nullptr);
-		}
-	}
+	// The member of the video can outlive this channel
+	closeVideo();
 
 	if (_widget) {
 		delete _widget;
@@ -596,7 +591,7 @@ bool Channel::isDirty(Sprite *nextSprite) {
 		return false;
 
 	bool isDirtyFlag = _widgetDirty ||
-		(_sprite->_cast && _sprite->_cast->isModified());
+		isMemberModified();
 
 	if (_sprite && !_sprite->_puppet) {
 		// When puppet is set, the overall dirty flag should be set when sprite is
@@ -975,9 +970,30 @@ bool Channel::isActiveVideo() {
 	return true;
 }
 
+DigitalVideoCastMember *Channel::getVideo() {
+	if (!_sprite || !_sprite->_cast || _sprite->_cast->_type != kCastDigitalVideo)
+		return nullptr;
+
+	DigitalVideoCastMember *video = static_cast<DigitalVideoCastMember *>(_sprite->_cast);
+	video->setChannel(this);
+	return video;
+}
+
+// The member can still have it, but starts anew
+void Channel::closeVideo() {
+	if (_videoPlayback)
+		_videoPlayback->close();
+	_videoPlayback.reset();
+}
+
+bool Channel::isMemberModified() {
+	getVideo();
+	return _sprite->_cast && _sprite->_cast->isModified();
+}
+
 void Channel::updateVideoTime() {
-	if (isActiveVideo())
-		_movieTime = ((DigitalVideoCastMember *)_sprite->_cast)->getMovieCurrentTime();
+	if (DigitalVideoCastMember *video = getVideo())
+		_movieTime = video->getMovieCurrentTime();
 }
 
 bool Channel::isDirectToStage() {
@@ -1053,9 +1069,11 @@ void Channel::setCast(CastMemberID memberID) {
 
 	// Duplicate of the special cases in setClean.
 	// Maybe it makes sense to force setClean to use setCast instead?
+	if (_videoPlayback && _videoPlayback->member != _sprite->_cast)
+		closeVideo();
+
 	if (hasChanged && _sprite->_cast) {
-		if (_sprite->_cast->_type == kCastDigitalVideo) {
-			DigitalVideoCastMember *dv = (DigitalVideoCastMember *)_sprite->_cast;
+		if (DigitalVideoCastMember *dv = getVideo()) {
 			if (dv->loadVideoFromCast()) {
 				updateVideoSize(_sprite);
 				dv->setVolume(255);
@@ -1064,8 +1082,6 @@ void Channel::setCast(CastMemberID memberID) {
 				// The times of the video before do not apply to this one
 				_startTime = 0;
 				_stopTime = 0;
-
-				dv->setChannel(this);
 				dv->startVideo();
 			}
 		} else if (_sprite->_cast->_type == kCastFilmLoop ||
@@ -1274,7 +1290,7 @@ DigitalVideoCastMember *Channel::getControlBar(Common::Rect &bar) {
 	if (!_visible || !_sprite || !_sprite->_cast || _sprite->_cast->_type != kCastDigitalVideo)
 		return nullptr;
 
-	DigitalVideoCastMember *video = (DigitalVideoCastMember *)_sprite->_cast;
+	DigitalVideoCastMember *video = getVideo();
 	if (!video->hasControlBar())
 		return nullptr;
 	bar = video->getControlBarRect(getBbox());
@@ -1286,6 +1302,8 @@ void Channel::startVideo(Sprite *sprite) {
 		return;
 
 	DigitalVideoCastMember *video = (DigitalVideoCastMember *)sprite->_cast;
+	video->setChannel(this);
+
 	if (video->loadVideoFromCast()) {
 		updateVideoSize(sprite);
 
@@ -1293,9 +1311,7 @@ void Channel::startVideo(Sprite *sprite) {
 		video->setVolume(255);
 		_movieTime = 0;
 		_movieRate = 1.0;
-		video->setChannel(this);
 		_startTime = 0;
-
 		_stopTime = video->getMovieTotalTime();
 		video->rewindVideo();
 		video->startVideo();
@@ -1317,10 +1333,9 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 
 	if (!(_sprite->_puppet || _sprite->getAutoPuppet(kAPCast)) && (_sprite->_castId != nextSprite->_castId)) {
 		// if there's a video in the old sprite that's different, stop it before we continue
-		if (_sprite->_cast && _sprite->_cast->_type == kCastDigitalVideo) {
-			((DigitalVideoCastMember *)_sprite->_cast)->stopVideo();
-			((DigitalVideoCastMember *)_sprite->_cast)->seekMovie(0);
-			((DigitalVideoCastMember *)_sprite->_cast)->setChannel(nullptr);
+		if (_videoPlayback) {
+			closeVideo();
+			_movieRate = 0.0;
 		}
 		// if there's a video in the new sprite that's different, start it before we continue
 		startVideo(nextSprite);
@@ -1338,6 +1353,8 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 		_lastPosition = _sprite->getPosition();
 
 	_sprite->replaceFrom(nextSprite);
+	if (_videoPlayback && _videoPlayback->member != _sprite->_cast)
+		closeVideo();
 
 	// The member may be the one of a script, which stays
 	if (_startFrame != nextSprite->_spriteInfo.startFrame || _sprite->_castId != oldCastId) {
@@ -1443,13 +1460,14 @@ bool Channel::canKeepWidget(CastMemberID castId) {
 	if (hasOldShape())
 		return false;
 
-	if (_widget && _sprite && _sprite->_cast && !_sprite->_cast->isModified() && castId.member && castId == _sprite->_castId) {
+	if (_widget && _sprite && _sprite->_cast && !isMemberModified() && castId.member && castId == _sprite->_castId) {
 		return true;
 	}
 	return false;
 }
 
 bool Channel::canKeepWidget(Sprite *currentSprite, Sprite *nextSprite) {
+	getVideo();
 	if (_widget && currentSprite && currentSprite->_cast && nextSprite && nextSprite->_cast && !currentSprite->_cast->isModified() && currentSprite->_castId == nextSprite->_castId && currentSprite->_castId.member) {
 		return true;
 	}
@@ -1583,7 +1601,7 @@ bool Channel::needsNewWidget() {
 }
 
 bool Channel::updateWidget() {
-	if (_sprite->_cast && (_sprite->_cast->_type == kCastDigitalVideo) && _sprite->_cast->isModified()) {
+	if (getVideo() && isMemberModified()) {
 		replaceWidget();
 		return true;
 	}

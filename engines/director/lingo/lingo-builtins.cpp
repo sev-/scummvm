@@ -5740,9 +5740,8 @@ void LB::b_isPastCuePoint(int nargs) {
 	const Datum cuePoint = g_lingo->pop();
 	const Datum source = g_lingo->pop();
 	if (source.type == SPRITEREF) {
-		Sprite *sprite = g_director->getCurrentMovie()->getScore()->getSpriteById(source.u.i);
-		if (sprite && sprite->_cast && sprite->_cast->_type == kCastDigitalVideo) {
-			DigitalVideoCastMember *video = static_cast<DigitalVideoCastMember *>(sprite->_cast);
+		Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(source.u.i);
+		if (DigitalVideoCastMember *video = channel ? channel->getVideo() : nullptr) {
 			g_lingo->push(Datum(isPastCuePoint(video->getCuePoints(), cuePoint, 0, video->getMovieCurrentTimeMillis(), false)));
 			return;
 		}
@@ -6451,8 +6450,8 @@ void LB::b_numberofwords(int nargs) {
 static DigitalVideoCastMember *getVideo(const Datum &d, const char *function) {
 	CastMember *member = nullptr;
 	if (d.type == SPRITEREF) {
-		Sprite *sprite = g_director->getCurrentMovie()->getScore()->getSpriteById(d.u.i);
-		member = sprite ? sprite->_cast : nullptr;
+		Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(d.u.i);
+		member = channel ? channel->getVideo() : nullptr;
 	} else {
 		member = g_director->getCurrentMovie()->getCastMember(d.asMemberID());
 	}

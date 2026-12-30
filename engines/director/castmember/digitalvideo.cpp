@@ -81,15 +81,37 @@ public:
 
 };
 
-DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId)
-		: CastMember(cast, castId) {
-	_type = kCastDigitalVideo;
-	_video = nullptr;
-	_lastFrame = nullptr;
-	_lastBackwardStep = 0;
-	_channel = nullptr;
+void VideoPlayback::close() {
+	if (lastFrame) {
+		lastFrame->free();
+		delete lastFrame;
+		lastFrame = nullptr;
+	}
 
-	_getFirstFrame = false;
+	delete video;
+	video = nullptr;
+
+	member = nullptr;
+	channel = nullptr;
+	filename.clear();
+	memset(ditheringPalette, 0, sizeof(ditheringPalette));
+
+	getFirstFrame = false;
+	dirty = false;
+	volume = 255;
+	lastBackwardStep = 0;
+
+	movieRect = pictureRect = Common::Rect();
+	cuePoints.clear();
+	hasReadCuePoints = false;
+	nextCuePoint = 0;
+	mostRecentCuePoint = 0;
+	lastCueTime = 0;
+}
+
+DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId)
+		: CastMember(cast, castId), _playback(new VideoPlayback()) {
+	_type = kCastDigitalVideo;
 
 	_vflags = 0;
 	_frameRate = 0;
@@ -105,28 +127,16 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId)
 	_directToStage = false;
 	_looping = false;
 	_enableSound = true;
-	_volume = 255;
 	_crop = false;
 	_center = false;
 	_scaleX = _scaleY = 100;
-	_dirty = false;
 	_emptyFile = false;
 	_useLinkedPath = false;
-
-	memset(_ditheringPalette, 0, 256*3);
 }
 
-
-
 DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId, Common::SeekableReadStreamEndian &stream, uint16 version)
-		: CastMember(cast, castId, stream) {
+		: CastMember(cast, castId, stream), _playback(new VideoPlayback()) {
 	_type = kCastDigitalVideo;
-	_video = nullptr;
-	_lastFrame = nullptr;
-	_lastBackwardStep = 0;
-	_channel = nullptr;
-
-	_getFirstFrame = false;
 
 	_initialRect = Movie::readRect(stream);
 	_vflags = stream.readUint32();
@@ -149,11 +159,8 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId, Common
 	_crop = !(_vflags & 0x02);
 	_center = _vflags & 0x01;
 	_scaleX = _scaleY = 100;
-	_dirty = false;
 	_emptyFile = false;
 	_useLinkedPath = false;
-
-	memset(_ditheringPalette, 0, 256*3);
 
 	if (debugChannelSet(2, kDebugLoading))
 		_initialRect.debugPrint(2, "DigitalVideoCastMember(): rect:");
@@ -169,7 +176,7 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId, Common
 }
 
 DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId, DigitalVideoCastMember &source)
-	: CastMember(cast, castId) {
+	: CastMember(cast, castId), _playback(new VideoPlayback()) {
 	_type = kCastDigitalVideo;
 	_loaded = source._loaded;
 
@@ -178,14 +185,11 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId, Digita
 	if (cast == source._cast)
 		_children = source._children;
 
-	_filename = source._filename;
-
 	_vflags = source._vflags;
 	_looping = source._looping;
 	_pausedAtStart = source._pausedAtStart;
 	_enableVideo = source._enableVideo;
 	_enableSound = source._enableSound;
-	_volume = 255;
 	_crop = source._crop;
 	_center = source._center;
 	_scaleX = source._scaleX;
@@ -202,29 +206,11 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId, Digita
 	_isStreamed = source._isStreamed;
 	_avimovie = source._avimovie;
 	_qtmovie = source._qtmovie;
-	_dirty = source._dirty;
 	_useLinkedPath = source._useLinkedPath;
 	_frameRateType = source._frameRateType;
 	_videoType = source._videoType;
 
 	_frameRate = source._frameRate;
-	_getFirstFrame = source._getFirstFrame;
-
-	_video = nullptr;
-	_lastFrame = nullptr;
-	_lastBackwardStep = 0;
-
-	_channel = nullptr;
-}
-
-DigitalVideoCastMember::~DigitalVideoCastMember() {
-	if (_lastFrame) {
-		_lastFrame->free();
-		delete _lastFrame;
-	}
-
-	if (_video)
-		delete _video;
 }
 
 // QuickTime Asset Xtra property flags, stored as a BE32 word after the
@@ -411,6 +397,47 @@ bool DigitalVideoCastMember::hasOwnWindow() {
 	return g_director->getPlatform() == Common::kPlatformWindows && !_isXtra && isDirectToStage();
 }
 
+void DigitalVideoCastMember::setChannel(Channel *channel) {
+	// The sprites of a film loop only show what is there
+	if (!channel->isInScore())
+		return;
+
+	Common::SharedPtr<VideoPlayback> &playback = channel->_videoPlayback;
+	if (!playback || playback->member != this) {
+		channel->closeVideo();
+
+		// The first sprite takes the one which was opened for the size or the length
+		if (_playback->channel)
+			playback.reset(new VideoPlayback());
+		else
+			playback = _playback;
+
+		playback->member = this;
+		playback->channel = channel;
+	}
+
+	_playback = playback;
+}
+
+Common::Array<Channel *> DigitalVideoCastMember::getChannels() {
+	Common::Array<Channel *> result;
+	if (!_cast->getMovie())
+		return result;
+
+	for (auto &it : _cast->getMovie()->getScore()->_channels) {
+		if (it->_videoPlayback && it->_videoPlayback->member == this)
+			result.push_back(it);
+	}
+
+	return result;
+}
+
+void DigitalVideoCastMember::setAllDirty() {
+	_playback->dirty = true;
+	for (auto &it : getChannels())
+		it->_videoPlayback->dirty = true;
+}
+
 bool DigitalVideoCastMember::loadVideoFromCast() {
 	// Once Lingo has set the fileName, it takes precedence over any
 	// alias stored in the embedded MooV resource
@@ -423,19 +450,20 @@ bool DigitalVideoCastMember::loadVideoFromCast() {
 }
 
 bool DigitalVideoCastMember::loadVideo(Common::String path) {
-	if (_filename == path) {
+	if (_playback->filename == path) {
 		// we've already loaded this video, or not. no point trying again.
-		return _video ? true : false;
+		return _playback->video ? true : false;
 	}
 
-	if (_video) {
-		delete _video;
-		_video = nullptr;
+	if (_playback->video) {
+		delete _playback->video;
+
+		_playback->video = nullptr;
 	}
 
-	_filename = path;
-	_cuePoints.clear();
-	_cuePointsRead = false;
+	_playback->filename = path;
+	_playback->cuePoints.clear();
+	_playback->hasReadCuePoints = false;
 
 	Common::Path location = findPath(path);
 	if (location.empty()) {
@@ -459,11 +487,13 @@ bool DigitalVideoCastMember::loadVideo(Common::String path) {
 	debugC(2, kDebugLoading, "Loading video %s -> %s", path.c_str(), location.toString(Common::Path::kNativeSeparator).c_str());
 	if (magic1 == MKTAG('F', 'O', 'R', 'M') &&
 				(magic3 == MKTAG('A', 'I', 'F', 'F') || magic3 == MKTAG('A', 'I', 'F', 'C'))) {
-		_video = new NoVideoAIFFDecoder();
-		result = _video->loadFile(location);
+		_playback->video = new NoVideoAIFFDecoder();
+		result = _playback->video->loadFile(location);
+
 		if (!result) {
-			delete _video;
-			_video = nullptr;
+			delete _playback->video;
+
+			_playback->video = nullptr;
 			return false;
 		} else {
 			// Pretend that this is our friend QuickTime
@@ -473,12 +503,14 @@ bool DigitalVideoCastMember::loadVideo(Common::String path) {
 	} else if (magic2 == MKTAG('m', 'o', 'o', 'v') || magic2 == MKTAG('m', 'd', 'a', 't')) {
 		tryQuickTime = true;
 	} else if (magic1 == MKTAG('R', 'I', 'F', 'F') && (magic3 == MKTAG('A', 'V', 'I', ' '))) {
-		_video = new Video::AVIDecoder();
-		result = _video->loadFile(location);
+		_playback->video = new Video::AVIDecoder();
+		result = _playback->video->loadFile(location);
+
 		if (!result) {
 		    warning("DigitalVideoCastMember::loadVideo(): format not supported, skipping video '%s'", path.c_str());
-		    delete _video;
-		    _video = nullptr;
+		    delete _playback->video;
+
+		    _playback->video = nullptr;
 			return false;
 		} else {
 			_videoType = kDVVideoForWindows;
@@ -492,11 +524,13 @@ bool DigitalVideoCastMember::loadVideo(Common::String path) {
 	}
 
 	if (tryQuickTime) {
-		_video = new Video::QuickTimeDecoder();
-		result = _video->loadFile(location);
+		_playback->video = new Video::QuickTimeDecoder();
+		result = _playback->video->loadFile(location);
+
 		if (!result) {
-			delete _video;
-			_video = nullptr;
+			delete _playback->video;
+
+			_playback->video = nullptr;
 
 			// Probe for empty file
 			Common::MacResManager mgr;
@@ -523,49 +557,53 @@ bool DigitalVideoCastMember::loadVideo(Common::String path) {
 	if (result && g_director->_pixelformat.bytesPerPixel == 1) {
 		// Director supports playing back RGB and paletted video in 256 colour mode.
 		// In both cases they are dithered to match the Director palette.
-		memcpy(_ditheringPalette, g_director->getPalette(), 256*3);
+		memcpy(_playback->ditheringPalette, g_director->getPalette(), 256*3);
+
 		// In Windows, the first 8 and last 8 colors are reserved for the system palette.
 		// Generally you don't want these as part of the video, and Video for Windows
 		// seems to deliberately exclude them.
 		// Keep colour 0 and 255 as they are pure white and pure black, respectively.
 		if (g_director->_vfwPaletteHack && g_director->getPlatform() == Common::kPlatformWindows) {
 			for (int i = 1; i < 8; i++) {
-				_ditheringPalette[i*3+0] = _ditheringPalette[0];
-				_ditheringPalette[i*3+1] = _ditheringPalette[1];
-				_ditheringPalette[i*3+2] = _ditheringPalette[2];
+				_playback->ditheringPalette[i*3+0] = _playback->ditheringPalette[0];
+				_playback->ditheringPalette[i*3+1] = _playback->ditheringPalette[1];
+				_playback->ditheringPalette[i*3+2] = _playback->ditheringPalette[2];
 			}
 			for (int i = 248; i < 255; i++) {
-				_ditheringPalette[i*3+0] = _ditheringPalette[0];
-				_ditheringPalette[i*3+1] = _ditheringPalette[1];
-				_ditheringPalette[i*3+2] = _ditheringPalette[2];
+				_playback->ditheringPalette[i*3+0] = _playback->ditheringPalette[0];
+				_playback->ditheringPalette[i*3+1] = _playback->ditheringPalette[1];
+				_playback->ditheringPalette[i*3+2] = _playback->ditheringPalette[2];
 			}
 		}
-		_video->setDitheringPalette(_ditheringPalette);
+
+		_playback->video->setDitheringPalette(_playback->ditheringPalette);
 	}
 
 	updateMovieRect();
-	if (!_movieRect.isEmpty() || (result && !_isXtra)) {
+	if (!_playback->movieRect.isEmpty() || (result && !_isXtra)) {
 		// Setting the initial rect to the actual movie dimensions, which are empty for sound only
-		_initialRect.setWidth(_movieRect.width());
-		_initialRect.setHeight(_movieRect.height());
+		_initialRect.setWidth(_playback->movieRect.width());
+		_initialRect.setHeight(_playback->movieRect.height());
 	}
+
+	setVolume(_playback->volume);
 
 	return result;
 }
 
 bool DigitalVideoCastMember::isModified() {
-	if (!_video || !_video->isVideoLoaded())
+	if (!_playback->video || !_playback->video->isVideoLoaded())
 		return true;
 
-	if (_dirty) {
+	if (_playback->dirty) {
 		// The channel asks more than once before it draws
 		// shortcut: other videos show such changes only with their next picture, change it after a test of D3 to D6
 		if (!_isXtra)
-			_dirty = false;
+			_playback->dirty = false;
 		return true;
 	}
 
-	if (_channel && _channel->_movieRate < 0.0)
+	if (_playback->channel && _playback->channel->_movieRate < 0.0)
 		return playBackwards();
 
 	// Inelegant, but necessary. isModified will get called on
@@ -579,118 +617,111 @@ bool DigitalVideoCastMember::isModified() {
 		}
 	}
 
-	if (_getFirstFrame)
+	if (_playback->getFirstFrame)
 		return true;
 
-	if (_channel && _channel->_movieRate == 0.0)
+	if (_playback->channel && _playback->channel->_movieRate == 0.0)
 		return false;
 
-	return _video->needsUpdate();
+	return _playback->video->needsUpdate();
 }
 
 // The decoder can't reverse videos with sound. So it is stopped and gets moved here, without sound.
 // shortcut: 15 pictures per second, each is decoded from its key frame on
 bool DigitalVideoCastMember::playBackwards() {
-	const uint32 elapsed = g_system->getMillis() - _lastBackwardStep;
+	const uint32 elapsed = g_system->getMillis() - _playback->lastBackwardStep;
 	if (elapsed < 1000 / 15)
-		return _video->needsUpdate();
-	_lastBackwardStep += elapsed;
+		return _playback->video->needsUpdate();
+	_playback->lastBackwardStep += elapsed;
 
-	int time = getMovieCurrentTimeMillis() + (int)(elapsed * _channel->_movieRate);
+	int time = getMovieCurrentTimeMillis() + (int)(elapsed * _playback->channel->_movieRate);
 	if (time <= 0) {
 		if (_looping) {
 			time = MAX<int>(getMovieTotalTimeMillis() - 1, 0);
 		} else {
 			time = 0;
-			_channel->_movieRate = 0.0;
-			_getFirstFrame = true;
+			_playback->channel->_movieRate = 0.0;
+			_playback->getFirstFrame = true;
 		}
 	}
 
-	_video->seek(Audio::Timestamp(time, 1000));
+	_playback->video->seek(Audio::Timestamp(time, 1000));
 
-	return _video->needsUpdate();
+	return _playback->video->needsUpdate();
 }
 
 void DigitalVideoCastMember::startVideo() {
-	if (!_video || !_video->isVideoLoaded()) {
-		warning("DigitalVideoCastMember::startVideo: No video %s", !_video ? "decoder" : "loaded");
+	if (!_playback->video || !_playback->video->isVideoLoaded()) {
+		warning("DigitalVideoCastMember::startVideo: No video %s", !_playback->video ? "decoder" : "loaded");
 		return;
 	}
 
 	if (hasControlBar() || _pausedAtStart) {
 		// The user starts it with the control bar, or a script does it
-		_getFirstFrame = true;
-		if (_channel)
-			_channel->_movieRate = 0.0;
+		_playback->getFirstFrame = true;
+		if (_playback->channel)
+			_playback->channel->_movieRate = 0.0;
 	} else {
 		// Still set when the video has been stopped before
-		_getFirstFrame = false;
+		_playback->getFirstFrame = false;
 
-		if (_channel && _channel->_movieRate == 0.0)
-			_channel->_movieRate = 1.0;
-		if (_channel && _isXtra && getStartRate() != 1.0) {
-			_channel->_movieRate = getStartRate();
-			_video->setRate(Common::Rational((int)(_channel->_movieRate * 100.0), 100));
+		if (_playback->channel && _playback->channel->_movieRate == 0.0)
+			_playback->channel->_movieRate = 1.0;
+		if (_playback->channel && _isXtra && getStartRate() != 1.0) {
+			_playback->channel->_movieRate = getStartRate();
+			_playback->video->setRate(Common::Rational((int)(_playback->channel->_movieRate * 100.0), 100));
 		}
 	}
 
-	if (_video->isPlaying())
+	if (_playback->video->isPlaying())
 		rewindVideo();
 	else
-		_video->start();
+		_playback->video->start();
 	syncCuePoints();
-	_mostRecentCuePoint = 0;
+	_playback->mostRecentCuePoint = 0;
 
-	debugC(2, kDebugImages, "STARTING VIDEO %s %d/%d", _filename.c_str(), getMovieCurrentTime(), getMovieTotalTime());
+	debugC(2, kDebugImages, "STARTING VIDEO %s %d/%d", _playback->filename.c_str(), getMovieCurrentTime(), getMovieTotalTime());
 
-	if (_channel && _channel->_stopTime == 0)
-		_channel->_stopTime = getMovieTotalTime();
+	if (_playback->channel && _playback->channel->_stopTime == 0)
+		_playback->channel->_stopTime = getMovieTotalTime();
 }
 
 void DigitalVideoCastMember::stopVideo() {
-	if (!_video || !_video->isVideoLoaded()) {
+	if (!_playback->video || !_playback->video->isVideoLoaded()) {
 		if (!_emptyFile)
 			warning("DigitalVideoCastMember::stopVideo: No video decoder");
 		return;
 	}
 
-	_video->stop();
+	_playback->video->stop();
 
-	if (_channel) {
-		_channel->_movieRate = 0.0;
+	if (_playback->channel)
+		_playback->channel->_movieRate = 0.0;
 
-		// Other sprites with this member share the playback, and scripts may wait for any of them
-		for (auto &it : _cast->getMovie()->getScore()->_channels) {
-			if (it->_sprite && it->_sprite->_cast == this)
-				it->_movieRate = 0.0;
-		}
-	}
-
-	debugC(2, kDebugImages, "STOPPING VIDEO %s", _filename.c_str());
+	debugC(2, kDebugImages, "STOPPING VIDEO %s", _playback->filename.c_str());
 }
 
 void DigitalVideoCastMember::setVolume(int volume) {
-	_volume = CLIP(volume, 0, 255);
-	if (_video)
-		_video->setVolume(_enableSound ? _volume : 0);
+	_playback->volume = CLIP(volume, 0, 255);
+	if (_playback->video)
+		_playback->video->setVolume(_enableSound ? _playback->volume : 0);
 }
 
 void DigitalVideoCastMember::rewindVideo() {
-	if (!_video || !_video->isVideoLoaded()) {
+	if (!_playback->video || !_playback->video->isVideoLoaded()) {
 		if (!_emptyFile)
 			warning("DigitalVideoCastMember::rewindVideo: No video decoder");
 		return;
 	}
 
-	seekMovie(_channel->_startTime);
+	seekMovie(_playback->channel->_startTime);
 
-	debugC(2, kDebugImages, "REWINDING VIDEO %s", _filename.c_str());
+	debugC(2, kDebugImages, "REWINDING VIDEO %s", _playback->filename.c_str());
 }
 
 bool DigitalVideoCastMember::endOfVideo() {
 	// No decoder or channel means nothing is playing; avoid a null deref.
-	if (!_video || !_channel)
+	if (!_playback->video || !_playback->channel)
 		return false;
 	// A stopTime of 0 means it was never initialised (e.g. the video was
 	// started via Lingo's movieRate rather than via startVideo()), so only
@@ -698,16 +729,22 @@ bool DigitalVideoCastMember::endOfVideo() {
 	// the duration, which is rounded down and would skip the last frame.
 	// The decoder has shown its last frame and played all sound a bit earlier than
 	// the duration, but scripts wait until movieTime reaches it.
-	return ((_video->endOfVideo() && (!_video->isPlaying() || getMovieCurrentTimeMillis() >= getMovieTotalTimeMillis())) ||
-			(_channel->_stopTime > (_isXtra ? _channel->_startTime : 0) && _channel->_stopTime < (int)getMovieTotalTime() &&
-			 getMovieCurrentTimeMillis() >= (uint)(_channel->_stopTime*1000/getTimeScale())));
+	return ((_playback->video->endOfVideo() && (!_playback->video->isPlaying() || getMovieCurrentTimeMillis() >= getMovieTotalTimeMillis())) ||
+			(_playback->channel->_stopTime > (_isXtra ? _playback->channel->_startTime : 0) && _playback->channel->_stopTime < (int)getMovieTotalTime() &&
+			 getMovieCurrentTimeMillis() >= (uint)(_playback->channel->_stopTime*1000/getTimeScale())));
 }
 
 Graphics::MacWidget *DigitalVideoCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
 	if (_emptyFile)
 		return nullptr;
 
-	if (!_video || !_video->isVideoLoaded()) {
+	const bool isStarted = !channel->isInScore() || (channel->_videoPlayback && channel->_videoPlayback->member == this);
+	setChannel(channel);
+	// The sprite got the member without setCast(), by score recording for example
+	if (!isStarted && loadVideoFromCast())
+		startVideo();
+
+	if (!_playback->video || !_playback->video->isVideoLoaded()) {
 		// try and load the video if not already
 		if (!loadVideoFromCast()) {
 			return nullptr;
@@ -717,14 +754,14 @@ Graphics::MacWidget *DigitalVideoCastMember::createWidget(Common::Rect &bbox, Ch
 	// Zero-sized bbox or the picture is switched off: nothing to render. Still pump
 	// the decoder so an invisible video used only as a timing/audio clock keeps advancing.
 	if (bbox.width() <= 0 || bbox.height() <= 0 || !_enableVideo) {
-		if (_channel && _channel->_movieRate != 0.0 && _video->needsUpdate())
-			_video->decodeNextFrame();
+		if (_playback->channel && _playback->channel->_movieRate != 0.0 && _playback->video->needsUpdate())
+			_playback->video->decodeNextFrame();
 		return nullptr;
 	}
 
 	Graphics::MacWidget *widget;
 	if (_isXtra) {
-		_dirty = false;
+		_playback->dirty = false;
 
 		// The other videos take the mask of the sprite
 		XtraWidget *xtraWidget = new XtraWidget(bbox);
@@ -735,50 +772,47 @@ Graphics::MacWidget *DigitalVideoCastMember::createWidget(Common::Rect &bbox, Ch
 		widget = new Graphics::MacWidget(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, bbox.width(), bbox.height(), g_director->_wm, false);
 	}
 
-	// A sprite which only shows the member does not take the playback from the one which runs it
-	if (!_channel || _channel->_movieRate == 0.0 || !_channel->_sprite || _channel->_sprite->_cast != this)
-		_channel = channel;
-
 	// Do not render stopped videos
-	if (channel->_movieRate == 0.0 && !_getFirstFrame && _lastFrame) {
+	if (channel->_movieRate == 0.0 && !_playback->getFirstFrame && _playback->lastFrame) {
 		drawLastFrame(widget->getSurface(), bbox);
 
 		return widget;
 	}
 
-	const Graphics::Surface *frame = _video->decodeNextFrame();
+	const Graphics::Surface *frame = _playback->video->decodeNextFrame();
 
-	// If the video gets stopped, for whatever reason, _video->getPalette() will not work.
+	// If the video gets stopped, for whatever reason, _playback->video->getPalette() will not work.
 	// Cache it when possible.
 	if (g_director->_pixelformat.bytesPerPixel != 1) {
-		const byte *videoPalette = _video->getPalette();
+		const byte *videoPalette = _playback->video->getPalette();
 		if (videoPalette) {
-			memcpy(_ditheringPalette, videoPalette, 256*3);
+			memcpy(_playback->ditheringPalette, videoPalette, 256*3);
 		}
 	}
 
-	debugC(1, kDebugImages, "Video time: %d  rate: %f frame: %p dims: %d x %d", _channel->_movieTime, _channel->_movieRate, (const void *)frame, bbox.width(), bbox.height());
+	debugC(1, kDebugImages, "Video time: %d  rate: %f frame: %p dims: %d x %d", channel->_movieTime, channel->_movieRate, (const void *)frame, bbox.width(), bbox.height());
 
 	if (frame) {
-		if (_lastFrame) {
-			_lastFrame->free();
-			delete _lastFrame;
-			_lastFrame = nullptr;
+		if (_playback->lastFrame) {
+			_playback->lastFrame->free();
+			delete _playback->lastFrame;
+			_playback->lastFrame = nullptr;
 		}
 
 		if (frame->getPixels()) {
 			// Video should have the dithering palette set, decode using whatever palette we have now
-			_lastFrame = frame->convertTo(g_director->_pixelformat, _ditheringPalette);
+			_playback->lastFrame = frame->convertTo(g_director->_pixelformat, _playback->ditheringPalette);
 		} else {
 			warning("DigitalVideoCastMember::createWidget(): frame has no pixel data");
 		}
 	}
-	if (_lastFrame)
+
+	if (_playback->lastFrame)
 		drawLastFrame(widget->getSurface(), bbox);
 
-	if (_getFirstFrame) {
-		_video->stop();
-		_getFirstFrame = false;
+	if (_playback->getFirstFrame) {
+		_playback->video->stop();
+		_playback->getFirstFrame = false;
 	}
 
 	return widget;
@@ -791,7 +825,7 @@ static bool isOldWindows() {
 }
 
 void DigitalVideoCastMember::drawLastFrame(Graphics::ManagedSurface *surface, const Common::Rect &bbox) {
-	const Graphics::Surface *frame = _lastFrame;
+	const Graphics::Surface *frame = _playback->lastFrame;
 	Graphics::ManagedSurface movie;
 	Video::QuickTimeDecoder *quickTime = getQuickTime();
 
@@ -801,17 +835,17 @@ void DigitalVideoCastMember::drawLastFrame(Graphics::ManagedSurface *surface, co
 	for (uint i = 0; quickTime && i < quickTime->getMediaTrackCount(); i++)
 		hasPicture |= quickTime->getMediaTrack(i)->isEnabled && quickTime->getMediaTrack(i)->mediaType == MKTAG('v', 'i', 'd', 'e');
 
-	if (_pictureRect != _movieRect || !hasPicture) {
-		movie.create(_movieRect.width(), _movieRect.height(), g_director->_pixelformat);
+	if (_playback->pictureRect != _playback->movieRect || !hasPicture) {
+		movie.create(_playback->movieRect.width(), _playback->movieRect.height(), g_director->_pixelformat);
 		movie.clear(g_director->_wm->_colorWhite);
 		if (hasPicture)
-			movie.blitFrom(*_lastFrame, Common::Point(_pictureRect.left, _pictureRect.top));
+			movie.blitFrom(*_playback->lastFrame, Common::Point(_playback->pictureRect.left, _playback->pictureRect.top));
 		drawTextTracks(&movie);
 		frame = movie.surfacePtr();
 	}
 
-	const int width = _movieRect.width(), height = _movieRect.height();
-	const VideoSpriteState view = getView(_isXtra ? _channel : nullptr);
+	const int width = _playback->movieRect.width(), height = _playback->movieRect.height();
+	const VideoSpriteState view = getView(_isXtra ? _playback->channel : nullptr);
 	if (_isXtra && (view.rotation || (_crop && (view.scaleX != 100 || view.scaleY != 100 || view.translation != Common::Point())))) {
 		drawTurned(surface, *frame);
 		return;
@@ -832,7 +866,7 @@ void DigitalVideoCastMember::drawLastFrame(Graphics::ManagedSurface *surface, co
 // The video is scaled and turned around its center and then moved.
 // Without crop all of the result is stretched to the sprite.
 void DigitalVideoCastMember::drawTurned(Graphics::ManagedSurface *surface, const Graphics::Surface &frame) {
-	const VideoSpriteState view = getView(_channel);
+	const VideoSpriteState view = getView(_playback->channel);
 	const bool isScaled = _crop && view.scaleX && view.scaleY;
 	const double scaleX = isScaled ? view.scaleX / 100 : 1, scaleY = isScaled ? view.scaleY / 100 : 1;
 	const double angle = view.rotation * M_PI / 180, cosine = cos(angle), sine = sin(angle);
@@ -890,28 +924,28 @@ void DigitalVideoCastMember::createMask(XtraWidget *widget) {
 
 // Only videos direct to stage follow the frameRate of the member
 double DigitalVideoCastMember::getStartRate() {
-	if (!isDirectToStage() || !_frameRate || !_video)
+	if (!isDirectToStage() || !_frameRate || !_playback->video)
 		return 1.0;
 	if (_frameRateType == kFrameRateFastest)
 		warning("STUB: DigitalVideoCastMember::getStartRate(): Play all pictures as fast as possible");
-	if (_frameRateType != kFrameRateFixed || !_video->getFrameCount())
+	if (_frameRateType != kFrameRateFixed || !_playback->video->getFrameCount())
 		return 1.0;
-	return (double)_frameRate * getMovieTotalTimeMillis() / 1000 / _video->getFrameCount();
+	return (double)_frameRate * getMovieTotalTimeMillis() / 1000 / _playback->video->getFrameCount();
 }
 
 Video::QuickTimeDecoder *DigitalVideoCastMember::getQuickTime() {
-	if (!_video && !loadVideoFromCast())
+	if (!_playback->video && !loadVideoFromCast())
 		return nullptr;
-	return dynamic_cast<Video::QuickTimeDecoder *>(_video);
+	return dynamic_cast<Video::QuickTimeDecoder *>(_playback->video);
 }
 
 void DigitalVideoCastMember::updateMovieRect() {
-	_movieRect = _pictureRect = Common::Rect();
-	if (!_video || !_video->getWidth() || !_video->getHeight())
+	_playback->movieRect = _playback->pictureRect = Common::Rect();
+	if (!_playback->video || !_playback->video->getWidth() || !_playback->video->getHeight())
 		return;
 
-	_pictureRect = Common::Rect(_video->getWidth(), _video->getHeight());
-	Video::QuickTimeDecoder *quickTime = dynamic_cast<Video::QuickTimeDecoder *>(_video);
+	_playback->pictureRect = Common::Rect(_playback->video->getWidth(), _playback->video->getHeight());
+	Video::QuickTimeDecoder *quickTime = dynamic_cast<Video::QuickTimeDecoder *>(_playback->video);
 	Common::Rect texts;
 	Common::Point place;
 	for (uint i = 0; quickTime && i < quickTime->getMediaTrackCount(); i++) {
@@ -931,13 +965,13 @@ void DigitalVideoCastMember::updateMovieRect() {
 			texts.extend(track->box);
 	}
 
-	_movieRect = _pictureRect;
+	_playback->movieRect = _playback->pictureRect;
 
 	if (!texts.isEmpty()) {
-		_pictureRect.moveTo(place);
-		_movieRect = _pictureRect;
-		_movieRect.extend(texts);
-		_pictureRect.translate(-_movieRect.left, -_movieRect.top);
+		_playback->pictureRect.moveTo(place);
+		_playback->movieRect = _playback->pictureRect;
+		_playback->movieRect.extend(texts);
+		_playback->pictureRect.translate(-_playback->movieRect.left, -_playback->movieRect.top);
 	}
 }
 
@@ -950,7 +984,7 @@ void DigitalVideoCastMember::drawTextTracks(Graphics::ManagedSurface *surface) {
 			continue;
 
 		Common::Rect box = quickTime->getMediaTrack(i)->box;
-		box.translate(-_movieRect.left, -_movieRect.top);
+		box.translate(-_playback->movieRect.left, -_playback->movieRect.top);
 		surface->fillRect(box, wm->findBestColor(desc->backColor[0], desc->backColor[1], desc->backColor[2]));
 
 		Common::Rect textBox = desc->textBox.isEmpty() ? Common::Rect(box.width(), box.height()) : desc->textBox;
@@ -989,11 +1023,11 @@ static int getControlBarRange(int width) {
 
 Common::Rect DigitalVideoCastMember::getControlBarRect(const Common::Rect &spriteRect) const {
 	Common::Rect rect(spriteRect);
-	if (_video && _movieRect.isEmpty()) {
+	if (_playback->video && _playback->movieRect.isEmpty()) {
 		// Only sound
 		rect.bottom = rect.top;
-	} else if (_crop && _video) {
-		rect = Common::Rect(_movieRect.width(), _movieRect.height());
+	} else if (_crop && _playback->video) {
+		rect = Common::Rect(_playback->movieRect.width(), _playback->movieRect.height());
 		if (_center)
 			rect.moveTo((spriteRect.left + spriteRect.right) / 2 - rect.width() / 2, (spriteRect.top + spriteRect.bottom) / 2 - rect.height() / 2);
 		else
@@ -1042,7 +1076,7 @@ void DigitalVideoCastMember::drawControlBar(Graphics::ManagedSurface *surface, c
 
 	// Play or pause
 	x = bar.left + kControlBarButton + 5;
-	if (_channel && _channel->_movieRate != 0.0) {
+	if (_playback->channel && _playback->channel->_movieRate != 0.0) {
 		surface->fillRect(Common::Rect(x, middle - 3, x + 2, middle + 4), icon);
 		surface->fillRect(Common::Rect(x + 4, middle - 3, x + 6, middle + 4), icon);
 	} else {
@@ -1074,18 +1108,18 @@ void DigitalVideoCastMember::drawControlBar(Graphics::ManagedSurface *surface, c
 }
 
 bool DigitalVideoCastMember::clickControlBar(int x, int width) {
-	if (!_channel || !_video)
+	if (!_playback->channel || !_playback->video)
 		return false;
 
 	if (x < kControlBarButton) {
 		// shortcut: the button only switches the sound, there is no slider for the volume
 		_enableSound = !_enableSound;
-		setVolume(_volume);
+		setVolume(_playback->volume);
 	} else if (x < 2 * kControlBarButton) {
-		setMovieRate(_channel->_movieRate == 0.0 ? 1.0 : 0.0);
+		setMovieRate(_playback->channel->_movieRate == 0.0 ? 1.0 : 0.0);
 	} else if (x >= width - 1 - 2 * kControlBarButton) {
 		setMovieRate(0.0);
-		const int total = getMovieTotalTime(), step = MAX<int>(total / MAX<int>(_video->getFrameCount(), 1), 1);
+		const int total = getMovieTotalTime(), step = MAX<int>(total / MAX<int>(_playback->video->getFrameCount(), 1), 1);
 		setMovieTime(CLIP<int>((int)getMovieCurrentTime() + (x >= width - 1 - kControlBarButton ? step : -step), 0, total));
 	} else {
 		dragControlBar(x, width);
@@ -1096,7 +1130,7 @@ bool DigitalVideoCastMember::clickControlBar(int x, int width) {
 }
 
 void DigitalVideoCastMember::dragControlBar(int x, int width) {
-	if (!_channel || !_video)
+	if (!_playback->channel || !_playback->video)
 		return;
 
 	const int range = getControlBarRange(width);
@@ -1104,23 +1138,30 @@ void DigitalVideoCastMember::dragControlBar(int x, int width) {
 }
 
 void DigitalVideoCastMember::updateControlBar(bool hadControlBar) {
-	if (hadControlBar == hasControlBar() || !_channel)
+	const Common::Array<Channel *> channels = getChannels();
+	if (hadControlBar == hasControlBar() || channels.empty())
 		return;
 
 	g_director->getCurrentWindow()->reset();
-	if (g_director->getPlatform() == Common::kPlatformWindows || !_video || !_video->isVideoLoaded())
+	if (g_director->getPlatform() == Common::kPlatformWindows)
 		return;
 
 	// On Mac the video goes back to the start: with the control bar it waits there, otherwise it plays
-	_channel->_movieTime = 0;
-	_channel->_startTime = 0;
-	rewindVideo();
-	startVideo();
-	_dirty = true;
+	for (auto &it : channels) {
+		setChannel(it);
+		if (!_playback->video || !_playback->video->isVideoLoaded())
+			continue;
+
+		it->_movieTime = 0;
+		it->_startTime = 0;
+		rewindVideo();
+		startVideo();
+		_playback->dirty = true;
+	}
 }
 
 uint DigitalVideoCastMember::getDuration() {
-	if (!_video || !_video->isVideoLoaded()) {
+	if (!_playback->video || !_playback->video->isVideoLoaded()) {
 		loadVideoFromCast();
 	}
 	return getMovieTotalTime();
@@ -1136,139 +1177,141 @@ uint DigitalVideoCastMember::getTimeScale() {
 }
 
 uint DigitalVideoCastMember::getMovieCurrentTime() {
-	if (!_video)
+	if (!_playback->video)
 		return 0;
 	// Round up to ticks. getTime() is unsigned, so "1 + (ms * scale - 1) / 1000"
 	// would underflow to the end of the movie when the time is 0.
-	int ticks = (_video->getTime() * getTimeScale() + 999) / 1000;
+	int ticks = (_playback->video->getTime() * getTimeScale() + 999) / 1000;
 	int stamp = MIN<int>(ticks, getMovieTotalTime());
 
 	return stamp;
 }
 
 uint DigitalVideoCastMember::getMovieCurrentTimeMillis() {
-	if (!_video)
+	if (!_playback->video)
 		return 0;
-	return MIN<uint>(_video->getTime(), getMovieTotalTimeMillis());
+	return MIN<uint>(_playback->video->getTime(), getMovieTotalTimeMillis());
 }
 
 
 uint DigitalVideoCastMember::getMovieTotalTime() {
-	if (!_video)
+	if (!_playback->video)
 		return 0;
 
 	// Milliseconds are not exact enough, and Director rounds down
-	const Audio::Timestamp duration = _video->getDuration();
+	const Audio::Timestamp duration = _playback->video->getDuration();
 	return (uint64)duration.totalNumberOfFrames() * getTimeScale() / duration.framerate();
 }
 
 uint DigitalVideoCastMember::getMovieTotalTimeMillis() {
-	if (!_video)
+	if (!_playback->video)
 		return 0;
 
-	int ticks = _video->getDuration().msecs();
+	int ticks = _playback->video->getDuration().msecs();
 	return ticks;
 }
 
 void DigitalVideoCastMember::seekMovie(int stamp) {
-	if (!_channel)
+	if (!_playback->channel)
 		return;
 
-	if (!_video || !_video->isVideoLoaded()) {
+	if (!_playback->video || !_playback->video->isVideoLoaded()) {
 		if (!loadVideoFromCast())
 			return;
 	}
 
-	_channel->_startTime = stamp;
+	_playback->channel->_startTime = stamp;
 
-	Audio::Timestamp dur = _video->getDuration();
+	Audio::Timestamp dur = _playback->video->getDuration();
 
-	_video->seek(Audio::Timestamp(_channel->_startTime * 1000 / getTimeScale(), dur.framerate()));
+	_playback->video->seek(Audio::Timestamp(_playback->channel->_startTime * 1000 / getTimeScale(), dur.framerate()));
 	syncCuePoints();
 
-	if (_channel->_movieRate == 0.0) {
-		_getFirstFrame = true;
+	if (_playback->channel->_movieRate == 0.0) {
+		_playback->getFirstFrame = true;
 	}
 
-	_dirty = true;
+	_playback->dirty = true;
 }
 
 void DigitalVideoCastMember::setStartTime(int stamp) {
-	if (!_video)
+	if (!_playback->video)
 		return;
 
-	_channel->_startTime = stamp;
+	_playback->channel->_startTime = stamp;
 	seekMovie(stamp);
 }
 
 void DigitalVideoCastMember::setStopTime(int stamp) {
-	if (!_channel)
+	if (!_playback->channel)
 		return;
 
-	if (!_video || !_video->isVideoLoaded()) {
+	if (!_playback->video || !_playback->video->isVideoLoaded()) {
 		if (!loadVideoFromCast())
 			return;
 	}
 
-	_channel->_stopTime = stamp;
+	_playback->channel->_stopTime = stamp;
 
-	Audio::Timestamp dur = _video->getDuration();
+	Audio::Timestamp dur = _playback->video->getDuration();
 
-	_video->setEndTime(Audio::Timestamp(_channel->_stopTime * 1000 / getTimeScale(), dur.framerate()));
+	_playback->video->setEndTime(Audio::Timestamp(_playback->channel->_stopTime * 1000 / getTimeScale(), dur.framerate()));
 }
 
 void DigitalVideoCastMember::setMovieTime(int units) {
-	if (!_video)
+	if (!_playback->video)
 		return;
 
 	// startTime and stopTime are always in ticks (1/60)
 	// movieTime and duration are always in scaling units (1/digitalVideoTimeScale)
 
-	Audio::Timestamp dur = _video->getDuration();
-	_video->seek(Audio::Timestamp(units * 1000 / getTimeScale(), dur.framerate()));
+	Audio::Timestamp dur = _playback->video->getDuration();
+	_playback->video->seek(Audio::Timestamp(units * 1000 / getTimeScale(), dur.framerate()));
 	syncCuePoints();
 
-	if (_channel->_movieRate == 0.0) {
-		_getFirstFrame = true;
+	if (_playback->channel->_movieRate == 0.0) {
+		_playback->getFirstFrame = true;
 	}
 
-	_dirty = true;
+	_playback->dirty = true;
 }
 
 void DigitalVideoCastMember::setMovieRate(double rate) {
-	if (!_channel)
+	if (!_playback->channel)
 		return;
 
-	if (!_video || !_video->isVideoLoaded()) {
+	if (!_playback->video || !_playback->video->isVideoLoaded()) {
 		if (!loadVideoFromCast())
 			return;
 	}
 
-	_channel->_movieRate = rate;
+	_playback->channel->_movieRate = rate;
 
-	if (_channel->_stopTime == 0)
-		_channel->_stopTime = getMovieTotalTime();
+	if (_playback->channel->_stopTime == 0)
+		_playback->channel->_stopTime = getMovieTotalTime();
 
 	if (rate < 0.0) {
-		_getFirstFrame = false;
-		_video->stop();
-		_lastBackwardStep = g_system->getMillis();
+		_playback->getFirstFrame = false;
+		_playback->video->stop();
+		_playback->lastBackwardStep = g_system->getMillis();
 		return;
 	} else {
-		if (_getFirstFrame && rate != 0.0) {
+		if (_playback->getFirstFrame && rate != 0.0) {
 			// playback got started before we rendered the first
 			// frame in pause mode, keep going
-			_getFirstFrame = false;
+			_playback->getFirstFrame = false;
 		}
-		_video->setRate(Common::Rational((int)(rate * 100.0), 100));
-		if ((rate != 0.0) && !_video->isPlaying()) {
-			_video->start();
-		} else if ((rate == 0.0) && _video->isPlaying()) {
-			_video->stop();
+
+		_playback->video->setRate(Common::Rational((int)(rate * 100.0), 100));
+
+		if ((rate != 0.0) && !_playback->video->isPlaying()) {
+			_playback->video->start();
+		} else if ((rate == 0.0) && _playback->video->isPlaying()) {
+			_playback->video->stop();
 		}
 	}
 
-	_channel->_movieRate = rate;
+	_playback->channel->_movieRate = rate;
 
 	if (endOfVideo())
 		rewindVideo();
@@ -1276,7 +1319,7 @@ void DigitalVideoCastMember::setMovieRate(double rate) {
 
 void DigitalVideoCastMember::setFrameRate(int rate) {
 	// The Xtra uses it at the next start
-	if (!_video || _isXtra)
+	if (!_playback->video || _isXtra)
 		return;
 
 	warning("STUB: DigitalVideoCastMember::setFrameRate(%d)", rate);
@@ -1303,10 +1346,10 @@ int DigitalVideoCastMember::getTrackCount() {
 		return count;
 	}
 
-	if (!_video)
+	if (!_playback->video)
 		return 0;
 
-	return 1 + (_video->getAudioTrackCount() ? 1 : 0);
+	return 1 + (_playback->video->getAudioTrackCount() ? 1 : 0);
 }
 
 const char *DigitalVideoCastMember::getTrackType(int track) {
@@ -1366,7 +1409,7 @@ Common::String DigitalVideoCastMember::getTrackText(int track) {
 // They are the samples of a text track, D6+
 void DigitalVideoCastMember::readCuePoints() {
 	Video::QuickTimeDecoder *quickTime = g_director->getVersion() >= 600 ? getQuickTime() : nullptr;
-	_cuePointsRead = true;	// Loading the file has cleared it
+	_playback->hasReadCuePoints = true;	// Loading the file has cleared it
 	if (!quickTime)
 		return;
 
@@ -1390,11 +1433,11 @@ void DigitalVideoCastMember::readCuePoints() {
 		return;
 
 	if (_isXtra && _isStreamed && !quickTime->getMediaTrack(cueTrack)->isPreloaded) {
-		debugC(2, kDebugLoading, "DigitalVideoCastMember::readCuePoints(): the cue points of %s are not preloaded, so Director does not use them", _filename.c_str());
+		debugC(2, kDebugLoading, "DigitalVideoCastMember::readCuePoints(): the cue points of %s are not preloaded, so Director does not use them", _playback->filename.c_str());
 		return;
 	}
 	if (!quickTime->getTextTrackDesc(cueTrack))
-		warning("STUB: DigitalVideoCastMember::readCuePoints(): Unknown format of the cue points in %s", _filename.c_str());
+		warning("STUB: DigitalVideoCastMember::readCuePoints(): Unknown format of the cue points in %s", _playback->filename.c_str());
 
 	Audio::Timestamp start;
 	Common::String name;
@@ -1402,37 +1445,37 @@ void DigitalVideoCastMember::readCuePoints() {
 		CuePoint cuePoint;
 		cuePoint.time = start.msecs();
 		cuePoint.name = decodeCuePointName(name);
-		_cuePoints.push_back(cuePoint);
+		_playback->cuePoints.push_back(cuePoint);
 	}
 }
 
 const Common::Array<CuePoint> &DigitalVideoCastMember::getCuePoints() {
-	if (!_cuePointsRead)
+	if (!_playback->hasReadCuePoints)
 		readCuePoints();
-	return _cuePoints;
+	return _playback->cuePoints;
 }
 
 // After a jump the ones before the new time are not sent. The most recent one stays until the next is passed
 void DigitalVideoCastMember::syncCuePoints() {
-	_lastCueTime = getMovieCurrentTimeMillis();
-	_nextCuePoint = 0;
-	while (_nextCuePoint < getCuePoints().size() && _cuePoints[_nextCuePoint].time < (int)_lastCueTime)
-		_nextCuePoint++;
+	_playback->lastCueTime = getMovieCurrentTimeMillis();
+	_playback->nextCuePoint = 0;
+	while (_playback->nextCuePoint < getCuePoints().size() && _playback->cuePoints[_playback->nextCuePoint].time < (int)_playback->lastCueTime)
+		_playback->nextCuePoint++;
 }
 
 Common::Array<int> DigitalVideoCastMember::processCuePoints() {
 	Common::Array<int> passed;
-	if (!_video || getCuePoints().empty())
+	if (!_playback->video || getCuePoints().empty())
 		return passed;
 
 	const uint time = getMovieCurrentTimeMillis();
-	if (time < _lastCueTime)
+	if (time < _playback->lastCueTime)
 		syncCuePoints();
-	_lastCueTime = time;
-	while (_nextCuePoint < _cuePoints.size() && _cuePoints[_nextCuePoint].time <= (int)time)
-		passed.push_back(++_nextCuePoint);
+	_playback->lastCueTime = time;
+	while (_playback->nextCuePoint < _playback->cuePoints.size() && _playback->cuePoints[_playback->nextCuePoint].time <= (int)time)
+		passed.push_back(++_playback->nextCuePoint);
 	if (!passed.empty())
-		_mostRecentCuePoint = passed.back();
+		_playback->mostRecentCuePoint = passed.back();
 
 	return passed;
 }
@@ -1452,7 +1495,7 @@ void DigitalVideoCastMember::setTrackEnabled(int track, bool value) {
 		quickTime->setMediaTrackEnabled(getTrackIndex(track), value);
 	else
 		setField(track == 1 ? kTheVideo : kTheSound, value);
-	_dirty = true;
+	_playback->dirty = true;
 }
 
 Common::String DigitalVideoCastMember::formatInfo() {
@@ -1462,7 +1505,7 @@ Common::String DigitalVideoCastMember::formatInfo() {
 		_initialRect.left, _initialRect.top,
 		_boundingRect.width(), _boundingRect.height(),
 		_boundingRect.left, _boundingRect.top,
-		_filename.c_str(), getMovieTotalTime(),
+		_playback->filename.c_str(), getMovieTotalTime(),
 		_enableVideo, _enableSound,
 		_looping, _crop, _center, _showControls
 	);
@@ -1626,7 +1669,7 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 	switch (field) {
 	case kTheCenter:
 		_center = (bool)d.asInt();
-		_dirty = true;
+		setAllDirty();
 		return;
 	case kTheController:
 		{
@@ -1638,7 +1681,7 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 		return;
 	case kTheCrop:
 		_crop = (bool)d.asInt();
-		_dirty = true;
+		setAllDirty();
 		return;
 	case kTheDigitalVideoType:
 		warning("DigitalVideoCastMember::setField(): Attempt to set read-only field %s of cast %d", g_lingo->entity2str(field), _castId);
@@ -1662,13 +1705,14 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 			_needsReload = false;
 			_useLinkedPath = true;
 			reloadVideo();
-			if (_channel) {
-				int16 width = _channel->_sprite->_width, height = _channel->_sprite->_height;
+
+			for (auto &it : getChannels()) {
+				int16 width = it->_sprite->_width, height = it->_sprite->_height;
 				getSpriteSize(width, height);
-				const bool stretch = _channel->_sprite->_stretch;
-				_channel->setWidth(width);
-				_channel->setHeight(height);
-				_channel->_sprite->_stretch = stretch;
+				const bool stretch = it->_sprite->_stretch;
+				it->setWidth(width);
+				it->setHeight(height);
+				it->_sprite->_stretch = stretch;
 			}
 		}
 
@@ -1696,8 +1740,12 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 		return;
 	case kTheLoop:
 		_looping = (bool)d.asInt();
-		if (_looping && _channel && _channel->_movieRate == 0.0) {
-			setMovieRate(1.0);
+
+		for (auto &it : getChannels()) {
+			if (_looping && it->_movieRate == 0.0) {
+				setChannel(it);
+				setMovieRate(1.0);
+			}
 		}
 
 		return;
@@ -1711,17 +1759,19 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 		if ((d.type == ARRAY || d.type == POINT) && d.u.farr->arr.size() >= 2) {
 			_scaleX = d.u.farr->arr[0].asInt();
 			_scaleY = d.u.farr->arr[1].asInt();
+			setAllDirty();
 
-			_dirty = true;
-			if (_channel && _isXtra)
-				getVideoState(_channel)->hasScale = false;
+			for (auto &it : getChannels()) {
+				if (_isXtra) {
+					getVideoState(it)->hasScale = false;
+					continue;
+				}
 
-			if (_channel && !_isXtra) {
 				Common::Rect rect = getInitialRect();
-				const bool stretch = _channel->_sprite->_stretch;
-				_channel->setWidth(rect.width());
-				_channel->setHeight(rect.height());
-				_channel->_sprite->_stretch = stretch;
+				const bool stretch = it->_sprite->_stretch;
+				it->setWidth(rect.width());
+				it->setHeight(rect.height());
+				it->_sprite->_stretch = stretch;
 			}
 		} else {
 			warning("DigitalVideoCastMember::setField(): scale expects an [x, y] percentage list, got %s", d.type2str());
@@ -1730,16 +1780,21 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 		return;
 	case kTheSound:
 		_enableSound = (bool)d.asInt();
-		setVolume(_volume);
-		if (_isXtra && _channel && !_enableSound)
-			getVideoState(_channel)->volumeLevel = 0;
+
+		for (auto &it : getChannels()) {
+			setChannel(it);
+			setVolume(_playback->volume);
+			if (_isXtra && !_enableSound)
+				getVideoState(it)->volumeLevel = 0;
+		}
+
 		return;
 	case kTheTimeScale:
 		warning("DigitalVideoCastMember::setField(): Attempt to set read-only field %s of cast %d", g_lingo->entity2str(field), _castId);
 		return;
 	case kTheVideo:
 		_enableVideo = (bool)d.asInt();
-		_dirty = true;
+		setAllDirty();
 		return;
 	default:
 		break;
@@ -1837,8 +1892,8 @@ void DigitalVideoCastMember::setProp(const Common::String &propName, const Datum
 		_maskId = value.type == VOID || value.asInt() == 0 ? CastMemberID() : value.asMemberID();
 	} else if (_isXtra && propName.equalsIgnoreCase("rotation")) {
 		_rotation = value.asFloat();
-		if (_channel)
-			getVideoState(_channel)->hasRotation = false;
+		for (auto &it : getChannels())
+			getVideoState(it)->hasRotation = false;
 	} else if (_isXtra && propName.equalsIgnoreCase("streaming")) {
 		_isStreamed = value.asInt() != 0;
 		return;
@@ -1847,14 +1902,14 @@ void DigitalVideoCastMember::setProp(const Common::String &propName, const Datum
 			return;
 
 		_translation = Common::Point(value.u.farr->arr[0].asInt(), value.u.farr->arr[1].asInt());
-		if (_channel)
-			getVideoState(_channel)->hasTranslation = false;
+		for (auto &it : getChannels())
+			getVideoState(it)->hasTranslation = false;
 	} else {
 		CastMember::setProp(propName, value, force);
 		return;
 	}
 
-	_dirty = true;
+	setAllDirty();
 }
 
 bool DigitalVideoCastMember::ignoresControlBar(const Channel *channel) const {
@@ -1869,6 +1924,7 @@ bool DigitalVideoCastMember::hasSpriteProp(const Common::String &propName) {
 
 Datum DigitalVideoCastMember::getSpriteProp(int spriteId, const Common::String &propName) {
 	Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(spriteId);
+	setChannel(channel);
 	if (propName.equalsIgnoreCase("currentTime"))
 		return (int)getMovieCurrentTimeMillis();
 	if (propName.equalsIgnoreCase("duration"))
@@ -1916,6 +1972,8 @@ Datum DigitalVideoCastMember::getSpriteProp(int spriteId, const Common::String &
 
 void DigitalVideoCastMember::setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) {
 	Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(spriteId);
+	setChannel(channel);
+
 	if (propName.equalsIgnoreCase("loopBounds")) {
 		if (isPair(value)) {
 			channel->_startTime = value.u.farr->arr[0].asInt();
@@ -1942,19 +2000,19 @@ void DigitalVideoCastMember::setSpriteProp(int spriteId, const Common::String &p
 			state->hasScale = true;
 			state->scaleX = value.u.farr->arr[0].asFloat();
 			state->scaleY = value.u.farr->arr[1].asFloat();
-			_dirty = true;
+			_playback->dirty = true;
 		}
 	} else if (propName.equalsIgnoreCase("translation")) {
 		if (isPair(value)) {
 			VideoSpriteState *state = getVideoState(channel);
 			state->hasTranslation = true;
 			state->translation = Common::Point(value.u.farr->arr[0].asInt(), value.u.farr->arr[1].asInt());
-			_dirty = true;
+			_playback->dirty = true;
 		}
 	} else if (propName.equalsIgnoreCase("rotation")) {
 		getVideoState(channel)->hasRotation = true;
 		getVideoState(channel)->rotation = value.asFloat();
-		_dirty = true;
+		_playback->dirty = true;
 	} else if (propName.equalsIgnoreCase("volumeLevel")) {
 		getVideoState(channel)->volumeLevel = value.asInt();
 		setVolume(value.asInt());
@@ -2029,21 +2087,25 @@ bool DigitalVideoCastMember::canWriteCastData() {
 void DigitalVideoCastMember::reloadVideo() {
 	_emptyFile = false;
 
-	if (!loadVideoFromCast())
-		return;
+	const Common::Array<Channel *> channels = getChannels();
+	if (channels.empty())
+		loadVideoFromCast();
 
-	debugC(2, kDebugLoading, "DigitalVideoCastMember::reloadVideo(): cast %d now uses %s", _castId, _filename.c_str());
+	for (auto &it : channels) {
+		setChannel(it);
+		if (!loadVideoFromCast())
+			continue;
 
-	if (_channel) {
 		// Restart playback on the new file; scripts usually set
 		// movieTime/movieRate right after changing the fileName
-		_channel->_movieTime = 0;
-		_channel->_startTime = 0;
-		_channel->_stopTime = 0;
+		it->_movieTime = 0;
+		it->_startTime = 0;
+		it->_stopTime = 0;
 		startVideo();
+		_playback->dirty = true;
 	}
 
-	_dirty = true;
+	debugC(2, kDebugLoading, "DigitalVideoCastMember::reloadVideo(): cast %d now uses %s", _castId, _playback->filename.c_str());
 }
 
 void DigitalVideoCastMember::writeCastData(Common::SeekableWriteStream *writeStream) {

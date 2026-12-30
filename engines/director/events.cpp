@@ -223,7 +223,6 @@ bool Movie::processControlBar(const Common::Event &event) {
 		for (int i = (int)channels.size() - 1; i >= 0; i--) {
 			DigitalVideoCastMember *video = channels[i]->getControlBar(bar);
 			if (video && bar.contains(event.mouse) && !video->ignoresControlBar(channels[i])) {
-				video->setChannel(channels[i]);
 				_controlBarChannel = i;
 				_controlBarDragged = video->clickControlBar(event.mouse.x - bar.left, bar.width());
 				return true;

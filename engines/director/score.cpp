@@ -518,11 +518,10 @@ bool Score::isWaitedCuePassed() {
 bool Score::isWaitedVideoCuePassed() {
 	if (_waitForChannelCue == 0 || _waitForChannelCue == kWaitForEnd)
 		return false;
-	CastMember *cast = _channels[_waitForVideoChannel]->_sprite->_cast;
-	if (!cast || cast->_type != kCastDigitalVideo)
+	DigitalVideoCastMember *video = _channels[_waitForVideoChannel]->getVideo();
+	if (!video)
 		return false;
 
-	DigitalVideoCastMember *video = static_cast<DigitalVideoCastMember *>(cast);
 	const int time = video->getMovieCurrentTimeMillis();
 	const uint16 version = g_director->getVersion();
 	int cuePoint = _waitForChannelCue;
@@ -546,12 +545,8 @@ bool Score::isWaitedVideoCuePassed() {
 
 void Score::processVideoCuePoints() {
 	for (uint i = 1; i < _channels.size(); i++) {
-		CastMember *cast = _channels[i]->_sprite->_cast;
-		if (!cast || cast->_type != kCastDigitalVideo)
-			continue;
-
-		DigitalVideoCastMember *video = static_cast<DigitalVideoCastMember *>(cast);
-		if (video->_channel != _channels[i])
+		DigitalVideoCastMember *video = _channels[i]->getVideo();
+		if (!video)
 			continue;
 
 		const Common::Array<int> passed = video->processCuePoints();
@@ -1373,13 +1368,12 @@ class ModifiedMembers {
 public:
 	ModifiedMembers(const Common::Array<Channel *> &channels) : _channels(channels), _members(channels.size()) {
 		for (uint i = 0; i < channels.size(); i++) {
-			CastMember *member = channels[i]->_sprite->_cast;
-			_members[i] = member && member->isModified() ? member : nullptr;
+			_members[i] = channels[i]->isMemberModified() ? channels[i]->_sprite->_cast : nullptr;
 		}
 	}
 
 	bool begin(uint i) {
-		if (!isShown(i) || _members[i]->isModified())
+		if (!isShown(i) || _channels[i]->isMemberModified())
 			return false;
 		_members[i]->setModified(true);
 		return true;
@@ -1446,7 +1440,7 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 
 		const bool isChanged = channel->isDirty(nextSprite) || widgetRedrawn || _window->_newMovieStarted;
 		const bool isDrawn = channel->_isDirtyDrawn && !widgetRedrawn && currentSprite && currentSprite->_puppet &&
-			!(currentSprite->_cast && currentSprite->_cast->isModified());
+			!channel->isMemberModified();
 
 		if (isChanged || mode == kRenderForceUpdate) {
 			// Only clean out the channel if we're moving to a different frame
