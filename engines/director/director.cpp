@@ -479,6 +479,9 @@ Common::Error DirectorEngine::run() {
 
 			// A movie in a window may open more of them
 			for (uint i = 0; i < _windowList.size(); i++) {
+				if (Common::find(_windowsToForget.begin(), _windowsToForget.end(), _windowList[i]) != _windowsToForget.end())
+					continue;
+
 				setCurrentWindow(_windowList[i]);
 				g_lingo->switchStateFromWindow();
 				_currentWindow->step();
