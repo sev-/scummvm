@@ -1204,6 +1204,8 @@ void Window::setVisible(bool visible, bool silent) {
 	}
 	_window->setVisible(visible);
 
+	if (visible && _isModal)	// It was set before the window opened
+		_wm->setLockedWidget(_window);
 	if (visible)
 		_wm->setActiveWindow(getId());
 }
