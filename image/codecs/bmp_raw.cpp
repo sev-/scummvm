@@ -21,14 +21,16 @@
 
 #include "image/codecs/bmp_raw.h"
 
+#include "common/array.h"
+#include "common/endian.h"
 #include "common/stream.h"
 #include "common/textconsole.h"
 #include "graphics/surface.h"
 
 namespace Image {
 
-BitmapRawDecoder::BitmapRawDecoder(int width, int height, int bitsPerPixel, bool ignoreAlpha, bool flip) : Codec(),
-		_width(width), _height(height), _bitsPerPixel(bitsPerPixel), _ignoreAlpha(ignoreAlpha), _flip(flip)  {
+BitmapRawDecoder::BitmapRawDecoder(int width, int height, int bitsPerPixel, bool ignoreAlpha, bool isQuickTime) : Codec(),
+		_width(width), _height(height), _bitsPerPixel(bitsPerPixel), _ignoreAlpha(ignoreAlpha), _isQuickTime(isQuickTime)  {
 	_surface.create(_width, _height, getPixelFormat());
 }
 
@@ -36,7 +38,36 @@ BitmapRawDecoder::~BitmapRawDecoder() {
 	_surface.free();
 }
 
+// The rows go from top to bottom, and everything is big-endian
+void BitmapRawDecoder::decodeQuickTime(Common::SeekableReadStream &stream) {
+	Common::Array<byte> row(stream.size() / _height);
+	if ((int)row.size() < (_width * _bitsPerPixel + 7) / 8) {
+		warning("BitmapRawDecoder::decodeQuickTime(): Not enough data for %dx%d with %d bits", _width, _height, _bitsPerPixel);
+		return;
+	}
+
+	for (int y = 0; y < _height; y++) {
+		stream.read(row.data(), row.size());
+		byte *dst = (byte *)_surface.getBasePtr(0, y);
+		if (_bitsPerPixel < 8) {
+			const int mask = (1 << _bitsPerPixel) - 1;
+			for (int x = 0, bit = 0; x < _width; x++, bit += _bitsPerPixel)
+				dst[x] = (row[bit / 8] >> (8 - _bitsPerPixel - bit % 8)) & mask;
+		} else if (_bitsPerPixel == 16) {
+			for (int x = 0; x < _width; x++)
+				((uint16 *)dst)[x] = READ_BE_UINT16(&row[x * 2]);
+		} else {
+			memcpy(dst, row.data(), _width * _surface.format.bytesPerPixel);
+		}
+	}
+}
+
 const Graphics::Surface *BitmapRawDecoder::decodeFrame(Common::SeekableReadStream &stream) {
+	if (_isQuickTime) {
+		decodeQuickTime(stream);
+		return &_surface;
+	}
+
 	Graphics::PixelFormat format = getPixelFormat();
 
 	int srcPitch = _width * (_bitsPerPixel >> 3);
@@ -84,11 +115,10 @@ const Graphics::Surface *BitmapRawDecoder::decodeFrame(Common::SeekableReadStrea
 			stream.skip(extraDataLength);
 		}
 	} else if (_bitsPerPixel == 8) {
-		// flip the 8bpp images when we are decoding QTvideo
 		byte *dst = (byte *)_surface.getPixels();
 
 		for (int i = 0; i < _height; i++) {
-			stream.read(dst + (_flip ? i : _height - i - 1) * _width, _width);
+			stream.read(dst + (_height - i - 1) * _width, _width);
 			stream.skip(extraDataLength);
 		}
 #ifndef SCUMM_LITTLE_ENDIAN
@@ -124,15 +154,16 @@ const Graphics::Surface *BitmapRawDecoder::decodeFrame(Common::SeekableReadStrea
 Graphics::PixelFormat BitmapRawDecoder::getPixelFormat() const {
 	switch (_bitsPerPixel) {
 	case 1:
+	case 2:
 	case 4:
 	case 8:
 		return Graphics::PixelFormat::createFormatCLUT8();
 	case 16:
 		return Graphics::PixelFormat(2, 5, 5, 5, 0, 10, 5, 0, 0);
 	case 24:
-		return Graphics::PixelFormat::createFormatBGR24();
+		return _isQuickTime ? Graphics::PixelFormat::createFormatRGB24() : Graphics::PixelFormat::createFormatBGR24();
 	case 32:
-		return Graphics::PixelFormat::createFormatBGRA32(!_ignoreAlpha);
+		return _isQuickTime ? Graphics::PixelFormat::createFormatARGB32(!_ignoreAlpha) : Graphics::PixelFormat::createFormatBGRA32(!_ignoreAlpha);
 	default:
 		break;
 	}
