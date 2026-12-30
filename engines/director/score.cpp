@@ -1358,6 +1358,8 @@ void Score::incrementFilmLoops() {
 			// A movie cast member steps its own embedded score like a normal
 			// movie, not the film loop flipbook.
 			((MovieCastMember *)it->_sprite->_cast)->update();
+		} else if (type == kCastFilmLoop && it->_isFilmLoopNew) {
+			it->_isFilmLoopNew = false;
 		} else if (type == kCastFilmLoop && !filmLoopsFrozen) {
 			FilmLoopCastMember *fl = ((FilmLoopCastMember *)it->_sprite->_cast);
 			if (fl->_score && !fl->_score->_scoreCache.empty()) {

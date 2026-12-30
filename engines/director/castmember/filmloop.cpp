@@ -139,7 +139,6 @@ Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, u
 		warning("FilmLoopCastMember::getSubChannels(): Film loop without a score, frame %d requested", frame);
 		return &_subchannels;
 	}
-	// A new loop begins with its second frame
 	frame %= _score->_scoreCache.size();
 
 	// get the list of sprite IDs for this frame
