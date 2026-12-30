@@ -359,8 +359,14 @@ void FilmLoopCastMember::load() {
 		for (auto &frame : _score->_scoreCache) {
 			resolveCastLib(frame->_mainChannels.sound1);
 			resolveCastLib(frame->_mainChannels.sound2);
-			for (auto &sprite : frame->_sprites)
+			for (auto &it : frame->_mainChannels.behaviors)
+				resolveCastLib(it.memberID);
+
+			for (auto &sprite : frame->_sprites) {
 				resolveCastLib(sprite->_castId);
+				for (auto &it : sprite->_behaviors)
+					resolveCastLib(it.memberID);
+			}
 		}
 
 		delete loop;
