@@ -144,7 +144,7 @@ void MacWindow::setActive(bool active) {
 bool MacWindow::isActive() const { return _active; }
 
 bool MacWindow::looksActive() const {
-	return _active || isFloating() || _wm->isActiveBehindFloating(getId());
+	return _active || isFloating() || _macBorder.isAlwaysActive() || _wm->isActiveBehindFloating(getId());
 }
 
 void MacWindow::resize(int w, int h) {
@@ -356,7 +356,7 @@ void MacWindow::drawBorder() {
 		return;
 	}
 
-	if (_isBoxPressed && isTitleBox(_highlightedPart) && !_macBorder.isWindowsBorder() && getTitleBox(_highlightedPart).width() == 11) {
+	if (getPressedBox() != kBorderNone && !_macBorder.isWindowsBorder()) {
 		const Common::Rect box = getTitleBox(_highlightedPart);
 		_macBorder.drawPressedBox(g, Common::Point(box.left - _dims.left, box.top - _dims.top), _highlightedPart);
 	}
@@ -599,7 +599,7 @@ Common::Rect MacWindow::getWindowsButton(int index) const {
 		return Common::Rect();
 
 	// The only button of a palette is at the left
-	if (offsets.closeButtonLeft < 0)
+	if (offsets.closeButtonLeft <= 0)
 		return index ? Common::Rect() : Common::Rect(Common::Point(_innerDims.left + offsets.closeButtonLeft, _innerDims.top - offsets.closeButtonTop),
 				offsets.closeButtonWidth, offsets.closeButtonWidth);
 
@@ -608,7 +608,7 @@ Common::Rect MacWindow::getWindowsButton(int index) const {
 		pos = Common::Point(_dims.right - 3 - offsets.closeButtonLeft, _dims.top + 22 - offsets.closeButtonTop);
 	if (index)
 		pos.x -= offsets.closeButtonWidth * index + 2;
-	return Common::Rect(pos, offsets.closeButtonWidth, offsets.closeButtonWidth - 2);
+	return Common::Rect(pos, offsets.closeButtonWidth, offsets.closeButtonWidth + (_macBorder.isAlwaysActive() ? 2 : -2));
 }
 
 Common::Rect MacWindow::getTitleBox(WindowClick part) const {
@@ -742,7 +742,7 @@ bool MacWindow::processEvent(Common::Event &event) {
 	bool result = false;
 
 	// The first click on a window of the Mac only activates it
-	if (event.type == Common::EVENT_LBUTTONDOWN && !_wasActive && isTitleBox(click) && !_macBorder.isWindowsBorder())
+	if (event.type == Common::EVENT_LBUTTONDOWN && !_wasActive && isTitleBox(click) && !_macBorder.isWindowsBorder() && !_macBorder.isAlwaysActive())
 		click = kBorderNone;
 
 	if (isTitleBox(_highlightedPart)) {
