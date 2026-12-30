@@ -161,7 +161,7 @@ static int divUp(int a, int b) {
 }
 
 // A transition consists of small steps of the chunk size. For more than fit into its time several are shown at once
-static void initTransSteps(TransParams &t, int limit) {
+static void initTransSteps(TransParams &t, int limit, bool isEven = true) {
 	t.limit = MAX(limit, 1);
 	t.perStep = 0;
 
@@ -170,7 +170,7 @@ static void initTransSteps(TransParams &t, int limit) {
 	} else if (t.stepTicks >= 0) {
 		t.steps = t.limit;
 		t.duration = t.limit * MAX(t.stepTicks, 1) * 1000 / 60;
-	} else if (g_director->getVersion() < 700) {
+	} else if (g_director->getVersion() < 700 || !isEven) {
 		const int ticks = MAX<int>(MAX_STEPS(t.duration), 1);
 		t.steps = MIN(ticks, t.limit);
 
@@ -873,19 +873,24 @@ void Window::dissolveVW(const DissolveVW &dissolve, const Common::Rect &r, const
 
 void Window::dissolveTrans(TransParams &t, Common::Rect &clipRect, Graphics::ManagedSurface *nextFrame) {
 	Graphics::ManagedSurface *composeSurface = _window->getSurface();
-	uint w = clipRect.width();
-	uint h = clipRect.height();
-	uint realw = w, realh = h;
+	int w = clipRect.width();
+	int h = clipRect.height();
 	byte pixmask[8];
 	memset(pixmask, 0, 8);
 
-	// This method treats xStepSize and yStepSize as pixel values, without TSTEP_FRAC.
+	// The size of a block in pixels
 	t.xStepSize = 1;
 	t.yStepSize = 1;
+
+	const bool isNew = g_director->getVersion() >= 700;
+	const int chunk = t.chunkSize;
+	bool isPixels = false;
 
 	switch (t.type) {
 	case kTransDissolveBitsFast:
 	case kTransDissolveBits:
+		isPixels = true;
+
 		// The chunk size is in bits, but in high color at least whole pixels are copied
 		if (g_director->_pixelformat.bytesPerPixel > 1) {
 			t.xStepSize = MAX<int>(1, t.chunkSize / (8 * g_director->_pixelformat.bytesPerPixel));
@@ -919,133 +924,119 @@ void Window::dissolveTrans(TransParams &t, Common::Rect &clipRect, Graphics::Man
 		break;
 
 	case kTransRandomRows:
-		t.xStepSize = realw;
-		t.yStepSize = t.chunkSize;
-		w = 1;
-		h = (h + t.chunkSize - 1) / t.chunkSize;
+		t.xStepSize = w;
+		t.yStepSize = isNew ? chunk : divUp(h, MAX(h / chunk, 1));
 		break;
 
 	case kTransRandomColumns:
-		t.xStepSize = t.chunkSize;
-		t.yStepSize = realh;
-		w = (w + t.chunkSize - 1) / t.chunkSize;
-		h = 1;
+		t.xStepSize = isNew ? chunk : divUp(w, MAX(w / chunk, 1));
+		t.yStepSize = h;
 		break;
 
 	case kTransDissolveBoxySquares:
-		t.xStepSize = t.chunkSize;
-		t.yStepSize = t.chunkSize;
-		w = (w + t.chunkSize - 1) / t.chunkSize;
-		h = (h + t.chunkSize - 1) / t.chunkSize;
-		break;
-
 	case kTransDissolveBoxyRects:
-		if (w > h) {
-			t.xStepSize = MAX(w * t.chunkSize / h, (uint)1);
-			t.yStepSize = t.chunkSize;
-		} else {
-			t.xStepSize = t.chunkSize;
-			t.yStepSize = MAX(h * t.chunkSize / w, (uint)1);
-		}
+		{
+			// The shorter side has as many blocks as chunks fit into it
+			const int count = MAX(MIN(w, h) / chunk, 1);
+			const bool isWide = isNew ? w >= h : w > h;
+			t.xStepSize = t.yStepSize = isNew ? chunk : divUp(isWide ? h : w, count);
 
-		w = (w + t.xStepSize - 1) / t.xStepSize;
-		h = (h + t.yStepSize - 1) / t.yStepSize;
+			if (t.type == kTransDissolveBoxyRects) {
+				int &longer = isWide ? t.xStepSize : t.yStepSize;
+				longer = isNew ? MAX(w, h) / count : divUp(MAX(w, h), count);
+			}
+		}
 		break;
 
 	default:
+		isPixels = true;
 		break;
 	}
 
-	int vBits = getLog2(w);
-	int hBits = getLog2(h);
-	uint32 rnd, seed;
-
-	if (hBits <= 0 || vBits <= 0)
-		return;
-
-	rnd = seed = randomSeed[hBits + vBits];
-	int hMask = (1L << hBits) - 1;
-	int vShift = hBits;
-
-	// Calculate steps
-	uint32 pixPerStepInit = 1;
-	int bitSteps = (1 << (hBits + vBits)) - 1;
-
-	while (bitSteps > 64) {
-		pixPerStepInit <<= 1;
-		bitSteps >>= 1;
+	if (!isPixels) {
+		w = divUp(w, t.xStepSize);
+		h = divUp(h, t.yStepSize);
 	}
-	bitSteps++;
 
-	Common::Rect r(MAX(1, t.xStepSize), t.yStepSize);
+	// All positions come in a pseudo random order, the lower bits are the column
+	const bool isBoxes = t.type == kTransDissolveBoxyRects || t.type == kTransDissolveBoxySquares;
+	const bool isShort = isPixels || isNew;
+	const int xBits = getLog2(isShort ? w - 1 : w), yBits = getLog2(isShort ? h - 1 : h);
+	const uint32 seed = randomSeed[isPixels ? xBits + yBits : MAX(xBits + yBits, 2)];
+	uint32 pos = isPixels ? seed : 1;
+	const uint32 first = pos;
+	int perStep = 1;
 
-	int bitIndex = -1;
-	for (int i = 0; i < t.steps; i++) {
-		uint32 startTime = g_system->getMillis();
-		int bitEndIndex = (bitSteps - 1) * (i + 1) / t.steps;
-
-		while (bitIndex < bitEndIndex) {
-			bitIndex++;
-			uint32 pixPerStep = pixPerStepInit;
-			do {
-				uint32 x = (rnd - 1) >> vShift;
-				uint32 y = (rnd - 1) & hMask;
-				byte mask = 0;
-
-				r.setWidth(MAX(1, t.xStepSize));
-				r.setHeight(t.yStepSize);
-
-				if (x < w && y < h) {
-					if (t.xStepSize >= 1) {
-						x = x * t.xStepSize;
-						y = y * t.yStepSize;
-
-						if (x < realw && y < realh) {
-							x += clipRect.left;
-							y += clipRect.top;
-							r.moveTo(x, y);
-							r.clip(clipRect);
-
-							if (!r.isEmpty())
-								composeSurface->copyRectToSurface(*nextFrame, x, y, r);
-						}
-					} else {
-						mask = pixmask[x % -t.xStepSize];
-						x = x / -t.xStepSize;
-
-						x += clipRect.left;
-						y += clipRect.top;
-
-						byte *dst = (byte *)composeSurface->getBasePtr(x, y);
-						const byte *src = (const byte *)nextFrame->getBasePtr(x, y);
-
-						*dst = (*dst & ~mask) | (*src & mask);
-					}
-				}
-
-				rnd = (rnd & 1) ? (rnd >> 1) ^ seed : rnd >> 1;
-
-				if (pixPerStep > 0) {
-					if (--pixPerStep == 0) {
-						break;
-					}
-				}
-			} while (rnd != seed);
-		}
-		stepTransition(t, i);
-
-		g_lingo->executePerFrameHook(t.frame, i + 1, false);
-
-		if (_vm->processSysEvents(true)) {
-			exitTransition(t, nextFrame, clipRect);
-			break;
+	if (isPixels) {
+		int limit = (1 << (xBits + yBits)) - 1;
+		while (limit > (isNew ? 64 : 128)) {
+			perStep <<= 1;
+			limit >>= 1;
 		}
 
-		uint32 endTime = g_system->getMillis();
-		int diff = MAX(0, (int)t.stepDuration - (int)(endTime - startTime));
-		debugC(6, kDebugImages, "Window::dissolveTrans(): delaying for %d", diff);
-		g_director->delayMillis(diff);
+		initTransSteps(t, limit + 1, false);
+	} else if (isNew) {
+		perStep = MIN(w, h);
+		initTransSteps(t, MAX(w, h));
+	} else {
+		initTransSteps(t, w * h);
 	}
+
+	// The fast ones have no delay between the pictures. Here they take the shortest time in which one can see them
+	const uint32 end = t.startTime + t.duration;
+	const bool isFast = t.type == kTransDissolvePixelsFast || t.type == kTransDissolveBitsFast;
+	if (isFast) {
+		t.duration = 250;
+		initTransSteps(t, t.limit, false);
+	}
+
+	int done = 0;
+	bool isEnd = false;
+	for (int i = 1; i <= t.steps; i++) {
+		int count = getTransPos(t, i) * perStep;
+		if (isBoxes && g_director->getVersion() < 500)
+			count = i * t.limit / t.steps + 1;	// One ahead
+
+		while (done < count && !isEnd) {
+			int x = pos & ((1 << xBits) - 1), y = pos >> xBits;
+			if (!isPixels && pos == 1)
+				x = y = 0;
+
+			const bool isInside = x < w && y < h;
+			if (isInside && t.xStepSize >= 1) {
+				Common::Rect r(t.xStepSize, t.yStepSize);
+				r.moveTo(clipRect.left + x * t.xStepSize, clipRect.top + y * t.yStepSize);
+				r.clip(clipRect);
+				if (!r.isEmpty())
+					composeSurface->copyRectToSurface(*nextFrame, r.left, r.top, r);
+			} else if (isInside) {
+				const byte mask = pixmask[x % -t.xStepSize];
+				x = clipRect.left + x / -t.xStepSize;
+				byte *dst = (byte *)composeSurface->getBasePtr(x, clipRect.top + y);
+				const byte *src = (const byte *)nextFrame->getBasePtr(x, clipRect.top + y);
+
+				*dst = (*dst & ~mask) | (*src & mask);
+			}
+
+			// Of the pixels those outside count too
+			if (isInside || isPixels)
+				done++;
+			pos = (pos & 1) ? (pos >> 1) ^ seed : pos >> 1;
+			isEnd = pos == first;
+		}
+
+		if (!showTransStep(t, clipRect, nextFrame, i))
+			return;
+	}
+
+	// Up to D6 the rows have one more delay at the end
+	if (t.type == kTransRandomRows && !isNew && t.limit > 1)
+		g_director->delayMillis(t.duration / t.limit);
+
+	// Up to D4 the time of the transition passes nevertheless
+	const uint32 now = g_system->getMillis();
+	if (isFast && g_director->getVersion() < 500 && end > now)
+		g_director->delayMillis(end - now);
 }
 
 static byte dissolvePatterns[][8] = {
