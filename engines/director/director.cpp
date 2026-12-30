@@ -281,8 +281,8 @@ void DirectorEngine::processDeactivation(Window *window) {
 void DirectorEngine::processDeactivations() {
 	Window *window = _currentWindow;
 	processDeactivation(_stage);
-	for (auto &it : _windowList)
-		processDeactivation(it);
+	for (uint i = 0; i < _windowList.size(); i++)
+		processDeactivation(_windowList[i]);
 
 	setCurrentWindow(window);
 	g_lingo->switchStateFromWindow();
@@ -476,8 +476,10 @@ Common::Error DirectorEngine::run() {
 
 		if (loop) {
 			processDeactivations();
-			for (auto &it : _windowList) {
-				setCurrentWindow(it);
+
+			// A movie in a window may open more of them
+			for (uint i = 0; i < _windowList.size(); i++) {
+				setCurrentWindow(_windowList[i]);
 				g_lingo->switchStateFromWindow();
 				_currentWindow->step();
 			}
