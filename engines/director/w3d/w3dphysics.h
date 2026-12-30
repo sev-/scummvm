@@ -234,6 +234,22 @@ struct PhysicsContact {
 	float target = 0;		// The speed along the normal which it leads to
 };
 
+// What a joint wants of the speed between its bodies, only used by kPhysicsImplicit
+struct PhysicsRow {
+	PhysicsBody *bodies[2] = {};	// nullptr for the world
+	bool isAngular = false;
+	Math::Vector3d direction;		// The speed is the one of the first body, seen from the second one
+	Math::Vector3d arms[2];			// From the centers of mass
+	float error = 0;				// The way to go
+	float target = 0;				// The speed besides that
+	float restitution = 0;			// Uses a part of the speed as the target if they come together
+	bool isSpring = false;			// Otherwise it is stiff
+	float stiffness = 0, damping = 0;
+	float low = -std::numeric_limits<float>::max(), high = std::numeric_limits<float>::max();	// Of the impulse
+
+	void setSpring(float newStiffness, float newDamping);
+};
+
 struct PhysicsHit {
 	PhysicsBodyPtr body;
 	Math::Vector3d point, normal;
@@ -274,8 +290,8 @@ protected:
 	// Changes the velocities and the forces of the next step when the bodies are where they
 	// want to go, only used by kPhysicsExplicit
 	virtual void applyActions(uint collection, float time) {}
-	// Adds to the forces of the next step, this and the next one are only used by kPhysicsImplicit
-	virtual void applyForces(float step) {}
+	// The joints, this and the next one are only used by kPhysicsImplicit
+	virtual void addRows(Common::Array<PhysicsRow> &rows) {}
 	virtual bool isResting(PhysicsBody &body, float time) { return false; }
 
 private:
@@ -284,7 +300,8 @@ private:
 	void collideSphere(PhysicsBody &a, PhysicsBody &b, float margin, Common::Array<PhysicsContact> &contacts) const;
 	void collide(PhysicsBody &a, PhysicsBody &b, float margin, Common::Array<PhysicsContact> &contacts) const;
 	void collideShapes(PhysicsBody &a, PhysicsBody &b, float margin, Common::Array<PhysicsContact> &contacts) const;
-	void solve(float time);
+	// Also returns the two velocities of each body to move with, or nothing if they are the ones it has
+	Common::Array<Math::Vector3d> solve(float time, const Common::Array<PhysicsRow> &rows);
 	void separate();
 
 	// Of kPhysicsExplicit
