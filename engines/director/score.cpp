@@ -988,12 +988,21 @@ void Score::update() {
 }
 
 // Since Director 6 "go" and "play" in a frame event or an event of a window show the new frame at once. A handler with "go" goes
-// on after that, and then the other sprites get the event.
-void Score::finishJump(uint32 frozenCount) {
-	while (_version >= kFileVer600 && _haveInteractivity && _nextFrame && _playState != kPlayStopped && _window->_nextMovie.movie.empty() &&
+// on after that, and then the other sprites get the event. "go" in stepFrame does the same since Director 4.
+void Score::finishJump(uint32 frozenCount, uint16 firstVersion) {
+	while (_version >= firstVersion && _haveInteractivity && _nextFrame && _playState != kPlayStopped && _window->_nextMovie.movie.empty() &&
 			g_system->getMillis() >= _nextFrameDelay) {
+		// Director 4 calls the actorList again for the new frame. If that always jumps, it crashes
+		if (_jumpDepth >= 64) {
+			warning("Score::finishJump(): Stopping runaway recursion of \"go\" in stepFrame");
+			_nextFrame = 0;
+			return;
+		}
+
 		_enteredFrames++;
+		_jumpDepth++;
 		enterNextFrame(true);
+		_jumpDepth--;
 		if (_window->frozenLingoStateCount() > frozenCount)
 			processFrozenScripts(false, 1);
 	}
@@ -1075,7 +1084,7 @@ void Score::enterNextFrame(bool isInEvent) {
 			LingoTimeout::sendEvent("prepareFrame");
 
 		// Director 5 and above actually check for recursion for the perFrameHook.
-		if (_version >= kFileVer500 && !(isStepping && _version >= kFileVer600)) {
+		if (_version >= kFileVer500 && !isStepping) {
 			// new frame, first call the perFrameHook (if one exists)
 			if (!_window->_newMovieStarted && !_window->_playbackPaused) {
 				// Call the perFrameHook as soon as a frame switch is done.

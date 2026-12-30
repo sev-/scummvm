@@ -2025,7 +2025,7 @@ void Lingo::stepActorList(int frame) {
 				execute();
 
 				if (frame >= 0)
-					window->getCurrentMovie()->getScore()->finishJump(frozenCount);
+					window->getCurrentMovie()->getScore()->finishJump(frozenCount, kFileVer400);
 			}
 		}
 	}
