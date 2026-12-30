@@ -75,8 +75,8 @@ struct PhysicsShape {
 	Common::Array<uint> supportTriangles;	// Three supports for each one
 	Math::Vector3d searchOrigin;	// The search starts from the direction between those of both shapes
 
-	// Three points for each triangle
-	PhysicsShape(Type type, const Common::Array<Math::Vector3d> &triangles);
+	// Three points for each triangle. Physics leaves out corners of a kConvex which are hardly outside.
+	PhysicsShape(Type type, const Common::Array<Math::Vector3d> &triangles, bool isReduced = false);
 	// A sphere around the origin which reaches as far as the points do from their mean
 	void setSphere(const Common::Array<Math::Vector3d> &points, const Math::Vector3d &mean);
 	// With the indexes of three points for each triangle
@@ -92,7 +92,7 @@ struct PhysicsShape {
 
 private:
 	void setBox(const Math::Vector3d &low, const Math::Vector3d &high);
-	bool setHull(const Common::Array<Math::Vector3d> &points);
+	bool setHull(const Common::Array<Math::Vector3d> &points, float precision);
 	void setMesh(const Common::Array<Math::Vector3d> &triangles);
 	void addEdges();
 };

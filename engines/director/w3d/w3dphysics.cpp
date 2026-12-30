@@ -214,11 +214,12 @@ static Vec exactRotated(const Math::Quaternion &q, const Vec &v, bool roundsZ) {
 
 // Shapes
 
-PhysicsShape::PhysicsShape(Type t, const Common::Array<Vec> &triangles) : type(t) {
+PhysicsShape::PhysicsShape(Type t, const Common::Array<Vec> &triangles, bool isReduced) : type(t) {
 	PhysicsBody::Bounds bounds;
 	for (uint i = 0; i < triangles.size(); i++)
 		extend(bounds, triangles[i], i == 0);
 	center = (bounds.low + bounds.high) * 0.5f;
+	size = bounds.high - bounds.low;
 
 	switch (type) {
 	case kSphere: {
@@ -256,7 +257,7 @@ PhysicsShape::PhysicsShape(Type t, const Common::Array<Vec> &triangles) : type(t
 		break;
 
 	case kConvex:
-		if (setHull(triangles)) {
+		if (setHull(triangles, isReduced ? 0.001f : 0.0001f)) {
 			addEdges();
 			break;
 		}
@@ -692,6 +693,9 @@ struct HullTriangle {
 	uint vertices[3];
 	Vec normal;
 	float distance;
+	uint farthest = 0;	// The point which is most above it
+	float height = 0;
+	int face = -1;
 
 	HullTriangle(const Common::Array<Vec> &points, uint a, uint b, uint c) {
 		vertices[0] = a;
@@ -699,97 +703,139 @@ struct HullTriangle {
 		vertices[2] = c;
 		normal = normalized(cross(points[b] - points[a], points[c] - points[a]));
 		distance = dot(normal, points[a]);
+
+		for (uint i = 0; i < points.size(); i++) {
+			if (getHeight(points[i]) > height) {
+				height = getHeight(points[i]);
+				farthest = i;
+			}
+		}
 	}
-};
-
-struct CompareAngle {
-	const Common::Array<Vec> &points;
-	Vec center, x, y;
-
-	bool operator()(uint a, uint b) const { return getAngle(a) < getAngle(b); }
-	float getAngle(uint i) const { return atan2f(dot(points[i] - center, y), dot(points[i] - center, x)); }
+	float getHeight(const Vec &point) const { return dot(normal, point) - distance; }
+	bool hasEdge(uint from, uint to) const {
+		for (int i = 0; i < 3; i++)
+			if (vertices[i] == from && vertices[(i + 1) % 3] == to)
+				return true;
+		return false;
+	}
 };
 
 } // End of anonymous namespace
 
-// The smallest convex shape around the points. Returns false if they are in a plane.
-bool PhysicsShape::setHull(const Common::Array<Vec> &all) {
-	float extent = 0;
-	for (auto &it : all)
-		extent = MAX(extent, (it - center).length());
-	const float epsilon = extent * 0.0005f;
+template<typename Distance>
+static uint findFarthest(const Common::Array<Vec> &points, const Distance &getDistance) {
+	uint best = 0;
+	for (uint i = 1; i < points.size(); i++)
+		if (getDistance(points[i]) > getDistance(points[best]))
+			best = i;
+	return best;
+}
 
-	// shortcut: takes the square of the number of vertices, sort them if a movie
-	// makes convex bodies of very fine meshes
-	Common::Array<Vec> points;
-	for (auto &it : all) {
-		bool isKnown = false;
-		for (uint i = 0; i < points.size() && !isKnown; i++)
-			isKnown = (points[i] - it).length() <= epsilon;
-		if (!isKnown)
-			points.push_back(it);
-	}
-
-	if (points.size() < 4)
+// The smallest convex shape around the points. Starts with four of them, and always adds the one which
+// is farthest outside. The precision is a part of the diagonal. Returns false if they are in a plane.
+bool PhysicsShape::setHull(const Common::Array<Vec> &points, float precision) {
+	const uint a = findFarthest(points, [&](const Vec &it) { return (it - center).length(); });
+	const uint b = findFarthest(points, [&](const Vec &it) { return (it - points[a]).length(); });
+	const Vec line = points[b] - points[a];
+	const uint c = findFarthest(points, [&](const Vec &it) { return cross(it - points[a], line).length(); });
+	const Vec side = normalized(cross(line, points[c] - points[a]));
+	const uint d = findFarthest(points, [&](const Vec &it) { return fabsf(dot(it - points[a], side)); });
+	const float tolerance = size.length() * precision;
+	if (fabsf(dot(points[d] - points[a], side)) <= tolerance)
 		return false;
 
 	Common::Array<HullTriangle> hull;
-	const Common::Array<uint> triangles = getHullTriangles(points);
-	for (uint i = 0; i < triangles.size(); i += 3) {
-		const HullTriangle triangle(points, triangles[i], triangles[i + 1], triangles[i + 2]);
-		if (triangle.normal.length() < 0.5f)
-			continue;
+	const uint start[4] = { a, b, c, d };
+	const bool isAbove = dot(points[d] - points[a], side) > 0;
+	static const byte sides[4][3] = { { 0, 2, 1 }, { 0, 1, 3 }, { 1, 2, 3 }, { 2, 0, 3 } };
+	for (auto &it : sides)
+		hull.push_back(HullTriangle(points, start[it[0]], start[it[isAbove ? 1 : 2]], start[it[isAbove ? 2 : 1]]));
 
-		float lowest = 0, highest = 0;
-		for (auto &it : points) {
-			const float height = dot(triangle.normal, it) - triangle.distance;
-			lowest = MIN(lowest, height);
-			highest = MAX(highest, height);
+	while (true) {
+		uint best = 0;
+		for (uint i = 1; i < hull.size(); i++)
+			if (hull[i].height > hull[best].height)
+				best = i;
+		if (hull[best].height <= tolerance)
+			break;
+
+		// The sides which this point sees are replaced
+		const uint point = hull[best].farthest;
+		Common::Array<HullTriangle> next, removed;
+		for (auto &it : hull)
+			(it.getHeight(points[point]) > tolerance * 0.001f ? removed : next).push_back(it);
+
+		for (auto &it : removed) {
+			for (int i = 0; i < 3; i++) {
+				const uint from = it.vertices[i], to = it.vertices[(i + 1) % 3];
+				bool isInside = false;
+				for (auto &other : removed)
+					isInside |= other.hasEdge(to, from);
+				if (!isInside)
+					next.push_back(HullTriangle(points, from, to, point));
+			}
 		}
 
-		if (MAX(-lowest, highest) <= epsilon)
-			return false;
-
-		// Three points in a line can have any normal
-		if (highest <= epsilon * 2)
-			hull.push_back(triangle);
+		hull = next;
 	}
 
-	if (hull.empty())
-		return false;
-
-	// Triangles in the same plane are one face
+	// Neighbors in the same plane are one face
 	Common::Array<int> indexes(points.size(), -1);
-	for (auto &triangle : hull) {
-		bool isKnown = false;
-		for (auto &face : faces)
-			isKnown |= dot(face.normal, triangle.normal) > 0.9999f && fabsf(dot(face.normal, points[triangle.vertices[0]]) - dot(face.normal, vertices[face.vertices[0]])) <= epsilon * 2;
-		if (isKnown)
+	for (uint i = 0; i < hull.size(); i++) {
+		if (hull[i].face >= 0 || hull[i].normal.length() < 0.5f)
 			continue;
 
-		Common::Array<uint> corners;
-		for (auto &it : hull)
-			for (uint vertex : it.vertices)
-				if (fabsf(dot(triangle.normal, points[vertex]) - triangle.distance) <= epsilon * 2 && Common::find(corners.begin(), corners.end(), vertex) == corners.end())
-					corners.push_back(vertex);
+		Common::Array<uint> members(1, i);
+		hull[i].face = i;
 
-		CompareAngle compare = { points, Vec(), normalized(points[triangle.vertices[1]] - points[triangle.vertices[0]]), Vec() };
-		compare.y = cross(triangle.normal, compare.x);
-		for (uint vertex : corners)
-			compare.center += points[vertex] * (1.0f / corners.size());
-		Common::sort(corners.begin(), corners.end(), compare);
+		for (uint j = 0; j < members.size(); j++) {
+			for (uint k = 0; k < hull.size(); k++) {
+				HullTriangle &other = hull[k];
+				const uint *corners = hull[members[j]].vertices;
+				if (other.face >= 0 || !(other.hasEdge(corners[1], corners[0]) || other.hasEdge(corners[2], corners[1]) || other.hasEdge(corners[0], corners[2])))
+					continue;
+
+				bool isSame = other.normal.length() < 0.5f || dot(other.normal, hull[i].normal) > 0.9999f;
+				for (uint vertex : other.vertices)
+					isSame = isSame && fabsf(hull[i].getHeight(points[vertex])) <= tolerance;
+				if (!isSame)
+					continue;
+
+				other.face = i;
+				members.push_back(k);
+			}
+		}
+
+		// The edges which only one of them has go around the face
+		Common::Array<uint> from, to;
+		for (uint member : members) {
+			for (int j = 0; j < 3; j++) {
+				const uint first = hull[member].vertices[j], second = hull[member].vertices[(j + 1) % 3];
+				bool isInside = false;
+				for (uint other : members)
+					isInside |= hull[other].hasEdge(second, first);
+				if (!isInside) {
+					from.push_back(first);
+					to.push_back(second);
+				}
+			}
+		}
 
 		Face face;
-		face.normal = triangle.normal;
-
-		for (uint vertex : corners) {
+		face.normal = hull[i].normal;
+		uint edge = 0;
+		do {
+			const uint vertex = from[edge];
 			if (indexes[vertex] < 0) {
 				indexes[vertex] = vertices.size();
 				vertices.push_back(points[vertex]);
 			}
 
 			face.vertices.push_back(indexes[vertex]);
-		}
+
+			const auto following = Common::find(from.begin(), from.end(), to[edge]);
+			edge = following == from.end() ? 0 : following - from.begin();
+		} while (edge != 0 && face.vertices.size() < from.size());
 
 		faces.push_back(face);
 	}
@@ -1228,7 +1274,7 @@ bool PhysicsBody::setModel(const W3DWorld &world, const Common::SharedPtr<W3DNod
 	model = node;
 	position = scaled(pose.position, scale);
 	rotation = pose.rotation;
-	setShape(Common::SharedPtr<PhysicsShape>(new PhysicsShape(type, triangles)));
+	setShape(Common::SharedPtr<PhysicsShape>(new PhysicsShape(type, triangles, !isHavok)));
 	return true;
 }
 
