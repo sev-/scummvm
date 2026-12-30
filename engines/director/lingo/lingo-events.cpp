@@ -1037,7 +1037,9 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 			window->_skipFrameAdvance |= prevSkipFrameAdvance;
 		}
 
-		if (el.event == kEventEnterFrame || el.event == kEventExitFrame) {
+		const bool isWindowEvent = el.event == kEventOpenWindow || el.event == kEventCloseWindow ||
+			el.event == kEventActivateWindow || el.event == kEventDeactivateWindow;
+		if (el.event == kEventEnterFrame || el.event == kEventExitFrame || isWindowEvent) {
 			const bool passEvent = _passEvent;
 			sc->finishJump(frozenCount);
 

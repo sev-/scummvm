@@ -980,7 +980,7 @@ void Score::update() {
 	enterNextFrame();
 }
 
-// Since Director 6 "go" and "play" in a frame event show the new frame at once. A handler with "go" goes
+// Since Director 6 "go" and "play" in a frame event or an event of a window show the new frame at once. A handler with "go" goes
 // on after that, and then the other sprites get the event.
 void Score::finishJump(uint32 frozenCount) {
 	while (_version >= kFileVer600 && _haveInteractivity && _nextFrame && _playState != kPlayStopped && _window->_nextMovie.movie.empty() &&
