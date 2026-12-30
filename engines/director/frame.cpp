@@ -1122,10 +1122,10 @@ void Frame::readMainChannelsD6(Common::MemoryReadStreamEndian &stream, uint16 of
 			_mainChannels.actionId.member = stream.readUint16();
 			break;
 		case 0+4:
-			_mainChannels.scriptSpriteListIdx = stream.readUint32();
+			_mainChannels.scriptSpriteListIdx = (_mainChannels.scriptSpriteListIdx & 0xffff) | stream.readUint16() << 16;
 			break;
 		case 0+6:
-			_mainChannels.scriptSpriteListIdx = stream.readUint16();
+			_mainChannels.scriptSpriteListIdx = (_mainChannels.scriptSpriteListIdx & 0xffff0000) | stream.readUint16();
 			break;
 		case 0+8:
 			_mainChannels.colorScript = stream.readByte();
@@ -1140,10 +1140,10 @@ void Frame::readMainChannelsD6(Common::MemoryReadStreamEndian &stream, uint16 of
 
 		// Tempo
 		case 24+0:
-			_mainChannels.tempoSpriteListIdx = stream.readUint32();
+			_mainChannels.tempoSpriteListIdx = (_mainChannels.tempoSpriteListIdx & 0xffff) | stream.readUint16() << 16;
 			break;
 		case 24+2:
-			_mainChannels.tempoSpriteListIdx = stream.readUint16();
+			_mainChannels.tempoSpriteListIdx = (_mainChannels.tempoSpriteListIdx & 0xffff0000) | stream.readUint16();
 			break;
 		case 24+4:
 			_mainChannels.tempoCuePoint = stream.readUint16();
@@ -1171,10 +1171,10 @@ void Frame::readMainChannelsD6(Common::MemoryReadStreamEndian &stream, uint16 of
 			_mainChannels.trans.member = stream.readUint16();
 			break;
 		case 48+4:
-			_mainChannels.transSpriteListIdx = stream.readUint32();
+			_mainChannels.transSpriteListIdx = (_mainChannels.transSpriteListIdx & 0xffff) | stream.readUint16() << 16;
 			break;
 		case 48+6:
-			_mainChannels.transSpriteListIdx = stream.readUint16();
+			_mainChannels.transSpriteListIdx = (_mainChannels.transSpriteListIdx & 0xffff0000) | stream.readUint16();
 			break;
 		case 48+8:
 			_mainChannels.colorTrans = stream.readByte();
@@ -1195,10 +1195,10 @@ void Frame::readMainChannelsD6(Common::MemoryReadStreamEndian &stream, uint16 of
 			_mainChannels.sound2.member = stream.readUint16();
 			break;
 		case 72+4:
-			_mainChannels.sound2SpriteListIdx = stream.readUint32();
+			_mainChannels.sound2SpriteListIdx = (_mainChannels.sound2SpriteListIdx & 0xffff) | stream.readUint16() << 16;
 			break;
 		case 72+6:
-			_mainChannels.sound2SpriteListIdx = stream.readUint16();
+			_mainChannels.sound2SpriteListIdx = (_mainChannels.sound2SpriteListIdx & 0xffff0000) | stream.readUint16();
 			break;
 		case 72+8:
 			_mainChannels.colorSound2 = stream.readByte();
@@ -1219,10 +1219,10 @@ void Frame::readMainChannelsD6(Common::MemoryReadStreamEndian &stream, uint16 of
 			_mainChannels.sound1.member = stream.readUint16();
 			break;
 		case 96+4:
-			_mainChannels.sound1SpriteListIdx = stream.readUint32();
+			_mainChannels.sound1SpriteListIdx = (_mainChannels.sound1SpriteListIdx & 0xffff) | stream.readUint16() << 16;
 			break;
 		case 96+6:
-			_mainChannels.sound1SpriteListIdx = stream.readUint16();
+			_mainChannels.sound1SpriteListIdx = (_mainChannels.sound1SpriteListIdx & 0xffff0000) | stream.readUint16();
 			break;
 		case 96+8:
 			_mainChannels.colorSound1 = stream.readByte();
@@ -1275,10 +1275,10 @@ void Frame::readMainChannelsD6(Common::MemoryReadStreamEndian &stream, uint16 of
 			_mainChannels.palette.colorCode = stream.readByte();
 			break;
 		case 120+16:
-			_mainChannels.palette.spriteListIdx = stream.readUint32();
+			_mainChannels.palette.spriteListIdx = (_mainChannels.palette.spriteListIdx & 0xffff) | stream.readUint16() << 16;
 			break;
 		case 120+18:
-			_mainChannels.palette.spriteListIdx = stream.readUint16();
+			_mainChannels.palette.spriteListIdx = (_mainChannels.palette.spriteListIdx & 0xffff0000) | stream.readUint16();
 			break;
 		case 120+20:
 			{
@@ -1576,10 +1576,10 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 			_mainChannels.actionId.member = stream.readUint16();
 			break;
 		case 0+4:
-			_mainChannels.scriptSpriteListIdx = stream.readUint32();
+			_mainChannels.scriptSpriteListIdx = (_mainChannels.scriptSpriteListIdx & 0xffff) | stream.readUint16() << 16;
 			break;
 		case 0+6:
-			_mainChannels.scriptSpriteListIdx = stream.readUint16();
+			_mainChannels.scriptSpriteListIdx = (_mainChannels.scriptSpriteListIdx & 0xffff0000) | stream.readUint16();
 			break;
 		case 0+8:
 			_mainChannels.colorScript = stream.readByte();
@@ -1594,10 +1594,10 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 
 		// Tempo
 		case 48+0:
-			_mainChannels.tempoSpriteListIdx = stream.readUint32();
+			_mainChannels.tempoSpriteListIdx = (_mainChannels.tempoSpriteListIdx & 0xffff) | stream.readUint16() << 16;
 			break;
 		case 48+2:
-			_mainChannels.tempoSpriteListIdx = stream.readUint16();
+			_mainChannels.tempoSpriteListIdx = (_mainChannels.tempoSpriteListIdx & 0xffff0000) | stream.readUint16();
 			break;
 		case 48+4:
 			_mainChannels.tempoCuePoint = stream.readUint16();
@@ -1624,10 +1624,10 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 			_mainChannels.trans.member = stream.readUint16();
 			break;
 		case 96+4:
-			_mainChannels.transSpriteListIdx = stream.readUint32();
+			_mainChannels.transSpriteListIdx = (_mainChannels.transSpriteListIdx & 0xffff) | stream.readUint16() << 16;
 			break;
 		case 96+6:
-			_mainChannels.transSpriteListIdx = stream.readUint16();
+			_mainChannels.transSpriteListIdx = (_mainChannels.transSpriteListIdx & 0xffff0000) | stream.readUint16();
 			break;
 		case 96+8:
 			_mainChannels.colorTrans = stream.readByte();
@@ -1648,10 +1648,10 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 			_mainChannels.sound2.member = stream.readUint16();
 			break;
 		case 144+4:
-			_mainChannels.sound2SpriteListIdx = stream.readUint32();
+			_mainChannels.sound2SpriteListIdx = (_mainChannels.sound2SpriteListIdx & 0xffff) | stream.readUint16() << 16;
 			break;
 		case 144+6:
-			_mainChannels.sound2SpriteListIdx = stream.readUint16();
+			_mainChannels.sound2SpriteListIdx = (_mainChannels.sound2SpriteListIdx & 0xffff0000) | stream.readUint16();
 			break;
 		case 144+8:
 			_mainChannels.colorSound2 = stream.readByte();
@@ -1672,10 +1672,10 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 			_mainChannels.sound1.member = stream.readUint16();
 			break;
 		case 192+4:
-			_mainChannels.sound1SpriteListIdx = stream.readUint32();
+			_mainChannels.sound1SpriteListIdx = (_mainChannels.sound1SpriteListIdx & 0xffff) | stream.readUint16() << 16;
 			break;
 		case 192+6:
-			_mainChannels.sound1SpriteListIdx = stream.readUint16();
+			_mainChannels.sound1SpriteListIdx = (_mainChannels.sound1SpriteListIdx & 0xffff0000) | stream.readUint16();
 			break;
 		case 192+8:
 			_mainChannels.colorSound1 = stream.readByte();
@@ -1728,10 +1728,10 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 			_mainChannels.palette.colorCode = stream.readByte();
 			break;
 		case 240+16:
-			_mainChannels.palette.spriteListIdx = stream.readUint32();
+			_mainChannels.palette.spriteListIdx = (_mainChannels.palette.spriteListIdx & 0xffff) | stream.readUint16() << 16;
 			break;
 		case 240+18:
-			_mainChannels.palette.spriteListIdx = stream.readUint16();
+			_mainChannels.palette.spriteListIdx = (_mainChannels.palette.spriteListIdx & 0xffff0000) | stream.readUint16();
 			break;
 		case 240+20:
 			{
