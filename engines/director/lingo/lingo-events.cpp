@@ -605,11 +605,12 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 		break;
 	}
 
-	// Pressing an immediate sprite sends mouseUp at once, and nothing when the button is released
+	// Pressing an immediate sprite sends mouseUp at once, and nothing when the button is released.
+	// A moveable sprite is dragged instead
 	if (event == kEventMouseDown) {
 		uint16 spriteId = _vm->getVersion() < 400 ? _score->getActiveSpriteIDFromPos(pos) : _score->getMouseSpriteIDFromPos(pos);
 		Sprite *sprite = _score->getSpriteById(spriteId);
-		_currentMouseDownSpriteImmediate = sprite && sprite->_immediate;
+		_currentMouseDownSpriteImmediate = sprite && sprite->_immediate && !sprite->_moveable;
 
 		if (_currentMouseDownSpriteImmediate && _vm->getVersion() < 600) {
 			queue.push(LingoEvent(kEventMouseDown, eventId, kSpriteHandler, false, pos, spriteId));
