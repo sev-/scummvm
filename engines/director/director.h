@@ -224,6 +224,7 @@ public:
 	void forgetWindow(Window *window);
 	void processDeactivation(Window *window);
 	void processDeactivations();
+	Window *findJumpingWindow() const;
 	Window *findWindow(const Common::String &name);	// By its name, or "Stage"
 	bool isWindowRegistered(Window *window) const;
 	void setCurrentWindow(Window *window);

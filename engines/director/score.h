@@ -121,6 +121,7 @@ public:
 	void startPlay();
 	void step();
 	bool isWaitingForNextFrame();
+	bool isJumping() const;
 	void stopPlay();
 	void setDelay(uint32 ticks);
 

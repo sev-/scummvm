@@ -601,6 +601,14 @@ bool Score::isWaitingForNextFrame() {
 	return keepWaiting;
 }
 
+// Does a script wait for the frame or the movie it has gone to?
+bool Score::isJumping() const {
+	if (!_window->frozenLingoStateCount())
+		return false;
+	return !_window->_nextMovie.movie.empty() || _playState == kPlayNotStarted || _playState == kPlayLoaded ||
+			(_playState == kPlayStarted && _nextFrame && _nextFrame != _curFrameNumber && !_nextFrameDelay);
+}
+
 void Score::updateCurrentFrame() {
 	uint32 nextFrameNumberToLoad = _curFrameNumber;
 
