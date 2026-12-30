@@ -1303,7 +1303,7 @@ void MacMenu::drawTitle(const MacMenuItem *title, bool isOpen) {
 
 	uint32 color = isOpen ? _wm->_colorWhite : _wm->_colorBlack;
 	bool hasPattern = !title->enabled;
-	if (hasPattern && isOpen && hasGray()) {
+	if (hasPattern && (isOpen || _hasGrayTitles) && hasGray()) {
 		hasPattern = false;
 		color = _wm->_colorGray80;
 	}
