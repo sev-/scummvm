@@ -208,7 +208,8 @@ public:
 	int _startFrame;
 	int _endFrame;
 	Datum _scriptInstanceList;	// VOID or a list, which scripts can change and share
-	const Common::Array<Datum> &getScriptInstances() const;
+	const Common::Array<Datum> &getScriptInstances() const { return getInstances(_scriptInstanceList); }
+	static const Common::Array<Datum> &getInstances(const Datum &list);
 	void setScriptInstances(const Datum &list);
 	bool hasMouseBehavior(bool isRollover) const;
 	bool _isImpliedActive = false;	// A list from Lingo gets all mouse events

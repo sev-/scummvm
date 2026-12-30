@@ -81,7 +81,9 @@ public:
 	Common::Array<uint16> _subchannelIds; // In the score of the loop
 
 	Score *_score;
-	bool _isBusy = false;	// Against film loops which contain themselves
+	// Against film loops which contain themselves
+	bool _isStepping = false;
+	bool _isListed = false;	// getSubChannels() is in use
 
 private:
 	void resolveCastLib(CastMemberID &id);

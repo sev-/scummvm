@@ -1411,15 +1411,15 @@ void Score::beginFilmLoop(Common::SharedPtr<FilmLoopState> &state, FilmLoopCastM
 		state->behaviors[i].startFrame = getFilmLoopSpan(*first, i);
 
 	// Since D7 behaviors and film loops in the first frame begin at once, and these loops are a frame ahead
-	if (g_director->getVersion() >= 700 && !loop->_isBusy) {
-		loop->_isBusy = true;
+	if (g_director->getVersion() >= 700 && !loop->_isStepping) {
+		loop->_isStepping = true;
 		loop->incRefCount();	// The scripts may erase it
 
 		const Common::SharedPtr<FilmLoopState> current = state;
 		assignFilmLoop(current, loop);
 		updateFilmLoopBehaviors(current, loop);
 		stepInnerFilmLoops(current, loop);
-		loop->_isBusy = false;
+		loop->_isStepping = false;
 		loop->decRefCount();
 	}
 }
@@ -1433,7 +1433,7 @@ int Score::getFilmLoopSpan(const Frame &frame, uint channelId) {
 }
 
 void Score::stepFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop) {
-	if (!loop || loop->_isBusy)
+	if (!loop || loop->_isStepping)
 		return;
 
 	const uint last = loop->_score->_scoreCache.size() - 1;
@@ -1442,12 +1442,12 @@ void Score::stepFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLoop
 	else
 		state->frame = loop->_looping ? 0 : last;
 
-	loop->_isBusy = true;
+	loop->_isStepping = true;
 	loop->incRefCount();
 	stepInnerFilmLoops(state, loop);
 	assignFilmLoop(state, loop);
 	updateFilmLoopBehaviors(state, loop);
-	loop->_isBusy = false;
+	loop->_isStepping = false;
 	loop->decRefCount();
 }
 
@@ -2527,24 +2527,36 @@ bool Score::getLoopSpriteFromPos(uint16 spriteId, Common::Point pos, bool isRoll
 	if (isOwn || (isD6 && channel->hasMouseBehavior(isRollover)))
 		return false;
 
-	const FilmLoopCastMember *loop = (const FilmLoopCastMember *)channel->_sprite->_cast;
+	return findLoopSprite(channel, pos, isRollover, found);
+}
+
+bool Score::findLoopSprite(Channel *channel, Common::Point pos, bool isRollover, LoopSprite &found) {
+	FilmLoopCastMember *loop = (FilmLoopCastMember *)channel->_sprite->_cast;
+	if (loop->_isListed)
+		return false;
+
+	const bool isD6 = g_director->getVersion() >= 600;
+	loop->_isListed = true;
 	Common::Array<Channel> *inner = channel->getSubChannels();
-	for (int i = (int)inner->size() - 1; i >= 0; i--) {
+	for (int i = (int)inner->size() - 1; i >= 0 && !found.channelId; i--) {
 		Channel &c = (*inner)[i];
 		Sprite *sprite = c._sprite;
-		const bool isActive = isRollover ? sprite->respondsToRollover() : sprite->respondsToMouse();
-		if (!sprite->_cast || c.isMouseIn(pos) != kCollisionYes || !(isActive || (isD6 && c.hasMouseBehavior(isRollover))))
+		if (!sprite->_cast || c.isMouseIn(pos) != kCollisionYes)
 			continue;
 
-		found.channelId = loop->_subchannelIds[i];
-		found.castId = sprite->_castId;
-		found.scriptId = sprite->_scriptId;
-		if (isD6 && !sprite->_behaviors.empty())
-			warning("STUB: Score::getLoopSpriteFromPos(): Behaviors of sprites in film loops get no events");
-		return true;
+		if ((isRollover ? sprite->respondsToRollover() : sprite->respondsToMouse()) || (isD6 && c.hasMouseBehavior(isRollover))) {
+			found.channelId = loop->_subchannelIds[i];
+			found.loop = channel->_filmLoop;
+			found.castId = sprite->_castId;
+			found.scriptId = sprite->_scriptId;
+		} else if (sprite->_cast->_type == kCastFilmLoop) {
+			findLoopSprite(&c, pos, isRollover, found);
+		}
 	}
 
-	return false;
+	loop->_isListed = false;
+
+	return found.channelId != 0;
 }
 
 // The sprite under the mouse on the stage or in a film loop

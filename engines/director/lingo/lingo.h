@@ -297,7 +297,7 @@ struct LingoEvent {
 	Common::Point mousePos;
 	int behaviorIndex;
 	AbstractObject *scriptInstance;
-	bool isInLoop = false;	// The script is of a sprite in the film loop of the channel
+	uint16 loopSpriteId = 0;	// The script is of this sprite in the film loop of the channel
 	uint16 key = 0;	// Of a key event, more keys can follow before it is processed
 	int keyCode = 0;
 	DatumArray args;	// Behind "me", if the script gets it

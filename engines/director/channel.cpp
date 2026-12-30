@@ -1376,9 +1376,9 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 	replaceSpan(nextSprite);
 }
 
-const Common::Array<Datum> &Channel::getScriptInstances() const {
+const Common::Array<Datum> &Channel::getInstances(const Datum &list) {
 	static const Common::Array<Datum> none;
-	return _scriptInstanceList.type == ARRAY ? _scriptInstanceList.u.farr->arr : none;
+	return list.type == ARRAY ? list.u.farr->arr : none;
 }
 
 bool Channel::hasMouseBehavior(bool isRollover) const {
@@ -1738,8 +1738,11 @@ Common::Array<Channel> *Channel::getSubChannels() {
 			FilmLoopCastMember *loop = (FilmLoopCastMember *)_sprite->_cast;
 			Common::Array<Channel> *list = loop->getSubChannels(bbox, getFilmLoopFrame());
 			for (uint i = 0; _filmLoop && i < list->size(); i++) {
-				if (loop->_subchannelIds[i] < _filmLoop->loops.size())
-					(*list)[i]._filmLoop = _filmLoop->loops[loop->_subchannelIds[i]];
+				const uint16 id = loop->_subchannelIds[i];
+				if (id < _filmLoop->loops.size())
+					(*list)[i]._filmLoop = _filmLoop->loops[id];
+				if (id < _filmLoop->behaviors.size())
+					(*list)[i]._scriptInstanceList = _filmLoop->behaviors[id].instances;
 			}
 
 			return list;
