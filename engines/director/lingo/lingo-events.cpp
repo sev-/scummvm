@@ -409,7 +409,7 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			if ((event.event == kEventKeyUp) || (event.event == kEventKeyDown))
 				targetCast = _currentKeyDownCastID;
 			if ((event.event == kEventMouseDown) || (event.event == kEventRightMouseDown) ||
-				(event.event == kEventMouseEnter) || (event.event == kEventMouseLeave) ||
+				(event.event == kEventMouseEnter) || (event.event == kEventMouseLeave) || (event.event == kEventMouseWithin) ||
 				(event.event == kEventEnterFrame) || (event.event == kEventExitFrame) ||
 				(event.event == kEventCuePassed) || (event.event == kEventMouseUpOutSide) || isElsewhere) {
 				if (!event.channelId)
