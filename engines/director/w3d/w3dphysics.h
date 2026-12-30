@@ -84,6 +84,8 @@ struct PhysicsShape {
 	void setSupports();	// From the faces
 	// From the points of a model in meters, as Havok does it
 	void setHavokSupports(const Common::Array<Math::Vector3d> &points);
+	// The faces of another one, for a body with several parts
+	void add(const PhysicsShape &other);
 	// The smallest one around the vertices
 	void getSphere(Math::Vector3d &middle, float &reach) const;
 
@@ -144,6 +146,8 @@ struct PhysicsBody {
 	// The body starts where the model is, its size is multiplied with the scale. Returns false if the
 	// model has no meshes.
 	bool setModel(const W3DWorld &world, const Common::SharedPtr<W3DNode> &node, PhysicsShape::Type type, bool isFlipped = false, double scale = 1);
+	// Only the place of the model, returns its scale
+	Math::Vector3d startAt(const W3DWorld &world, const Common::SharedPtr<W3DNode> &node);
 	// Havok has its own sphere for the model, and searches the points of other shapes in its own order
 	void setHavokShape(const W3DWorld &world, double scale);
 	// Moves the model to the body

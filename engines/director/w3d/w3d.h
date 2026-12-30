@@ -598,7 +598,8 @@ enum W3DResourceType {
 	kW3DResourceCylinder,
 	kW3DResourceParticle,
 	kW3DResourceMesh,
-	kW3DResourceExtruder
+	kW3DResourceExtruder,
+	kW3DResourcePhysics		// Not visible, a template of the Xtra Physics
 };
 
 enum W3DExtruderFace {
@@ -684,6 +685,8 @@ private:
 	bool _isStarted = false;
 };
 
+struct PhysicsTemplate;
+
 struct W3DModelResource : public W3DItem {
 	W3DResourceType type = kW3DResourceFile;
 
@@ -707,6 +710,7 @@ struct W3DModelResource : public W3DItem {
 
 	W3DParticles particles;		// Only used by kW3DResourceParticle
 	W3DMeshSource source;		// Only used by kW3DResourceMesh
+	Common::SharedPtr<PhysicsTemplate> physics;	// Only of kW3DResourcePhysics
 
 	bool isGenerated() const { return type != kW3DResourceFile; }
 	// Makes the meshes of a generated shape
