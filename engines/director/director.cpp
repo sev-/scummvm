@@ -207,7 +207,8 @@ static bool buildbotErrorHandler(const char *msg) { return true; }
 
 Window *DirectorEngine::getOrCreateWindow(Common::String &name) {
 	for (auto &it : _windowList) {
-		if (it->getName().equalsIgnoreCase(name)) {
+		// A forgotten window is still there until the end of the step
+		if (it->getName().equalsIgnoreCase(name) && Common::find(_windowsToForget.begin(), _windowsToForget.end(), it) == _windowsToForget.end()) {
 			return it;
 		}
 	}
