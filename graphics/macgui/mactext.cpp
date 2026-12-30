@@ -38,6 +38,14 @@ enum {
 };
 
 static void cursorTimerHandler(void *refCon);
+static MacText *cursorTimerOwner = nullptr;	// There is one timer for all widgets
+
+static void removeCursorTimer(MacText *widget) {
+	if (cursorTimerOwner != widget)
+		return;
+	g_system->getTimerManager()->removeTimerProc(&cursorTimerHandler);
+	cursorTimerOwner = nullptr;
+}
 
 #define DEBUG 0
 
@@ -314,7 +322,7 @@ MacText::~MacText() {
 	if (_wm->getActiveWidget() == this)
 		_wm->setActiveWidget(nullptr);
 
-	g_system->getTimerManager()->removeTimerProc(&cursorTimerHandler);
+	removeCursorTimer(this);
 
 	delete _cursorRect;
 	delete _cursorSurface;
@@ -877,8 +885,10 @@ void MacText::setActive(bool active) {
 
 	MacWidget::setActive(active);
 
-	g_system->getTimerManager()->removeTimerProc(&cursorTimerHandler);
+	removeCursorTimer(this);
 	if (_active && _editable) {
+		removeCursorTimer(cursorTimerOwner);
+		cursorTimerOwner = this;
 		g_system->getTimerManager()->installTimerProc(&cursorTimerHandler, 200000, this, "macEditableText");
 
 		if (_autoSelect) {
