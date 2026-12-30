@@ -52,7 +52,9 @@
 #include "director/castmember/digitalvideo.h"
 #include "director/castmember/filmloop.h"
 #include "director/castmember/movie.h"
+#include "director/castmember/text.h"
 #include "director/castmember/transition.h"
+#include "director/lingo/xtras-cast/textxtra.h"
 #include "director/deskacc/deskacc.h"
 #include "director/debugger/debugtools.h"
 
@@ -903,6 +905,9 @@ void Score::update() {
 	if ((g_director->getVersion() < 400) && hasJump)
 		_skipIdle = true;
 
+	if (!_window->_newMovieStarted)
+		openEditableField();
+
 	if (!debugChannelSet(-1, kDebugFast)) {
 		// end update cycle if we're still waiting for the next frame
 		if (isWaitingForNextFrame()) {
@@ -923,6 +928,8 @@ void Score::update() {
 
 	// For previous frame
 	if (!_window->_newMovieStarted && !_window->_playbackPaused) {
+		noteEditableFields();
+
 		// When Lingo::func_goto* is called, _nextFrame is set
 		// and _skipFrameAdvance is set to true.
 		// exitFrame is not called in this case.
@@ -1378,11 +1385,6 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 	_movie->_currentKeyDownCastID = CastMemberID();
 	_movie->_currentKeyDownSpriteScriptID = CastMemberID();
 
-	Graphics::MacWidget *focus = _vm->_wm->getActiveWidget();
-	const bool wasEdited = focus && focus->isEditable();
-	const uint16 editedId = wasEdited ? getSpriteIDOfActiveWidget() : 0;
-	const CastMemberID editedMember = editedId ? _channels[editedId]->_sprite->_castId : CastMemberID();
-
 	if (_version < kFileVer100)
 		updateButtonsVW();
 
@@ -1458,25 +1460,6 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 			modified.end(i);
 		if (withClean && _version < kFileVer700)	// Later versions do it after the frame script
 			channel->updateDrawnBbox();
-
-		// update editable text channel after we render the sprites. because for the current frame, we may get those sprites only when we finished rendering
-		// (because we are creating widgets and setting active state when we rendering sprites)
-		if (channel->isActiveText())
-			_movie->_currentEditableTextChannel = i;
-	}
-
-	// Before D5, another member in the same sprite is not the field which was edited
-	if (editedId && g_director->getVersion() < 500 && editedId < _channels.size() && !_channels[editedId]->_sprite->_puppet &&
-			_channels[editedId]->_sprite->_castId != editedMember)
-		_vm->_wm->setActiveWidget(nullptr);
-
-	// The field which was edited is gone, go on with the first one of this frame
-	for (uint i = 0; wasEdited && !_vm->_wm->getActiveWidget() && i < _channels.size(); i++) {
-		Channel *channel = _channels[i];
-		if (channel->_widget && channel->_sprite->_cast && channel->_sprite->_cast->_type == kCastText && channel->_sprite->getEditable()) {
-			_vm->_wm->setActiveWidget(channel->_widget);
-			_movie->_currentEditableTextChannel = i;
-		}
 	}
 
 	createScriptInstances(_curFrameNumber, withClean);
@@ -2175,6 +2158,136 @@ uint16 Score::getSpriteIDOfActiveWidget() {
 			return i;
 	}
 	return 0;
+}
+
+// The field which is edited, or nullptr
+Graphics::MacText *Score::getEditedField() {
+	const uint16 id = getSpriteIDOfActiveWidget();
+	const CastMember *member = id ? _channels[id]->_sprite->_cast : nullptr;
+	if (!member || member->_type != kCastText || !_channels[id]->_widget->isEditable())
+		return nullptr;
+	return static_cast<Graphics::MacText *>(_channels[id]->_widget);
+}
+
+void Score::storeFieldSelection() {
+	Graphics::MacText *text = getEditedField();
+	if (!text)
+		return;
+
+	_lastEditedSprite = getSpriteIDOfActiveWidget();
+	TextCastMember *member = static_cast<TextCastMember *>(_channels[_lastEditedSprite]->_sprite->_cast);
+	member->_selStart = text->getSelectionIndex(true);
+	member->_selEnd = text->getSelectionIndex(false);
+
+	// Since Director 7 only the text cursor stays, which is at the end when something is selected
+	if (_vm->getVersion() >= 700 && member->_selStart != member->_selEnd)
+		member->_selStart = member->_selEnd = member->getRawText().size();
+}
+
+// Edits the field of a sprite, with everything or what was selected last
+void Score::editField(uint16 spriteId, bool isAllSelected) {
+	Channel *channel = getChannelById(spriteId);
+	if (!channel || !channel->_visible || !channel->_sprite->_cast || channel->_sprite->_cast->_type != kCastText)
+		return;
+
+	storeFieldSelection();
+	Graphics::MacText *text = static_cast<Graphics::MacText *>(channel->_widget);
+	if (!text || text == _vm->_wm->getActiveWidget())
+		return;
+
+	text->setEditable(true);
+	const TextCastMember *member = static_cast<TextCastMember *>(channel->_sprite->_cast);
+	if (isAllSelected)
+		text->setSelRange(-1, -1);
+	else
+		text->setSelRange(MAX(member->_selStart, 0), MAX(member->_selEnd, 0));
+
+	_vm->_wm->setActiveWidget(text);
+	_lastEditedSprite = spriteId;
+}
+
+void Score::closeField(uint16 spriteId) {
+	if (!getEditedField() || getSpriteIDOfActiveWidget() != spriteId)
+		return;
+
+	storeFieldSelection();
+	_vm->_wm->setActiveWidget(nullptr);
+	if (_movie->_keyboardFocusSprite == spriteId)
+		_movie->_keyboardFocusSprite = -1;
+}
+
+// Before Director 7 a field which a script puts into a sprite cannot be edited until it is drawn
+bool Score::canEditField(uint16 spriteId) {
+	const Channel *channel = getChannelById(spriteId);
+	if (!channel || _vm->getVersion() >= 700)
+		return channel != nullptr;
+	const CastMemberID member = channel->_sprite->_castId;
+	return channel->_lastRenderedCastId == member || (spriteId < _currentFrame->_sprites.size() && _currentFrame->_sprites[spriteId]->_castId == member);
+}
+
+// "the editable of sprite" works at once
+void Score::setFieldEditable(uint16 spriteId, bool isEditable) {
+	if (!isEditable) {
+		closeField(spriteId);
+		return;
+	}
+
+	if (canEditField(spriteId)) {
+		editField(spriteId, true);
+	} else if (_vm->getVersion() >= 500) {
+		closeField(getSpriteIDOfActiveWidget());
+		_lastEditedSprite = spriteId;
+	}
+}
+
+// When no field is edited each frame starts with the last one, or else the first one of the frame
+void Score::openEditableField() {
+	if (getEditedField()) {
+		storeFieldSelection();
+		return;
+	}
+
+	Graphics::MacWidget *active = _vm->_wm->getActiveWidget();
+	if ((active && active->isEditable()) || !_movie->_keyboardFocusSprite || TextXtra::hasKeyboardFocus())
+		return;
+
+	const bool isNoted = _vm->getVersion() >= 700;
+	if (isNoted && _notedFrame != _curFrameNumber)
+		noteEditableFields();
+
+	uint16 spriteId = 0;
+
+	for (uint i = 1; i < _channels.size(); i++) {
+		const Channel *channel = _channels[i];
+		const Sprite *sprite = channel->_sprite;
+		if (!channel->_widget || !sprite->_cast || sprite->_cast->_type != kCastText)
+			continue;
+
+		const bool isEditable = isNoted ? channel->_wasVisible && (sprite->_editable || channel->_wasMemberEditable) : channel->_visible && channel->_sprite->getEditable();
+		if (isEditable && (!spriteId || i == _lastEditedSprite))
+			spriteId = i;
+	}
+
+	if (!spriteId || !canEditField(spriteId) || !_channels[spriteId]->_sprite->getEditable())
+		return;
+
+	const Sprite *sprite = _channels[spriteId]->_sprite;
+	const bool wasEdited = static_cast<const TextCastMember *>(sprite->_cast)->_selEnd >= 0;
+	const bool acceptsKeys = _version >= kFileVer100 || _acceptsKeysVW;
+	editField(spriteId, sprite->isAutoTab() && acceptsKeys && (_vm->getVersion() >= 700 || !wasEdited));
+	_channels[spriteId]->updateWidget();
+	_channels[spriteId]->setNeedsDraw();
+	_window->render();
+}
+
+// Since Director 7 a frame starts with the fields which could be edited before its scripts changed something
+void Score::noteEditableFields() {
+	_notedFrame = _curFrameNumber;
+	for (Channel *channel : _channels) {
+		const CastMember *member = channel->_sprite->_cast;
+		channel->_wasVisible = channel->_visible;
+		channel->_wasMemberEditable = member && member->_type == kCastText && static_cast<const TextCastMember *>(member)->_editable;
+	}
 }
 
 // Sorted by the locZ, channels with the same one by their number

@@ -54,6 +54,7 @@
 #include "director/window.h"
 #include "director/channel.h"
 #include "director/castmember/castmember.h"
+#include "director/castmember/text.h"
 #include "director/lingo/xtras-cast/textxtra.h"
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-code.h"
@@ -2709,7 +2710,11 @@ void LC::c_hilite() {
 		return;
 
 	Score *score = g_director->getCurrentMovie()->getScore();
-	uint16 spriteId = score->getSpriteIdByMemberId(fieldId);
+
+	// Several sprites can show it, only one is edited
+	uint16 spriteId = score->getEditedField() ? score->getSpriteIDOfActiveWidget() : 0;
+	if (!spriteId || score->getChannelById(spriteId)->_sprite->_castId != fieldId)
+		spriteId = score->getSpriteIdByMemberId(fieldId);
 	if (spriteId == 0)
 		return;
 
@@ -2717,6 +2722,14 @@ void LC::c_hilite() {
 	if (channel->_sprite->_cast && channel->_sprite->_cast->_type == kCastText && channel->_widget) {
 		((Graphics::MacText *)channel->_widget)->setSelection(start, true);
 		((Graphics::MacText *)channel->_widget)->setSelection(end, false);
+
+		if (channel->_widget != score->getEditedField()) {
+			// The next time it is edited. Before Director 7 this only takes the old selection away
+			const bool isKept = g_director->getVersion() >= 700;
+			TextCastMember *member = static_cast<TextCastMember *>(channel->_sprite->_cast);
+			member->_selStart = isKept ? start : 0;
+			member->_selEnd = isKept ? end : 0;
+		}
 	}
 }
 

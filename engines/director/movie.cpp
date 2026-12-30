@@ -54,7 +54,6 @@ Movie::Movie(Window *window) {
 	_controlBarChannel = -1;
 	_controlBarDragged = false;
 	_currentSpriteNum = 0;
-	_currentEditableTextChannel = 0;
 	_lastEventTime = _vm->getMacTicks();
 	_lastKeyTime = _lastEventTime;
 	_lastClickTime = _lastEventTime;
@@ -90,8 +89,6 @@ Movie::Movie(Window *window) {
 	_sharedCast = nullptr;
 	_score = new Score(this, true);
 
-	_selEnd = -1;
-	_selStart = -1;
 
 	_lastTimeOut = _lastEventTime;
 

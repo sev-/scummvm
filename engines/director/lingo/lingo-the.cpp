@@ -1348,27 +1348,17 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheSelection:
 		d = g_director->getVersion() < 700 ? Datum(0) : Datum(Common::String());
 
-		if (movie->_currentEditableTextChannel) {
-			Channel *channel = score->_channels[movie->_currentEditableTextChannel];
-
-			if (channel->_widget) {
-				Common::String selection = Common::convertFromU32String(((Graphics::MacText *)channel->_widget)->getSelection());
-				selection.replace('\n', '\r');
-				d = selection;
-			}
+		if (Graphics::MacText *text = score->getEditedField()) {
+			Common::String selection = Common::convertFromU32String(text->getSelection());
+			selection.replace('\n', '\r');
+			d = selection;
 		}
 		break;
 	case kTheSelEnd:
 	case kTheSelStart:
 		d = 0;
-
-		if (movie->_currentEditableTextChannel) {
-			Channel *channel = score->_channels[movie->_currentEditableTextChannel];
-
-			if (channel->_widget) {
-				d = (int)((Graphics::MacText *)channel->_widget)->getSelectionIndex(entity == kTheSelStart);
-			}
-		}
+		if (Graphics::MacText *text = score->getEditedField())
+			d = (int)text->getSelectionIndex(entity == kTheSelStart);
 		break;
 	case kTheSerialNumber:
 		d = Common::String("DRW600-01234-56789-01234");
@@ -1913,43 +1903,28 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		g_lingo->_searchPath = d;
 		break;
 	case kTheSelEnd:
-		movie->_selEnd = d.asInt();
-		if (movie->_currentEditableTextChannel != 0) {
-			Channel *channel = score->getChannelById(movie->_currentEditableTextChannel);
-
-			if (channel->_widget) {
-				Graphics::MacText *text = (Graphics::MacText *)channel->_widget;
-				const int start = text->getSelectionIndex(true);
-				if (movie->_selEnd >= 0)
-					movie->_selEnd = MAX(movie->_selEnd, start);
-
-				text->setSelection(start, true);
-				text->setSelection(movie->_selEnd, false);
-				text->setSelRange(movie->_selStart, movie->_selEnd);
-			}
+		if (Graphics::MacText *text = score->getEditedField()) {
+			const int start = text->getSelectionIndex(true);
+			const int end = d.asInt();
+			text->setSelection(start, true);
+			text->setSelection(end >= 0 ? MAX(end, start) : end, false);
 		}
 		break;
 	case kTheSelStart:
-		movie->_selStart = d.asInt();
-		if (movie->_currentEditableTextChannel != 0) {
-			Channel *channel = score->getChannelById(movie->_currentEditableTextChannel);
+		if (Graphics::MacText *text = score->getEditedField()) {
+			int start = d.asInt();
+			int end = text->getSelectionIndex(false);
 
-			if (channel->_widget) {
-				Graphics::MacText *text = (Graphics::MacText *)channel->_widget;
-				int end = text->getSelectionIndex(false);
-
-				// Behind the end it takes the end along, before Director 7 it stops there on the Macintosh
-				if (movie->_selStart > end) {
-					if (g_director->getVersion() >= 700 || g_director->getPlatform() == Common::kPlatformWindows)
-						end = movie->_selEnd = movie->_selStart;
-					else
-						movie->_selStart = end;
-				}
-
-				text->setSelection(movie->_selStart, true);
-				text->setSelection(end, false);
-				text->setSelRange(movie->_selStart, movie->_selEnd);
+			// Behind the end it takes the end along, before Director 7 it stops there on the Macintosh
+			if (start > end) {
+				if (g_director->getVersion() >= 700 || g_director->getPlatform() == Common::kPlatformWindows)
+					end = start;
+				else
+					start = end;
 			}
+
+			text->setSelection(start, true);
+			text->setSelection(end, false);
 		}
 		break;
 	case kTheSoundEnabled:
@@ -2830,6 +2805,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 	case kTheEditableText:
 		sprite->_editable = d.asInt();
 		sprite->setAutoPuppet(kAPEditable, true);
+		score->setFieldEditable(id, sprite->_editable);
 		break;
 
 	case kTheFilterList:
@@ -3115,6 +3091,8 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		if ((bool)d.asInt() != channel->_visible) {
 			channel->_visible = (bool)d.asInt();
 			channel->setNeedsDraw();
+			if (!channel->_visible)
+				score->closeField(id);
 		}
 		break;
 	case kTheVolume:
