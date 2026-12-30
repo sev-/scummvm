@@ -24,6 +24,7 @@
 #include "director/cast.h"
 #include "director/movie.h"
 #include "director/util.h"
+#include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-codegen.h"
 #include "director/types.h"
 
@@ -37,7 +38,14 @@ bool isspec(Common::u32char_type_t c) {
 }
 
 // The same characters as in lingo-lex.l
-static bool isJapaneseNameChar(Common::u32char_type_t c) {
+static bool isOtherNameChar(Common::u32char_type_t c, bool hasJapaneseNames) {
+	if (c < 0x80)
+		return false;
+	if (g_director->getVersion() >= 500 && c < 0x800 && LB::isSymbolChar(c))
+		return true;
+	if (!hasJapaneseNames)
+		return false;
+
 	static const uint16 ranges[][2] = {
 		{ 0x0391, 0x03C9 }, { 0x0401, 0x0401 }, { 0x0410, 0x044F }, { 0x0451, 0x0451 }, { 0x2160, 0x217F }, { 0x2460, 0x2473 },
 		{ 0x3005, 0x3005 }, { 0x3007, 0x3007 }, { 0x301C, 0x301C }, { 0x3041, 0x3096 }, { 0x30A1, 0x30FA }, { 0x30FC, 0x30FC },
@@ -75,9 +83,9 @@ static Common::U32String nexttok(const Common::u32char_type_t *s, const Common::
 
 		if (*s == '"')
 			res += *s++;
-	} else if (Common::isAlnum(*s) || *s == '#' || *s == '.' || (hasJapaneseNames && isJapaneseNameChar(*s))) {
+	} else if (Common::isAlnum(*s) || *s == '#' || *s == '.' || isOtherNameChar(*s, hasJapaneseNames)) {
 		// Now copy everything till whitespace
-		while (*s && (Common::isAlnum(*s) || *s == '.' || *s == '#' || *s == '_' || (hasJapaneseNames && isJapaneseNameChar(*s))))
+		while (*s && (Common::isAlnum(*s) || *s == '.' || *s == '#' || *s == '_' || isOtherNameChar(*s, hasJapaneseNames)))
 			res += *s++;
 	} else {
 		while (*s && isspec(*s))
