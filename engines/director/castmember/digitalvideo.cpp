@@ -98,6 +98,7 @@ void VideoPlayback::close() {
 
 	getFirstFrame = false;
 	dirty = false;
+	hasLooped = false;
 	volume = 255;
 	lastBackwardStep = 0;
 
@@ -611,6 +612,7 @@ bool DigitalVideoCastMember::isModified() {
 	// status up to date.
 	if (endOfVideo()) {
 		if (_looping) {
+			_playback->hasLooped = true;
 			rewindVideo();
 		} else {
 			stopVideo();
@@ -732,6 +734,23 @@ bool DigitalVideoCastMember::endOfVideo() {
 	return ((_playback->video->endOfVideo() && (!_playback->video->isPlaying() || getMovieCurrentTimeMillis() >= getMovieTotalTimeMillis())) ||
 			(_playback->channel->_stopTime > (_isXtra ? _playback->channel->_startTime : 0) && _playback->channel->_stopTime < (int)getMovieTotalTime() &&
 			 getMovieCurrentTimeMillis() >= (uint)(_playback->channel->_stopTime*1000/getTimeScale())));
+}
+
+// "Wait for the end of the video" in the tempo channel. The first turn of a looping one is enough,
+// but a stopped one or one which was never started holds the movie until something plays it.
+bool DigitalVideoCastMember::holdsTempoWait() {
+	if (!_playback->video || !_playback->video->isVideoLoaded() || !_playback->channel || _playback->hasLooped)
+		return false;
+	if (_isXtra)	// Not at the stopTime
+		return getMovieCurrentTime() < getMovieTotalTime();
+	if (endOfVideo())
+		return false;
+
+	// shortcut: this is for Mac, measure it with QuickTime and Video for Windows
+	if (g_director->getPlatform() == Common::kPlatformWindows)
+		return _playback->channel->_movieRate != 0.0;
+
+	return !hasControlBar();
 }
 
 Graphics::MacWidget *DigitalVideoCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {

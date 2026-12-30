@@ -60,6 +60,7 @@ struct VideoPlayback {
 	byte ditheringPalette[256 * 3];
 	bool getFirstFrame;
 	bool dirty;
+	bool hasLooped;	// Since the tempo channel began to wait
 	int volume;	// Not heard when the sound of the member is off
 	uint32 lastBackwardStep;	// When the video was moved for a negative movieRate
 
@@ -105,6 +106,8 @@ public:
 	bool clickControlBar(int x, int width);
 	void dragControlBar(int x, int width);
 	bool endOfVideo();
+	void beginTempoWait() { _playback->hasLooped = false; }
+	bool holdsTempoWait();
 	int getVolume() const { return _playback->volume; }
 	void setVolume(int volume);
 	void reloadVideo();

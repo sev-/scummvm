@@ -585,8 +585,8 @@ bool Score::isWaitingForNextFrame() {
 			keepWaiting = true;
 		}
 	} else if (_waitForVideoChannel) {
-		Channel *movieChannel = _channels[_waitForVideoChannel];
-		if (movieChannel->isActiveVideo() && movieChannel->_movieRate != 0.0 && !goingTo && !isWaitedVideoCuePassed()) {
+		DigitalVideoCastMember *video = _channels[_waitForVideoChannel]->getVideo();
+		if (video && video->holdsTempoWait() && !goingTo && !isWaitedVideoCuePassed()) {
 			keepWaiting = true;
 		} else {
 			_waitForVideoChannel = 0;
@@ -871,6 +871,11 @@ void Score::updateNextFrameTime() {
 				_nextFrameTime = g_system->getMillis();
 			}
 		}
+	}
+
+	if (_waitForVideoChannel) {
+		if (DigitalVideoCastMember *video = _channels[_waitForVideoChannel]->getVideo())
+			video->beginTempoWait();
 	}
 
 	// The recorded times replace the tempo. They go on from the frame after a jump or a wait.
