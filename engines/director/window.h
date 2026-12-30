@@ -143,7 +143,7 @@ public:
 	void drawChangedMembers();
 	Common::Array<Channel *> getStageChannels() const;
 	void drawStage(Graphics::ManagedSurface *blitTo, const Common::Rect &rect);
-	void renderChannel(Channel *channel, const Common::Rect &rect, Graphics::ManagedSurface *blitTo = nullptr, bool invert = false, bool erase = false);
+	void renderChannel(Channel *channel, const Common::Rect &rect, Graphics::ManagedSurface *blitTo = nullptr, bool invert = false, bool erase = false, bool isInFront = false);
 	void invertChannel(Channel *channel, const Common::Rect &destRect);
 
 	bool needsAppliedColor(DirectorPlotData *pd);
@@ -394,7 +394,13 @@ private:
 	bool _isModal;
 	Common::Rect _drawRect;	// Where the movie is drawn in the window, empty for its natural place
 	Graphics::ManagedSurface *_movieSurface;	// The unscaled movie, if it has a _drawRect
+	bool isMapped() const { return !_drawRect.isEmpty(); }
+
+	Common::Rect _textCursor;	// Where it is shown now. It is inverted, on top of everything
 	uint32 getInvertMask() const;
+	void invertTextCursor();
+	void hideTextCursor();
+	void showTextCursor();
 	Common::String _sharedCastFilenameHint;
 	Common::String _soundsFilenameHint;
 

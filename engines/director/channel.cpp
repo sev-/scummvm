@@ -1249,15 +1249,6 @@ void Channel::updateTextCast() {
 	}
 }
 
-bool Channel::getEditable() {
-	if (_sprite->_cast && _sprite->_cast->_type == kCastText) {
-		if (_widget && (Graphics::MacText *)_widget->isEditable()) {
-			return true;
-		}
-	}
-	return false;
-}
-
 void Channel::setEditable(bool editable) {
 	if (_sprite->_cast && _sprite->_cast->_type == kCastText) {
 		if (_widget) {
@@ -1616,6 +1607,11 @@ bool Channel::updateWidget() {
 		if (_sprite->isButton())
 			updateGlobalAttr();
 
+		const bool isField = _sprite->_cast && _sprite->_cast->_type == kCastText;
+		Common::U32String oldText;
+		if (isField)
+			oldText = static_cast<TextCastMember *>(_sprite->_cast)->getText();
+
 		if (_sprite->_cast) {
 			const bool wasModified = _sprite->_cast->isModified();
 			_sprite->_cast->updateFromWidget(_widget, _sprite->_editable);
@@ -1625,8 +1621,24 @@ bool Channel::updateWidget() {
 		_widget->draw();
 
 		// A field grows with the typed text
-		if (_sprite->_cast && _sprite->_cast->_type == kCastText)
+		if (isField) {
 			updateWidgetDims();
+
+			Graphics::MacText *text = dynamic_cast<Graphics::MacText *>(_widget);
+			if (text && g_director->getVersion() < 500 && _widget->_active && !_sprite->_cast->isModified() && getDrawRect() == _lastRenderedBbox &&
+					static_cast<TextCastMember *>(_sprite->_cast)->getText() != oldText) {
+				// shortcut: all lines below, the original leaves out those which stay the same
+				// Windows writes the whole line again, the Mac begins one letter before
+				const Common::Rect rect = text->getRectFrom(text->_cursorRow, g_director->getPlatform() == Common::kPlatformWindows ? 0 : text->_cursorCol - 2);
+				if (_typedRect.isEmpty())
+					_typedRect = rect;
+				else
+					_typedRect.extend(rect);
+
+				return false;
+			}
+		}
+
 		return true;
 	}
 	return false;

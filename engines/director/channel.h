@@ -104,7 +104,6 @@ public:
 	// D7+, a sprite which keeps its member, but shows it only once that is set again
 	bool isCleared() { return isEmpty() && _sprite->_castId.member && _sprite->getAutoPuppet(kAPCast); }
 	void setStretch(bool enabled);
-	bool getEditable();
 	void setEditable(bool editable);
 	void startVideo(Sprite *sprite);
 	void replaceSprite(Sprite *nextSprite);
@@ -182,6 +181,7 @@ public:
 	InkType _drawnInk = kInkTypeCopy;
 	double _drawnQuad[8] = {};
 	bool _isTyped = false; // The widget needs an update because of a typed text
+	Common::Rect _typedRect; // Before Director 5 typed letters are written in front of the other sprites, at this place of the widget
 	bool _lastTrail;
 
 	int _startFrame;
