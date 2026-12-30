@@ -198,6 +198,7 @@ public:
 	void setWindowType(int type);
 	int getWindowType() const { return _windowType; }
 	void setTitleVisible(bool titleVisible);
+	bool isTitleVisible() const { return _isTitleVisible; }
 	Graphics::ManagedSurface *getSurface();
 	void addDirtyRect(const Common::Rect &r);
 	void resizeInner(int w, int h);
@@ -385,6 +386,7 @@ private:
 	int16 _startFrame;
 
 	int _windowType;
+	bool _isTitleVisible = true;	// Counts only for the type -1
 	bool _isModal;
 	Common::Rect _drawRect;	// Where the movie is drawn in the window, empty for its natural place
 	Graphics::ManagedSurface *_movieSurface;	// The unscaled movie, if it has a _drawRect
