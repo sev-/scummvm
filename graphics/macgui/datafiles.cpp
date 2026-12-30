@@ -77,6 +77,10 @@ static const BorderName borders[] = {
 	{kWindowBorderWindowsLineShadow,	"",				{ 1,  4,  1,  4,		-1, -1,		true,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}},
 	// This one is counted from the left side
 	{kWindowBorderWindowsPalette,		"",				{ 3,  3, 13,  3,		 1, -1,		true,	0,  12, -2, 9,  -1, 0, 0, 0, 0}},
+	{kWindowBorderWindowsPaletteDirector4,	"",			{ 1,  1, 15,  1,		 1, -1,		true,	0,  14, 0, 12,  -1, 0, 0, 0, 0}},
+	{kWindowBorderWindowsPaletteDirector5,	"",			{ 3,  3, 19,  3,		 4, -1,		true,	0,  14, 12, 10, -1, 0, 0, 0, 0}},
+	{kWindowBorderMacPaletteDirector4,	"",				{ 1,  2, 11,  2,		-1, -1,		false,	0,  9, 3, 7,    -1, 0, 0, 0, 0}},
+	{kWindowBorderMacPaletteDirector5,	"",				{ 1,  2, 13,  2,		 1, -1,		false,	0,  10, 7, 7,   -1, 0, 0, 0, 0}},
 	{kWindowBorderMacPalette,			"",				{ 1,  2, 15,  2,		 1, -1,		false,	0,  12, 3, 9,   -1, 0, 0, 0, 0}},
 	{0xFF, 					"No type",			 		{-1, -1, -1, -1,		-1, -1,		false,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}}
 };

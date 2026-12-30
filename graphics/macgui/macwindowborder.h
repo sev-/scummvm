@@ -56,7 +56,9 @@ enum {
 
 // The frame of floating palettes on the Mac, drawn without bitmaps
 enum {
-	kWindowBorderMacPalette = 1900
+	kWindowBorderMacPalette = 1900,
+	kWindowBorderMacPaletteDirector4,
+	kWindowBorderMacPaletteDirector5
 };
 
 // Frames of Windows 95, which are drawn without bitmaps
@@ -68,7 +70,9 @@ enum {
 	kWindowBorderWindowsNoTitle,
 	kWindowBorderWindowsLine,
 	kWindowBorderWindowsLineShadow,
-	kWindowBorderWindowsPalette	// Not of Windows but of Director
+	kWindowBorderWindowsPalette,	// Not of Windows but of Director, this one also
+	kWindowBorderWindowsPaletteDirector4,
+	kWindowBorderWindowsPaletteDirector5
 };
 
 struct BorderOffsets {
@@ -188,13 +192,18 @@ public:
 	void loadBorder(Common::SeekableReadStream &file, uint32 flags, const BorderOffsets &offsets);
 	void loadInternalBorder(uint32 flags);
 
+	/// The palettes of Director 5
+	bool isAlwaysActive() const { return _useInternalBorder && (_borderType == kWindowBorderMacPaletteDirector5 || _borderType == kWindowBorderWindowsPaletteDirector5); }
+
 	void setBorder(Graphics::ManagedSurface *surface, uint32 flags, int lo = -1, int ro = -1, int to = -1, int bo = -1);
 	void setBorder(Graphics::ManagedSurface *surface, uint32 flags, const BorderOffsets &offsets);
 private:
-	bool isMacPalette() const { return _useInternalBorder && _borderType == kWindowBorderMacPalette; }
+	bool isMacPalette() const { return _useInternalBorder && _borderType >= kWindowBorderMacPalette && _borderType <= kWindowBorderMacPaletteDirector5; }
 
 	void drawWindowsBorder(ManagedSurface &g, uint32 flags);
+	void drawWindowsPaletteDirector4(ManagedSurface &g, bool isActive);
 	void drawWindowsPalette(ManagedSurface &g, bool isActive);
+	void drawMacPaletteDirector4(ManagedSurface &g, bool isActive);
 	void drawMacPalette(ManagedSurface &g, bool isActive);
 	void drawMacOS9Palette(ManagedSurface &g, bool isActive);
 	Common::Rect drawPaletteTitle(ManagedSurface &g, uint32 color);

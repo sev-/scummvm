@@ -345,6 +345,8 @@ public:
 	 * Whether the window is drawn like an active one, which also happens with palettes and behind them.
 	 */
 	bool looksActive() const;
+	/// The box or button which is pressed now, or kBorderNone
+	WindowClick getPressedBox() const { return _isBoxPressed && isTitleBox(_highlightedPart) ? _highlightedPart : kBorderNone; }
 
 	/**
 	 * Mutator to change the title of the window.
