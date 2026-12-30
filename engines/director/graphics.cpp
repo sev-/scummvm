@@ -333,7 +333,8 @@ void DirectorEngine::syncPalette() {
 		memcpy(paletteBuf, _currentPalette, _currentPaletteLength*3);
 	}
 
-	_wm->passPalette(paletteBuf, _currentPaletteLength);
+	// With 256 colors, the correction is only for the screen. Colors and pictures are matched by the original palette
+	_wm->passPalette(_pixelformat.bytesPerPixel == 1 ? _currentPalette : paletteBuf, _currentPaletteLength);
 
 	if (_grayscale) {
 		// Only for the screen, the colors are still matched by the original palette
