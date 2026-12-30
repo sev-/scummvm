@@ -593,11 +593,16 @@ Datum Shockwave3DObject::getElement(const Datum &list, const Datum &index) {
 	return Datum();
 }
 
+// Lingo gets only the start of a very long name. To find an object it needs the whole one
+static Common::String getShownName(const W3DItem &item) {
+	return item.name.substr(0, 126);
+}
+
 Common::String Shockwave3DObject::asString() {
 	const char *type = getTypeName(_type, *_item);
 	if (_type >= kListCount)
 		return type;
-	return Common::String::format("%s(\"%s\")", type, _item->name.c_str());
+	return Common::String::format("%s(\"%s\")", type, getShownName(*_item).c_str());
 }
 
 bool Shockwave3DObject::equals(const AbstractObject *obj) const {
@@ -722,7 +727,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 
 	switch (proto->prop) {
 	case kName:
-		return Datum(_item->name);
+		return Datum(getShownName(*_item));
 
 	// Nodes
 	case kBoundingSphere: {
@@ -3431,7 +3436,7 @@ static void m_child(int nargs) {
 
 	if (list.type == ARRAY) {
 		for (auto &it : list.u.farr->arr) {
-			if (it.u.obj->getProp("name").asString().equalsIgnoreCase(*id.u.s)) {
+			if (static_cast<Shockwave3DObject *>(it.u.obj)->getItem()->name.equalsIgnoreCase(*id.u.s)) {
 				g_lingo->push(it);
 				return;
 			}
