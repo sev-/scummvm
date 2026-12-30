@@ -5429,6 +5429,7 @@ void LB::b_updateStage(int nargs) {
 	// This also ends the updateLock
 	movie->_updateLock = false;
 
+	const uint32 startTime = g_system->getMillis();
 	score->updateStageTempo();
 	score->updateWidgets(movie->_videoPlayback);
 	if (window->_puppetTransition) {
@@ -5436,7 +5437,9 @@ void LB::b_updateStage(int nargs) {
 		delete window->_puppetTransition;
 		window->_puppetTransition = nullptr;
 	} else {
-		movie->getWindow()->render();
+		window->render();
+		if (g_director->_isUpdateStageSlow && !debugChannelSet(-1, kDebugFast))
+			g_director->delayMillis(MAX<int>(0, startTime + window->_oldDrawTime - g_system->getMillis()));
 	}
 
 	// play any puppet sounds that have been queued
