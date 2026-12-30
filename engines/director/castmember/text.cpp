@@ -424,6 +424,8 @@ Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Co
 	widget->setCursorBehindBlank(g_director->getVersion() < 700 && g_director->getPlatform() == Common::kPlatformMacintosh);
 	if (_textType != kTextTypeAdjustToFit)
 		widget->setScrollPos(_scroll);
+
+	widget->setOwnerDrawnCursor();
 	widget->draw();
 
 	return widget;
@@ -496,6 +498,7 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 		((Graphics::MacButton *)widget)->setHilite(_cast->_version < kFileVer100 ? g_director->getCurrentMovie()->getScore()->isCheckedVW(channel->_sprite->_castId.member) : _hilite);
 		((Graphics::MacButton *)widget)->setCheckBoxType(g_director->getCurrentMovie()->_checkBoxType);
 		((Graphics::MacButton *)widget)->setOldStyle(_cast->_version < kFileVer200);
+		((Graphics::MacButton *)widget)->setOwnerDrawnCursor();
 
 		// VideoWorks also keeps push buttons inverted
 		if (_cast->_version < kFileVer100 && buttonType == kTypeButton && ((Graphics::MacButton *)widget)->isHilited())

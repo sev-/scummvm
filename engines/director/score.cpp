@@ -2407,23 +2407,12 @@ uint16 Score::getRollOverSpriteIDFromPos(Common::Point pos) {
 
 Common::Array<Channel *> Score::getSpriteIntersections(const Common::Rect &r) {
 	Common::Array<Channel *> intersections;
-	Common::Array<Channel *> appendix;
 
 	const Common::Array<uint16> order = getChannelsInFront();
 	for (int n = order.size() - 1; n >= 0; n--) {
 		const uint16 i = order[n];
-		if (!_channels[i]->isEmpty() && !r.findIntersectingRect(_channels[i]->getDrawRect()).isEmpty()) {
-			// Editable text sprites will (more or less) always be rendered in front of other sprites,
-			// regardless of their order in the channel list.
-			if (_channels[i]->getEditable()) {
-				appendix.push_back(_channels[i]);
-			} else {
-				intersections.push_back(_channels[i]);
-			}
-		}
-	}
-	for (auto &ch : appendix) {
-		intersections.push_back(ch);
+		if (!_channels[i]->isEmpty() && !r.findIntersectingRect(_channels[i]->getDrawRect()).isEmpty())
+			intersections.push_back(_channels[i]);
 	}
 
 	return intersections;

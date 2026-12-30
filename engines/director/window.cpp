@@ -203,7 +203,41 @@ void Window::drawChannelBox(Director::Movie *currentMovie, Graphics::ManagedSurf
 	}
 }
 
-void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics::ManagedSurface *blitTo, bool invert, bool erase) {
+void Window::invertTextCursor() {
+	Graphics::ManagedSurface *surface = isMapped() ? _movieSurface : _window->getSurface();
+	Common::Rect rect(_textCursor);
+	rect.clip(surface->getBounds());
+	const uint32 mask = getInvertMask();
+	for (int y = rect.top; y < rect.bottom; y++)
+		for (int x = rect.left; x < rect.right; x++)
+			surface->setPixel(x, y, surface->getPixel(x, y) ^ mask);
+
+	addDirtyRect(rect);
+}
+
+void Window::hideTextCursor() {
+	if (!_textCursor.isEmpty())
+		invertTextCursor();
+	_textCursor = Common::Rect();
+}
+
+// In front of all sprites, and not blended or inked
+void Window::showTextCursor() {
+	for (auto &chan : _currentMovie->getScore()->_channels) {
+		Graphics::MacText *text = dynamic_cast<Graphics::MacText *>(chan->_widget);
+		if (!text || !text->_active || !chan->_visible || chan->_hideFromStage)
+			continue;
+
+		_textCursor = text->getCursorRect();
+		const Common::Rect bbox = chan->getDrawRect();
+		_textCursor.translate(bbox.left, bbox.top);
+		if (!_textCursor.isEmpty())
+			invertTextCursor();
+		return;
+	}
+}
+
+void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics::ManagedSurface *blitTo, bool invert, bool erase, bool isInFront) {
 	Score *score = _currentMovie->getScore();
 	if (rect.isEmpty())
 		return;
@@ -228,6 +262,13 @@ void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics:
 	}
 	for (auto &it : appendix) {
 		dirtyChannels.push_back(it);
+	}
+
+	if (isInFront) {
+		for (size_t i = 0; i < dirtyChannels.size(); i++) {
+			if (dirtyChannels[i] == channel)
+				dirtyChannels.push_back(dirtyChannels.remove_at(i));
+		}
 	}
 
 	size_t startIdx = 0;
@@ -335,8 +376,11 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 	}
 
 	// shortcut: transitions still draw the movie at its natural place
-	const bool isMapped = !blitTo && !_drawRect.isEmpty();
-	if (isMapped) {
+	const bool isDrawnMapped = !blitTo && isMapped();
+	const bool isDrawnElsewhere = blitTo != nullptr;
+	hideTextCursor();
+
+	if (isDrawnMapped) {
 		const Common::Rect &movieRect = _currentMovie->_movieRect;
 		if (!_movieSurface || _movieSurface->w != movieRect.width() || _movieSurface->h != movieRect.height()) {
 			delete _movieSurface;
@@ -382,6 +426,15 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 	uint32 renderStartTime = g_system->getMillis();
 
 	const Common::Array<Channel *> channels = getStageChannels();
+	for (auto &chan : channels) {
+		Common::Rect typed(chan->_typedRect);
+		chan->_typedRect = Common::Rect();
+		const Common::Rect bbox = chan->getDrawRect();
+		typed.translate(bbox.left, bbox.top);
+		if (!typed.isEmpty() && !forceRedraw && !onlyMember)
+			renderChannel(chan, typed, blitTo, false, false, true);
+	}
+
 	Common::Array<Channel *> trails;
 	for (size_t i = 0; i < channels.size(); i++) {
 		Channel *chan = channels[i];
@@ -466,6 +519,9 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 		}
 	}
 
+	if (!isDrawnElsewhere)
+		showTextCursor();
+
 	Common::List<Common::Rect> &dirtyRects = _window->getDirtyRectList();
 
 	if (forceRedraw) {
@@ -511,7 +567,7 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 
 	dirtyRects.clear();
 
-	if (isMapped) {
+	if (isDrawnMapped) {
 		Graphics::ManagedSurface *surface = _window->getSurface();
 		surface->clear(_stageColor);
 		surface->blitFrom(*_movieSurface, Common::Rect(_movieSurface->w, _movieSurface->h), _drawRect);
@@ -689,6 +745,7 @@ void Window::reopenWithNewBorder() {
 }
 
 Graphics::ManagedSurface *Window::getSurface() {
+	hideTextCursor();
 	return _window->getSurface();
 }
 
@@ -845,6 +902,7 @@ Common::Rect Window::getDrawRect() const {
 }
 
 void Window::setDrawRect(const Common::Rect &rect) {
+	hideTextCursor();
 	_drawRect = Common::Rect();
 	if (rect != getDrawRect())
 		_drawRect = rect;
