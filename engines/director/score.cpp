@@ -1400,6 +1400,8 @@ void Score::beginFilmLoop(Common::SharedPtr<FilmLoopState> &state, FilmLoopCastM
 	state->member = id;
 	state->frame = 0;
 	state->isNew = false;
+	state->isStepped = false;
+	state->sounds[0] = state->sounds[1] = CastMemberID();
 	for (auto &it : state->loops)
 		if (it)
 			it->isNew = true;
@@ -1436,6 +1438,7 @@ void Score::stepFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLoop
 	if (!loop || loop->_isStepping)
 		return;
 
+	state->isStepped = true;
 	const uint last = loop->_score->_scoreCache.size() - 1;
 	if (state->frame < last)
 		state->frame++;
@@ -1479,6 +1482,31 @@ void Score::assignFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLo
 		if (FilmLoopCastMember *member = getFilmLoop(id))
 			beginFilmLoop(inner, member, id);
 	}
+}
+
+// A sound channel of a film loop works when its cell changes, whatever plays there. The sound stays if the film loop goes
+void Score::playFilmLoopSounds(const Common::SharedPtr<FilmLoopState> &state) {
+	// Up to D6.5 the first frame is only shown
+	if (!state || state->isNew || (g_director->getVersion() < 700 && !state->isStepped))
+		return;
+	const FilmLoopCastMember *loop = getFilmLoop(state->member);
+	if (!loop || state->frame >= loop->_score->_scoreCache.size())
+		return;
+
+	const MainChannels &main = loop->_score->_scoreCache[state->frame]->_mainChannels;
+	DirectorSound *sound = _window->getSoundManager();
+	for (int i = 0; i < 2; i++) {
+		const CastMemberID &id = i ? main.sound2 : main.sound1;
+		if (id == state->sounds[i])
+			continue;
+
+		state->sounds[i] = id;
+		if (loop->_enableSound && !sound->isChannelPuppet(i + 1))
+			sound->playCastMember(id, i + 1);
+	}
+
+	for (auto &it : state->loops)
+		playFilmLoopSounds(it);
 }
 
 void Score::sendFilmLoopEvent(LEvent event, const Datum &list, int channelId) {
@@ -2803,7 +2831,7 @@ void Score::playSoundChannel(bool puppetOnly, bool sound1Changed, bool sound2Cha
 	}
 
 	for (int i = (int)_channels.size() - 1; i >= 0; i--) {
-		if (_channels[i]->hasSubChannels()) {
+		if (_channels[i]->hasSubChannels() && (g_director->getVersion() < 600 || _channels[i]->_sprite->_cast->_type == kCastMovie)) {
 			if (sound1.isNull())
 				sound1 = _channels[i]->getSubChannelSound1();
 			if (sound2.isNull())
@@ -2834,6 +2862,12 @@ void Score::playSoundChannel(bool puppetOnly, bool sound1Changed, bool sound2Cha
 		} else {
 			sound->playCastMember(sound2, 2);
 		}
+	}
+
+	if (!puppetOnly && g_director->getVersion() >= 600) {
+		for (auto &it : _channels)
+			if (it->_sprite->_cast && it->_sprite->_cast->_type == kCastFilmLoop)
+				playFilmLoopSounds(it->_filmLoop);
 	}
 
 	// Channels above 2 are only usable by Lingo.

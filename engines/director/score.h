@@ -225,6 +225,7 @@ public:
 	void createBehaviors(Datum &list, const Common::Array<BehaviorElement> &behaviors, int channelId);
 	void updateFilmLoopBehaviors(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop);
 	static int getFilmLoopSpan(const Frame &frame, uint channelId);
+	void playFilmLoopSounds(const Common::SharedPtr<FilmLoopState> &state);
 	void sendFilmLoopEvent(LEvent event, const Datum &list, int channelId);
 	void updateBehaviorSpriteNums(const Datum &list);
 	Datum createScriptInstance(const BehaviorElement *behavior, int channelId);
