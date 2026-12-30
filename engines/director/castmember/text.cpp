@@ -603,8 +603,17 @@ void TextCastMember::setRawText(const Common::String &text) {
 	_modified = true;
 
 	Graphics::MacText *target = getWidget();
-	if (target)
+	if (target) {
+		const int version = g_director->getVersion();
+		const bool isCursorOnly = target->_active && target->isEditable() && target->getSelectionIndex(true) == target->getSelectionIndex(false);
 		target->setText(_ftext);
+
+		// The next typed letter replaces the text in Director 5 and 6
+		if (version >= 500 && version < 700 && isCursorOnly) {
+			target->setSelection(-1, true);
+			target->setSelection(-1, false);
+		}
+	}
 
 	// A scrolling field shows the end of the change, other ones their first line
 	int scroll = 0;
