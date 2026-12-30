@@ -37,7 +37,9 @@
 #include "graphics/macgui/macwindowmanager.h"
 #include "image/pict.h"
 #include "gui/filebrowser-dialog.h"
+#include "gui/gui-manager.h"
 #include "gui/message.h"
+#include "gui/widgets/edittext.h"
 
 #include "director/director.h"
 #include "director/archive.h"
@@ -388,6 +390,57 @@ uint showMessageBox(const Common::String &message, const Common::StringArray &bu
 	movie->_inGuiMessageBox = false;
 
 	return clicked < buttons.size() ? clicked : 0;
+}
+
+class TextPrompt : public GUI::Dialog {
+public:
+	TextPrompt(const Common::String &message, const Common::String &text, const Common::String &ok, const Common::String &cancel) :
+			GUI::Dialog(0, 0, 300, 80, true) {
+		Common::U32StringArray lines;
+		g_gui.getFont().wordWrapText(message.decode(), 276, lines);
+		const int lineHeight = g_gui.getFont().getFontHeight() + 2;
+		int y = 12;
+		for (uint i = 0; i < lines.size() && !message.empty(); i++, y += lineHeight)
+			new GUI::StaticTextWidget(this, 12, y, 276, lineHeight, true, lines[i], Graphics::kTextAlignLeft);
+
+		_h = y + 68;
+		_x = (g_system->getOverlayWidth() - _w) / 2;
+		_y = (g_system->getOverlayHeight() - _h) / 2;
+		_edit = new GUI::EditTextWidget(this, 12, y, 276, 22, true, text.decode(), Common::U32String(), 0, GUI::kOKCmd);
+
+		// Typing replaces the text
+		_edit->handleMouseDown(0, 0, 1, 2);
+		_edit->handleMouseUp(0, 0, 1, 2);
+		new GUI::ButtonWidget(this, 130, y + 34, 75, 22, true, cancel.decode(), Common::U32String(), GUI::kCloseCmd);
+		new GUI::ButtonWidget(this, 213, y + 34, 75, 22, true, ok.decode(), Common::U32String(), GUI::kOKCmd);
+	}
+
+	void handleCommand(GUI::CommandSender *sender, uint32 cmd, uint32 data) override {
+		if (cmd == GUI::kOKCmd) {
+			setResult(1);
+			close();
+		} else {
+			GUI::Dialog::handleCommand(sender, cmd, data);
+		}
+	}
+
+	Common::String getText() const { return _edit->getEditString().encode(); }
+
+private:
+	GUI::EditTextWidget *_edit;
+};
+
+bool showTextPrompt(const Common::String &message, Common::String &text, const Common::String &ok, const Common::String &cancel) {
+	Movie *movie = g_director->getCurrentMovie();
+	movie->_inGuiMessageBox = true;
+	g_director->_wm->clearHandlingWidgets();
+
+	TextPrompt prompt(message, text, ok, cancel);
+	const bool confirmed = prompt.runModal() == 1;
+	movie->_inGuiMessageBox = false;
+	if (confirmed)
+		text = prompt.getText();
+	return confirmed;
 }
 
 void DirectorEngine::loadKeyCodes() {
