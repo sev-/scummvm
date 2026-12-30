@@ -303,7 +303,7 @@ void FileObject::clear() {
 }
 
 void FileObject::dispose() {
-	_disposed = true;
+	Object<FileObject>::dispose();
 	clear();
 }
 

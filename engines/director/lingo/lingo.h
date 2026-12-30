@@ -437,7 +437,7 @@ public:
 
 	Common::String normalizeXLibName(Common::String name);
 	void openXLib(Common::String name, ObjectType type, const Common::Path &path);
-	void closeXLib(Common::String name);
+	void closeXLib(Common::String name, bool force = false);
 	bool openXtraWithHandler(const Common::String &handler);
 	void closeOpenXLibs();
 	void reloadOpenXLibs();
@@ -612,6 +612,8 @@ public:
 	XLibTypeHash _xlibTypes;
 
 	OpenXLibsHash _openXLibs;
+	Common::String _openingXLib;
+	Common::HashMap<Common::String, Common::Array<Datum>, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _xlibObjects;	// The ones to make objects from
 	OpenXLibsStateHash _openXLibsState;
 	Common::StringArray _openXtras;
 	Common::Array<Datum> _openXtraObjects;
