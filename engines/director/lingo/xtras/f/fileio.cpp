@@ -158,7 +158,7 @@ FileIOXtraObject::~FileIOXtraObject() {
 
 void FileIOXtraObject::dispose() {
 	close();
-	_disposed = true;
+	Object<FileIOXtraObject>::dispose();
 }
 
 bool FileIOXtraObject::hasProp(const Common::String &propName) {

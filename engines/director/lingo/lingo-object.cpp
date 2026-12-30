@@ -747,7 +747,9 @@ void Lingo::openXLib(Common::String name, ObjectType type, const Common::Path &p
 	_openXLibs[name] = type;
 
 	if (_xlibOpeners.contains(name)) {
+		_openingXLib = name;
 		(*_xlibOpeners[name])(type, path);
+		_openingXLib.clear();
 	} else {
 		warning("Lingo::openXLib: Unimplemented xlib: '%s'", name.c_str());
 		// in strict mode, break if the library is missing
@@ -757,7 +759,7 @@ void Lingo::openXLib(Common::String name, ObjectType type, const Common::Path &p
 	}
 }
 
-void Lingo::closeXLib(Common::String name) {
+void Lingo::closeXLib(Common::String name, bool force) {
 	name = normalizeXLibName(name);
 
 	if (!_openXLibs.contains(name)) {
@@ -765,8 +767,19 @@ void Lingo::closeXLib(Common::String name) {
 		return;
 	}
 
+	// It stays as long as its objects live, and can even make new ones then
+	if (!force) {
+		for (auto &it : _xlibObjects[name]) {
+			if (it.u.obj->hasInstances()) {
+				debugC(3, kDebugLingoExec, "Lingo::closeXLib: xlib %s is in use", name.c_str());
+				return;
+			}
+		}
+	}
+
 	ObjectType type = _openXLibs[name];
 	_openXLibs.erase(name);
+	_xlibObjects.erase(name);
 
 	if (_xlibClosers.contains(name)) {
 		(*_xlibClosers[name])(type);
@@ -816,7 +829,7 @@ void Lingo::closeOpenXLibs() {
 void Lingo::reloadOpenXLibs() {
 	OpenXLibsHash openXLibsCopy = _openXLibs;
 	for (auto &it : openXLibsCopy) {
-		closeXLib(it._key);
+		closeXLib(it._key, true);
 		// FIXME: keep track of where the xlib path is
 		openXLib(it._key, it._value, Common::Path());
 	}

@@ -68,6 +68,9 @@ public:
 	virtual Datum getField(int field) = 0;
 	virtual void setField(int field, const Datum &value) = 0;
 
+	// Of a library: are there objects made from it which were not disposed?
+	virtual bool hasInstances() const { return false; }
+
 	// Called once in the next pause between two frames, see Lingo::callIdle()
 	virtual void idle() {}
 
@@ -99,6 +102,8 @@ protected:
 		_inheritanceLevel = obj._inheritanceLevel + 1;
 		_refCount = new int;
 		*_refCount = 0;
+		if (!_disposed)
+			_numInstances++;
 	};
 
 public:
@@ -129,6 +134,8 @@ public:
 	}
 
 	virtual ~Object() {
+		if (_inheritanceLevel > 1 && !_disposed)
+			_numInstances--;
 		delete _refCount;
 	};
 
@@ -145,7 +152,12 @@ public:
 	int getInheritanceLevel() const override { return _inheritanceLevel; };
 
 	void setName(const Common::String &name) override { _name = name; };
-	void dispose() override { _disposed = true; };
+	void dispose() override {
+		if (_inheritanceLevel > 1 && !_disposed)
+			_numInstances--;
+		_disposed = true;
+	};
+	bool hasInstances() const override { return _numInstances > 0; }
 
 	Common::String asString() override {
 		return Common::String::format("object: #%s %d %p", _name.c_str(), _inheritanceLevel, (void *)this);
@@ -211,6 +223,7 @@ public:
 
 protected:
 	static SymbolHash *_methods;
+	static int _numInstances;	// Living copies
 	Common::String _name;
 	ObjectType _objType;
 	bool _disposed;
@@ -219,6 +232,9 @@ protected:
 
 template<typename Derived>
 SymbolHash *Object<Derived>::_methods = nullptr;
+
+template<typename Derived>
+int Object<Derived>::_numInstances = 0;
 
 // The objects _movie, _player, _sound, _mouse, _key, _system and _global of
 // Director 10. They have no data of their own: a method is the ordinary Lingo

@@ -2571,6 +2571,8 @@ CastMemberID Lingo::toCastMemberID(const Datum &member, const Datum &castLib, Ca
 void Lingo::exposeXObject(const char *name, Datum obj) {
 	_globalvars[name] = obj;
 	_globalvars[name].ignoreGlobal = true;
+	if (!_openingXLib.empty() && obj.type == OBJECT)
+		_xlibObjects[_openingXLib].push_back(obj);
 }
 
 void Lingo::addBreakpoint(Breakpoint &bp) {

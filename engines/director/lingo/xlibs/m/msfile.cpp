@@ -126,7 +126,7 @@ MSFileObject::~MSFileObject() {
 }
 
 void MSFileObject::dispose() {
-	_disposed = true;
+	Object<MSFileObject>::dispose();
 }
 
 bool MSFileObject::hasProp(const Common::String &propName) {
