@@ -94,6 +94,7 @@ Window::Window(int id, bool scrollable, bool resizable, bool editable, Graphics:
 
 	initOptions();
 	updateBorderType();
+	_firstMinSize = getMinSize();
 }
 
 Window::~Window() {
@@ -766,6 +767,17 @@ Datum Window::getStageRect() {
 	return d;
 }
 
+// Since Director 7 Windows gives windows with a title bar a smallest size
+Common::Point Window::getMinSize() const {
+	const Graphics::MacWindowBorder &border = _window->getMacBorder();
+	if (!isWindowsDirector7() || _isStage || !border.hasCaption())
+		return Common::Point();
+
+	const Graphics::BorderOffsets &offsets = border.getOffset();
+	const uint32 flags = Graphics::kWindowBorderTitle;
+	return Common::Point(border.getMinWidth(flags) - offsets.left - offsets.right, border.getMinHeight(flags) - offsets.top - offsets.bottom);
+}
+
 void Window::setStageRect(Datum datum) {
 	if (datum.type != RECT) {
 		warning("Window::setStageRect(): bad argument passed to rect field");
@@ -787,10 +799,9 @@ void Window::setStageRect(Datum datum) {
 		// The half caption which is left over is taken from the movie, each time
 		if (_windowType == kPaletteWindowType && _options.empty())
 			rect.top += 9;
-		const Graphics::BorderOffsets &offsets = border.getOffset();
-		const uint32 flags = Graphics::kWindowBorderTitle;
-		rect.right = MAX<int>(rect.right, rect.left + border.getMinWidth(flags) - offsets.left - offsets.right);
-		rect.bottom = MAX<int>(rect.bottom, rect.top + border.getMinHeight(flags) - offsets.top - offsets.bottom);
+		const Common::Point minSize = getMinSize();
+		rect.right = MAX<int>(rect.right, rect.left + minSize.x);
+		rect.bottom = MAX<int>(rect.bottom, rect.top + minSize.y);
 	}
 
 	// Without a desktop our screen is only the stage, and has to grow with it
@@ -1300,6 +1311,13 @@ void Window::updateBorderType() {
 	_window->setResizeDistance(isMacDirector7() ? 3 : -1);
 	_window->setZoomable(!_isStage && (_window->isTitleVisible() || g_director->getPlatform() == Common::kPlatformWindows) && (_windowType == 8 || _windowType == 12 || getOption("maximizebox")));
 	_window->setMinimizable(!_isStage && ((g_director->getVersion() >= 700 && (_windowType == 8 || _windowType == 12)) || getOption("minimizebox")));
+
+	const Common::Rect &dims = _window->getInnerDimensions();
+	const Common::Point minSize = getMinSize();
+	if (_currentMovie && (dims.width() < minSize.x || dims.height() < minSize.y)) {
+		resizeInner(MAX(dims.width(), minSize.x), MAX(dims.height(), minSize.y));
+		reset();
+	}
 }
 
 void Window::loadNewSharedCast(Cast *previousSharedCast) {

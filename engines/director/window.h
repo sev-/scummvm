@@ -212,6 +212,8 @@ public:
 	void moveInner(const Common::Point &pos);
 
 	Datum getStageRect();
+	Common::Point getMinSize() const;
+	Common::Point getFirstMinSize() const { return _firstMinSize; }
 	void setStageRect(Datum datum);
 	Common::Rect getDrawRect() const;
 	void setDrawRect(const Common::Rect &rect);
@@ -364,6 +366,7 @@ private:
 	bool _isHiddenMinimized = false;	// Minimized without a bar
 	bool _wasMinimized = false;	// At the last events about its size
 	bool _wasOpened = false;
+	Common::Point _firstMinSize;	// Of the type which a new window has
 	bool _wasCreated = false;
 	bool _isActivationIgnored = false;
 	Movie *_currentMovie;
