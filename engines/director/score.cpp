@@ -1045,8 +1045,11 @@ void Score::enterNextFrame(bool isInEvent) {
 				// Call the perFrameHook as soon as a frame switch is done.
 				// If there is a transition, the perFrameHook is called
 				// after each transition subframe instead of here.
+				// The actorList gets stepFrame once for each frame.
 				if (_currentFrame->_mainChannels.transType == 0 && _currentFrame->_mainChannels.trans.isNull()) {
 					_lingo->executePerFrameHook(_curFrameNumber, 0);
+				} else {
+					_lingo->stepActorList(_curFrameNumber);
 				}
 			}
 			if (_window->frozenLingoStateCount() > count)
@@ -1078,10 +1081,11 @@ void Score::enterNextFrame(bool isInEvent) {
 				// Call the perFrameHook as soon as a frame switch is done.
 				// If there is a transition, the perFrameHook is called
 				// after each transition subframe instead of here.
-				//
-				// This also sends stepFrame message to actorList
+				// The actorList gets stepFrame once for each frame.
 				if (_currentFrame->_mainChannels.transType == 0 && _currentFrame->_mainChannels.trans.isNull()) {
 					_lingo->executePerFrameHook(_curFrameNumber, 0);
+				} else {
+					_lingo->stepActorList(_curFrameNumber);
 				}
 			}
 		}

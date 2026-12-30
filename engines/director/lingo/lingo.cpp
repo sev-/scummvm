@@ -2001,7 +2001,12 @@ void Lingo::executePerFrameHook(int frame, int subframe, bool stepFrame) {
 		}
 	}
 
-	if (stepFrame && _actorList.u.farr->arr.size() > 0 && _vm->getVersion() >= 400) {
+	if (stepFrame)
+		stepActorList(frame);
+}
+
+void Lingo::stepActorList(int frame) {
+	if (_actorList.u.farr->arr.size() > 0 && _vm->getVersion() >= 400) {
 		for (uint i = 0; i < _actorList.u.farr->arr.size(); i++) {
 			Datum actor = _actorList.u.farr->arr[i];
 			// Games can leave placeholders in the actorList, e.g. Skipper &
@@ -2010,13 +2015,15 @@ void Lingo::executePerFrameHook(int frame, int subframe, bool stepFrame) {
 				continue;
 			Symbol method = actor.u.obj->getMethod("stepFrame");
 			if (method.type != VOIDSYM) {
-				debugC(1, kDebugLingoExec, "Executing perFrameHook : <%s>, frame %d, subframe %d", actor.asString(true).c_str(), frame, subframe);
+				debugC(1, kDebugLingoExec, "Executing stepFrame : <%s>, frame %d", actor.asString(true).c_str(), frame);
 				if (method.nargs == 1)
 					push(actor);
+
 				Window *window = _vm->getCurrentWindow();
 				const uint32 frozenCount = window->frozenLingoStateCount();
 				LC::call(method, method.nargs, false);
 				execute();
+
 				if (frame >= 0)
 					window->getCurrentMovie()->getScore()->finishJump(frozenCount);
 			}
