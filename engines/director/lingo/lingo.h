@@ -261,6 +261,14 @@ typedef Common::HashMap<Common::String, AbstractObject *, Common::IgnoreCase_Has
 typedef Common::HashMap<Common::String, const TheEntity *, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> TheEntityHash;
 typedef Common::HashMap<Common::String, const TheEntityField *, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> TheEntityFieldHash;
 
+// What a builtin still has to do after a handler which it called has changed the frame
+class PendingCalls {
+public:
+	virtual ~PendingCalls() {}
+	// The answer of the handler is on the stack
+	virtual void resume(const Common::SharedPtr<PendingCalls> &self) = 0;
+};
+
 struct CFrame {	/* proc/func call stack frame */
 	Symbol			sp;					/* symbol table entry */
 	int				retPC;				/* where to resume after return */
@@ -274,7 +282,7 @@ struct CFrame {	/* proc/func call stack frame */
 	int				paramCount;			/* original number of arguments submitted */
 	Common::Array<Datum> paramList;		/* original argument list */
 	Window			*retWindow = nullptr;	/* window to restore on return */
-	int				retSpriteNum = -1;	/* the currentSpriteNum to restore on return */
+	Common::SharedPtr<PendingCalls> pendingCalls;	/* go on after the return */
 	bool			ignoreErrors = false;	/* an error only ends this frame, its value is VOID */
 };
 

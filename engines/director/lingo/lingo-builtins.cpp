@@ -2620,25 +2620,63 @@ static Datum callAndWait(const Symbol &sym, int nargs) {
 	return g_lingo->_state->stack.size() > stackSize ? g_lingo->pop() : Datum();
 }
 
-// Remembers where a builtin starts to call handlers. If one of them changes the frame, this script
-// is frozen together with the handler. It goes on without the builtin, which then cannot take
-// the return value of the handler from the stack, nor restore the currentSpriteNum.
-class MessageCall {
+static Datum callMessageHandler(const Symbol &sym, const Datum &me, const Common::Array<Datum> &extraArgs);
+
+// Calls several handlers, one after the other. If one of them changes the frame, this script is frozen
+// together with the handler. Then the frame of the handler keeps this, and the other ones follow when it ends.
+class HandlerCalls : public PendingCalls {
 public:
-	MessageCall(bool allowRetVal) : _state(g_lingo->_state), _frame(_state->callstack.size()), _allowRetVal(allowRetVal),
-		_spriteNum(g_director->getCurrentMovie() ? g_director->getCurrentMovie()->_currentSpriteNum : 0) {}
-	~MessageCall() {
-		if (_state != g_lingo->_state && _frame < _state->callstack.size()) {
-			_state->callstack[_frame]->allowRetVal = _allowRetVal;
-			_state->callstack[_frame]->retSpriteNum = _spriteNum;
+	HandlerCalls(const Common::Array<Datum> &args, bool allowRetVal) : _args(args), _allowRetVal(allowRetVal),
+		_spriteNum(g_director->getCurrentMovie() ? g_director->getCurrentMovie()->_currentSpriteNum : 0),
+		_passEvent(g_lingo->_passEvent), _passCalled(g_lingo->_passCalled) {}
+
+	// Returns false if they are not finished
+	bool run(const Common::SharedPtr<PendingCalls> &self) {
+		Symbol sym;
+		Datum me;
+		while (getNext(sym, me)) {
+			LingoState *state = g_lingo->_state;
+			const uint frame = state->callstack.size();
+			const Datum answer = callMessageHandler(sym, me, _args);
+
+			if (state != g_lingo->_state) {
+				if (frame < state->callstack.size())
+					state->callstack[frame]->pendingCalls = self;
+				restore();
+				return false;
+			}
+
+			takeAnswer(answer);
 		}
+
+		restore();
+		finish();
+
+		return true;
 	}
 
-private:
-	LingoState *_state;
-	uint _frame;
+	void resume(const Common::SharedPtr<PendingCalls> &self) override {
+		_isResumed = true;
+		takeAnswer(g_lingo->pop());
+		run(self);
+	}
+
+protected:
+	virtual bool getNext(Symbol &sym, Datum &me) = 0;
+	virtual void takeAnswer(const Datum &answer) = 0;
+	virtual void finish() = 0;
+
+	virtual void restore() {
+		if (g_director->getCurrentMovie())
+			g_director->getCurrentMovie()->_currentSpriteNum = _spriteNum;
+	}
+
+	Common::Array<Datum> _args;	// In reverse order, as popped from the stack
 	bool _allowRetVal;
+	Datum _result;
 	uint _spriteNum;
+	bool _passEvent, _passCalled;
+	bool _isResumed = false;
 };
 
 // Helper: call a handler with "me" as its first argument, and extra args.
@@ -2649,17 +2687,6 @@ static Datum callMessageHandler(const Symbol &sym, const Datum &me, const Common
 	return callAndWait(sym, 1 + (int)extraArgs.size());
 }
 
-// Helper: call a named handler on a single behavior instance with extra args.
-// extraArgs is stored in reverse order (as popped from stack).
-static Datum callBehaviorHandler(Datum &instance, const Common::String &msgName, const Common::Array<Datum> &extraArgs) {
-	Symbol sym = instance.u.obj->getMethod(msgName);
-	if (sym.type == VOIDSYM)
-		return Datum();
-
-	return callMessageHandler(sym, instance, extraArgs);
-}
-
-// Helper: call a handler for a message to sprites. Returns false if it passed the message on.
 static Datum getNull() {
 	Datum d;
 	d.type = NULLVALUE;
@@ -2678,56 +2705,173 @@ static void setAnswer(Datum &result, const Datum &answer, bool isBehavior) {
 		result = answer;
 }
 
-static bool sendMessage(const Symbol &sym, const Datum &me, const Common::Array<Datum> &extraArgs, Datum &result, bool *stopped = nullptr) {
-	// The event which is being processed has its own flags
-	const bool passEvent = g_lingo->_passEvent;
-	const bool passCalled = g_lingo->_passCalled;
-	g_lingo->_passEvent = true;
-	g_lingo->_passCalled = false;
+// A message to one sprite or to all, on its way: the behaviors of the sprite, the script of its cast member,
+// the frame script and the movie scripts. Behaviors of other sprites do not get it.
+class SpriteMessage : public HandlerCalls {
+public:
+	enum Kind {
+		kMessage,
+		kMethod,	// Only the behaviors, the result is that of the method
+		kXtraMessage
+	};
 
-	setAnswer(result, callMessageHandler(sym, me, extraArgs), me.type == OBJECT);
-	const bool consumed = !g_lingo->_passCalled;
-	if (stopped)
-		*stopped = !g_lingo->_passEvent;
-
-	g_lingo->_passEvent = passEvent;
-	g_lingo->_passCalled = passCalled;
-	return consumed;
-}
-
-// Helper: send a message to all behaviors of a sprite. Returns true if any of them handled it without "pass".
-// The result of a handler which calls stopEvent counts for sendSprite, but not for a method of the sprite.
-static bool sendToBehaviors(Movie *movie, Channel *channel, uint spriteNum, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result, bool isMethod = false) {
-	bool consumed = false;
-	bool stopped = false;
-	const uint savedSpriteNum = movie->_currentSpriteNum;
-	const uint count = channel->getScriptInstances().size();
-
-	// Before Director 7 the result of a method is that of the last behavior, even if it has none
-	const bool isOnlyLast = isMethod && g_director->getVersion() < 700;
-
-	// The handlers can change the list
-	for (uint i = 0; i < count && i < channel->getScriptInstances().size() && !stopped; i++) {
-		Datum instance = channel->getScriptInstances()[i];
-		if (instance.type != OBJECT)
-			continue;
-
-		Symbol sym = instance.u.obj->getMethod(msgName);
-		if (isOnlyLast)
-			result = sym.type == VOIDSYM ? getNull() : Datum();
-		if (sym.type == VOIDSYM)
-			continue;
-
-		movie->_currentSpriteNum = spriteNum;
-		const Datum previous = result;
-		consumed |= sendMessage(sym, instance, extraArgs, result, &stopped);
-		if (stopped && isMethod)
-			result = previous;
-		movie->_currentSpriteNum = savedSpriteNum;
+	// Without a sprite it only goes to the frame and the movie
+	SpriteMessage(const Common::String &name, const Common::Array<Datum> &args, bool allowRetVal, uint first, uint last, Kind kind = kMessage) :
+		HandlerCalls(args, allowRetVal), _name(name), _kind(kind), _channelId(first), _lastChannelId(last), _me(getNull()) {
+		_result = kind == kMethod ? Datum() : getNoAnswer();
 	}
 
-	return consumed;
-}
+	void setXtraMember(const Datum &me, const CastMemberID &memberId) {
+		_me = me;
+		_memberId = memberId;
+	}
+
+	bool isConsumed() const { return _isAnyConsumed; }
+
+protected:
+	bool getNext(Symbol &sym, Datum &me) override {
+		// The event which is being processed has its own flags
+		g_lingo->_passEvent = true;
+		g_lingo->_passCalled = false;
+
+		Movie *movie = g_director->getCurrentMovie();
+		Score *score = movie->getScore();
+
+		// Only behaviors change it
+		movie->_currentSpriteNum = _spriteNum;
+
+		while (true) {
+			Channel *channel = _channelId && _channelId < score->_channels.size() ? score->_channels[_channelId] : nullptr;
+			me = _me;
+			sym = Symbol();
+			_isBehavior = false;
+
+			switch (_step) {
+			case kStepSprite:
+				if (!_channelId && _memberId.isNull()) {
+					_step = kStepFrame;
+					break;
+				}
+
+				_isConsumed = _isStopped = false;
+				_index = 0;
+				_behaviors = channel ? channel->_scriptInstanceList : Datum();
+				_count = _behaviors.type == ARRAY ? _behaviors.u.farr->arr.size() : 0;
+				_step = kStepBehavior;
+				break;
+
+			case kStepBehavior: {
+				// The handlers can change the list. A new span has another one, before Director 7 the old one is gone then
+				const bool isGone = _index && g_director->getVersion() < 700 &&
+					(!channel || channel->_scriptInstanceList.type != ARRAY || channel->_scriptInstanceList.u.farr != _behaviors.u.farr);
+				if (_index >= _count || _index >= _behaviors.u.farr->arr.size() || _isStopped || isGone) {
+					_isAnyConsumed |= _isConsumed;
+					_step = _isConsumed || _kind == kMethod ? kStepNextSprite : kStepMember;
+					break;
+				}
+
+				me = _behaviors.u.farr->arr[_index++];
+				if (me.type != OBJECT)
+					break;
+
+				sym = me.u.obj->getMethod(_name);
+
+				// Before Director 7 the result of a method is that of the last behavior, even if it has none
+				if (_kind == kMethod && g_director->getVersion() < 700)
+					_result = sym.type == VOIDSYM ? getNull() : Datum();
+				_isBehavior = true;
+				if (sym.type != VOIDSYM)
+					movie->_currentSpriteNum = _channelId;
+				break;
+			}
+
+			case kStepMember: {
+				const CastMemberID memberId = _kind == kXtraMessage ? _memberId : channel && channel->_sprite ? channel->_sprite->_castId : CastMemberID();
+				ScriptContext *script = memberId.isNull() ? nullptr : movie->getScriptContext(kCastScript, memberId);
+				if (script && script->_functionHandlers.contains(_name))
+					sym = script->_functionHandlers[_name];
+				_step = kStepNextSprite;
+				break;
+			}
+
+			case kStepNextSprite:
+				_isAnyConsumed |= _isConsumed;
+				_step = kStepSprite;
+				if (_channelId++ >= _lastChannelId)
+					_step = _isAnyConsumed || _kind == kMethod ? kStepEnd : kStepFrame;
+				break;
+
+			case kStepFrame:
+				_isConsumed = false;
+				_step = kStepMovie;
+				me = score->_scriptChannelScriptInstance;
+				if (me.type == OBJECT)
+					sym = me.u.obj->getMethod(_name);
+				_isBehavior = true;
+				break;
+
+			case kStepMovie:
+				_step = kStepEnd;
+				if (!_isConsumed)
+					sym = movie->getMovieScriptHandler(_name);
+				break;
+
+			case kStepEnd:
+				return false;
+			}
+
+			if (sym.type != VOIDSYM)
+				return true;
+		}
+	}
+
+	void takeAnswer(const Datum &answer) override {
+		_isConsumed |= !g_lingo->_passCalled;
+		_isStopped = !g_lingo->_passEvent;
+		// The result of a handler which calls stopEvent counts for sendSprite, but not for a method of the sprite
+		if (!_isStopped || _kind != kMethod)
+			setAnswer(_result, answer, _isBehavior);
+	}
+
+	void finish() override {
+		// shortcut: the caller looks for another method then, this is too late if a behavior changed the frame before "pass"
+		if (_kind == kMethod && !_isAnyConsumed && !_isResumed)
+			return;
+		if (_allowRetVal)
+			g_lingo->push(_result);
+		else if (_kind == kMessage)
+			g_lingo->_theResult = _result;
+	}
+
+	void restore() override {
+		HandlerCalls::restore();
+		g_lingo->_passEvent = _passEvent;
+		g_lingo->_passCalled = _passCalled;
+	}
+
+private:
+	enum Step {
+		kStepSprite,
+		kStepBehavior,
+		kStepMember,
+		kStepNextSprite,
+		kStepFrame,
+		kStepMovie,
+		kStepEnd
+	};
+
+	Common::String _name;
+	Kind _kind;
+	uint _channelId, _lastChannelId;
+	Datum _me;					// For scripts without an instance
+	CastMemberID _memberId;		// Of the xtra
+	Step _step = kStepSprite;
+	Datum _behaviors;
+	uint _index = 0, _count = 0;
+	bool _isBehavior = false;
+	bool _isStopped = false;
+	bool _isConsumed = false, _isAnyConsumed = false;
+};
 
 // Calls a handler of the behaviors as a method of their sprite. They come before
 // movie scripts and builtins.
@@ -2743,29 +2887,15 @@ bool LB::callBehaviors(const Common::String &name, int nargs, bool allowRetVal) 
 		extraArgs.push_back(g_lingo->pop());
 	g_lingo->pop();
 
-	const LingoState *state = g_lingo->_state;
-	MessageCall messageCall(allowRetVal);
-	Datum result;
-	if (!sendToBehaviors(g_director->getCurrentMovie(), channel, sprite.u.i, name, extraArgs, result, true) && state == g_lingo->_state) {
+	SpriteMessage *message = new SpriteMessage(name, extraArgs, allowRetVal, sprite.u.i, sprite.u.i, SpriteMessage::kMethod);
+	const Common::SharedPtr<PendingCalls> calls(message);
+	if (message->run(calls) && !message->isConsumed()) {
 		g_lingo->push(sprite);
 		for (int i = nargs - 2; i >= 0; i--)
 			g_lingo->push(extraArgs[i]);
 		return false;
 	}
-
-	if (allowRetVal)
-		g_lingo->push(result);
 	return true;
-}
-
-// Helper: send a message to the script of the sprite's cast member.
-static bool sendToCastScript(Movie *movie, const CastMemberID &memberId, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result, const Datum &me = getNull()) {
-	if (memberId.isNull())
-		return false;
-	ScriptContext *script = movie->getScriptContext(kCastScript, memberId);
-	if (!script || !script->_functionHandlers.contains(msgName))
-		return false;
-	return sendMessage(script->_functionHandlers[msgName], me, extraArgs, result);
 }
 
 // sprite.setScriptList([[member, settings], ...]) changes the behaviors in the score
@@ -2827,33 +2957,18 @@ bool LB::callSpriteFunction(const Common::String &name, int nargs, bool allowRet
 	return true;
 }
 
-// Helper: send a message, which no sprite has handled, to the frame script, and then
-// to the movie scripts. Behaviors of other sprites do not get it.
-static void sendToFrameAndMovie(Movie *movie, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result, const Datum &me = getNull()) {
-	Datum frameScript = movie->getScore()->_scriptChannelScriptInstance;
-	if (frameScript.type == OBJECT && frameScript.u.obj->getMethod(msgName).type != VOIDSYM) {
-		setAnswer(result, callBehaviorHandler(frameScript, msgName, extraArgs), true);
-		return;
-	}
-
-	Symbol sym = movie->getMovieScriptHandler(msgName);
-	if (sym.type != VOIDSYM)
-		setAnswer(result, callMessageHandler(sym, me, extraArgs), false);
-}
-
 void LB::sendXtraMessage(int spriteId, const CastMemberID &memberId, const Common::String &name, const Common::Array<Datum> &args) {
-	Movie *movie = g_director->getCurrentMovie();
-	Channel *channel = spriteId > 0 ? movie->getScore()->getChannelById(spriteId) : nullptr;
 	Common::Array<Datum> extraArgs;
 	for (int i = (int)args.size() - 1; i >= 0; i--)
 		extraArgs.push_back(args[i]);
 	Datum me(spriteId);
 	me.type = SPRITEREF;
 
-	MessageCall messageCall(false);
-	Datum result;
-	if (!(channel && sendToBehaviors(movie, channel, spriteId, name, extraArgs, result)) && !sendToCastScript(movie, memberId, name, extraArgs, result, me))
-		sendToFrameAndMovie(movie, name, extraArgs, result, me);
+	const uint channelId = MAX(spriteId, 0);
+	SpriteMessage *message = new SpriteMessage(name, extraArgs, false, channelId, channelId, SpriteMessage::kXtraMessage);
+	const Common::SharedPtr<PendingCalls> calls(message);
+	message->setXtraMember(me, memberId);
+	message->run(calls);
 }
 
 // The handler of an object, or for callAncestor the one of its ancestors
@@ -2872,6 +2987,67 @@ static Symbol getMessageHandler(AbstractObject *object, const Common::String &ms
 static bool isObject(const Datum &d) {
 	return d.type == OBJECT || d.type == SPRITEREF || d.type == CASTREF || d.type == CASTLIBREF || d.isArray() || d.type == PARRAY;
 }
+
+// call(#message, objects)
+class ObjectCalls : public HandlerCalls {
+public:
+	ObjectCalls(const Common::String &name, const Common::Array<Datum> &args, bool allowRetVal, const Common::Array<Datum> &targets, bool ancestor, bool isSingle) :
+		HandlerCalls(args, allowRetVal), _name(name), _targets(targets), _ancestor(ancestor), _isSingle(isSingle) {
+		_result = getNull();
+	}
+
+protected:
+	bool getNext(Symbol &sym, Datum &me) override {
+		// Methods of other objects than scripts
+		const bool hasMethods = g_director->getVersion() >= 700;
+		while (_index < _targets.size()) {
+			me = _targets[_index++];
+
+			if (me.type == OBJECT && getMessageHandler(me.u.obj, _name, _ancestor).type != VOIDSYM) {
+				// A script makes an instance, which is the object
+				if (!_ancestor && (_name.equalsIgnoreCase("new") || _name.equalsIgnoreCase("birth")) &&
+						me.u.obj->getObjType() == kScriptObj && me.u.obj->getInheritanceLevel() == 1)
+					me = Datum(me.u.obj->clone());
+
+				sym = getMessageHandler(me.u.obj, _name, _ancestor);
+				return true;
+			}
+
+			if (!hasMethods || _ancestor || !isObject(me))
+				continue;
+
+			g_lingo->push(me);
+			for (int i = (int)_args.size() - 1; i >= 0; i--)
+				g_lingo->push(_args[i]);
+
+			if (LC::callOwnMethod(_name, _args.size() + 1, true)) {
+				_result = g_lingo->pop();
+			} else {
+				g_lingo->dropStack(_args.size() + 1);
+				if (_isSingle)
+					g_lingo->lingoError("Handler not defined");
+			}
+		}
+		return false;
+	}
+
+	void takeAnswer(const Datum &answer) override {
+		_result = answer;
+	}
+
+	void finish() override {
+		if (_allowRetVal)
+			g_lingo->push(_result);
+		else if (!_result.isVoid() && (_result.type != NULLVALUE || g_director->getVersion() < 700))
+			g_lingo->_theResult = _result;
+	}
+
+private:
+	Common::String _name;
+	Common::Array<Datum> _targets;	// The handlers can change the list
+	uint _index = 0;
+	bool _ancestor, _isSingle;
+};
 
 static void callObjects(int nargs, bool ancestor) {
 	bool allowRetVal = g_lingo->pop().asInt() != 0;
@@ -2901,7 +3077,6 @@ static void callObjects(int nargs, bool ancestor) {
 	else if (script.type != OBJECT && script.type != ARRAY && script.type != PARRAY && !(hasMethods && isObject(script)))
 		error = "Object expected";
 
-	// The handlers can change the list
 	Common::Array<Datum> targets;
 	if (script.isArray()) {
 		targets = script.u.farr->arr;
@@ -2924,41 +3099,9 @@ static void callObjects(int nargs, bool ancestor) {
 		return;
 	}
 
-	MessageCall messageCall(allowRetVal);
-	Datum result = getNull();
-	for (auto &target : targets) {
-		if (target.type != OBJECT || getMessageHandler(target.u.obj, msgName, ancestor).type == VOIDSYM) {
-			if (!hasMethods || ancestor || !isObject(target))
-				continue;
-
-			g_lingo->push(target);
-			for (int i = numExtraArgs - 1; i >= 0; i--)
-				g_lingo->push(extraArgs[i]);
-
-			if (LC::callOwnMethod(msgName, numExtraArgs + 1, true)) {
-				result = g_lingo->pop();
-			} else {
-				g_lingo->dropStack(numExtraArgs + 1);
-				if (isSingle)
-					g_lingo->lingoError("Handler not defined");
-			}
-
-			continue;
-		}
-
-		// A script makes an instance, which is the object
-		if (!ancestor && (msgName.equalsIgnoreCase("new") || msgName.equalsIgnoreCase("birth")) &&
-				target.u.obj->getObjType() == kScriptObj && target.u.obj->getInheritanceLevel() == 1)
-			target = Datum(target.u.obj->clone());
-
-		const Symbol sym = getMessageHandler(target.u.obj, msgName, ancestor);
-		result = callMessageHandler(sym, target, extraArgs);
-	}
-
-	if (allowRetVal)
-		g_lingo->push(result);
-	else if (!result.isVoid() && (result.type != NULLVALUE || g_director->getVersion() < 700))
-		g_lingo->_theResult = result;
+	ObjectCalls *objectCalls = new ObjectCalls(msgName, extraArgs, allowRetVal, targets, ancestor, isSingle);
+	const Common::SharedPtr<PendingCalls> calls(objectCalls);
+	objectCalls->run(calls);
 }
 
 void LB::b_call(int nargs) {
@@ -5054,33 +5197,11 @@ void LB::b_sendAllSprites(int nargs) {
 	Datum message = g_lingo->pop();
 	Common::String msgName = message.asString();
 
-	MessageCall messageCall(allowRetVal);
-	Datum result = getNoAnswer();
-	Movie *movie = g_director->getCurrentMovie();
-	Score *score = movie ? movie->getScore() : nullptr;
-	if (score) {
-		score->createScriptInstances(score->getCurrentFrameNum());
-
-		bool anyHandled = false;
-		for (uint ch = 1; ch < score->_channels.size(); ch++) {
-			Channel *channel = score->_channels[ch];
-			if (!channel)
-				continue;
-
-			bool handled = sendToBehaviors(movie, channel, ch, msgName, extraArgs, result);
-			if (!handled)
-				handled = sendToCastScript(movie, channel->_sprite ? channel->_sprite->_castId : CastMemberID(), msgName, extraArgs, result);
-			anyHandled |= handled;
-		}
-
-		if (!anyHandled)
-			sendToFrameAndMovie(movie, msgName, extraArgs, result);
-	}
-
-	if (allowRetVal)
-		g_lingo->push(result);
-	else
-		g_lingo->_theResult = result;
+	Score *score = g_director->getCurrentMovie()->getScore();
+	score->createScriptInstances(score->getCurrentFrameNum());
+	SpriteMessage *spriteMessage = new SpriteMessage(msgName, extraArgs, allowRetVal, 1, score->_channels.size() - 1);
+	const Common::SharedPtr<PendingCalls> calls(spriteMessage);
+	spriteMessage->run(calls);
 }
 
 void LB::b_sendSprite(int nargs) {
@@ -5102,26 +5223,19 @@ void LB::b_sendSprite(int nargs) {
 	int spriteNum = g_lingo->pop().asInt();
 	Common::String msgName = message.asString();
 
-	MessageCall messageCall(allowRetVal);
-	Datum result = getNoAnswer();
-	Movie *movie = g_director->getCurrentMovie();
-	Score *score = movie ? movie->getScore() : nullptr;
-	if (score && (spriteNum < 1 || spriteNum >= (int)score->_channels.size())) {
+	Score *score = g_director->getCurrentMovie()->getScore();
+	if (spriteNum < 1 || spriteNum >= (int)score->_channels.size()) {
 		// There is no such sprite, which means the frame script
-		sendToFrameAndMovie(movie, msgName, extraArgs, result);
-	} else if (score) {
-		Channel *channel = score->_channels[spriteNum];
+		spriteNum = 0;
+	} else {
+		const Channel *channel = score->_channels[spriteNum];
 		if (channel->_scriptInstanceList.isVoid() && channel->_sprite && !channel->_sprite->_behaviors.empty())
 			score->createScriptInstances(score->getCurrentFrameNum());
-
-		if (!sendToBehaviors(movie, channel, spriteNum, msgName, extraArgs, result) && !sendToCastScript(movie, channel->_sprite ? channel->_sprite->_castId : CastMemberID(), msgName, extraArgs, result))
-			sendToFrameAndMovie(movie, msgName, extraArgs, result);
 	}
 
-	if (allowRetVal)
-		g_lingo->push(result);
-	else
-		g_lingo->_theResult = result;
+	SpriteMessage *spriteMessage = new SpriteMessage(msgName, extraArgs, allowRetVal, spriteNum, spriteNum);
+	const Common::SharedPtr<PendingCalls> calls(spriteMessage);
+	spriteMessage->run(calls);
 }
 
 void LB::b_spriteBox(int nargs) {
