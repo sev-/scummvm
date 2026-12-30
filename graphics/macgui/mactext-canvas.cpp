@@ -940,7 +940,13 @@ void MacTextCanvas::render(int from, int to, ManagedSurface *target, uint32 fill
 			}
 
 			if (bboxesOnly) {
-				Common::Rect bbox(x1, _text[i].y + yOffset, xOffset, _text[i].y + yOffset + _text[i].chunks[j].font->getFontHeight());
+				// Without the space between the lines
+				const Font *font = _text[i].chunks[j].font;
+				int height = font->getFontHeight();
+				if (font->getFontAscent() >= 0 && font->getFontDescent() >= 0)
+					height = MIN(height, font->getFontAscent() + font->getFontDescent());
+
+				Common::Rect bbox(x1, _text[i].y + yOffset, xOffset, _text[i].y + yOffset + height);
 				surface->fillRect(bbox, 0xff);
 			}
 		}
