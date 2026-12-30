@@ -743,8 +743,26 @@ void Window::setStageRect(Datum datum) {
 		return;
 	}
 
-	// Unpack rect from datum
-	Common::Rect rect = Common::Rect(datum.u.farr->arr[0].asInt(), datum.u.farr->arr[1].asInt(), datum.u.farr->arr[2].asInt(), datum.u.farr->arr[3].asInt());
+	// Unpack rect from datum. The edges may be the wrong way round
+	const Common::Array<Datum> &edges = datum.u.farr->arr;
+	Common::Rect rect;
+	rect.left = edges[0].asInt();
+	rect.top = edges[1].asInt();
+	rect.right = MAX<int>(rect.left, edges[2].asInt());
+	rect.bottom = MAX<int>(rect.top, edges[3].asInt());
+	if (rect.isEmpty() && g_director->getPlatform() == Common::kPlatformMacintosh && g_director->getVersion() >= 700)
+		rect = Common::Rect();
+
+	const Graphics::MacWindowBorder &border = _window->getMacBorder();
+	if (isWindowsDirector7() && !_isStage && border.hasCaption()) {
+		// The half caption which is left over is taken from the movie, each time
+		if (_windowType == kPaletteWindowType && _options.empty())
+			rect.top += 9;
+		const Graphics::BorderOffsets &offsets = border.getOffset();
+		const uint32 flags = Graphics::kWindowBorderTitle;
+		rect.right = MAX<int>(rect.right, rect.left + border.getMinWidth(flags) - offsets.left - offsets.right);
+		rect.bottom = MAX<int>(rect.bottom, rect.top + border.getMinHeight(flags) - offsets.top - offsets.bottom);
+	}
 
 	// Without a desktop our screen is only the stage, and has to grow with it
 	Graphics::MacWindowManager *wm = g_director->_wm;
