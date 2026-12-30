@@ -210,7 +210,9 @@ void MacWindowBorder::drawScrollBar(ManagedSurface *g) {
 void MacWindowBorder::drawTitle(ManagedSurface *g, int titleOffset, int minWidth, bool active) {
 	const Graphics::Font *font = _wm->_fontMan->getFont(Graphics::MacFont(kMacFontSystem, 12));
 	int width = g->w;
-	uint32 titleColor = getOffset().dark ? _wm->_colorWhite: _wm->_colorBlack;
+
+	// The dark title bar is white while the window is not active
+	uint32 titleColor = getOffset().dark && (active || !_useInternalBorder) ? _wm->_colorWhite : _wm->_colorBlack;
 	if (!active && _useInternalBorder && !getOffset().dark)
 		titleColor = (_wm->_mode & kWMModeMacOS9) ? _wm->findBestColor(0x77, 0x77, 0x77) : _wm->findBestColor(0x88, 0x88, 0x88);
 
@@ -561,6 +563,10 @@ void MacWindowBorder::blitBorderInto(ManagedSurface &destination, uint32 flags, 
 		return;
 	}
 
+	// In Mac OS 9 the lines without a title are always black
+	if (_useInternalBorder && (_borderType == 2 || _borderType == 3) && (_wm->_mode & kWMModeMacOS9) && hasBorder(flags | kWindowBorderActive))
+		flags |= kWindowBorderActive;
+
 	NinePatchBitmap *src = _border[flags];
 
 	if (!src) {
@@ -578,6 +584,16 @@ void MacWindowBorder::blitBorderInto(ManagedSurface &destination, uint32 flags, 
 		setTitle(_title, destination.w);
 
 	src->blit(destination, 0, 0, destination.w, destination.h, _wm, maskOnly, maskColor);
+
+	const int kThickMargin = 3, kThickWidth = 8;
+	if (_useInternalBorder && !maskOnly && !isMacOS9Border() && _borderOffsets.left == kThickWidth &&
+			destination.w >= _borderOffsets.left + _borderOffsets.right && destination.h >= _borderOffsets.top + _borderOffsets.bottom) {
+		Common::Rect margin(_borderOffsets.left, _borderOffsets.top, destination.w - _borderOffsets.right, destination.h - _borderOffsets.bottom);
+		for (int i = 0; i < kThickMargin; i++) {
+			margin.grow(1);
+			destination.frameRect(margin, _wm->_colorWhite);
+		}
+	}
 
 	if (flags & kWindowBorderTitle && !maskOnly)
 		drawTitle(&destination, src->getTitleOffset(), _border[flags]->getMinWidth(), flags & kWindowBorderActive);
