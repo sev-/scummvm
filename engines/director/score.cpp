@@ -1367,27 +1367,95 @@ void Score::stepFilmLoops() {
 	if (_firstRun || _window->_playbackPaused || (_vm->getVersion() < 500 && _frameHeldByJump))
 		return;
 
-	for (auto &it : _channels) {
-		if (!it->_sprite->_cast || it->_sprite->_cast->_type != kCastFilmLoop || it->_isFilmLoopNew)
-			continue;
-
-		const FilmLoopCastMember *fl = (const FilmLoopCastMember *)it->_sprite->_cast;
-		if (fl->_score && !fl->_score->_scoreCache.empty()) {
-			if (fl->_looping) {
-				it->_filmLoopFrame += 1;
-				it->_filmLoopFrame %= fl->_score->_scoreCache.size();
-			} else if (it->_filmLoopFrame < (fl->_score->_scoreCache.size() - 1)) {
-				it->_filmLoopFrame += 1;
-			}
-		} else if (!fl->_score) {	// New ones are empty
-			warning("Score::stepFilmLoops(): invalid film loop in castId %s", it->_sprite->_castId.asString().c_str());
-		}
+	for (uint i = 0; i < _channels.size(); i++) {
+		const Common::SharedPtr<FilmLoopState> state = _channels[i]->_filmLoop;
+		if (state && !state->isNew)
+			stepFilmLoop(state, getFilmLoop(_channels[i]->_sprite->_castId));
 	}
 }
 
 void Score::beginFilmLoops() {
-	for (auto &it : _channels)
-		it->_isFilmLoopNew = false;
+	for (uint i = 0; i < _channels.size(); i++) {
+		FilmLoopCastMember *loop = getFilmLoop(_channels[i]->_sprite->_castId);
+		if (loop && (!_channels[i]->_filmLoop || _channels[i]->_filmLoop->isNew))
+			beginFilmLoop(_channels[i]->_filmLoop, loop, _channels[i]->_sprite->_castId);
+	}
+}
+
+FilmLoopCastMember *Score::getFilmLoop(CastMemberID id) {
+	CastMember *member = id.member ? _movie->getCastMember(id) : nullptr;
+	if (!member || member->_type != kCastFilmLoop)
+		return nullptr;
+	member->load();
+
+	FilmLoopCastMember *loop = (FilmLoopCastMember *)member;
+	return loop->_score && !loop->_score->_scoreCache.empty() ? loop : nullptr;	// New ones are empty
+}
+
+void Score::beginFilmLoop(Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop, CastMemberID id) {
+	// Up to D6.5 it is the old state again if the same film loop comes back
+	if (!state || g_director->getVersion() >= 700 || state->member != id)
+		state = Common::SharedPtr<FilmLoopState>(new FilmLoopState());
+
+	state->member = id;
+	state->frame = 0;
+	state->isNew = false;
+	for (auto &it : state->loops)
+		if (it)
+			it->isNew = true;
+
+	// Since D7 the film loops in the first frame begin at once, and are a frame ahead
+	if (g_director->getVersion() >= 700 && !loop->_isBusy) {
+		loop->_isBusy = true;
+		const Common::SharedPtr<FilmLoopState> current = state;
+		assignFilmLoop(current, loop);
+		stepInnerFilmLoops(current, loop);
+		loop->_isBusy = false;
+	}
+}
+
+void Score::stepFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop) {
+	if (!loop || loop->_isBusy)
+		return;
+
+	const uint last = loop->_score->_scoreCache.size() - 1;
+	if (state->frame < last)
+		state->frame++;
+	else
+		state->frame = loop->_looping ? 0 : last;
+
+	loop->_isBusy = true;
+	stepInnerFilmLoops(state, loop);
+	assignFilmLoop(state, loop);
+	loop->_isBusy = false;
+}
+
+void Score::stepInnerFilmLoops(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop) {
+	const Common::Array<Sprite *> &sprites = loop->_score->_scoreCache[state->frame]->_sprites;
+	for (uint i = 0; i < state->loops.size() && i < sprites.size(); i++) {
+		const Common::SharedPtr<FilmLoopState> inner = state->loops[i];
+		// Up to D6.5 one which leaves in this frame still goes on
+		if (inner && !inner->isNew && (g_director->getVersion() < 700 || inner->member == sprites[i]->_castId))
+			stepFilmLoop(inner, getFilmLoop(inner->member));
+	}
+}
+
+// The film loops in a new frame of this one
+void Score::assignFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop) {
+	const Common::Array<Sprite *> &sprites = loop->_score->_scoreCache[state->frame]->_sprites;
+	if (state->loops.size() < sprites.size())
+		state->loops.resize(sprites.size());
+
+	for (uint i = 0; i < sprites.size(); i++) {
+		const CastMemberID id = sprites[i]->_castId;
+		Common::SharedPtr<FilmLoopState> &inner = state->loops[i];
+		if (inner && inner->member != id)
+			inner->isNew = true;
+		if (inner && !inner->isNew)
+			continue;
+		if (FilmLoopCastMember *member = getFilmLoop(id))
+			beginFilmLoop(inner, member, id);
+	}
 }
 
 // Several sprites may show the same member, but the first one which is updated

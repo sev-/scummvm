@@ -143,6 +143,7 @@ public:
 	void drawChangedMembers();
 	Common::Array<Channel *> getStageChannels() const;
 	void drawStage(Graphics::ManagedSurface *blitTo, const Common::Rect &rect);
+	void drawSubChannels(Channel *channel, const Common::Rect &destRect, Graphics::ManagedSurface *blitTo);
 	void renderChannel(Channel *channel, const Common::Rect &rect, Graphics::ManagedSurface *blitTo = nullptr, bool invert = false, bool erase = false, bool isInFront = false);
 	void invertChannel(Channel *channel, const Common::Rect &destRect);
 

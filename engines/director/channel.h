@@ -40,6 +40,14 @@ class DigitalVideoCastMember;
 struct VideoPlayback;
 struct XtraSpriteState;
 
+// The playback of a film loop, each sprite with the loop has its own
+struct FilmLoopState {
+	CastMemberID member;
+	uint frame = 0;
+	bool isNew = true;	// Its first frame comes without a step
+	Common::Array<Common::SharedPtr<FilmLoopState>> loops;	// The film loops in its channels
+};
+
 class Channel {
 public:
 	Channel(Score *sc, Sprite *sp, int priority = 0);
@@ -169,8 +177,9 @@ public:
 	Common::Point _lastPosition; // Of the last sprite with a member
 
 	// Used in film loops
-	uint _filmLoopFrame;
-	bool _isFilmLoopNew = true;	// Its first frame comes without a step
+	Common::SharedPtr<FilmLoopState> _filmLoop;
+	uint getFilmLoopFrame() const { return _filmLoop && !_filmLoop->isNew ? _filmLoop->frame : 0; }
+	void restartFilmLoop() { if (_filmLoop) _filmLoop->isNew = true; }
 
 	Common::Rect _lastRenderedBbox;
 	Common::Point _lastRenderedPos;	// Of the registration point

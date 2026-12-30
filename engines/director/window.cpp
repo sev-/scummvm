@@ -47,6 +47,7 @@
 #include "director/sprite.h"
 #include "director/castmember/castmember.h"
 #include "director/castmember/digitalvideo.h"
+#include "director/castmember/filmloop.h"
 #include "director/castmember/text.h"
 #include "director/debugger/debugtools.h"
 #include "graphics/managed_surface.h"
@@ -198,8 +199,8 @@ void Window::drawChannelBox(Director::Movie *currentMovie, Graphics::ManagedSurf
 		Common::Rect bbox = channel->getBbox();
 		blitTo->frameRect(bbox, g_director->_wm->_colorWhite);
 
-		font->drawString(blitTo, Common::String::format("m: %d, l: %d, ch: %d, fr: %d", channel->_sprite->_castId.member, channel->_sprite->_castId.castLib, selectedChannel, channel->_filmLoopFrame ? channel->_filmLoopFrame : channel->_movieTime), bbox.left + 3, bbox.top + 3, 128, g_director->_wm->_colorBlack);
-		font->drawString(blitTo, Common::String::format("m: %d, l: %d, ch: %d, fr: %d", channel->_sprite->_castId.member, channel->_sprite->_castId.castLib, selectedChannel, channel->_filmLoopFrame ? channel->_filmLoopFrame : channel->_movieTime), bbox.left + 2, bbox.top + 2, 128, g_director->_wm->_colorWhite);
+		font->drawString(blitTo, Common::String::format("m: %d, l: %d, ch: %d, fr: %d", channel->_sprite->_castId.member, channel->_sprite->_castId.castLib, selectedChannel, channel->getFilmLoopFrame() ? channel->getFilmLoopFrame() : channel->_movieTime), bbox.left + 3, bbox.top + 3, 128, g_director->_wm->_colorBlack);
+		font->drawString(blitTo, Common::String::format("m: %d, l: %d, ch: %d, fr: %d", channel->_sprite->_castId.member, channel->_sprite->_castId.castLib, selectedChannel, channel->getFilmLoopFrame() ? channel->getFilmLoopFrame() : channel->_movieTime), bbox.left + 2, bbox.top + 2, 128, g_director->_wm->_colorWhite);
 	}
 }
 
@@ -235,6 +236,22 @@ void Window::showTextCursor() {
 			invertTextCursor();
 		return;
 	}
+}
+
+// A film loop or a movie, there can be others in it
+void Window::drawSubChannels(Channel *channel, const Common::Rect &destRect, Graphics::ManagedSurface *blitTo) {
+	FilmLoopCastMember *loop = (FilmLoopCastMember *)channel->_sprite->_cast;
+	if (loop->_isBusy)
+		return;
+
+	loop->_isBusy = true;
+	for (auto &it : *channel->getSubChannels()) {
+		if (it.hasSubChannels())
+			drawSubChannels(&it, destRect, blitTo);
+		else
+			inkBlitFrom(&it, destRect, blitTo);
+	}
+	loop->_isBusy = false;
 }
 
 void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics::ManagedSurface *blitTo, bool invert, bool erase, bool isInFront) {
@@ -290,10 +307,7 @@ void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics:
 
 		if (ch->_visible && !ch->_hideFromStage) {
 			if (ch->hasSubChannels()) {
-				Common::Array<Channel> *list = ch->getSubChannels();
-				for (auto &k : *list) {
-					inkBlitFrom(&k, r, blitTo);
-				}
+				drawSubChannels(ch, r, blitTo);
 			} else {
 				inkBlitFrom(ch, r, blitTo);
 				if ((ch == channel) && invert)
@@ -498,8 +512,7 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 			continue;
 
 		if (chan->hasSubChannels()) {
-			for (auto &k : *chan->getSubChannels())
-				inkBlitFrom(&k, r, blitTo);
+			drawSubChannels(chan, r, blitTo);
 		} else {
 			inkBlitFrom(chan, r, blitTo);
 			if (chan == hiliteChannel)
@@ -558,8 +571,8 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 				Common::Rect bbox = channel->getBbox();
 				blitTo->frameRect(bbox, g_director->_wm->_colorWhite);
 
-				font->drawString(blitTo, Common::String::format("m: %d, l: %d, ch: %d, fr: %d", channel->_sprite->_castId.member, channel->_sprite->_castId.castLib, i, channel->_filmLoopFrame ? channel->_filmLoopFrame : channel->_movieTime), bbox.left + 3, bbox.top + 3, 128, g_director->_wm->_colorBlack);
-				font->drawString(blitTo, Common::String::format("m: %d, l: %d, ch: %d, fr: %d", channel->_sprite->_castId.member, channel->_sprite->_castId.castLib, i, channel->_filmLoopFrame ? channel->_filmLoopFrame : channel->_movieTime), bbox.left + 2, bbox.top + 2, 128, g_director->_wm->_colorWhite);
+				font->drawString(blitTo, Common::String::format("m: %d, l: %d, ch: %d, fr: %d", channel->_sprite->_castId.member, channel->_sprite->_castId.castLib, i, channel->getFilmLoopFrame() ? channel->getFilmLoopFrame() : channel->_movieTime), bbox.left + 3, bbox.top + 3, 128, g_director->_wm->_colorBlack);
+				font->drawString(blitTo, Common::String::format("m: %d, l: %d, ch: %d, fr: %d", channel->_sprite->_castId.member, channel->_sprite->_castId.castLib, i, channel->getFilmLoopFrame() ? channel->getFilmLoopFrame() : channel->_movieTime), bbox.left + 2, bbox.top + 2, 128, g_director->_wm->_colorWhite);
 			}
 		}
 	}

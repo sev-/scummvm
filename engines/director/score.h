@@ -53,6 +53,8 @@ class Cursor;
 class Channel;
 class Sprite;
 class CastMember;
+class FilmLoopCastMember;
+struct FilmLoopState;
 class AudioDecoder;
 struct BehaviorElement;
 struct SpriteInfo;
@@ -188,6 +190,11 @@ public:
 	void updateFrameSprites();
 	void stepFilmLoops();
 	void beginFilmLoops();
+	FilmLoopCastMember *getFilmLoop(CastMemberID id);	// If it has frames
+	void beginFilmLoop(Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop, CastMemberID id);
+	void stepFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop);
+	void stepInnerFilmLoops(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop);
+	void assignFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop);
 	void updateSprites(RenderMode mode = kRenderModeNormal, bool withClean = false);
 	void clearAutoPuppets();
 	bool renderPrePaletteCycle(RenderMode mode = kRenderModeNormal);

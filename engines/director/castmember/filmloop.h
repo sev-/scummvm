@@ -81,6 +81,7 @@ public:
 	Common::Array<uint16> _subchannelIds; // In the score of the loop
 
 	Score *_score;
+	bool _isBusy = false;	// Against film loops which contain themselves
 
 private:
 	void resolveCastLib(CastMemberID &id);
