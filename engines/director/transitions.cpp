@@ -159,7 +159,7 @@ static int divUp(int a, int b) {
 }
 
 // A transition consists of small steps of the chunk size. For more than fit into its time several are shown at once
-static void initTransSteps(TransParams &t, int limit, bool isEven = true) {
+static void initTransSteps(TransParams &t, int limit, bool isEven = true, bool isCoarse = false) {
 	t.limit = MAX(limit, 1);
 	t.perStep = 0;
 
@@ -179,17 +179,21 @@ static void initTransSteps(TransParams &t, int limit, bool isEven = true) {
 		}
 	} else {
 		// All pictures have the same number of small steps. It gets lower while the time between them is long enough
+		int slice = t.duration;
 		t.perStep = t.limit;
 
 		for (int count = 1; t.perStep > 1;) {
 			count += count / 4 + 1;
-			if (t.duration / count < 1000 / 60)
+			if (t.duration / count < 1000 / (isCoarse ? 30 : 60))
 				break;
 
 			t.perStep = divUp(t.limit, count);
+			slice = t.duration / count;
 		}
 
 		t.steps = divUp(t.limit, t.perStep);
+		if (isCoarse)
+			t.duration = slice * t.steps;	// Not corrected here
 
 		// The complete picture is there instead of an incomplete last one
 		if (!t.isLastAtOnce && t.limit % t.perStep) {
@@ -951,6 +955,22 @@ void Window::dissolveTrans(TransParams &t, Common::Rect &clipRect, Graphics::Man
 		break;
 	}
 
+	// Since D7 all of these are small squares on Windows
+	const bool isCoarse = isPixels && isNew && g_director->getPlatform() == Common::kPlatformWindows;
+	if (isCoarse) {
+		const bool isBits = t.type == kTransDissolveBits || t.type == kTransDissolveBitsFast;
+		w = clipRect.width();
+		h = clipRect.height();
+
+		int size = isBits ? chunk / (8 * g_director->_pixelformat.bytesPerPixel) : chunk;
+		size = MAX(size, w * h >= 500000 ? 3 : w * h >= 50000 ? 2 : 1);
+		if (t.duration < 500)
+			size *= 2;
+
+		t.xStepSize = t.yStepSize = size;
+		isPixels = false;
+	}
+
 	if (!isPixels) {
 		w = divUp(w, t.xStepSize);
 		h = divUp(h, t.yStepSize);
@@ -975,14 +995,14 @@ void Window::dissolveTrans(TransParams &t, Common::Rect &clipRect, Graphics::Man
 		initTransSteps(t, limit + 1, false);
 	} else if (isNew) {
 		perStep = MIN(w, h);
-		initTransSteps(t, MAX(w, h));
+		initTransSteps(t, MAX(w, h), true, isCoarse);
 	} else {
 		initTransSteps(t, w * h);
 	}
 
 	// The fast ones have no delay between the pictures. Here they take the shortest time in which one can see them
 	const uint32 end = t.startTime + t.duration;
-	const bool isFast = t.type == kTransDissolvePixelsFast || t.type == kTransDissolveBitsFast;
+	const bool isFast = (t.type == kTransDissolvePixelsFast || t.type == kTransDissolveBitsFast) && !isCoarse;
 	if (isFast) {
 		t.duration = 250;
 		initTransSteps(t, t.limit, false);
@@ -1108,6 +1128,7 @@ void Window::dissolvePatternsTrans(TransParams &t, Common::Rect &clipRect, Graph
 	Graphics::ManagedSurface *composeSurface = _window->getSurface();
 	const int kPatternSteps = ARRAYSIZE(dissolvePatterns);
 
+	const bool isWindows = g_director->getVersion() >= 700 && g_director->getPlatform() == Common::kPlatformWindows;
 	int chunk = t.chunkSize, first = MAX(chunk / 2, 1);
 	if (g_director->getVersion() >= 700) {
 		chunk = (chunk + 1) / 2;
@@ -1120,13 +1141,19 @@ void Window::dissolvePatternsTrans(TransParams &t, Common::Rect &clipRect, Graph
 		first = chunk + 1;
 	}
 
+	int limit = divUp(MAX(kPatternSteps - first, 0), chunk) + 1;
+	if (isWindows) {
+		first = 1;
+		limit = divUp(kPatternSteps, chunk);
+	}
+
 	t.isLastAtOnce = true;
-	initTransSteps(t, divUp(MAX(kPatternSteps - first, 0), chunk) + 1, false);
+	initTransSteps(t, limit, false);
 	if (g_director->getVersion() >= 700)
 		t.duration = t.duration * chunk * t.limit / kPatternSteps;
 
-	// The patterns are aligned to the stage, since D7 to the area
-	const bool isAreaAligned = g_director->getVersion() >= 700;
+	// The patterns are aligned to the stage, since D7 to the area, but not on Windows
+	const bool isAreaAligned = g_director->getVersion() >= 700 && !isWindows;
 	const int left = isAreaAligned ? clipRect.left : 0, top = isAreaAligned ? clipRect.top : 0;
 
 	for (int i = 1; i <= t.steps; i++) {
