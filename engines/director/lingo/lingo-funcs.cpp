@@ -142,6 +142,8 @@ void Lingo::leaveFrame(Score *score) {
 	if (!score->getNextFrame())	// there is no marker
 		return;
 
+	score->_nextFrameDelay = 0;	// A jump ends the delay command
+
 	// Since the frames are not going to be consecutive, we might run into
 	// an endge case, so better kill behaviors proactively.
 	// Their endSprite handlers run now, only this script is frozen.

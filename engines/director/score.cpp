@@ -587,6 +587,9 @@ bool Score::isWaitingForNextFrame() {
 				_nextFrameTime = g_system->getMillis();
 			}
 			keepWaiting = true;
+		} else {
+			_waitForClick = false;
+			renderCursor(_movie->getWindow()->getMousePos());
 		}
 	} else if (_waitForVideoChannel) {
 		DigitalVideoCastMember *video = _channels[_waitForVideoChannel]->getVideo();
@@ -595,7 +598,7 @@ bool Score::isWaitingForNextFrame() {
 		} else {
 			_waitForVideoChannel = 0;
 		}
-	} else if (g_system->getMillis() < _nextFrameTime) {
+	} else if (g_system->getMillis() < _nextFrameTime && !goingTo) {
 		keepWaiting = true;
 	}
 
@@ -1021,8 +1024,7 @@ void Score::update() {
 // Since Director 6 "go" and "play" in a frame event or an event of a window show the new frame at once. A handler with "go" goes
 // on after that, and then the other sprites get the event. "go" in stepFrame does the same since Director 4.
 void Score::finishJump(uint32 frozenCount, uint16 firstVersion) {
-	while (_version >= firstVersion && _haveInteractivity && _nextFrame && _playState != kPlayStopped && _window->_nextMovie.movie.empty() &&
-			g_system->getMillis() >= _nextFrameDelay) {
+	while (_version >= firstVersion && _haveInteractivity && _nextFrame && _playState != kPlayStopped && _window->_nextMovie.movie.empty()) {
 		// Director 4 calls the actorList again for the new frame. If that always jumps, it crashes
 		if (_jumpDepth >= 64) {
 			warning("Score::finishJump(): Stopping runaway recursion of \"go\" in stepFrame");
