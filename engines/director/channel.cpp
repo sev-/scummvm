@@ -792,6 +792,9 @@ static bool isInQuad(const double *quad, const Common::Point &pos) {
 CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 	if (!_visible)
 		return kCollisionNo;
+	// It can have a size
+	if (_drawnEmpty && !_sprite->_cast && !_sprite->isQDShape() && g_director->getVersion() >= 500)
+		return kCollisionNo;
 
 	// A sprite that was moved is still found at the old place until it is drawn
 	const Common::Rect bbox = _drawnEmpty ? getBbox() : _drawnBbox;
