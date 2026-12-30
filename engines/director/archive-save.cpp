@@ -250,12 +250,19 @@ static bool canSaveCasts(const Common::Array<Cast *> &casts, const Common::Strin
 	return true;
 }
 
-static Common::OutSaveFile *openSaveFile(const Common::String &filename, Common::String &saveFileName) {
+// Names of saved files cannot have folders
+static const char *const kFolderMark = "%2F";
+
+// A name without a folder belongs to the folder of the archive
+static Common::OutSaveFile *openSaveFile(const Common::String &filename, const Common::Path &archivePath, Common::String &saveFileName) {
 	// Normalise the name the same way the movie loader does, so the key
 	// the save is stored under matches the one used when the movie is later loaded by fileName.
 	// Otherwise e.g. saving "C:\SCORES.DXR" and loading it back (which resolves
 	// to "SCORES.DXR") would not find the saved file.
-	saveFileName = g_director->getTargetName() + "-" + convertPath(filename);
+	Common::Path path(convertPath(filename), g_director->_dirSeparator);
+	if (!filename.contains(g_director->_dirSeparator) && !filename.contains(':'))
+		path = archivePath.getParent().join(path);
+	saveFileName = g_director->getTargetName() + "-" + replaceAll(path.toString('/'), "/", kFolderMark);
 
 	// Don't open the save file as compressed which doesn't support seeking
 	Common::OutSaveFile *saveFile = g_engine->getSaveFileManager()->openForSaving(saveFileName, false);
@@ -320,7 +327,7 @@ bool Archive::writeToFile(Common::String filename, Movie *movie, Cast *cast) {
 	}
 
 	Common::String saveFileName;
-	Common::OutSaveFile *saveFile = openSaveFile(filename, saveFileName);
+	Common::OutSaveFile *saveFile = openSaveFile(filename, getPathName(), saveFileName);
 	return saveFile && closeSaveFile(saveFile, saveFileName, writeResources(resources, *saveFile));
 }
 
@@ -663,7 +670,7 @@ bool RIFXArchive::writeToFile(Common::String filename, Movie *movie, Cast *cast)
 		return false;
 
 	Common::String saveFileName;
-	Common::OutSaveFile *saveFile = openSaveFile(filename, saveFileName);
+	Common::OutSaveFile *saveFile = openSaveFile(filename, getPathName(), saveFileName);
 	return saveFile && closeSaveFile(saveFile, saveFileName, writeChunks(file, saveFile));
 }
 
@@ -1086,11 +1093,16 @@ Common::SeekableReadStream *SavedArchive::createReadStreamForMember(const Common
 	return result;
 }
 
+// Derive the original file name from the save file name
+// Save files are named target_name-save_filename
+// Normalise it with convertPath.
+Common::String SavedArchive::getOriginalName(const Common::String &fileName) const {
+	Common::String name = replaceAll(fileName.substr(_target.size() + 1), kFolderMark, Common::String(g_director->_dirSeparator));
+	return Common::Path(convertPath(name), g_director->_dirSeparator).toString();
+}
+
 bool SavedArchive::_addFile(const Common::String &fileName) {
-	// Derive the original file name from the save file name
-	// Save files are named target_name-save_filename
-	// Normalise it with convertPath.
-	Common::String origFileName = convertPath(fileName.substr(_target.size() + 1));
+	const Common::String origFileName = getOriginalName(fileName);
 	if (!_files.contains(origFileName)) {
 		debugC(3, kDebugLoading, "Found save file: %s -> %s", fileName.c_str(), fileName.c_str());
 
@@ -1101,7 +1113,7 @@ bool SavedArchive::_addFile(const Common::String &fileName) {
 }
 
 void SavedArchive::_removeFile(const Common::String &fileName) {
-	_files.erase(convertPath(fileName.substr(_target.size() + 1)));
+	_files.erase(getOriginalName(fileName));
 }
 
 } // End of namespace Director

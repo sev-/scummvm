@@ -156,6 +156,8 @@ bool compareStringEquality(const Common::String &s1, const Common::String &s2);
 // Our implementation of strstr() with Director character order
 
 Common::String encodePathForDump(const Common::String &path);
+// Unlike Common::replace(), which only changes the first one
+Common::String replaceAll(const Common::String &text, const Common::String &what, const Common::String &with);
 
 uint getUTF8Length(byte c);
 bool isUTF8Char(const byte *data, uint size);
