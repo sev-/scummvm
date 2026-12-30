@@ -1770,6 +1770,16 @@ Common::String joinStrings(const Common::String &s1, const Common::String &s2) {
 	return s1.substr(0, s1.size() - 4) + decodeJapanese(bytes).encode(Common::kUtf8);
 }
 
+Common::String replaceAll(const Common::String &text, const Common::String &what, const Common::String &with) {
+	Common::String result;
+	size_t start = 0, pos;
+	while ((pos = text.find(what, start)) != Common::String::npos) {
+		result += text.substr(start, pos - start) + with;
+		start = pos + what.size();
+	}
+	return result + text.substr(start);
+}
+
 Common::String encodePathForDump(const Common::String &path) {
 	return Common::Path(path, g_director->_dirSeparator).punycodeEncode().toString();
 }

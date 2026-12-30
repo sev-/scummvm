@@ -322,6 +322,8 @@ public:
 	void _removeFile(const Common::String &path);
 
 private:
+	Common::String getOriginalName(const Common::String &fileName) const;
+
 	typedef Common::HashMap<Common::String, Common::String, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> FileMap;
 	FileMap _files;
 	Common::String _target;
