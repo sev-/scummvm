@@ -103,6 +103,11 @@ static Closest getClosest(const Vec &center, const Vec &core, const Obstacle &ob
 	}
 
 	const Vec *corners = obstacle.corners;
+	if (core.x() == 0 && core.y() == 0 && core.z() == 0) {	// A ball
+		closest.add(center, getClosestOnTriangle(center, corners[0], corners[1], corners[2]));
+		return closest;
+	}
+
 	for (int i = 0; i < 8; i++) {
 		const Vec corner = getCorner(center, core, i);
 		closest.add(corner, getClosestOnTriangle(corner, corners[0], corners[1], corners[2]));

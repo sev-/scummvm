@@ -340,6 +340,7 @@ MODULE_OBJS += \
 	vendor/u3d/CIFXBitStreamX.o \
 	vendor/u3d/IFXHistogramDynamic.o \
 	w3d/w3d.o \
+	w3d/w3dcloth.o \
 	w3d/w3dcollision.o \
 	w3d/w3dcontacts.o \
 	w3d/w3dcontroller.o \
@@ -375,6 +376,7 @@ MODULE_OBJS += \
 	vendor/u3d/CIFXBitStreamX.o \
 	vendor/u3d/IFXHistogramDynamic.o \
 	w3d/w3d.o \
+	w3d/w3dcloth.o \
 	w3d/w3dcollision.o \
 	w3d/w3dcontacts.o \
 	w3d/w3dcontroller.o \
