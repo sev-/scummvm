@@ -58,8 +58,8 @@ bool Score::loadCachedFrame(int frameNum, bool loadCast) {
 	if (isNext && frameNum > 1) {
 		// A rate which stays the same is no change, it does not end puppetTempo
 		MainChannels &main = _currentFrame->_mainChannels;
-		const int16 frameRate = main.getFrameRate(_version);
-		if (frameRate && frameRate == _scoreCache[frameNum - 2]->_mainChannels.getFrameRate(_version))
+		const int16 frameRate = main.getFrameRate(_fileVersion);
+		if (frameRate && frameRate == _scoreCache[frameNum - 2]->_mainChannels.getFrameRate(_fileVersion))
 			main.tempo = 0;
 	}
 

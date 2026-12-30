@@ -179,7 +179,7 @@ void Score::updateStageTempo() {
 		return;
 
 	applyPuppetTempo();
-	const int16 rate = _currentFrame->_mainChannels.getFrameRate(_version);
+	const int16 rate = _currentFrame->_mainChannels.getFrameRate(_fileVersion);
 	_currentFrame->_mainChannels.tempo = 0;
 
 	if (rate) {
@@ -724,7 +724,7 @@ void Score::updateJumpTempo(uint32 prevFrameNumber) {
 		return;
 
 	// From D8 "go to the frame" keeps the frame as it is
-	if (_curFrameNumber == prevFrameNumber && g_director->getVersion() >= 800 && _version >= kFileVer600)
+	if (_curFrameNumber == prevFrameNumber && g_director->getVersion() >= 800 && _fileVersion >= kFileVer600)
 		return;
 
 	uint32 start = 0;
@@ -743,7 +743,7 @@ void Score::updateJumpTempo(uint32 prevFrameNumber) {
 	}
 
 	for (uint32 i = _curFrameNumber - 1; i > start; i--) {
-		const int16 frameRate = _scoreCache[i - 1]->_mainChannels.getFrameRate(_version);
+		const int16 frameRate = _scoreCache[i - 1]->_mainChannels.getFrameRate(_fileVersion);
 		if (frameRate) {
 			_currentFrameRate = frameRate;
 			_frameTicks = 0;
@@ -764,7 +764,7 @@ void Score::updateNextFrameTime() {
 	// Clips of an overview keep the tempo of their file
 	const byte tempo = _movie->_isClip ? 0 : main.tempo;
 	const int16 tempoCuePoint = main.tempoCuePoint;
-	const int16 frameRate = _movie->_isClip ? 0 : main.getFrameRate(_version);
+	const int16 frameRate = _movie->_isClip ? 0 : main.getFrameRate(_fileVersion);
 	if (isPuppet)
 		main.tempo = 0;
 
@@ -780,12 +780,12 @@ void Score::updateNextFrameTime() {
 		_nextFrameTime = _frameStartTime + (_movie->_updateLock ? 0 : getFrameRateDelay());
 		debugC(5, kDebugEvents, "Score::updateNextFrameTime(): setting _nextFrameTime to %d based on a framerate of %d", _nextFrameTime, _currentFrameRate);
 	} else {
-		if (_version < kFileVer600) {
-			const bool waitForClickOnly = _version < kFileVer300;
+		if (_fileVersion < kFileVer600) {
+			const bool waitForClickOnly = _fileVersion < kFileVer300;
 			int maxDelay = 60;
-			if (_version < kFileVer300) {
+			if (_fileVersion < kFileVer300) {
 				maxDelay = 120;
-			} else if (_version < kFileVer400) {
+			} else if (_fileVersion < kFileVer400) {
 				// Director 3 has a slider that goes up to 120, but any value
 				// beyond 95 gets converted into a video wait instruction.
 				maxDelay = 95;
@@ -1129,7 +1129,8 @@ void Score::enterNextFrame(bool isInEvent) {
 	// then call the stepMovie hook (if one exists)
 	// D4 and above only call it if _allowOutdatedLingo is enabled.
 	count = _window->frozenLingoStateCount();
-	if (!_window->_playbackPaused && (_version < kFileVer400 || _movie->_allowOutdatedLingo)) {
+
+	if (!_window->_playbackPaused && (_fileVersion < kFileVer400 || _movie->_allowOutdatedLingo)) {
 		_movie->processEvent(kEventStepMovie);
 	}
 	// If this stepMovie call is frozen, drop the next enterFrame event
@@ -2415,7 +2416,7 @@ void Score::playSoundChannel(bool puppetOnly, bool sound1Changed, bool sound2Cha
 	sound->_synthPlace = _currentFrame->_mainChannels.soundPlace;
 	CastMemberID sound1 = _currentFrame->_mainChannels.sound1;
 	CastMemberID sound2 = _currentFrame->_mainChannels.sound2;
-	if (_version < kFileVer400) {
+	if (_fileVersion < kFileVer400) {
 		// Without a type the cell is empty, whatever the number is
 		if (!_currentFrame->_mainChannels.soundType1)
 			sound1 = CastMemberID();
@@ -2588,7 +2589,7 @@ void Score::loadFrames(Common::SeekableReadStreamEndian &stream, uint16 version,
 	_currentPaletteId = CastMemberID(0, 0);
 
 	// Prepare frameOffsets
-	_version = version;
+	_fileVersion = _version = version;
 
 	// Pre-computing number of frames, as sometimes the frameNumber in stream mismatches
 	debugC(1, kDebugLoading, "Score::loadFrames(): Precomputing total number of frames! First frame pos: 0x%x",
@@ -2646,6 +2647,12 @@ void Score::loadFrames(Common::SeekableReadStreamEndian &stream, uint16 version,
 		}
 	}
 
+	// Later versions convert the score, and play it like an own one. VideoWorks keeps its rules
+	if (_fileVersion >= kFileVer100)
+		_version = MAX<uint32>(_fileVersion, fileVersion(g_director->getVersion()));
+	if (_version >= kFileVer600 && _fileVersion < kFileVer600)
+		convertScoreScripts();
+
 	_currentFrame->reset();
 
 	loadFrame(1, true);
@@ -2693,7 +2700,82 @@ SpriteInfo Score::loadSpriteInfo(int spriteId, bool skipLog) {
 	return info;
 }
 
+// In scores before D6 a sprite lasts as long as its member and its script stay the same.
+// The script becomes its only behavior.
+void Score::convertScoreScripts() {
+	uint32 id = 0;
+	for (uint channel = 0; channel < _currentFrame->_sprites.size(); channel++) {
+		for (uint first = 0, last; first < _scoreCache.size(); first = last + 1) {
+			last = first;
+			const Sprite *sprite = _scoreCache[first]->_sprites[channel];
+			if (sprite->_spriteType == kInactiveSprite || !sprite->_castId.member)
+				continue;
+
+			for (; last + 1 < _scoreCache.size(); last++) {
+				const Sprite *next = _scoreCache[last + 1]->_sprites[channel];
+				if (next->_spriteType == kInactiveSprite || next->_castId != sprite->_castId || next->_scriptId != sprite->_scriptId)
+					break;
+			}
+
+			id += 3;
+
+			for (uint i = first; i <= last; i++) {
+				Sprite *it = _scoreCache[i]->_sprites[channel];
+				it->_spriteListIdx = id;
+				it->_spriteInfo.startFrame = first + 1;
+				it->_spriteInfo.endFrame = last + 1;
+
+				if (it->_scriptId.member) {
+					BehaviorElement behavior;
+					behavior.memberID = it->_scriptId;
+					it->_behaviors.push_back(behavior);
+				}
+			}
+		}
+	}
+
+	for (uint first = 0, last; first < _scoreCache.size(); first = last + 1) {
+		last = first;
+		BehaviorElement behavior;
+		behavior.memberID = _scoreCache[first]->_mainChannels.actionId;
+		if (!behavior.memberID.member)
+			continue;
+
+		while (last + 1 < _scoreCache.size() && _scoreCache[last + 1]->_mainChannels.actionId == behavior.memberID)
+			last++;
+
+		id += 3;
+
+		for (uint i = first; i <= last; i++) {
+			MainChannels &main = _scoreCache[i]->_mainChannels;
+			main.scriptSpriteListIdx = id;
+			main.scriptSpriteInfo.startFrame = first + 1;
+			main.scriptSpriteInfo.endFrame = last + 1;
+			main.behaviors.push_back(behavior);
+		}
+	}
+}
+
 void Score::loadFrameSpriteDetails(bool skipLog) {
+	if (_fileVersion < kFileVer600) {
+		const Frame *frame = _scoreCache[_curFrameNumber - 1];
+		for (uint i = 0; i < _currentFrame->_sprites.size(); i++) {
+			Sprite *sprite = _currentFrame->_sprites[i];
+			const Sprite *converted = frame->_sprites[i];
+			if (sprite->_spriteListIdx != converted->_spriteListIdx)
+				sprite->_copyBackMask |= kSCBSpriteListIdx;
+
+			sprite->_spriteListIdx = converted->_spriteListIdx;
+			sprite->_spriteInfo = converted->_spriteInfo;
+			sprite->_behaviors = converted->_behaviors;
+		}
+
+		_currentFrame->_mainChannels.scriptSpriteListIdx = frame->_mainChannels.scriptSpriteListIdx;
+		_currentFrame->_mainChannels.scriptSpriteInfo = frame->_mainChannels.scriptSpriteInfo;
+		_currentFrame->_mainChannels.behaviors = frame->_mainChannels.behaviors;
+		return;
+	}
+
 	Common::MemoryReadStreamEndian *stream = nullptr;
 	for (uint i = 0; i < _currentFrame->_sprites.size(); i++) {
 		Sprite *sprite = _currentFrame->_sprites[i];
@@ -2909,7 +2991,7 @@ bool Score::readOneFrame() {
 
 		while (frameSize != 0) {
 
-			if (_version < kFileVer400) {
+			if (_fileVersion < kFileVer400) {
 				channelSize = _framesStream->readByte() * 2;
 				channelOffset = _framesStream->readByte() * 2;
 				frameSize -= channelSize + 2;
@@ -2919,7 +3001,7 @@ bool Score::readOneFrame() {
 				frameSize -= channelSize + 4;
 			}
 
-			_currentFrame->readChannel(*_framesStream, channelOffset, channelSize, _version);
+			_currentFrame->readChannel(*_framesStream, channelOffset, channelSize, _fileVersion);
 		}
 
 		if (debugChannelSet(9, kDebugLoading)) {

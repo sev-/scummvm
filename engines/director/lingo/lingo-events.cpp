@@ -911,7 +911,10 @@ void Movie::broadcastEvent(LEvent event) {
 	// Each sprite is an independent recipient. A script can go to another frame,
 	// then the event goes on with the sprites in there.
 	Common::Queue<LingoEvent> queue;
-	for (uint i = 1; i < _score->_channels.size(); i++) {
+
+	// In movies before D6 the sprites did not get these. A script without handlers would run in each frame
+	const bool isFrameOnly = (_version < kFileVer600 || _allowOutdatedLingo) && (event == kEventEnterFrame || event == kEventExitFrame);
+	for (uint i = 1; i < _score->_channels.size() && !isFrameOnly; i++) {
 		if (_score->_channels[i] && _score->_channels[i]->_sprite) {
 			queueEvent(queue, event, i);
 			_lingo->processEvents(queue, false);
@@ -1209,7 +1212,7 @@ static void setBehaviorProp(Datum &instance, const Common::String &name, const D
 
 // Behaviors in the list of a sprite which do not have the number of a sprite yet get it
 void Score::updateBehaviorSpriteNums(const Datum &list) {
-	if (g_director->getVersion() < 800 || list.type != ARRAY)
+	if (_fileVersion < kFileVer800 || list.type != ARRAY)
 		return;
 
 	for (uint i = 0; i < _channels.size(); i++) {
@@ -1252,17 +1255,20 @@ Datum Score::createScriptInstance(BehaviorElement *element, int channelId) {
 	if (_version < kFileVer700 && channelId)
 		_movie->_currentSpriteNum = channelId;
 
-	if (scr->getMethod("new").type == HANDLER) {
+	const bool isOldScript = _fileVersion < kFileVer600;	// It gets no new message
+	if (isOldScript || scr->getMethod("new").type == HANDLER) {
 		// The handler has to finish before the behavior gets its parameters.
 		// What it returns does not matter.
 		instance = scr->clone();
 		setBehaviorProp(instance, "spriteNum", spriteNum);
 
-		int frame = g_lingo->_state->callstack.size();
-		g_lingo->push(instance);
-		LC::call(instance.u.obj->getMethod("new"), 1, false);
+		if (!isOldScript) {
+			int frame = g_lingo->_state->callstack.size();
+			g_lingo->push(instance);
+			LC::call(instance.u.obj->getMethod("new"), 1, false);
 
-		g_lingo->execute(frame);
+			g_lingo->execute(frame);
+		}
 	} else {
 		g_lingo->push(scr);
 		LC::call("new", 1, true);

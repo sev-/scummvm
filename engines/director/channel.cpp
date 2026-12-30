@@ -1375,12 +1375,12 @@ bool Channel::hasMouseBehavior(bool isRollover) const {
 
 	if (_scriptInstanceList.isVoid()) {
 		for (auto &it : _sprite->_behaviors)
-			if (Sprite::hasMouseHandler(_sprite->_movie->getScriptContext(kScoreScript, it.memberID), isRollover))
+			if (_sprite->hasMouseHandler(_sprite->_movie->getScriptContext(kScoreScript, it.memberID), isRollover))
 				return true;
 	}
 
 	for (auto &it : getScriptInstances())
-		if (it.type == OBJECT && it.u.obj->getObjType() == kScriptObj && Sprite::hasMouseHandler(static_cast<ScriptContext *>(it.u.obj), isRollover))
+		if (it.type == OBJECT && it.u.obj->getObjType() == kScriptObj && _sprite->hasMouseHandler(static_cast<ScriptContext *>(it.u.obj), isRollover))
 			return true;
 
 	return false;

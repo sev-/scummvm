@@ -1852,7 +1852,7 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 		// Register this context's functions with the containing archive.
 		if (scriptType == kScoreScript || scriptType == kMovieScript)
 			_assemblyArchive->addFunctionHandlers(_assemblyContext);
-		if (scriptType == kScoreScript && version >= kFileVer600)
+		if (scriptType == kScoreScript && g_director->getVersion() >= 600)
 			_assemblyContext->defineGenericHandlers();
 	}
 

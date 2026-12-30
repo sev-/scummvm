@@ -1606,6 +1606,20 @@ uint16 humanVersion(uint16 ver) {
 	return 100;
 }
 
+uint16 fileVersion(uint16 humanVer) {
+	static const uint16 versions[] = {
+		kFileVer1200, kFileVer1150, kFileVer1100, kFileVer1000, kFileVer850, kFileVer800, kFileVer700, kFileVer600,
+		kFileVer500, kFileVer404, kFileVer400, kFileVer310, kFileVer300, kFileVer200
+	};
+
+	for (uint i = 0; i < ARRAYSIZE(versions); i++) {
+		if (humanVer >= humanVersion(versions[i]))
+			return versions[i];
+	}
+
+	return kFileVer100;
+}
+
 Common::Platform platformFromID(uint16 id) {
 	switch (id) {
 	case 1:
