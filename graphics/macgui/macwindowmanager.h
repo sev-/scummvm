@@ -229,11 +229,18 @@ public:
 	void setActiveWindow(int id, bool toFront = true);
 
 	/**
+	 * Puts a window in front of all other ones, without making it active.
+	 * @param id ID of the window.
+	 */
+	void moveWindowToFront(int id);
+
+	/**
 	 * Puts a window behind all other ones.
 	 * If it was active, the visible window in front gets active.
 	 * @param id ID of the window.
+	 * @param staysActive Whether an active window stays active behind the others.
 	 */
-	void moveWindowToBack(int id);
+	void moveWindowToBack(int id, bool staysActive = false);
 
 	int getActiveWindow() { return _activeWindow; }
 
@@ -317,11 +324,12 @@ public:
 	void setLockedWidget(MacWidget *widget);
 
 	/**
-	 * Sets a background window, which always stays behind the others.
+	 * Sets a background window, which stays behind the others.
 	 * @param window Pointer to the widget to background, nullptr for no widget
 	 * @param activateByClick Whether a click on it makes the other windows inactive
+	 * @param raiseByClick Whether a click also brings it in front of the others
 	 */
-	void setBackgroundWindow(MacWindow *window, bool activateByClick = true);
+	void setBackgroundWindow(MacWindow *window, bool activateByClick = true, bool raiseByClick = false);
 
 	/**
 	 * Return true if the last click has activated its window. Mac OS 9 mode only.
@@ -502,6 +510,7 @@ private:
 	MacWidget *_lockedWidget;
 	MacWindow *_backgroundWindow;
 	bool _activateBackground;
+	bool _raiseBackground;
 	bool _isActivatingClick = false;
 
 	PauseToken *_screenCopyPauseToken;

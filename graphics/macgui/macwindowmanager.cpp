@@ -257,6 +257,7 @@ MacWindowManager::MacWindowManager(uint32 mode, MacPatterns *patterns, Common::L
 	_lockedWidget = nullptr;
 	_backgroundWindow = nullptr;
 	_activateBackground = true;
+	_raiseBackground = false;
 
 	_mouseDown = false;
 	_hoveredWidget = nullptr;
@@ -467,9 +468,10 @@ void MacWindowManager::setLockedWidget(MacWidget *widget) {
 	_lockedWidget = widget;
 }
 
-void MacWindowManager::setBackgroundWindow(MacWindow *window, bool activateByClick) {
+void MacWindowManager::setBackgroundWindow(MacWindow *window, bool activateByClick, bool raiseByClick) {
 	_backgroundWindow = window;
 	_activateBackground = activateByClick;
+	_raiseBackground = raiseByClick;
 }
 
 void MacWindowManager::clearWidgetRefs(MacWidget *widget) {
@@ -846,11 +848,18 @@ void MacWindowManager::setActiveWindow(int id, bool toFront) {
 	_fullRefresh = true;
 }
 
-void MacWindowManager::moveWindowToBack(int id) {
+void MacWindowManager::moveWindowToFront(int id) {
+	_windowStack.remove(_windows[id]);
+	_windowStack.push_back(_windows[id]);
+
+	_fullRefresh = true;
+}
+
+void MacWindowManager::moveWindowToBack(int id, bool staysActive) {
 	_windowStack.remove(_windows[id]);
 	_windowStack.push_front(_windows[id]);
 
-	if (_activeWindow == id) {
+	if (_activeWindow == id && !staysActive) {
 		for (auto it = _windowStack.reverse_begin(); it != _windowStack.end(); --it) {
 			if ((*it)->isVisible()) {
 				setActiveWindow((*it)->getId());
@@ -1292,6 +1301,8 @@ bool MacWindowManager::processEvent(Common::Event &event) {
 			if (isBackground ? (event.type == Common::EVENT_LBUTTONDOWN && _activateBackground) :
 					(event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP))
 				setActiveWindow(w->getId(), !isBackground);
+			if (isBackground && _raiseBackground && event.type == Common::EVENT_LBUTTONDOWN && w != _windowStack.back())
+				moveWindowToFront(w->getId());
 
 			return w->processEvent(event);
 		}
