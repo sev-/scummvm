@@ -71,9 +71,13 @@ static const BorderName borders[] = {
 	{kWindowBorderWindowsSizeable,		"",				{ 4,  4, 23,  4,		 6, -1,		true,	0,  17, 18, 16, -1, 0, 0, 0, 0}},
 	{kWindowBorderWindowsFixed,			"",				{ 3,  3, 22,  3,		 5, -1,		true,	0,  17, 18, 16, -1, 0, 0, 0, 0}},
 	{kWindowBorderWindowsFixedNoClose,	"",				{ 3,  3, 22,  3,		 5, -1,		true,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}},
+	{kWindowBorderWindowsFixedNoIcon,	"",				{ 3,  3, 22,  3,		 5, -1,		true,	0,  17, 18, 16, -1, 0, 0, 0, 0}},
 	{kWindowBorderWindowsNoTitle,		"",				{ 3,  3,  3,  3,		-1, -1,		true,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}},
 	{kWindowBorderWindowsLine,			"",				{ 1,  1,  1,  1,		-1, -1,		true,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}},
 	{kWindowBorderWindowsLineShadow,	"",				{ 1,  4,  1,  4,		-1, -1,		true,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}},
+	// This one is counted from the left side
+	{kWindowBorderWindowsPalette,		"",				{ 3,  3, 13,  3,		 1, -1,		true,	0,  12, -2, 9,  -1, 0, 0, 0, 0}},
+	{kWindowBorderMacPalette,			"",				{ 1,  2, 15,  2,		 1, -1,		false,	0,  12, 3, 9,   -1, 0, 0, 0, 0}},
 	{0xFF, 					"No type",			 		{-1, -1, -1, -1,		-1, -1,		false,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}}
 };
 
@@ -84,7 +88,8 @@ static const BorderName macOS9Borders[] = {
 	{0x04,					"MacOS9Close",				{ 6,  7, 22,  7,		 3,  2,		false,	28,  17, -1, 11, -1, 0, 0, 0, 7}},
 	{0x05,					"MacOS9NoClose",			{ 6,  7, 22,  7,		 3,  2,		false,	12,  -1, -1, 0, -1, 0, 0, 0, 7}},
 	{0x08,					"MacOS9SizeZoom",			{ 6,  7, 22,  7,		 3,  2,		false,	28,  17, -1, 11, -1, 0, 0, 0, 7}},
-	{0x0C,					"MacOS9CloseZoom",			{ 6,  7, 22,  7,		 3,  2,		false,	28,  17, -1, 11, -1, 0, 0, 0, 7}}
+	{0x0C,					"MacOS9CloseZoom",			{ 6,  7, 22,  7,		 3,  2,		false,	28,  17, -1, 11, -1, 0, 0, 0, 7}},
+	{kWindowBorderMacPalette, "",						{ 4,  5, 16,  5,		 1, -1,		false,	0,   13, -2, 9,  -1, 0, 0, 0, 0}}
 };
 
 static const BorderName *findBorder(uint32 windowType, uint32 mode, int dataVersion) {

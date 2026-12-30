@@ -80,7 +80,7 @@ bool MacWindowBorder::hasBorder(uint32 flags) {
 		return false;
 	}
 
-	if (isWindowsBorder())
+	if (isWindowsBorder() || isMacPalette())
 		return true;
 	if (_useInternalBorder && !_border[flags]) {
 		loadInternalBorder(flags);
@@ -158,12 +158,16 @@ const BorderOffsets &MacWindowBorder::getOffset() const {
 
 int MacWindowBorder::getMinWidth(uint32 flags) const {
 	if (isWindowsBorder())
-		return _borderOffsets.left + _borderOffsets.right + 40; // Icon and close button
+		return hasCaption() ? 112 : _borderOffsets.left + _borderOffsets.right + 40;	// Windows allows no less
+	if (isMacPalette())
+		return _borderOffsets.left + _borderOffsets.right + 2 * _borderOffsets.closeButtonWidth;
 	return _border[flags]->getMinWidth();
 }
 
 int MacWindowBorder::getMinHeight(uint32 flags) const {
-	if (isWindowsBorder())
+	if (isWindowsBorder() && hasCaption())
+		return 27;
+	if (isWindowsBorder() || isMacPalette())
 		return _borderOffsets.top + _borderOffsets.bottom;
 	return _border[flags]->getMinHeight();
 }
@@ -406,6 +410,11 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 		return;
 	}
 
+	if (_borderType == kWindowBorderWindowsPalette) {
+		drawWindowsPalette(g, flags & kWindowBorderActive);
+		return;
+	}
+
 	drawEdge(r, light, black);
 	r.grow(-1);
 	drawEdge(r, white, shadow);
@@ -430,8 +439,10 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 
 	// Without the close button the icon and the other buttons are missing too
 	const bool hasSystemMenu = _borderOffsets.closeButtonWidth;
-	const int titleLeft = caption.left + (hasSystemMenu ? 20 : 2);
-	for (int i = 0; hasSystemMenu && i < ARRAYSIZE(windowIcon); i++) {
+	const bool hasIcon = hasSystemMenu && _borderType != kWindowBorderWindowsFixedNoIcon;
+	const int titleLeft = caption.left + (hasIcon ? 20 : 2);
+
+	for (int i = 0; hasIcon && i < ARRAYSIZE(windowIcon); i++) {
 		const uint32 color = windowIcon[i];
 		const int alpha = color & 0xff;
 		const int x = caption.left + 2 + i % 16;
@@ -516,6 +527,190 @@ void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
 			active ? white : face, kTextAlignLeft, 0, true);
 }
 
+static const char kMacEllipsis = '\xc9';
+
+// Director draws it over the frame of Windows, half as high as other captions
+void MacWindowBorder::drawWindowsPalette(ManagedSurface &g, bool isActive) {
+	const uint32 black = _wm->_colorBlack, white = _wm->_colorWhite;
+	const uint32 face = _wm->findBestColor(0xc0, 0xc0, 0xc0), shadow = _wm->findBestColor(0x80, 0x80, 0x80);
+	const uint32 light = _wm->findBestColor(0xdf, 0xdf, 0xdf), blue = _wm->findBestColor(0, 0, 0x80);
+	const int height = 9;
+
+	Common::Rect r(g.w, g.h);
+	g.frameRect(r, light);
+	g.hLine(0, g.h - 1, g.w - 1, shadow);
+	g.vLine(g.w - 1, 0, g.h - 1, shadow);
+	for (int i = 1; i < _borderOffsets.left; i++) {
+		r.grow(-1);
+		g.frameRect(r, face);
+	}
+
+	g.hLine(1, height + 2, g.w - 2, face);
+	g.hLine(0, height + 3, g.w - 2, face);
+	g.fillRect(Common::Rect(2, 2, g.w - 2, height + 2), isActive ? blue : shadow);
+
+	const int fontId = _wm->_fontMan->registerWindowsFont("Small Fonts");
+	const Font *font = fontId == -1 ? nullptr : _wm->_fontMan->getFont(MacFont(fontId, height));
+	if (font) {
+		// The button hides the start of a long title
+		const int x = (g.w - font->getStringWidth(_title)) / 2;
+		font->drawString(&g, _title, x, _borderOffsets.titleTop, g.w - 2 - x, isActive ? white : face);
+	}
+
+	g.fillRect(Common::Rect(3, 3, height + 1, height + 1), face);
+	g.hLine(4, 6, 8, black);
+	g.vLine(height + 2, 3, height + 1, black);
+}
+
+// Returns the place of the title without the pattern of the bar
+Common::Rect MacWindowBorder::drawPaletteTitle(ManagedSurface &g, uint32 color) {
+	const bool isOS9 = isMacOS9Border();
+	const Font *font = _wm->_fontMan->getFont(MacFont(kMacFontGeneva, isOS9 ? 10 : 9, isOS9 ? kMacFontBold : kMacFontRegular));
+	const int baseline = isOS9 ? 12 : 11;
+	const int left = 24, right = g.w - (isOS9 ? 28 : 12);
+
+	Common::String title(_title);
+	int width = font->getStringWidth(title), condense = 0;
+	if (isOS9 && width >= right - left) {
+		// First the letters are moved together, then the end is cut off
+		condense = 1;
+		width -= title.size() - 1;
+
+		for (bool isCut = false; width + isCut > right - left && !title.empty(); isCut = true) {
+			title = title.substr(0, title.size() - (isCut ? 2 : 1));
+			if (!title.empty())
+				title += kMacEllipsis;
+			width = font->getStringWidth(title) - title.size() + 1;
+		}
+	}
+
+	if (title.empty())
+		return Common::Rect();
+
+	int x = (g.w - (isOS9 ? 0 : 1) - width) / 2;
+	if (x < left)
+		x = MAX(left, (left + right - width) / 2);
+	width = MIN(width, right - x);
+
+	ManagedSurface bar(g, Common::Rect(0, 0, x + width, _borderOffsets.top));
+	int letterX = x;
+	for (uint i = 0; i < title.size(); i++) {
+		font->drawChar(&bar, (byte)title[i], letterX, baseline - font->getFontAscent(), color);
+		letterX += font->getCharWidth((byte)title[i]) - condense;
+	}
+
+	return Common::Rect(x, 0, x + width, 1);
+}
+
+void MacWindowBorder::drawMacPalette(ManagedSurface &g, bool isActive) {
+	const uint32 black = _wm->_colorBlack, dark = _wm->findBestColor(0x33, 0x33, 0x66), line = _wm->findBestColor(0x55, 0x55, 0x55);
+	const uint32 light = _wm->findBestColor(0xcc, 0xcc, 0xff), shadow = _wm->findBestColor(0xa3, 0xa3, 0xd7);
+	const Common::Rect frame(g.w - 1, g.h - 1);
+	const Common::Rect bar(1, 1, frame.right - 1, _borderOffsets.top - 1);
+
+	g.hLine(1, g.h - 1, g.w - 1, black);
+	g.vLine(g.w - 1, 1, g.h - 1, black);
+	g.frameRect(frame, isActive ? black : line);
+	g.hLine(0, bar.bottom, frame.right - 1, isActive ? black : line);
+	g.fillRect(bar, isActive ? _wm->findBestColor(0xee, 0xee, 0xee) : _wm->_colorWhite);
+	const Common::Rect title = drawPaletteTitle(g, isActive ? black : _wm->findBestColor(0x88, 0x88, 0x88));
+	if (!isActive)
+		return;
+
+	g.hLine(bar.left, bar.top, bar.right - 1, light);
+	g.vLine(bar.left, bar.top, bar.bottom - 1, light);
+	g.hLine(bar.left, bar.bottom - 1, bar.right - 1, shadow);
+	g.vLine(bar.right - 1, bar.top, bar.bottom - 1, shadow);
+
+	const uint32 dot = _wm->findBestColor(0x33, 0x33, 0x33);
+	for (int x = 16; x <= g.w - 7; x += 3) {
+		if (!title.isEmpty() && x >= title.left - 4 && x < title.right + 3)
+			continue;
+		for (int y = 4; y <= 10; y += 3)
+			g.setPixel(x, y, dot);
+	}
+
+	Common::Rect box(Common::Point(4, 3), 9, 9);
+	g.frameRect(box, light);
+	g.hLine(box.left, box.top, box.right - 1, dark);
+	g.vLine(box.left, box.top, box.bottom - 1, dark);
+	box.grow(-1);
+	g.fillRect(box, _wm->findBestColor(0xbb, 0xbb, 0xbb));
+	g.frameRect(box, dark);
+	g.hLine(box.left, box.top, box.right - 1, light);
+	g.vLine(box.left, box.top, box.bottom - 1, light);
+}
+
+void MacWindowBorder::drawMacOS9Palette(ManagedSurface &g, bool isActive) {
+	auto grey = [&](byte value) { return _wm->findBestColor(value, value, value); };
+	const uint32 line = isActive ? _wm->_colorBlack : grey(0x55), face = grey(isActive ? 0xcc : 0xdd);
+	const uint32 white = _wm->_colorWhite, shadow = grey(0x99);
+	const Common::Rect frame(g.w - 1, g.h - 1);
+	const Common::Rect inner(_borderOffsets.left - 1, _borderOffsets.top - 1, g.w - _borderOffsets.right + 1, g.h - _borderOffsets.bottom + 1);
+
+	g.hLine(2, g.h - 1, g.w - 1, line);
+	g.vLine(g.w - 1, 2, g.h - 1, line);
+	g.frameRect(frame, line);
+	g.fillRect(Common::Rect(1, 1, frame.right - 1, inner.top), face);
+	for (int i = 1; i < inner.left; i++)
+		g.frameRect(Common::Rect(i, i, frame.right - i, frame.bottom - i), face);
+
+	if (isActive) {
+		g.hLine(1, 1, frame.right - 3, white);
+		g.vLine(1, 1, frame.bottom - 3, white);
+		g.hLine(2, frame.bottom - 2, frame.right - 2, shadow);
+		g.vLine(frame.right - 2, 2, frame.bottom - 2, shadow);
+		g.hLine(2, inner.top - 1, inner.right - 1, shadow);
+		g.vLine(2, inner.top - 1, inner.bottom - 1, shadow);
+		g.hLine(3, inner.bottom, inner.right, white);
+		g.vLine(inner.right, inner.top, inner.bottom, white);
+	}
+
+	g.frameRect(inner, line);
+
+	const Common::Rect title = drawPaletteTitle(g, isActive ? line : grey(0x77));
+	if (!isActive)
+		return;
+
+	// The right half of the pattern begins at the right
+	const int patternLeft = 14, patternRight = g.w - 18;
+	for (int x = patternLeft; x <= patternRight; x++) {
+		if (!title.isEmpty() && x >= title.left - 2 && x < title.right + 3)
+			continue;
+
+		const int step = (x < g.w / 2 ? x - patternLeft : x - patternRight + 1 + g.w * 3) % 3;
+		for (int y = 4; y <= 10; y += 3) {
+			if (step == 0)
+				g.setPixel(x, y, white);
+			else if (step == 1)
+				g.setPixel(x, y + 1, grey(0x77));
+		}
+	}
+
+	const int size = 10;
+	static const char *const closeBox[size] = {
+		"888888888c",
+		"822222222f",
+		"82fccccc2f",
+		"82c99ac82f",
+		"82c9acd82f",
+		"82cacde82f",
+		"82ccdef82f",
+		"82c888882f",
+		"822222222f",
+		"cfffffffff"
+	};
+
+	const int collapseX = g.w - 13;
+	for (int y = 0; y < size; y++) {
+		for (int x = 0; x < size; x++) {
+			auto shade = [&](char c) { return grey((c <= '9' ? c - '0' : c - 'a' + 10) * 0x11); };
+			g.setPixel(2 + x, 3 + y, shade(closeBox[y][x]));
+			g.setPixel(collapseX + x, 3 + y, shade(closeBox[y == 3 || y == 5 ? 1 : y][x]));
+		}
+	}
+}
+
 bool MacWindowBorder::isMacOS9Border() const {
 	return _useInternalBorder && _wm->isMacOS9Border(_borderType);
 }
@@ -560,6 +755,18 @@ void MacWindowBorder::blitBorderInto(ManagedSurface &destination, uint32 flags, 
 	if (isWindowsBorder()) {
 		assert(!maskOnly);
 		drawWindowsBorder(destination, flags);
+		return;
+	}
+
+	if (isMacPalette()) {
+		assert(!maskOnly);
+		if (destination.w < getMinWidth(flags) || destination.h <= getMinHeight(flags))
+			return;
+		if (isMacOS9Border())
+			drawMacOS9Palette(destination, flags & kWindowBorderActive);
+		else
+			drawMacPalette(destination, flags & kWindowBorderActive);
+
 		return;
 	}
 
