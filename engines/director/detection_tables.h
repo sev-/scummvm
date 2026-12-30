@@ -2377,7 +2377,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("easternmind", "Transcript", "Transcript Player", "78138a77207907642744d0960c14d9e5", 483490, 404),
 	WINGAME1t("easternmind", "Transcript", "TRNSCRPT.EXE", "22b17cda5df54961327d8f89040d534f", 686807, 404),
 
-	MACGAME2_l("fukuokagoround", "", "Fukuoka Go-Round",  "0c7bbb4b24823e5ab871cb4c1d6f3710", 484167, "shared.dir", "b83bfaec3666b328ec743e074a94115f", 20900286, Common::JA_JPN, 404),
+	MACGAME2_l("fukuokagoround", "", "Fukuoka Go-Round",  "0c7bbb4b24823e5ab871cb4c1d6f3710", 484167, "shared.dir", "d:b83bfaec3666b328ec743e074a94115f", 20900286, Common::JA_JPN, 404),
 	WINGAME2t_l("fukuokagoround", "", "FGR.EXE",  "dc2da038ba67c2bd2f5bb31b97261db9", 5293611, "SHARED.DIR", "6bf95a48f366bdf8af3a198c7b723c77", 16038266, Common::JA_JPN, 404),
 
 	// Full game is D3
@@ -2456,7 +2456,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 							   "SHARED.DIR", "27afa0d790af95b99ba30da10c883f92", 3570628, 404),
 	// Found on The Crystal Skull CD
 	MACDEMO2("wrath",  "Demo", "gomac",		 "01be45e7241194dad07938e7059b88e3", 508848,
-							   "Shared.Dir", "89f558d6a6535c16ec440948d86988b8", 3570542, 404),
+							   "Shared.Dir", "d:89f558d6a6535c16ec440948d86988b8", 3570542, 404),
 	WINDEMO2t("wrath", "Demo", "WRATH.EXE",	 "5d0ee796571b99d402a06438ae2f3d56", 696815,
 							   "SHARED.DIR", "e709f7b88f6241e4f45632beb0533ac1", 3570542, 404),
 
@@ -3703,7 +3703,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1t_l("americaodan2", "Demo", "UQ2DEMO.EXE", "b49fa67b361e2692023d464b43beae4e", 12070621, Common::JA_JPN, 404),
 
 	MACGAME2("amnesty", "", "Double-Click Me", "ef59432e7b24df951cb7096cfd45d168", 373184,
-							"Media/Rights.Dir", "196e02dd14e685b599cfc6f8dcc7cd3b", 641230, 400),
+							"Media/Rights.Dir", "d:196e02dd14e685b599cfc6f8dcc7cd3b", 641230, 400),
 	WINGAME1t("amnesty", "", "AMNESTY.EXE", "3e647bd639f00391da11f015a241d9e7", 736902, 404),
 
 	WINGAME2_l("angelgate", "",		"ANGEL.EXE", "046f0458f64b9008bc4b0dca5b895390", 746991,
@@ -3714,10 +3714,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 									"START",	 "66600069c64ac7938eba0531ea1c1537", 10482, Common::JA_JPN, 404),
 	// Original filename is 'デモ', e.g. 'demo'
 	MACDEMO2_l("angelgate", "Demo", "xn--edkuc", 	 "bcd3c718db258701496b3c5bcb827ef2", 483159,
-									"MOVIE/START",	 "9261f9d13410517d9172975ea33695c2", 10354, Common::JA_JPN, 404),
+									"MOVIE/START",	 "d:9261f9d13410517d9172975ea33695c2", 10354, Common::JA_JPN, 404),
 	// Decomposed variant of the above filename
 	MACDEMO2_l("angelgate", "Demo", "xn--2bkvetd", 	 "bcd3c718db258701496b3c5bcb827ef2", 483159,
-									"MOVIE/START",	 "9261f9d13410517d9172975ea33695c2", 10354, Common::JA_JPN, 404),
+									"MOVIE/START",	 "d:9261f9d13410517d9172975ea33695c2", 10354, Common::JA_JPN, 404),
 
 
 	MACDEMO1_l("angelolatrie", "Autodemo", "COCTEAU", "8b138db44d4421cc7294a9dc792ccf1b", 501681, Common::JA_JPN, 404),
@@ -3761,7 +3761,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("aquazonedx", "Shop",		   "AZSHOP.EXE",		"t:9ac82e2bb82fa061313b16cee4cdcb41",  697169, 404),
 
 	MACGAME2_l("aramata", "", "START", "0c7bbb4b24823e5ab871cb4c1d6f3710", 484095,
-							  "SRC/MACLOBBY.Dxr", "2332900b20b0d33e0617e5e7505923e8", 290058, Common::JA_JPN, 404),
+							  "SRC/MACLOBBY.Dxr", "d:2332900b20b0d33e0617e5e7505923e8", 290058, Common::JA_JPN, 404),
 	WINGAME2t_l("aramata", "", "START.EXE", "bb031b7d7a57557636530e80b4c061b3", 747081,
 							   "SRC/WINLOBBY.Dxr", "f53af0b58070d2450a3672847434b609", 5282042, Common::JA_JPN, 404),
 
@@ -3786,7 +3786,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 								   "WINWORLD.DIR", "0cf86a011d48ef31790514f13f92484d", 19977904, 404),
 
 	MACGAME2("artrageous", "", "Artrageous!", "17efee018a660458fae80de4364021ac", 483490,
-							   "DATA/ArtStar.dir", "a70e3e1be70e2d2a4251c207c77e33cc", 89820, 404),
+							   "DATA/ArtStar.dir", "d:a70e3e1be70e2d2a4251c207c77e33cc", 89820, 404),
 	WINGAME2("artrageous", "", "ART.EXE", 		   "926ca15bcb7bdccc8f9b14b052d05f83", 696827,
 							   "DATA/ARTSTAR.DIR", "a70e3e1be70e2d2a4251c207c77e33cc", 89820, 404),
 
@@ -3802,7 +3802,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1t("atbat", "Demo", "ATBATDMO.EXE", "2000eefeb4bf68749dad55e101cbd318", 3266657, 400),
 
 	MACGAME2("athletics", "", "ATHLETICS",   "17efee018a660458fae80de4364021ac", 482610,
-							  "FIRSTMOV",	 "f2d6cb666b17905bbccc332ddb60dc07", 16198, 404),
+							  "FIRSTMOV",	 "d:f2d6cb666b17905bbccc332ddb60dc07", 16198, 404),
 	WINGAME2("athletics", "", "PROJECT.EXE", "b804f1e4bf84c31979502329ee0f8c28", 696839,
 							  "FIRSTMOV",	 "f2d6cb666b17905bbccc332ddb60dc07", 16198, 404),
 
@@ -3842,10 +3842,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACDEMO1_l("bearfamily", "Demo", "Playtime Demo", "77f4098988d5386794d1530065f514cd", 301697, Common::JA_JPN, 400),
 
 	MACGAME2("beatexp", "", "The Beat Experience", "17efee018a660458fae80de4364021ac", 485790,
-							"MAIN.DIR",			   "8735a5265dcf7d6861992f63f8eb82bf", 5761636, 404),
+							"MAIN.DIR",			   "d:8735a5265dcf7d6861992f63f8eb82bf", 5761636, 404),
 	WINGAME1t("beatexp", "", "BEATEXP/BEATEXP.EXE", "046a68edce43728141b1b7239e8667c8", 3588245, 404),
 	MACDEMO2("beatexp", "Demo", "The Beat Experience", "17efee018a660458fae80de4364021ac", 485790,
-								"MAIN.DIR",			   "b4b6fa644f64555f9f7af51454c40909", 397994, 404),
+								"MAIN.DIR",			   "d:b4b6fa644f64555f9f7af51454c40909", 397994, 404),
 
 	// Original filename is BeBoxへの招待
 	MACDEMO1_l("bebox", "Demo", "Invitation to BeBox", "5e2eb92e059fd2aa880c537da1385aa1", 484067, Common::JA_JPN, 404),
@@ -3891,11 +3891,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2t("blender", "Volume 1.5", "BLENDER.EXE",		 "f280c3cee63594aca2687ce96dbe0dde", 776767,
 									   "FILES/OPENING.DIR",	 "08164bbffad6fc8bf45e81f0b47acfbb", 2986544, 404),
 	MACGAME2("blender",  "Volume 2.1", "BLENDME (POWERMAC)", "9d10bbbf1b8d527e203c6be2eac3518c", 58058,
-									   "FILES/OPENING.DIR",	 "f5d3c1e813ec276de53d5ff13a6bf337", 2888054, 404),
+									   "FILES/OPENING.DIR",	 "d:f5d3c1e813ec276de53d5ff13a6bf337", 2888054, 404),
 	WINGAME2t("blender", "Volume 2.1", "BLENDME.EXE",		 "ce776239b21820b1a8030cffa190ab37", 728849,
 									   "FILES/OPENING.DIR",	 "b4fdf4b19e4a425a241624855617802a", 2887926, 404),
 	MACGAME2("blender",  "Volume 2.2", "BLENDME (POWERMAC)", "9d10bbbf1b8d527e203c6be2eac3518c", 58058,
-									   "FILES/OPENING.DIR",	 "9984fd46227b54b7e48a76cec2cec06b", 1991202, 404),
+									   "FILES/OPENING.DIR",	 "d:9984fd46227b54b7e48a76cec2cec06b", 1991202, 404),
 	WINGAME2t("blender", "Volume 2.2", "BLENDME.EXE",		 "ce776239b21820b1a8030cffa190ab37", 728849,
 									   "FILES/OPENING.DIR",	 "3dd81344b84bc717bee11e878afe4339", 1991074, 404),
 	// from CD-ROM Magazine #8
@@ -4043,7 +4043,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACDEMO1("cinemac", "Sample Projector", "Sample Projector with BackDrop", "2c27791a84756be6201d281bad54f7bb", 285958, 404),
 
 	MACGAME2("circus", "v1.0.6", "Circus!",  "dc5a87dda7a0daf46604515f7d2cca66", 319863,
-								 "MAIN.DIR", "9aadad95362ec5204151e14dc8bf7e6c", 4324948, 404),
+								 "MAIN.DIR", "d:9aadad95362ec5204151e14dc8bf7e6c", 4324948, 404),
 	WINGAME2("circus", "", "CIRCUS.EXE", "50d81af709047f5d1310468a3cd5a248", 1503187,
 						   "MAIN.DIR",	 "9aadad95362ec5204151e14dc8bf7e6c", 4324948, 404),
 	PIPGAME1_l("circus", "", "Circus!", "0d69b9bb731fba3d861a5f18e1810aa5", 61483, Common::JA_JPN, 404),
@@ -4250,7 +4250,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2_l("draculassecret", "", "secret.exe",		  "b24fbaf90985cdb79132eda2ee5b73d2", 1132985,
 									 "Dracula/Int_1.Dir", "f2357c8e4b94e87b9d53018ecb9f1ed6", 5699816, Common::NL_NLD, 404), // original release
 	MACGAME2_l("draculassecret", "", "Secret.PPC",  "b147d31ed577b9bbd3af764f178bb71c", 57832,
-									 "Int_1.Dir",	"f2357c8e4b94e87b9d53018ecb9f1ed6", 5699816, Common::NL_NLD, 404),
+									 "Int_1.Dir",	"d:f2357c8e4b94e87b9d53018ecb9f1ed6", 5699816, Common::NL_NLD, 404),
 	WINGAME2t_l("draculassecret", "", "secret.EXE",	"935dd6dc5bd2ea550396bdfd4f96d975", 763851,
 									  "Int_1.Dir",	"a849d2170b83ea07df7c6f45c2d049a7", 5699816, Common::NL_NLD, 404),  // subdir on original release
 
@@ -4268,7 +4268,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1("earthwormjim", "Demo", "EWJDEMO.EXE", "b8c1516451471394eb1c45839f9f15df", 699305, 404),
 
 	MACGAME2("easyitalian", "", "Easy Cooking Italian", "a8e65a2268226bd59f12ebdc58a221f3", 483490,
-								"CONTENTS.DIR", 		"39a45c2f7a24e78213cfdf1c65322b46", 274382, 404),
+								"CONTENTS.DIR", 		"d:39a45c2f7a24e78213cfdf1c65322b46", 274382, 404),
 	WINGAME2("easyitalian", "", "ITALIAN.EXE",  "acec057095e38421040129da764e0e16", 698291,
 								"CONTENTS.DIR", "39a45c2f7a24e78213cfdf1c65322b46", 274382, 404),
 
@@ -4335,9 +4335,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1("explorapedia", "1995 Demo", "XPLDEMO.EXE", "11f73ebd2da334912e717c05c33b7340", 4731995, 404),
 
 	MACGAME2("explorers", "",	"Explorers",	"ea646eccc9a53f44ce082459d4809a06", 483518,
-								"startExp.dir",	"9493238107c896d4b44b20088d3bc12e", 19114, 404),
+								"startExp.dir",	"d:9493238107c896d4b44b20088d3bc12e", 19114, 404),
 	MACGAME2_l("explorers", "",	"Exploradores",	"ea646eccc9a53f44ce082459d4809a06", 483518,
-								"STARTEXP.DIR", "3c3ab943769c548856d7cd84a8f808ec", 11198, Common::PT_BRA, 404),
+								"STARTEXP.DIR", "d:3c3ab943769c548856d7cd84a8f808ec", 11198, Common::PT_BRA, 404),
 	WINGAME2("explorers", "",	"XPLRNW.EXE",	"907c28b272eb40fad1b5f42ec841b010", 696741,
 								"STARTEXP.DIR", "9493238107c896d4b44b20088d3bc12e", 19114, 404),
 	WINGAME2_l("explorers", "", "XPLRNW.EXE",	"907c28b272eb40fad1b5f42ec841b010", 696741,
@@ -4394,12 +4394,12 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1("fishwish", "Demo", "FISHWISH.EXE", "04e5006ccbb86e4ba2d866ce9a5f69ae", 696845, 404),
 
 	MACGAME2("fprpbaxter", "", "bigplayer", "07710cabdfcf6d9fba4205dce062399c", 642187,
-							   "baxt0.Dir", "b475dcad8c26a234f825fe6f88c7ae0b", 5126656, 404),
+							   "baxt0.Dir", "d:b475dcad8c26a234f825fe6f88c7ae0b", 5126656, 404),
 	WINGAME2("fprpbaxter", "", "START.EXE",  "560c84484a76412254325caa953deeae", 698957,
 							   "STARTW.DIR", "515c16244e84c2e2c2ef8a4e84c59e43", 29216, 404),
 
 	MACGAME2("fprpyolanda", "", "bigplayer", "07710cabdfcf6d9fba4205dce062399c", 642187,
-								"YP1.DIR",   "86dca2337cbbd2612fc92bd5d0805d85", 4509574, 404),
+								"YP1.DIR",   "d:86dca2337cbbd2612fc92bd5d0805d85", 4509574, 404),
 	WINGAME2("fprpyolanda", "", "START.EXE", "560c84484a76412254325caa953deeae", 698957,
 								"YP1.DIR",   "86dca2337cbbd2612fc92bd5d0805d85", 4509574, 404),
 
@@ -4801,7 +4801,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("illusions", "", "ILLUSIONS", "7fd44b6dffa0ea0402eaed4c3769b39b", 285282, 404),
 
 	MACGAME2_l("illustratorsamerica", "", "IIA.PPC",  "da7d3f1d85bdb99518b586c40d2a673e", 63845,
-										  "MENU.Dxr", "1b5b5a6ed3a683e5a03c2b77d4558cc9", 6195040, Common::JA_JPN, 403),
+										  "MENU.Dxr", "d:1b5b5a6ed3a683e5a03c2b77d4558cc9", 6195040, Common::JA_JPN, 403),
 	WINGAME2t_l("illustratorsamerica", "", "IIA.EXE",  "77a83014d697fbb3f908739b03e8341a", 771599,
 										   "MENU.Dxr", "215b90c31bdf2dd19104534d11af3328", 6195040, Common::JA_JPN, 403),
 
@@ -4847,12 +4847,12 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("interactivemagic", "", "Mac Interactive Magic", "337c94c66b435e075a2d7f94b3cffc49", 483490, 404),
 
 	MACGAME2_l("intro2", "", "Intro_02",	 "0666ae690e459d3d0d91800ebd94de46", 290398,
-							 "NEW_EDGE.DIR", "d0b2d1726192b1b9f54c9958e29e337b", 407960, Common::JA_JPN, 402),
+							 "NEW_EDGE.DIR", "d:d0b2d1726192b1b9f54c9958e29e337b", 407960, Common::JA_JPN, 402),
 	WINGAME2t_l("intro2", "", "INTRO_2.EXE",  "bbca5270c1b88a67e5f05f498ef61114", 1531397,
 							  "NEW_EDGE.DIR", "132a479c6e69f34a13961c77431d46a8", 407960, Common::JA_JPN, 404),
 
 	MACGAME2_l("intro4", "", "Intro_04",  "8719de9c083aca942fc0e5c0a127b6dc", 484067,
-							 "INTRO.DIR", "542e9b1dda64de784066a65a557b1496", 2063096, Common::JA_JPN, 404),
+							 "INTRO.DIR", "d:542e9b1dda64de784066a65a557b1496", 2063096, Common::JA_JPN, 404),
 	WINGAME2t_l("intro4", "", "INTRO_04.EXE", "192f16367c1d249beff3d416f1e99c6c", 2221741,
 							  "INTRO.DIR", 	  "1917276c6c3af2efdb740a36903ae7e7", 2063096, Common::JA_JPN, 404),
 
@@ -4927,10 +4927,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Japanese demo was distributed by UEP
 	// Original filename of Japanese demo is ２分間デモ
 	MACGAME2("jewels1", "v2.0.1",		 "Jewels 11 Meg",	"339c89a148c4ff2c5c815c62ac006325", 483666,
-										 "CIPHER/NAVLOAD.Dxr",	"862688a820a7494f8a9edd196e04b5bf", 164, 404),
+										 "CIPHER/NAVLOAD.Dxr",	"d:862688a820a7494f8a9edd196e04b5bf", 164, 404),
 	MACGAME1t_l("jewels1", "2.00",		 "Jewels 11 Meg",	"4b3bf99f4e591b71fe79cde05eece71e", 1200512, Common::FR_FRA, 404),
 	MACGAME2_l("jewels1", "",			 "Jewels 11 Meg",	"339c89a148c4ff2c5c815c62ac006325", 483666,
-										 "NAVLOAD.Dxr",		"711211bf062c3cab48ce90870900bc3b", 215, Common::FR_FRA, 404),
+										 "NAVLOAD.Dxr",		"d:711211bf062c3cab48ce90870900bc3b", 215, Common::FR_FRA, 404),
 	MACDEMO1("jewels1", "Demo",			 "Two-Minute Demo", "01be45e7241194dad07938e7059b88e3", 483490, 404),
 	WINGAME2t("jewels1", "v2.00",		 "JEWELS.EXE",		"342a30a28575249a6f18ce409e15fc26", 712515,
 										 "NAVLOAD.DXR",		"8c11e4282c40a82107e6638112d7b495", 765030, 404),
@@ -4987,7 +4987,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Bilingual English & Spanish
 	MACGAME2("journey2life", "", "The Journey to Life", "bcd3c718db258701496b3c5bcb827ef2", 483518,
-								 "MEDIA/INTRO.Dxr",		"429f9d51429671b2f9bdd44d33ffb6b2", 774408, 404),
+								 "MEDIA/INTRO.Dxr",		"d:429f9d51429671b2f9bdd44d33ffb6b2", 774408, 404),
 	WINGAME2("journey2life", "", "LIFE.EXE",			"b23041f4f5cce3d15ef985bbd513030a", 756297,
 								 "MEDIA/INTRO.Dxr",		"429f9d51429671b2f9bdd44d33ffb6b2", 774408, 404),
 
@@ -5204,12 +5204,12 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("mask", "", "The Mask", "r:32a48ccef630fd453ac3501f72474545", 291052, 403),
 
 	MACGAME2("mastermansion", "", "Masterpiece Mansion", "bdd793ba61c4333dfeaf976d6adc38fe", 285277,
-								  "movs/carm.aif",		 "adbfaa083d5bc24c33f533298f2708ed", 965436, 404),
+								  "movs/carm.aif",		 "d:adbfaa083d5bc24c33f533298f2708ed", 965436, 404),
 	WINGAME2("mastermansion", "", "MANSION.EXE", 	"b397657fec77654afc589000612de963", 84700821,
 								  "MOVS/CARM.AIF",  "adbfaa083d5bc24c33f533298f2708ed", 965436, 404),
 	WINDEMO1t("mastermansion", "Demo", "MANSION.EXE", "c641804b034e11abeaa289ca52c4b38c", 17866669, 404),
 	MACGAME2("mastermansion", "Art Explorer", "Art Explorer",  "9e9696433d18629b88714089034c086b", 285253,
-											  "movs/carm.aif", "adbfaa083d5bc24c33f533298f2708ed", 965436, 404),
+											  "movs/carm.aif", "d:adbfaa083d5bc24c33f533298f2708ed", 965436, 404),
 	WINGAME2("mastermansion", "Art Explorer", "EXPLORER.EXE",  "7a335c6571e359b56453edb78e6fdc53", 36685767,
 											  "MOVS/CARM.AIF", "adbfaa083d5bc24c33f533298f2708ed", 965436, 404),
 
@@ -5367,7 +5367,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Norwegian release: "Lek gjemsel med Mummitrollet"
 	MACGAME2_l("moominhide", "", "MUMIN", "8b138db44d4421cc7294a9dc792ccf1b", 499776,
-				"01DALEN.DXR", "def141fe9bfc70f177ae721e640bebfe", 4015310, Common::NB_NOR, 404),
+				"01DALEN.DXR", "d:def141fe9bfc70f177ae721e640bebfe", 4015310, Common::NB_NOR, 404),
 	WINGAME2t_l("moominhide", "", "MUMIN.EXE", "c51444be1e70bb731d0c465d5bdd8ed2", 696095,
 				"01DALEN.DXR", "a100f801a8f0408a286d84c51e822182", 4016704, Common::NB_NOR, 404),
 
@@ -5467,7 +5467,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// English version is D3
 	MACGAME2_l("murdertaylor", "", "Taylor French", "dc839fb9e2f8e6bfc4f4f995c57df495", 291427,
-								   "S4.dir",		"b5547cc66a7eb4820805eaa48e43717c", 924798, Common::DE_DEU, 404),
+								   "S4.dir",		"d:b5547cc66a7eb4820805eaa48e43717c", 924798, Common::DE_DEU, 404),
 	WINGAME2_l("murdertaylor", "", "TF.EXE",		"d7a97fbe1daf2bc5fdecee2725c297cd", 952741,
 								   "S4.DIR",		"b5547cc66a7eb4820805eaa48e43717c", 924798, Common::DE_DEU, 404),
 	WINGAME1_l("murdertaylor", "", "JOURNA.EXE",	"e6504ba65562c9950806c0dd395e3adb", 688299, Common::KO_KOR, 400),
@@ -5633,14 +5633,14 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1("openingnight", "Demo", "MECCDEMO/OPN.EXE",		 "t:2b31be5e4d57745e1c6859cfff485209", 14762491, 404),
 
 	MACGAME2("operafatal", "",	 "OPERA FATAL",		 "r:f5033f237ad1b1639fc46d01a82ac380", 285310,
-								 "Opera/SPRINT.Dxr", "3e86f01eeac5fa3349c5177378997a7f", 694912, 400),
+								 "Opera/SPRINT.Dxr", "d:3e86f01eeac5fa3349c5177378997a7f", 694912, 400),
 	WINGAME2("operafatal", "",	 "OPERA.EXE",		 "t:1708e82d4b297a1e74fe683f86521dc4", 697739,
 								 "OPERA/SPRINT.DXR", "d:9415903c9259c67731d24a70d9d9e1e0", 694758, 400),
 	MACGAME2_l("operafatal", "", "OPERA FATAL",		 "r:f5033f237ad1b1639fc46d01a82ac380", 285310,
 								 "Opera/SPRINT.Dxr", "f:7055a0b9f2385f9b78f55494c8a010d4", 479518, Common::IT_ITA, 404),
 	// From bugreport #13466, Italian hybrid Mac/Win CD
 	MACGAME2_l("operafatal", "Hybrid release", "OPERA FATAL",	   "f5033f237ad1b1639fc46d01a82ac380", 285310,
-											   "Opera/SPRINT.Dxr", "26c83c0cac1d40e91487e3a142d29733", 479390, Common::IT_ITA, 404),
+											   "Opera/SPRINT.Dxr", "d:26c83c0cac1d40e91487e3a142d29733", 479390, Common::IT_ITA, 404),
 	WINGAME2_l("operafatal", "",			   "OPERA.EXE",		   "t:1708e82d4b297a1e74fe683f86521dc4", 697739,
 											   "OPERA/SPRINT.DXR", "d:26c83c0cac1d40e91487e3a142d29733", 479390, Common::IT_ITA, 400),
 
@@ -6345,7 +6345,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// All of the Windows demo projectors use the S.EXE filename
 	MACGAME1_l("ukiuki2", "",	  "xn--u9jwc349jyrz3tb9y0ahq8b", "r:bcd3c718db258701496b3c5bcb827ef2", 488690, Common::JA_JPN, 404),
 	MACDEMO2_l("ukiuki2", "Demo", "Demo",				   "5ef06a50a335ec0a9a0f9017057ccfe9", 1097469,
-								  "START",				   "c1eaf606b97d1fb5a55214485d330aa9", 9228, Common::JA_JPN, 404),
+								  "START",				   "d:c1eaf606b97d1fb5a55214485d330aa9", 9228, Common::JA_JPN, 404),
 	WINDEMO2_l("ukiuki2", "Demo", "S.EXE",				   "5ef06a50a335ec0a9a0f9017057ccfe9", 1097469,
 								  "OPENING",			   "c1eaf606b97d1fb5a55214485d330aa9", 9228, Common::JA_JPN, 404),
 
@@ -6492,9 +6492,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2t_l("warlock", "", "START.EXE",	   "c2ceb9ac99aaf6a5020c9e9adf42ac91", 694159,
 							   "SSWARLCK.DIR", "3713bde5de54cd74cafacbe430134022", 608862, Common::JA_JPN, 400),
 	MACDEMO2_l("warlock", "Demo", "sswdemo",	   "9e3f05103eeb6b4b356e3c7c1e9b6802", 288134,
-							   "SSWdemo.DIR", "12a30501049536d72d5d46e285f48c47", 10112, Common::JA_JPN, 402),
+							   "SSWdemo.DIR", "d:12a30501049536d72d5d46e285f48c47", 10112, Common::JA_JPN, 402),
 	MACGAME2_l("warlock", "", "SSWARLOCK",	   "22815cf659b911c4e07d0015cac5d98f", 301929,
-							   "NAV/SHARED.DIR", "18e32edc1081957290c03aafa89354e4", 624390, Common::JA_JPN, 400),
+							   "NAV/SHARED.DIR", "d:18e32edc1081957290c03aafa89354e4", 624390, Common::JA_JPN, 400),
 
 	// Original Mac filename is わりわりワールド_デモ
 	MACDEMO1_l("wariwari", "Demo", "xn--_-0cuasb25ama6rzcvb9j", "r:f808a9f231b77617fa559cf9d2da66c1", 502719, Common::JA_JPN, 400),
@@ -6695,7 +6695,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 							   "AMBERHUB.DXR", "a95601f2521fd00c88ac424d66da1605", 868766, 501),
 
 	MACGAME2_l("aozoragaho", "", "PPC", 	    "08166af62693ceab79b28d90d2f6c86b", 105571,
-								 "BIRTH1.Dxr",  "323c3b8c0caed115a9c574b7aed4f0c4", 507450, Common::JA_JPN, 501),
+								 "BIRTH1.Dxr",  "d:323c3b8c0caed115a9c574b7aed4f0c4", 507450, Common::JA_JPN, 501),
 	WINGAME2t_l("aozoragaho", "", "32.EXE",     "2787761ff8a943701c291da6e618310b", 1410721,
 								  "BIRTH1.Dxr", "4d2206c4a02f720aafae108334a7880a", 507450, Common::JA_JPN, 501),
 
@@ -6814,7 +6814,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 											"story.avi",  "f:88334fc8696982a87826e911740c3a15", 23123340, Common::TR_TUR, 501),
 
 	MACGAME2("biblechamps", "", "Startup", "ebae3c8021827b2d88f1a0297167415f", 1030114,
-								"INTRO.dxr", "09a572dd9a5346708a529eaa3a0df400", 432698, 500),
+								"INTRO.dxr", "d:09a572dd9a5346708a529eaa3a0df400", 432698, 500),
 	WINGAME2("biblechamps", "", "Start32.EXE", "ecf9a4bf5fa21a6918b8c2a26fbe500a", 1508419,
 								"INTRO.dxr", "09a572dd9a5346708a529eaa3a0df400", 432698, 500),
 
@@ -7095,27 +7095,27 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// "Explore Space" 5 CD Bundle
 	MACGAME2("explorespace1", "", "Solar",				 "231d3041df162be4a0ddd36a74eb03b6", 719005,
-								  "PROGRAM/456MAIN.Dxr", "c6ce20cd8a95fd88aee9fabe8987aee6", 375330, 501),
+								  "PROGRAM/456MAIN.Dxr", "d:c6ce20cd8a95fd88aee9fabe8987aee6", 375330, 501),
 	WINGAME2("explorespace1", "", "WIN95.EXE",			 "1a7acbba10a7246ba58c1d53fc7203f5", 1411387,
 								  "PROGRAM/456MAIN.DXR", "c6ce20cd8a95fd88aee9fabe8987aee6", 375330, 501),
 
 	MACGAME2("explorespace2", "", "Mars",				 "231d3041df162be4a0ddd36a74eb03b6", 719005,
-								  "PROGRAM/457MAIN.Dxr", "9bb4f9407e4658f50ae970fc0a5133a6", 435968, 501),
+								  "PROGRAM/457MAIN.Dxr", "d:9bb4f9407e4658f50ae970fc0a5133a6", 435968, 501),
 	WINGAME2("explorespace2", "", "WIN95.EXE",			 "1a7acbba10a7246ba58c1d53fc7203f5", 1411387,
 								  "PROGRAM/457MAIN.DXR", "9bb4f9407e4658f50ae970fc0a5133a6", 435968, 501),
 
 	MACGAME2("explorespace3", "", "Sun_Moon",			 "231d3041df162be4a0ddd36a74eb03b6", 719005,
-								  "PROGRAM/458MAIN.Dxr", "78244a687f279eda8655ac9fd7ce5531", 531620, 501),
+								  "PROGRAM/458MAIN.Dxr", "d:78244a687f279eda8655ac9fd7ce5531", 531620, 501),
 	WINGAME2("explorespace3", "", "WIN95.EXE",			 "1a7acbba10a7246ba58c1d53fc7203f5", 1411387,
 								  "PROGRAM/458MAIN.DXR", "78244a687f279eda8655ac9fd7ce5531", 531620, 501),
 
 	MACGAME2("explorespace4", "", "Galaxy",				 "231d3041df162be4a0ddd36a74eb03b6", 719005,
-								  "PROGRAM/460MAIN.Dxr", "4212a73dc3482104192ad4f0937446cf", 275180, 501),
+								  "PROGRAM/460MAIN.Dxr", "d:4212a73dc3482104192ad4f0937446cf", 275180, 501),
 	WINGAME2("explorespace4", "", "WIN95.EXE",			 "1a7acbba10a7246ba58c1d53fc7203f5", 1411387,
 								  "PROGRAM/460MAIN.DXR", "4212a73dc3482104192ad4f0937446cf", 275180, 501),
 
 	MACGAME2("explorespace5", "", "Space",				 "231d3041df162be4a0ddd36a74eb03b6", 719005,
-								  "PROGRAM/459MAIN.Dxr", "3868e98be38c2fbff814e2b8f1663fc9", 376868, 501),
+								  "PROGRAM/459MAIN.Dxr", "d:3868e98be38c2fbff814e2b8f1663fc9", 376868, 501),
 	WINGAME2("explorespace5", "", "WIN95.EXE",			 "1a7acbba10a7246ba58c1d53fc7203f5", 1411387,
 								  "PROGRAM/459MAIN.DXR", "3868e98be38c2fbff814e2b8f1663fc9", 376868, 501),
 
@@ -7219,12 +7219,12 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Original filename is 'たむらしげる原画集クジラの跳躍'
 	MACGAME2_l("glassyocean", "", "xn--18jjx6d7d8bq20axc8y5662a7j1dsf3cv0b8v9c", "8f4da7096fa8725ad3ed3153811c9e38", 719664,
-								  "DATA/TAMURA.Dxr", "401a9dcb7a3d874bc3798bdef929ead2", 155168, Common::JA_JPN, 501),  // unconfirmed
+								  "DATA/TAMURA.Dxr", "d:401a9dcb7a3d874bc3798bdef929ead2", 155168, Common::JA_JPN, 501),  // unconfirmed
 	MACGAME2_l("glassyocean", "", "xn--18jjx6d7d8bq20axc8y5662a7j1dsf3cv0b8v9c", "285baf96a2c5333603f23e3ff8ef7940", 4718,
-								  "DATA/TAMURA.Dxr", "401a9dcb7a3d874bc3798bdef929ead2", 155168, Common::JA_JPN, 501),
+								  "DATA/TAMURA.Dxr", "d:401a9dcb7a3d874bc3798bdef929ead2", 155168, Common::JA_JPN, 501),
 	// Decomposed variant
 	MACGAME2_l("glassyocean", "", "xn--08jlx6d7d8bq5ib3t8cv3a0327avlsefrrdo9bit3d", "285baf96a2c5333603f23e3ff8ef7940", 4718,
-								  "DATA/TAMURA.Dxr", "401a9dcb7a3d874bc3798bdef929ead2", 155168, Common::JA_JPN, 501),
+								  "DATA/TAMURA.Dxr", "d:401a9dcb7a3d874bc3798bdef929ead2", 155168, Common::JA_JPN, 501),
 	WINGAME2t_l("glassyocean", "", "START.EXE",		  "c5dcc03aca7e0bed95844afdd86f866c", 1410529,
 								   "DATA/TAMURA.DXR", "a7bd15f6f42162fed7f32e0a739617ec", 155168, Common::JA_JPN, 501),
 
@@ -7259,9 +7259,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1_l("guignols2", "Demo", "GUIGNOLS.EXE", "2e62abdad839e42068afdcd0644d7dcf", 971988, Common::FR_FRA, 501),
 
 	MACGAME2f("gundam0079", "",   "Gundam0079",	   "4c38a51a21a1ad231f218c4786ff771d", 106955,
-								 "MENU.CST",	   "d4de2296fc46f76cc249b0a1d01e7003", 3580645, 501, GF_TRUECOLOR),
+								 "MENU.CST",	   "d:d4de2296fc46f76cc249b0a1d01e7003", 3580645, 501, GF_TRUECOLOR),
 	MACGAME2f_l("gundam0079", "", "GUNDAM0079",	   "4c38a51a21a1ad231f218c4786ff771d", 106955,
-								 "MENU.Cxt",	   "730d60b0f5fbc925a01b04319c50e59d", 2862062, Common::JA_JPN, 501, GF_TRUECOLOR),
+								 "MENU.Cxt",	   "d:730d60b0f5fbc925a01b04319c50e59d", 2862062, Common::JA_JPN, 501, GF_TRUECOLOR),
 	WINGAME1tf("gundam0079", "",  "Gundam0079.exe", "t:ad9789b126467a250480581b671a4385", 1411761, 501, GF_TRUECOLOR),
 
 	MACGAME1("gussshc", "", "Write On", 	"r:9e9309ff1b58f6b56a440893e9723bd6",  705329, 500),
@@ -7376,9 +7376,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2t("lifeuniverse", "Full", "SWHLife.exe", "b2fa91f178adc1f393267d5dfe0089e0", 1394457,
 									  "LU_main.Dxr", "b3a548cd57f5129afac208e24463fa1d", 13234768, 500),
 	MACGAME2("lifeuniverse", "Compact", "Start Life (PPC)", "cf7d00bbabf0e5476195616940febf05", 104815,
-										"LU_main.Dxr", "17dc83fcb87914cc55cfe3a6b6104dca", 23921856, 501),
+										"LU_main.Dxr", "d:17dc83fcb87914cc55cfe3a6b6104dca", 23921856, 501),
 	MACGAME2("lifeuniverse", "Full", "Start Life (PPC)", "cf7d00bbabf0e5476195616940febf05", 104815,
-									 "LU_main.Dxr", "b3a548cd57f5129afac208e24463fa1d", 13234768, 501),
+									 "LU_main.Dxr", "d:b3a548cd57f5129afac208e24463fa1d", 13234768, 501),
 
 	// Reissue is D10
 	MACGAME1_l("loewe1", "", "PowerMac/Start PowerMac_16bit", "rt:fba492a97c27e800b7101aae4f3d0bce", 107835, Common::DE_DEU, 501),
@@ -7516,25 +7516,25 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Danish release: "Fest i Mumidalen"
 	// Windows versions require installation
 	MACGAME2("moominparty", "", "The Great Moomin Party", "250a5349ecb5d19b4352b5d11095f24b", 719033,
-								"HD_DATA/MENU.Dxr",		  "7fb1b0b67828e2e04245895c8d67c63d", 5076140, 501),
+								"HD_DATA/MENU.Dxr",		  "d:7fb1b0b67828e2e04245895c8d67c63d", 5076140, 501),
 	WINGAME2t("moominparty", "Windows 95",  "Mumin95.exe", 		"f11b230993af8dba0fd2efa0d3271c89", 1416715,
 									  	    "hd_data/MENU.DXR", "6a895814b03d85d79c53c7a1f9eaf128", 5076140, 501),
 	WINGAME2t("moominparty", "Windows 3.1", "MUMIN31.EXE", 		"92fc805cebf17a05026b508293afd0c4", 938553,
 									  		"HD_DATA/MENU.DXR", "6a895814b03d85d79c53c7a1f9eaf128", 5076140, 501),
 	MACGAME2_l("moominparty", "", "Fest i Mummidalen", "250a5349ecb5d19b4352b5d11095f24b", 719033,
-								  "HD_DATA/MENU.Dxr",  "36355463fa9d59c7f191445d07aa9072", 5064032, Common::NB_NOR, 501),
+								  "HD_DATA/MENU.Dxr",  "d:36355463fa9d59c7f191445d07aa9072", 5064032, Common::NB_NOR, 501),
 	WINGAME2t_l("moominparty", "Windows 95",  "Mumin95.exe", 	  "f11b230993af8dba0fd2efa0d3271c89", 1416715,
 									  	      "hd_data/MENU.DXR", "21d9332d7345fddebcab25b8482e7cfb", 5064032, Common::NB_NOR, 501),
 	WINGAME2t_l("moominparty", "Windows 3.1", "MUMIN31.EXE", 	  "92fc805cebf17a05026b508293afd0c4", 938553,
 									  		  "hd_data/MENU.DXR", "21d9332d7345fddebcab25b8482e7cfb", 5064032, Common::NB_NOR, 501),
 	MACGAME2_l("moominparty", "", "Fest i Mumindalen", "231d3041df162be4a0ddd36a74eb03b6", 719033,
-								  "HD_DATA/MENU.Dxr",  "2ad2b9e9477bdc7d48959b8df8830fd5", 5072990, Common::SV_SWE, 501),
+								  "HD_DATA/MENU.Dxr",  "d:2ad2b9e9477bdc7d48959b8df8830fd5", 5072990, Common::SV_SWE, 501),
 	WINGAME2t_l("moominparty", "Windows 95",  "Mumin95.exe", 	  "f11b230993af8dba0fd2efa0d3271c89", 1416715,
 									  	      "hd_data/MENU.DXR", "4809a8c0c7c064f3ea0dbd6844260c67", 5072990, Common::SV_SWE, 501),
 	WINGAME2t_l("moominparty", "Windows 3.1", "MUMIN31.EXE", 	  "92fc805cebf17a05026b508293afd0c4", 938553,
 									  		  "HD_DATA/MENU.DXR", "4809a8c0c7c064f3ea0dbd6844260c67", 5072990, Common::SV_SWE, 501),
 	MACGAME2_l("moominparty", "", "Suuri Muumijuhla", "250a5349ecb5d19b4352b5d11095f24b", 719033,
-								  "HD_DATA/MENU.Dxr",  "f4b8f898cb03062f0d2e94b5c9922879", 5070544, Common::FI_FIN, 501),
+								  "HD_DATA/MENU.Dxr",  "d:f4b8f898cb03062f0d2e94b5c9922879", 5070544, Common::FI_FIN, 501),
 	WINGAME2t_l("moominparty", "Windows 95",  "Mumin95.exe", 	  "f11b230993af8dba0fd2efa0d3271c89", 1416715,
 									  	      "hd_data/MENU.DXR", "4809a8c0c7c064f3ea0dbd6844260c67", 5070544, Common::FI_FIN, 501),
 	WINGAME2t_l("moominparty", "Windows 3.1", "MUMIN31.EXE", 	  "92fc805cebf17a05026b508293afd0c4", 938553,
@@ -7819,15 +7819,15 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Mac version requires installation, 'PYST Installer' / 'MACINTOSH/Installer PYST(MAC)' (FR) / 'MACINTOSH/Installieren PYST(MAC)' (DE), VISE
 	// Win version requires installation, 'HDINST/PROGRAM.Z' / 'PC_WIN95/HDINST/PROGRAM.Z' (FR, DE), InstallShield v3
 	MACGAME2("pyst", "",	"PYST PPC",	  "56418baf7647cf3d7759cab01570ae52", 105599,
-							"LOCAL.Cxt",  "6f436360360c6ba46ca264b584870549", 2597, 501),
+							"LOCAL.Cxt",  "d:6f436360360c6ba46ca264b584870549", 2597, 501),
 	WINGAME2t("pyst", "",	"PYST32.EXE", "6046cf0efaee83bb48b68fc8af8e417a", 1411439,
 							"LOCAL.CXT",  "6f436360360c6ba46ca264b584870549", 2597, 501),
 	MACGAME2_l("pyst", "",	"PYST PPC",	  "56418baf7647cf3d7759cab01570ae52", 105599,
-							"LOCAL.CXT",  "e0cf322f7d2ede12d182f413015fd69a", 2541, Common::FR_FRA, 501),
+							"LOCAL.CXT",  "d:e0cf322f7d2ede12d182f413015fd69a", 2541, Common::FR_FRA, 501),
 	WINGAME2t_l("pyst", "", "PYST32.EXE", "6046cf0efaee83bb48b68fc8af8e417a", 1411439,
 							"Local.Cxt",  "e0cf322f7d2ede12d182f413015fd69a", 2541, Common::FR_FRA, 501),
 	MACGAME2_l("pyst", "",	"PYST PPC",	  "56418baf7647cf3d7759cab01570ae52", 105599,
-							"Local.Cxt",  "61c1e5ec419fe137f723295c396cabce", 2543, Common::DE_DEU, 501),
+							"Local.Cxt",  "d:61c1e5ec419fe137f723295c396cabce", 2543, Common::DE_DEU, 501),
 	WINGAME2t_l("pyst", "", "PYST32.EXE", "6046cf0efaee83bb48b68fc8af8e417a", 1411439,
 							"Local.Cxt",  "61c1e5ec419fe137f723295c396cabce", 2543, Common::DE_DEU, 501),
 
@@ -7965,7 +7965,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1_l("secretsafari", "Demo", "Sf_demo.exe", "2535f11350bc1f2b7ca2dcc6c0cdddfd", 1411258, Common::JA_JPN, 501),
 
 	MACGAME2_l("seesawc1", "", "PPC",		  "56418baf7647cf3d7759cab01570ae52", 107863,
-							   "LOGO.Dxr",	  "c07ca30e8b34193973884a0c0976ce58", 307654, Common::JA_JPN, 501),
+							   "LOGO.Dxr",	  "d:c07ca30e8b34193973884a0c0976ce58", 307654, Common::JA_JPN, 501),
 	WINGAME2_l("seesawc1", "", "SC01_32.EXE", "t:e2d36c3beece0f74c7879b0b52392fb5", 1409869,
 							   "LOGO.Dxr",	  "t:337cb3bf89776b70541bc8257cdc5f24", 307654, Common::JA_JPN, 501),
 
@@ -8183,7 +8183,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Ein Fall für TKKG: Katjas Geheimnis (bilingual DE/EN)
 	MACGAME2("tkkg1", "", "TKKG start", "6e7e31d05709e1d38d63f4df6a59eec0", 719005,
-						  "SCORE.DXR",  "9ffb87ff9d3110435da99a052279fb4c", 10434, 501),
+						  "SCORE.DXR",  "d:9ffb87ff9d3110435da99a052279fb4c", 10434, 501),
 	WINGAME1t("tkkg1", "", "TKKG1_95.EX_", "a6284109fe843164812af767fb9f41c8", 1411299, 501),
 
 	MACGAME1("treasuresamnh", "", "Treasures of the AMNH/Treasures", "r:d17d1380e3d87863c406e012bd5d8078", 718945, 501),
@@ -8931,7 +8931,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 								  "MULAN.DXR",		"f:e18520a7a3976513084fbd18d83867bb", 38674290, 601),
 
 	MACGAME2_l("mumin1", "", "start", "1d9149b9745e35ef93ed4cdf08ec3af7", 1032405,
-							 "mum1dir/01DALEN.DXR", "c90f2bb4d9479eedc47b9742422448a4", 3679416, Common::FI_FIN, 650),
+							 "mum1dir/01DALEN.DXR", "d:c90f2bb4d9479eedc47b9742422448a4", 3679416, Common::FI_FIN, 650),
 	WINGAME2t_l("mumin1", "", "START.EXE", "f9522a8bce8bbc5300efa1699dee56c0", 1733522,
 							  "MUM1DIR/01DALEN.DXR", "1e9170db3f9bac48df2ffd329b96f32d", 3679416, Common::FI_FIN, 600),
 
@@ -9040,19 +9040,19 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2_l("okaydemo", "",		"START32.EXE",	"1b8d78ddca650041b8997cac7af3184b", 2027288,
 									"TITEL.DXR",	"ade368a04615f440386c74f0266dc7f7", 216938, Common::DE_DEU, 650),
 	MACGAME2_l("okaydownunder", "", "Start",		"136e1ab1d4d13168964afb699bda13aa", 1034240,
-									"Titel.dxr",	"48e1ee3d905895ef775761a60cefe056", 1505702, Common::DE_DEU, 650),
+									"Titel.dxr",	"d:48e1ee3d905895ef775761a60cefe056", 1505702, Common::DE_DEU, 650),
 	WINGAME1_l("okaydownunder", "", "Ok49932.exe",	"1b8d78ddca650041b8997cac7af3184b", 1890546, Common::DE_DEU, 650),
 	MACGAME2_l("okaydragon", "",	"Start",		"3cef8710f4eddbe16fa186b198833ace", 1034014,
-									"Titel.dxr",	"8f4430db871ea50643037a16274fb6e4", 858265, Common::DE_DEU, 650),
+									"Titel.dxr",	"d:8f4430db871ea50643037a16274fb6e4", 858265, Common::DE_DEU, 650),
 	WINGAME1_l("okaydragon", "",	"Ok29932.exe",	"1b8d78ddca650041b8997cac7af3184b", 2109486, Common::DE_DEU, 650),
 	MACGAME2_l("okayfriends", "",	"Start",		"136e1ab1d4d13168964afb699bda13aa", 1034240,
-									"Titel.dxr",	"d390b52b55266630faf7d9697c271605", 1857650, Common::DE_DEU, 650),
+									"Titel.dxr",	"d:d390b52b55266630faf7d9697c271605", 1857650, Common::DE_DEU, 650),
 	WINGAME1_l("okayfriends", "",	"Ok10032.exe",	"d62438566e44826960fc16c5c23dbe43", 2278721, Common::DE_DEU, 650),
 	MACGAME2_l("okayhenry", "",		"Start",		"136e1ab1d4d13168964afb699bda13aa", 1034204,
-									"titel.dxr",	"db3b00a35d78d6065ee36c7f60558fe6", 698410, Common::DE_DEU, 650),
+									"titel.dxr",	"d:db3b00a35d78d6065ee36c7f60558fe6", 698410, Common::DE_DEU, 650),
 	WINGAME1_l("okayhenry", "",		"Ok19932.exe",	"1b8d78ddca650041b8997cac7af3184b", 2009104, Common::DE_DEU, 650),
 	MACGAME2_l("okaytruehero", "",	"Start",		"136e1ab1d4d13168964afb699bda13aa", 1034240,
-									"Titel.dxr",	"e8b13e9e34dcfbdd4481f7f0b8209903", 1134260, Common::DE_DEU, 650),
+									"Titel.dxr",	"d:e8b13e9e34dcfbdd4481f7f0b8209903", 1134260, Common::DE_DEU, 650),
 	WINGAME1_l("okaytruehero", "",	"ok39932.exe",	"1b8d78ddca650041b8997cac7af3184b", 1883584, Common::DE_DEU, 650),
 
 	WINGAME1t_l("onsalakorv", "", "onsala.EXE", "41d87422d7c0f48886a99a7fe05ba1c0", 1713409, Common::SV_SWE, 650),
@@ -9075,7 +9075,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 //	MACGAME1_l("ozawaken", "v1.2", "Ozawa-Ken1.2", "8d83064402198a909b0abcebc6b46d2b", 118562, Common::JA_JPN, 602),
 
 	MACGAME2_l("pantosstory", "", "START", "7d0c7ae431938c53e64d443b05bf19fd", 1035232,
-								  "PANTOS/A00.Dxr", "a36c3a6044d0dbcfa30b147cbdfc4f5f", 1367720, Common::JA_JPN, 602),
+								  "PANTOS/A00.Dxr", "d:a36c3a6044d0dbcfa30b147cbdfc4f5f", 1367720, Common::JA_JPN, 602),
 	WINGAME2t_l("pantosstory", "", "START.EXE", "0aabeac068ad6048f8c7ed19ac7458ea", 1861862,
 								  "PANTOS/A00.DXR", "cadb6e5b4dd143c7754b31026f4c2676", 1367720, Common::JA_JPN, 602),
 
@@ -9230,7 +9230,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// German/English bilingual
 	MACGAME2("smallfish", "", "Small_Fish", "7a36d53490a07ddc212b65cad9ed11f3", 115767,
-							  "data/casts/scripts.cxt", "b56dd8f86edc9b21f88c6363109ab219", 191362, 600),
+							  "data/casts/scripts.cxt", "d:b56dd8f86edc9b21f88c6363109ab219", 191362, 600),
 	WINGAME2t("smallfish", "", "START.EXE", "5b9294e4836af8dc30a7e8a8fc799bb2", 1527107,
 							   "data/casts/scripts.cxt", "54978ce7d55a5a2c58d7234fddc961b2", 191362, 602),
 
@@ -9316,7 +9316,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Ein Fall für TKKG: Tödliche Schokolade (bilingual DE/EN)
 	MACGAME2("tkkg2", "", "TKKG start", "7ce3e3594ca71914e50806cf934ac714", 1032378,
-						  "SCORE.DXR",  "4d3d5b66729e31d35828e40aee85fe39", 10849, 602),
+						  "SCORE.DXR",  "d:4d3d5b66729e31d35828e40aee85fe39", 10849, 602),
 
 	WINGAME2_l("tkkg2", "Windows 95", "tkkg2_95.exe",	  "t:913a935918698c299c30b96b6b696ba2", 1705034,
 							"MEDIA/SZ01.DXR", "f:cbba7a84f4eda3a867a66f663ab55455", 2068193, Common::DE_DEU, 602),
@@ -9333,30 +9333,30 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Ein Fall für TKKG: Der Schatz der Maya (bilingual DE/EN)
 	MACGAME2("tkkg3", "", "TKKG start", "017b653021b4e4896e6a50cc5fedb24c", 1032378,
-						  "SCORE.DXR",  "03b65143b31d75bf149da998877029b0", 11197, 602),
+						  "SCORE.DXR",  "d:03b65143b31d75bf149da998877029b0", 11197, 602),
 	WINGAME1t("tkkg3", "", "TKKG3_95.EX_", "c5dcc31f2d26e29c18f87e0524eac70f", 1513532, 602),
 	// Een zaak voor TKKG 1: De schat van de Maya's (bilingual NL/EN) (Demo)
 	WINDEMO2t_l("tkkg3", "Demo", "start.exe", "e39e34d0866c08539cb557af3a45c00e", 1289732,
 								 "DEMO_00.dxr", "d3793c1016aea64ebabeeca7c4e3a65d", 2488656, Common::NL_NLD, 602),
 	MACDEMO2_l("tkkg3", "Demo",	 "start",		"b0b0e36586489ca6070d20feeff52fa5", 1026645,
-								 "DEMO_00.DXR", "1ea80b7d22a6db7ce669a988812f0d64", 2488656, Common::NL_NLD, 606),
+								 "DEMO_00.DXR", "d:1ea80b7d22a6db7ce669a988812f0d64", 2488656, Common::NL_NLD, 606),
 
 	// Ein Fall für TKKG: Das Rätsel der Villa Drachenkralle (bilingual DE/EN)
 	MACGAME2("tkkg4", "", "TKKG start", "b21aa60a64051a4f3873b1500444aa3b", 1032378,
-						  "SCORE.DXR",  "26a12f39d812059982637f153dad58a8", 1162642, 602),
+						  "SCORE.DXR",  "d:26a12f39d812059982637f153dad58a8", 1162642, 602),
 	WINGAME1t("tkkg4", "", "TKKG4_95.EX_", "8d61eba98b5da877fe293e97cf0fcadd", 1513570, 602),
 	// Een zaak voor TKKG 5: het raadsel van villa Drakenklauw (bilingual NL/EN)
 	WINGAME1_l("tkkg4", "", "tkkg4_95.exe", "t:8d61eba98b5da877fe293e97cf0fcadd", 1513570, Common::NL_NLD, 602),
 
 	// Ein Fall für TKKG: Verrat an TKKG (bilingual DE/EN)
 	MACGAME2("tkkg5", "", "TKKG Start", "cf534db714fe9bd4c6059755094f9bed", 1037002,
-						  "Score.dxr",  "a9fc73baaaae5693650b555b173eb328", 27052, 602),
+						  "Score.dxr",  "d:a9fc73baaaae5693650b555b173eb328", 27052, 602),
 	WINGAME1("tkkg5", "", "TKKG5_95.ex_", "t:4e86d530315553774f70ad9ad61e0c52", 1597094, 602),
 	WINGAME1("tkkg5", "", "TKKG5_32.ex_", "t:4e86d530315553774f70ad9ad61e0c52", 1597094, 602),
 
 	// Ein Fall für TKKG: Der Fälscherbande auf der Spur (bilingual DE/EN)
 	MACGAME2("tkkg6", "", "TKKG-Start", "dd58f1859ddab9bf15867a510cf7bfe4", 1033758,
-						  "Score.dxr",  "3b6e459f27a81a5f33c8b2bccefe6888", 26322, 650),
+						  "Score.dxr",  "d:3b6e459f27a81a5f33c8b2bccefe6888", 26322, 650),
 	WINGAME1t("tkkg6", "", "Tkkg6_32.exe", "52239d8b9852067433fbce14928fe650", 1594089, 602),
 
 	// Bilingual Japanese/English
@@ -9458,7 +9458,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 							 "Shared/Tage.cxt", "t:9f152c3c977b84ef9c2b983c6b780cbd", 1481815, Common::DE_DEU, 702),
 
 	MACGAME2_l("affaires1", "", "Start Me", "0944b962ebb00f4b5d5149d220f8449b", 125495,
-								"Main - 7.dxr", "4fa7c071ea2e934eaf9d6f4ef3205ecf", 13068189, Common::FR_FRA, 702),
+								"Main - 7.dxr", "d:4fa7c071ea2e934eaf9d6f4ef3205ecf", 13068189, Common::FR_FRA, 702),
 	WINGAME2_l("affaires1", "", "StartMe.exe", "7c18c9a6af2694156bf09ed195c1ab09", 1819926,
 								"Main - 7.dxr", "ad34b9d4987fc84c238f0e88b174fbc9", 13068061, Common::FR_FRA, 702),
 
@@ -9718,7 +9718,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 								 "SharedSFX.cxt", "d:1e9365407ac1af5fa61670559bfabc65", 6761719, 700),
 
 	MACGAME2("leepipes", "", "Press Kit",	  "0944b962ebb00f4b5d5149d220f8449b", 111450,
-							 "ss_fs.dxr",	  "deddb2749bdfde8648e51fc9e18ae3db", 6451729, 702),
+							 "ss_fs.dxr",	  "d:deddb2749bdfde8648e51fc9e18ae3db", 6451729, 702),
 	WINGAME2("leepipes", "", "Press Kit.exe", "c1a2e8b7e41fa204009324a9c7db1030", 7448796,
 							 "ss_fs.dxr",	  "b5f34c9b5222b64bda16b9c71bc14d62", 6451601, 700),
 
@@ -9905,7 +9905,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Ein Fall für TKKG: Wer stoppt den Feuerteufel? (bilingual DE/EN)
 	MACGAME2("tkkg7", "", "TKKG-Start", "0944b962ebb00f4b5d5149d220f8449b", 113458,
-						  "Score.dxr", "c1a18f5a5a71148ef469841ccb253771", 16804, 702),
+						  "Score.dxr", "d:c1a18f5a5a71148ef469841ccb253771", 16804, 702),
 	WINGAME1t("tkkg7", "", "TKKG 7.exe", "96593e22c401be8551764b51f6f68c62", 1892382, 702),
 
 	// Windows installer is also Director
@@ -10056,7 +10056,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("anasheed", "", "Anasheed.exe", "e24d4bab978b1a5c2326d2c56cf4d781", 3595486, Common::AR_ARB, 800),
 
 	MACGAME2("artintact", "", "Start_Mac", "4ea5fc09f79eee6dded94dc40f303779", 214865,
-							  "DATA/intro.dxr", "e2ae1092a0bbe433cdc33d82bcc8adb7", 997164, 800),
+							  "DATA/intro.dxr", "d:e2ae1092a0bbe433cdc33d82bcc8adb7", 997164, 800),
 	WINGAME2t("artintact", "", "start.exe", "e35fd9cafa74db33dca37e7e7cd63e43", 146931,
 							   "DATA/intro.dxr", "a8fe1c32a4c4d40ed00393d8602b979e", 997164, 800),
 
@@ -10068,7 +10068,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("astroblast", "v1.1", "AstroBlast", "b669b6ace5f203cf7dbdee5277d0c908", 218617, 800),
 
 	MACGAME2("avrilletgo", "ECD", "Projector",	   "4ea5fc09f79eee6dded94dc40f303779", 194863,
-								  "movie.dxr",	   "6d0c0712fdd32cf1de489b4c152b2460", 50908119, 800),
+								  "movie.dxr",	   "d:6d0c0712fdd32cf1de489b4c152b2460", 50908119, 800),
 	WINGAME2("avrilletgo", "ECD", "Projector.exe", "e24d4bab978b1a5c2326d2c56cf4d781", 56830,
 								  "movie.dxr",	   "b8dc39b080e4892913c2d302fec39567", 50907991, 800),
 
@@ -10169,11 +10169,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// De drie werelden van Flipper & Lopaka published by Transposia of Ghent, Flanders
 	MACGAME2("flipper1", "",   "Flipper",	  "305030a32728843d9e953b8e0f53a149", 6129,
-							   "Splash.dxr",  "e2e9db4d52497b66d30b67257ac0b9f3", 3227343, 800),
+							   "Splash.dxr",  "d:e2e9db4d52497b66d30b67257ac0b9f3", 3227343, 800),
 	MACGAME2_l("flipper1", "", "Flipper",	  "305030a32728843d9e953b8e0f53a149", 6129,
-							   "Splash.dxr",  "690080bb870fa4f9dd92665dd05a6e75", 3403943, Common::FR_FRA, 800),
+							   "Splash.dxr",  "d:690080bb870fa4f9dd92665dd05a6e75", 3403943, Common::FR_FRA, 800),
 	MACGAME2_l("flipper1", "", "Flipper",	  "26342893ab4fceffc6c6efaa81718780", 6165,
-							   "Splash.dxr",  "5430500b5660bd30ec9fd72784233560", 3521553, Common::NL_NLD, 800),
+							   "Splash.dxr",  "d:5430500b5660bd30ec9fd72784233560", 3521553, Common::NL_NLD, 800),
 	WINGAME2_l("flipper1", "", "Flipper.exe", "e24d4bab978b1a5c2326d2c56cf4d781", 57196,
 							   "Splash.dxr",  "2cb70c1101fc967f6b134fd1237d40a7", 3403815, Common::FR_FRA, 800),
 	WINGAME2_l("flipper1", "", "Flipper.exe", "e24d4bab978b1a5c2326d2c56cf4d781", 57196,
@@ -10333,7 +10333,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("letsdiscover", "Texas",		  "Discover TX.exe", "t:66c167cb854f43ff19a2efd6e78976ea", 2253774, 800),
 
 	MACGAME2("lewisclark", "", "Begin",		   "08c9ea94f6469e71ae0c71987bbf6323", 155737,
-							   "mainmenu.dxr", "31bd20f92460376a62f3b652dd9a5ec8", 3828023, 850),
+							   "mainmenu.dxr", "d:31bd20f92460376a62f3b652dd9a5ec8", 3828023, 850),
 	WINGAME2("lewisclark", "", "Begin.exe",	   "c163f36141579ee374f7b4b2bddee95a", 2837534,
 							   "mainmenu.dxr", "744f296ef21e07252253bf499e6e5e68", 3831200, 850),
 
@@ -10415,14 +10415,14 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("noddyfair", "", "Noddy PC.exe", "c612aa43e7ef55aa4fd2e1085fb1ef7a", 2197822, 850),
 
 	MACGAME2_l("okay2000", "", "Start",	   "8c1b4ddb1adff89deaba119f7cf8df7b", 195159,
-							   "TITEL.DXR",  "6190d0e21cb88e9f37afce89b41aa8ff", 1187527, Common::DE_DEU, 800),
+							   "TITEL.DXR",  "d:6190d0e21cb88e9f37afce89b41aa8ff", 1187527, Common::DE_DEU, 800),
 	WINGAME1_l("okay2000", "", "Ok0032.exe", "70a7b053c1a60617d3baace061fcba54", 3565692, Common::DE_DEU, 800),
 
 	MACGAME1_l("operafatal", "Classic OS", "Opera Classic", "78e78f91a6e42ece5a585c3a3dc81de3", 172200, Common::DE_DEU, 800),
 
 	// Mac version requires installation, Install Sampler, Installer VISE 3.5 LITE installer
 	MACGAME2("optimumrsrc", "", "SAMPLER", "64cc6d7654b62973f8b72099eb0ea934", 196851,
-								"esl_bil.dxr", "70e5dd0d083af6f150eec9f2587c91ec", 9763420, 800),
+								"esl_bil.dxr", "d:70e5dd0d083af6f150eec9f2587c91ec", 9763420, 800),
 	WINGAME2t("optimumrsrc", "", "sampler.exe", "1269bfae9866db2000a012ad4107efe4", 2323650,
 								 "esl_bil.dxr", "fa0a09ae0b5ecb47148708a30f28fd66", 9763420, 800),
 
@@ -10604,7 +10604,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// http://www.sinkha.com/dfiles/players/HY_MOSC.sit.bin
 	// http://www.sinkha.com/dfiles/players/HY_WIN1.zip
 	MACGAME2("sinkha1", "Classic", "START",		 "12f06b96b6e1e721d22a4e60e938effc", 157815,
-								   "ME/MAA.cxt", "3f79a60e8f8a884f67855a5c1f0e66b5", 835098, 850),
+								   "ME/MAA.cxt", "d:3f79a60e8f8a884f67855a5c1f0e66b5", 835098, 850),
 	WINGAME2("sinkha1", "98 - XP SP1", "START_(Win_98-ME-2000-XP_sp1).exe", "c163f36141579ee374f7b4b2bddee95a", 2117678,
 									   "ME/MAA.cxt",						"3f79a60e8f8a884f67855a5c1f0e66b5", 835098, 850),
 
@@ -10621,7 +10621,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// http://www.sinkha.com/dfiles/players/ATM_MOSC.sit.bin
 	// http://www.sinkha.com/dfiles/players/ATM_WIN1.zip
 	MACGAME2("sinkha2", "Classic", "START",		 "12f06b96b6e1e721d22a4e60e938effc", 238342,
-								   "ME/MAA.cxt", "26f7dcd7a5690910f2116205f54cb44b", 759494, 850),
+								   "ME/MAA.cxt", "d:26f7dcd7a5690910f2116205f54cb44b", 759494, 850),
 	WINGAME2("sinkha2", "98 - XP SP1", "START_(Win_98-ME-2000-XP_sp1).exe", "c163f36141579ee374f7b4b2bddee95a", 2117678,
 									   "ME/MAA.cxt",						"26f7dcd7a5690910f2116205f54cb44b", 759494, 850),
 
@@ -10664,12 +10664,12 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Ein Fall für TKKG: Das geheimnisvolle Testament (bilingual DE/EN)
 	MACGAME2("tkkg8", "", "TKKG-Start", "8c1b4ddb1adff89deaba119f7cf8df7b", 197195,
-						  "Score.dxr", "d7300d214a30ec129cb4939aeddc3392", 17770, 800),
+						  "Score.dxr", "d:d7300d214a30ec129cb4939aeddc3392", 17770, 800),
 	WINGAME1t("tkkg8", "", "TKKG 8.exe", "3284e5212dee57129a32ba86367ce816", 2324424, 800),
 
 	// Ein Fall für TKKG: Voodoozauber (bilingual DE/EN)
 	MACGAME2("tkkg9", "", "TKKG-Start", "2c64a568bd26944452957a53af85b067", 197167,
-						  "Score.dxr", "d7300d214a30ec129cb4939aeddc3392", 17770, 800),
+						  "Score.dxr", "d:d7300d214a30ec129cb4939aeddc3392", 17770, 800),
 	WINGAME1("tkkg9", "", "InData/TKKG 9.exe", "t:3284e5212dee57129a32ba86367ce816", 2329244, 800),
 
 	// Ein Fall für TKKG: Panik im Internat (bilingual DE/EN)
@@ -10702,7 +10702,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("unlimitedcl", "", "CD-ROMs Educativos.exe", "0c81c84ca4966313ad27d47daba44537", 2366839, Common::ES_ESP, 851),
 
 	MACGAME2("unwrap", "", "Start Here", "4ea5fc09f79eee6dded94dc40f303779", 194863,
-						   "unwrap.dxr", "4016e7c9c9782eb8533d68aa96898066", 50599511, 800),
+						   "unwrap.dxr", "d:4016e7c9c9782eb8533d68aa96898066", 50599511, 800),
 	WINGAME2("unwrap", "", "Start.exe",	 "e24d4bab978b1a5c2326d2c56cf4d781", 3631198,
 						   "unwrap.dxr", "69dd7f79e76af5b0eab89d5ae589f836", 50599487, 800),
 
@@ -10722,35 +10722,35 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// These only differ by the included wallpaper and comic
 	MACGAME2("xmen-burgerking", "Cyclops", "XMEN", "4ea5fc09f79eee6dded94dc40f303779", 196871,
-										   "Comic/issues/cyclops.swf", "cbf9e69d550e4eea19697e8259ff9bfc", 1528559, 800),
+										   "Comic/issues/cyclops.swf", "d:cbf9e69d550e4eea19697e8259ff9bfc", 1528559, 800),
 	WINGAME2t("xmen-burgerking", "Cyclops", "xmen.exe", "c9a4619a36fd555966cb3d903ae8887f", 2250798,
 											"Comic/issues/cyclops.swf", "f79f4cb0ce3bf3f65f14936449be2005", 1528559, 800),
 	MACGAME2("xmen-burgerking", "Magneto", "XMEN", "4ea5fc09f79eee6dded94dc40f303779", 196871,
-										   "Comic/issues/magneto.swf", "18eaad40c806b052b188c225582749f5", 1663916, 800),
+										   "Comic/issues/magneto.swf", "d:18eaad40c806b052b188c225582749f5", 1663916, 800),
 	WINGAME2t("xmen-burgerking", "Magneto", "xmen.exe", "c9a4619a36fd555966cb3d903ae8887f", 2250798,
 											"Comic/issues/magneto.swf", "2eb262c96caa6c5d3228633914c0188b", 1663916, 800),
 	MACGAME2("xmen-burgerking", "Mystique", "XMEN", "4ea5fc09f79eee6dded94dc40f303779", 196871,
-											"Comic/issues/mystique.swf", "5001426be4d06d8f41ba9b568b4106e0", 1408296, 800),
+											"Comic/issues/mystique.swf", "d:5001426be4d06d8f41ba9b568b4106e0", 1408296, 800),
 	WINGAME2t("xmen-burgerking", "Mystique", "xmen.exe", "c9a4619a36fd555966cb3d903ae8887f", 2250798,
 											 "Comic/issues/mystique.swf", "661fcb999537ac12cfc9d5021c3e7ef8", 1408296, 800),
 	MACGAME2("xmen-burgerking", "Nightcrawler", "XMEN", "4ea5fc09f79eee6dded94dc40f303779", 196871,
-												"Comic/issues/nightcrawler.swf", "0a88f3394ece9ae256533ebc0153e6a6", 3260798, 800),
+												"Comic/issues/nightcrawler.swf", "d:0a88f3394ece9ae256533ebc0153e6a6", 3260798, 800),
 	WINGAME2t("xmen-burgerking", "Nightcrawler", "xmen.exe", "c9a4619a36fd555966cb3d903ae8887f", 2250798,
 												 "Comic/issues/nightcrawler.swf", "ad17845d6e684bf698b5dc47266489e8", 3260798, 800),
 	MACGAME2("xmen-burgerking", "Quicksilver", "XMEN", "4ea5fc09f79eee6dded94dc40f303779", 196871,
-											   "Comic/issues/quicksilver.swf", "b2e591d0b0b201e118f5dae8158fd9d2", 2204025, 800),
+											   "Comic/issues/quicksilver.swf", "d:b2e591d0b0b201e118f5dae8158fd9d2", 2204025, 800),
 	WINGAME2t("xmen-burgerking", "Quicksilver", "xmen.exe", "c9a4619a36fd555966cb3d903ae8887f", 2250798,
 												"Comic/issues/quicksilver.swf", "e7eb73b13f585f18a4a145680c5b02ac", 2204025, 800),
 	MACGAME2("xmen-burgerking", "Rogue", "XMEN", "4ea5fc09f79eee6dded94dc40f303779", 196871,
-										 "Comic/issues/rogue.swf", "2f53877359763c3c1df76038778ee729", 1330923, 800),
+										 "Comic/issues/rogue.swf", "d:2f53877359763c3c1df76038778ee729", 1330923, 800),
 	WINGAME2t("xmen-burgerking", "Rogue", "xmen.exe", "c9a4619a36fd555966cb3d903ae8887f", 2250798,
 										  "Comic/issues/rogue.swf", "2faca8b96e595be822d4d893092a06a8", 1330923, 800),
 	MACGAME2("xmen-burgerking", "Toad", "XMEN", "4ea5fc09f79eee6dded94dc40f303779", 196871,
-										"Comic/issues/toad.swf", "b48563852c989803d96467ce7fed4109", 1429068, 800),
+										"Comic/issues/toad.swf", "d:b48563852c989803d96467ce7fed4109", 1429068, 800),
 	WINGAME2t("xmen-burgerking", "Toad", "xmen.exe", "c9a4619a36fd555966cb3d903ae8887f", 2250798,
 										 "Comic/issues/toad.swf", "dcc3a9eec85460e29a146c3a14bf6c38", 1429068, 800),
 	MACGAME2("xmen-burgerking", "Wolverine", "XMEN", "4ea5fc09f79eee6dded94dc40f303779", 196871,
-											 "Comic/issues/wolverine.swf", "dbc67fe22aab4ce9a59ca220c2287588", 1282980, 800),
+											 "Comic/issues/wolverine.swf", "d:dbc67fe22aab4ce9a59ca220c2287588", 1282980, 800),
 	WINGAME2t("xmen-burgerking", "Wolverine", "xmen.exe", "c9a4619a36fd555966cb3d903ae8887f", 2250798,
 											  "Comic/issues/wolverine.swf", "61220a36d2e79f62c4e7350cf9b25659", 1282980, 800),
 
@@ -11132,7 +11132,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Player for newer OSes, available here:
 	// http://www.sinkha.com/dfiles/players/HY_MOSX1.zip
 	MACGAME2("sinkha1", "OS X 10.1-10.4", "START.osx",	"5af79c7672a0db0bc2ddacb9dee4d86c", 3121400,
-										  "ME/MAA.cxt", "3f79a60e8f8a884f67855a5c1f0e66b5", 835098, 1000),
+										  "ME/MAA.cxt", "d:3f79a60e8f8a884f67855a5c1f0e66b5", 835098, 1000),
 
 	// OSX player on Sinkha Episode 2-3 CD
 	// Classic player is D8.5
@@ -11141,7 +11141,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Player for newer OSes, available here:
 	// http://www.sinkha.com/dfiles/players/ATM_MOSX1.zip
 	MACGAME2("sinkha2", "OS X 10.1-10.4", "START.osx",	"5af79c7672a0db0bc2ddacb9dee4d86c", 3121400,
-										  "ME/MAA.cxt", "26f7dcd7a5690910f2116205f54cb44b", 759494, 1000),
+										  "ME/MAA.cxt", "d:26f7dcd7a5690910f2116205f54cb44b", 759494, 1000),
 
 	// 2006 remaster originally released on GameTap, also released on Steam
 	WINGAME1t("spelunx", "", "Spelunx.exe", "965e31ec421fa6dfe8ea157ef38ebd42", 2800981, 1010),
@@ -11181,14 +11181,14 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// http://www.sinkha.com/dfiles/players/HY_MOSX2.zip
 	// http://www.sinkha.com/dfiles/players/HY_WIN2.zip
 	MACGAME2("sinkha1", "OS X 10.4-10.5", "START.app/Contents/MacOS/start", "f74a89f3d1d3d7fe55df0fa3c8c125a3", 68550,
-										  "ME/MAA.cxt",						"3f79a60e8f8a884f67855a5c1f0e66b5", 835098, 1100),
+										  "ME/MAA.cxt",						"d:3f79a60e8f8a884f67855a5c1f0e66b5", 835098, 1100),
 	WINGAME2("sinkha1", "XP SP2 - Vista", "START_(Win_XP_sp2-Vista).exe",   "3d6ccc7532d94fa518988e9685e45ba9", 4355622,
 										  "ME/MAA.cxt",						"3f79a60e8f8a884f67855a5c1f0e66b5", 835098, 1100),
 
 	// http://www.sinkha.com/dfiles/players/ATM_MOSX2.zip
 	// http://www.sinkha.com/dfiles/players/ATM_WIN2.zip
 	MACGAME2("sinkha2", "OS X 10.4-10.5", "START.app/Contents/MacOS/start", "f74a89f3d1d3d7fe55df0fa3c8c125a3", 68550,
-										  "ME/MAA.cxt",						"26f7dcd7a5690910f2116205f54cb44b", 759494, 1100),
+										  "ME/MAA.cxt",						"d:26f7dcd7a5690910f2116205f54cb44b", 759494, 1100),
 	WINGAME2("sinkha2", "XP SP2 - Vista", "START_(Win_XP_sp2-Vista).exe",   "3d6ccc7532d94fa518988e9685e45ba9", 4355622,
 										  "ME/MAA.cxt",						"26f7dcd7a5690910f2116205f54cb44b", 759494, 1100),
 
