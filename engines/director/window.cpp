@@ -26,6 +26,7 @@
 
 #include "engines/util.h"
 
+#include "graphics/macgui/macbutton.h"
 #include "graphics/macgui/mactext.h"
 #include "graphics/macgui/macwindowmanager.h"
 
@@ -46,6 +47,7 @@
 #include "director/sprite.h"
 #include "director/castmember/castmember.h"
 #include "director/castmember/digitalvideo.h"
+#include "director/castmember/text.h"
 #include "director/debugger/debugtools.h"
 #include "graphics/managed_surface.h"
 
@@ -822,6 +824,156 @@ void Window::reset() {
 	_resetScreen = true;
 }
 
+// Only the letters of fields and buttons get the ink, together with their boxes. The frame is always drawn,
+// the background plainly or not at all. Returns false if the ink has no special meaning for the text
+static bool inkBlitText(Channel *channel, DirectorPlotData pd, Common::Rect srcRect) {
+	Sprite *sprite = channel->_sprite;
+	Graphics::MacText *text = dynamic_cast<Graphics::MacText *>(channel->_widget);
+	if (!text || !text->getCharBoxMask() || !sprite->_cast || g_director->getVersion() < 400 ||
+			(sprite->_cast->_type != kCastText && sprite->_cast->_type != kCastButton))
+		return false;
+
+	InkType ink = sprite->_ink;
+
+	// Since Director 7 a blend replaces the ink of the letters
+	const bool isBlended = g_director->getVersion() >= 700 && pd.alpha && ink != kInkTypeBackgndTrans;
+	bool hasBackground = false, isBlackOnWhite = true;
+
+	switch (ink) {
+	case kInkTypeCopy:
+	case kInkTypeMatte:
+		if (!isBlended)
+			return false;
+
+		hasBackground = true;
+		break;
+
+	case kInkTypeTransparent:
+	case kInkTypeReverse:
+	case kInkTypeGhost:
+	case kInkTypeLighten:
+	case kInkTypeDarken:
+		break;
+
+	case kInkTypeNotTrans:
+	case kInkTypeNotReverse:
+	case kInkTypeNotGhost:
+		hasBackground = g_director->getVersion() < 700;
+		break;
+
+	case kInkTypeBlend:
+		hasBackground = true;
+		isBlackOnWhite = g_director->getVersion() < 700;
+		break;
+
+	case kInkTypeNotCopy:
+	case kInkTypeMask:
+	case kInkTypeAddPin:
+	case kInkTypeAdd:
+	case kInkTypeSubPin:
+	case kInkTypeLight:
+	case kInkTypeSub:
+	case kInkTypeDark:
+		hasBackground = true;
+		break;
+
+	default:
+		return false;
+	}
+
+	Graphics::MacButton *button = dynamic_cast<Graphics::MacButton *>(text);
+	if (button && button->_active)	// shortcut: a pressed button gets the ink as a whole, its letters are inverted already
+		return false;
+
+	const TextCastMember *member = (TextCastMember *)sprite->_cast;
+	Common::Rect inner = pd.srf->getBounds();
+	if (!button) {
+		const int border = member->_borderSize, shadow = member->_boxShadow;
+		if ((!border && ink != kInkTypeCopy) || g_director->getVersion() < 700)
+			hasBackground = false;
+		inner = Common::Rect(border, border, MAX<int>(border, inner.right - border - shadow), MAX<int>(border, inner.bottom - border - shadow));
+	}
+
+	if (isBlended) {
+		ink = pd.ink = kInkTypeBlend;
+		isBlackOnWhite = false;
+	}
+
+	const Common::Rect scrollBar = text->getScrollBar();
+	Graphics::ManagedSurface *outline = button ? button->getOutlineMask() : nullptr;
+	const bool isPlainText = outline && g_director->getVersion() >= 1000;
+
+	// Many inks only choose the colors of the letters and of their boxes
+	bool isCopied = true, hasLetters = true, hasBoxes = true;
+	const uint32 textColor = sprite->getForeColor(), backColor = sprite->getBackColor();
+	uint32 letterColor = textColor, boxColor = backColor;
+	if (isPlainText || ink == kInkTypeTransparent || ink == kInkTypeMask) {
+		hasBoxes = false;
+	} else if (ink == kInkTypeGhost) {
+		letterColor = backColor;
+		hasBoxes = false;
+	} else if (ink == kInkTypeNotCopy) {
+		letterColor = backColor;
+		boxColor = textColor;
+	} else if (ink == kInkTypeNotTrans) {
+		boxColor = textColor;
+		hasLetters = false;
+	} else if (ink == kInkTypeNotGhost) {
+		hasLetters = false;
+	} else {
+		isCopied = false;
+		if (isBlackOnWhite) {
+			letterColor = pd.colorBlack;
+			boxColor = pd.colorWhite;
+		}
+	}
+
+	const bool keepsColors = isPlainText || ink == kInkTypeTransparent || ink == kInkTypeMask || (!isCopied && !isBlackOnWhite);
+
+	const Graphics::PixelFormat maskFormat = Graphics::PixelFormat::createFormatCLUT8();
+	Graphics::ManagedSurface base(pd.srf->w, pd.srf->h, pd.srf->format), letters(pd.srf->w, pd.srf->h, pd.srf->format);
+	Graphics::ManagedSurface baseMask(pd.srf->w, pd.srf->h, maskFormat), lettersMask(pd.srf->w, pd.srf->h, maskFormat);
+
+	for (int y = 0; y < pd.srf->h; y++) {
+		for (int x = 0; x < pd.srf->w; x++) {
+			const uint32 color = pd.srf->getPixel(x, y);
+			const bool isFrame = !inner.contains(x, y) || scrollBar.contains(x, y);
+			const bool isBox = !isFrame && text->getCharBoxMask()->getPixel(x, y);
+			const bool isLetter = isBox && text->getGlyphMask()->getPixel(x, y);
+
+			base.setPixel(x, y, isBox ? backColor : color);
+			baseMask.setPixel(x, y, isFrame || (!isBox && color != backColor) || (hasBackground && (!outline || outline->getPixel(x, y))));
+			letters.setPixel(x, y, keepsColors ? color : isLetter ? letterColor : boxColor);	// Texts can have several colors
+			lettersMask.setPixel(x, y, isBox && (isLetter ? hasLetters : hasBoxes));
+		}
+	}
+
+	DirectorPlotData plain = pd;
+	plain.ink = kInkTypeCopy;
+	plain.alpha = 0;
+	plain.srf = &base;
+	plain.srfMask = &baseMask;
+	plain.inkBlitSurface(srcRect, nullptr);
+
+	if (isCopied) {
+		pd.ink = kInkTypeCopy;
+	} else if (ink == kInkTypeLighten || ink == kInkTypeDarken) {
+		// The colors of the sprite are only for these inks
+		pd.ink = ink;
+		pd.foreColor = sprite->_foreColor;
+		pd.backColor = sprite->_backColor;
+	} else if (isBlackOnWhite) {
+		pd.foreColor = pd.colorBlack;
+		pd.backColor = pd.colorWhite;
+	}
+
+	pd.srf = &letters;
+	pd.srfMask = &lettersMask;
+	pd.inkBlitSurface(srcRect, nullptr);
+
+	return true;
+}
+
 void Window::inkBlitFrom(Channel *channel, Common::Rect destRect, Graphics::ManagedSurface *blitTo) {
 	if (channel->hasFilters()) {
 		channel->drawFiltered(destRect, blitTo);
@@ -856,6 +1008,8 @@ void Window::inkBlitFrom(Channel *channel, Common::Rect destRect, Graphics::Mana
 
 	if (pd.ms) {
 		pd.inkBlitShape(srcRect);
+	} else if (pd.srf && inkBlitText(channel, pd, srcRect)) {
+		// Drawn
 	} else if (pd.srf) {
 		const Graphics::Surface *mask = channel->getMask();
 		pd.inkBlitSurface(srcRect, mask);
