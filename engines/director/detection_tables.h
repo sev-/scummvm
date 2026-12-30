@@ -9641,8 +9641,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1t_l("henachocowine2", "", "WineCom", "12b86bfbc7f08195e2d1d72c576a4a90", 79408477, Common::JA_JPN, 702),
 
 	MACGAME1_l("ironmask", "", "The Iron Mask/THE IRON MASK", "rt:7ced336daedca948c706d30fe2e1ab08", 112530, Common::IT_ITA, 702),
-	WINGAME2_l("ironmask", "", "TIM.exe",		"t:52da695755f1c0e782f263b97357c9f1", 2916546,
-							   "TIM.cst",		"d:475dd4a97b839520d80ba7cfe979074b",  741362, Common::IT_ITA, 702),
+	WINGAME2_l("ironmask", "", "SETUP/TIM.exe",	"t:52da695755f1c0e782f263b97357c9f1", 2916546,
+							   "SETUP/TIM.cst",	"d:475dd4a97b839520d80ba7cfe979074b",  741362, Common::IT_ITA, 702),
 
 	// Polish demo is found on magazine covermount of CyberMycha - Oct 2000
 	// Zobacz i Znajdź: Tajemnice Domu Strachów (Polish title), localized by Optimus Pascal Multimedia of Bielsko-Biała
