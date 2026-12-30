@@ -67,6 +67,8 @@ Common::String getSavedFileName(const Common::String &path);
 
 // Returns the number of the button which was clicked
 uint showMessageBox(const Common::String &message, const Common::StringArray &buttons);
+// Changes the text only if the first button was clicked. An empty message takes no space.
+bool showTextPrompt(const Common::String &message, Common::String &text, const Common::String &ok = "OK", const Common::String &cancel = "Cancel");
 
 // Keys by the numbers of Windows (VK_...), which are also the buttons of the mouse
 bool isWindowsKeyDown(int vkCode);

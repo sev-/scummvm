@@ -1097,32 +1097,8 @@ void MuiXtra::m_GetUrl(int nargs) {
 	if (!popString(url))
 		return;
 
-	class UrlDialog : public GUI::Dialog {
-	public:
-		GUI::EditTextWidget *_edit;
-		UrlDialog(const Common::String &text) : GUI::Dialog(0, 0, 300, 80, true) {
-			_x = (g_system->getOverlayWidth() - _w) / 2;
-			_y = (g_system->getOverlayHeight() - _h) / 2;
-			_edit = new GUI::EditTextWidget(this, 12, 12, 276, 22, true, text.decode());
-			new GUI::ButtonWidget(this, 130, 46, 75, 22, true, Common::U32String("Cancel"), Common::U32String(), GUI::kCloseCmd);
-			new GUI::ButtonWidget(this, 213, 46, 75, 22, true, Common::U32String("OK"), Common::U32String(), GUI::kOKCmd, Common::ASCII_RETURN);
-		}
-		void handleCommand(GUI::CommandSender *sender, uint32 cmd, uint32 data) override {
-			if (cmd == GUI::kOKCmd) {
-				setResult(1);
-				close();
-			} else {
-				GUI::Dialog::handleCommand(sender, cmd, data);
-			}
-		}
-	};
-
-	if (g_director->getGameGID() != GID_TEST) {
-		UrlDialog dialog(url);
-		if (dialog.runModal() == 1)
-			url = dialog._edit->getEditString().encode();
-	}
-
+	if (g_director->getGameGID() != GID_TEST)
+		showTextPrompt(Common::String(), url);
 	g_lingo->push(url);
 }
 
