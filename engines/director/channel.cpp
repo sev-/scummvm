@@ -103,6 +103,7 @@ Channel& Channel::operator=(const Channel &channel) {
 	_lastPosition = channel._lastPosition;
 
 	_filmLoopFrame = channel._filmLoopFrame;
+	_isFilmLoopNew = channel._isFilmLoopNew;
 
 	_visible = channel._visible;
 	_widgetDirty = channel._widgetDirty;
@@ -1090,7 +1091,8 @@ void Channel::setCast(CastMemberID memberID) {
 		} else if (_sprite->_cast->_type == kCastFilmLoop ||
 					_sprite->_cast->_type == kCastMovie) {
 			// brand new film loop, reset the frame counter.
-			_filmLoopFrame = 1;
+			_filmLoopFrame = 0;
+			_isFilmLoopNew = true;
 		}
 	}
 
@@ -1345,7 +1347,8 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 
 		// if there's a brand new film loop in the new sprite, reset the frame counter
 		if (nextSprite->_cast && nextSprite->_cast->_type == kCastFilmLoop) {
-			_filmLoopFrame = 1;
+			_filmLoopFrame = 0;
+			_isFilmLoopNew = true;
 		}
 	}
 
