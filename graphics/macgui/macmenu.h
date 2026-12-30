@@ -190,8 +190,13 @@ public:
 	int getLastSelectedSubmenuItem() { return _lastActiveSubItem; };
 	void getMenuShortCut(uint16 key, int &menuItem, int &submenuItem);
 
-	/** Draw disabled items and separators in gray like a Mac with colors. Without a gray in the palette they get a pattern. */
-	void setGrayItems(bool enable) { _hasGrayItems = enable; }
+	/**
+	 * Draw disabled items and separators in gray like a Mac with colors. Without a gray in the palette they get a pattern.
+	 *
+	 * @param hasGrayTitles	The same for the closed titles of the bar. The system keeps their pixels: a program
+	 *						which draws the bar before it sets a palette with a gray has a pattern there.
+	 */
+	void setGrayItems(bool enable, bool hasGrayTitles = false) { _hasGrayItems = enable; _hasGrayTitles = hasGrayTitles; }
 
 	void setOverlayDirty(bool dirty) { _overlayDirty = dirty; _contentIsDirty |= dirty; }
 
@@ -234,6 +239,7 @@ private:
 	int _arrowRight;
 	bool _isWin95Look;
 	bool _hasGrayItems = false;
+	bool _hasGrayTitles = false;
 
 private:
 	bool checkCallback(bool unicode = false);
