@@ -23,7 +23,7 @@
 #define DIRECTOR_LINGO_XTRAS_CAST_PHYSICSWORLD_H
 
 #include "director/lingo/lingo-values.h"
-#include "director/w3d/w3dphysics.h"
+#include "director/w3d/w3djoints.h"
 
 namespace Director {
 
@@ -62,6 +62,44 @@ struct DynamicsReport {
 	Math::Vector3d normal;
 };
 
+// A spring or constraint as Lingo sees it, and what it does in the world
+struct DynamicsJoint {
+	enum Type {
+		kSpring,
+		kAngular,
+		kLinear,
+		kSixWays
+	};
+	Type type;
+	Common::String name;
+	DynamicsBodyPtr bodies[2];		// Nothing for the world
+	Math::Vector3d points[2];
+	float stiffness = 0, damping = 0;
+	Math::Vector3d axis;			// Only of kLinear
+	float angle = 0;
+	Math::Vector3d globalAnchor, axes[2], normals[2];	// These and the others only of kSixWays
+	// As they were set, the joint may have refused them
+	PhysicsFreeJoint::Motion motions[PhysicsFreeJoint::kMotionCount];
+	PhysicsFreeJoint::Limit twistLimit, swingLimits[2];
+	Common::SharedPtr<PhysicsJoint> joint;
+	bool isRemoved = false;			// Lingo may still have it
+
+	DynamicsJoint(Type newType) : type(newType) {
+		for (auto &motion : motions)
+			motion = PhysicsFreeJoint::kFree;
+	}
+	PhysicsDistanceJoint &getDistance() const { return static_cast<PhysicsDistanceJoint &>(*joint); }
+	Math::Vector3d drivePosition, driveAxis;
+	float driveAngle = 0;
+	PhysicsFreeJoint &getFree() const { return static_cast<PhysicsFreeJoint &>(*joint); }
+	bool isValid() const;			// One of the ends has to be able to move
+	void update();					// The joint, when a value changed
+	void setAnchor(const Math::Vector3d &anchor);
+	void setFree(PhysicsFreeJoint changed);	// If it is valid
+};
+
+typedef Common::SharedPtr<DynamicsJoint> DynamicsJointPtr;
+
 struct DynamicsWorld : public PhysicsSpace {
 	DynamicsWorld() : PhysicsSpace(kPhysicsImplicit) {}
 
@@ -84,15 +122,19 @@ struct DynamicsWorld : public PhysicsSpace {
 	typedef Common::Array<Pair> PairList;
 	PairList disabledPairs;	// They do not collide
 	PairList reportedPairs;	// The handler is called for them
+	Common::Array<DynamicsJointPtr> joints;
 
 	DynamicsBodyPtr findBody(const Common::String &name) const;
 	void removeBody(const DynamicsBodyPtr &body);
+	DynamicsJointPtr findJoint(const Common::String &name) const;
+	void removeJoint(const DynamicsJointPtr &joint);
 	void clear();
 	void setPairs(PairList &list, const DynamicsBody *a, const DynamicsBody *b, bool isAdded) const;	// nullptr for all
 	Common::Array<DynamicsReport> simulate(float duration, int count);
 
 protected:
 	bool canCollide(const PhysicsBody &a, const PhysicsBody &b) override;
+	void addRows(Common::Array<PhysicsRow> &rows) override;
 	bool isResting(PhysicsBody &body, float step) override;
 };
 
@@ -124,6 +166,18 @@ void reportError(const char *error);
 void addProp(Datum &list, const char *name, const Datum &value);
 Datum makePropList();
 Datum makeBody(const DynamicsWorldPtr &world, const PhysicsBodyPtr &body);
+
+// The methods of the member for springs and constraints
+void m_createSpring(int nargs);
+void m_createAngularJoint(int nargs);
+void m_createLinearJoint(int nargs);
+void m_createD6Joint(int nargs);
+void m_getSpring(int nargs);
+void m_getSprings(int nargs);
+void m_getConstraint(int nargs);
+void m_getConstraints(int nargs);
+void m_deleteSpring(int nargs);
+void m_deleteConstraint(int nargs);
 
 } // End of namespace PhysicsXtra
 

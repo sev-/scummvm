@@ -36,9 +36,6 @@
  * - The bodies which rayCastAll() finds have another order.
  *
  * Not implemented:
- * - Springs and joints: ConstraintDesc(), createSpring(), createLinearJoint(),
- *   createAngularJoint(), createD6Joint(), their properties, and the methods to
- *   find and delete them.
  * - Terrains: createTerrainDesc(), createTerrain(), deleteTerrain().
  * - Cloth: createClothResource(), createCloth(), deleteCloth().
  * - Controllers: createController(), deleteController(),
@@ -148,6 +145,10 @@ void DynamicsWorld::removeBody(const DynamicsBodyPtr &body) {
 
 	setPairs(disabledPairs, body.get(), nullptr, false);
 	setPairs(reportedPairs, body.get(), nullptr, false);
+	for (int i = joints.size() - 1; i >= 0; i--)
+		if (joints[i]->bodies[0].get() == body.get() || joints[i]->bodies[1].get() == body.get())
+			removeJoint(joints[i]);
+
 	_contacts.clear();	// They may be of this body
 }
 
@@ -190,7 +191,20 @@ bool DynamicsWorld::isResting(PhysicsBody &body, float step) {
 		isSlow = (Vec::dotProduct(body.linearVelocity, body.linearVelocity) * body.mass + Vec::dotProduct(body.angularVelocity, body.getAngularMomentum())) * 0.5f <= it.sleepEnergy;
 
 	body.restTime = isSlow ? body.restTime + step : 0;
-	return body.restTime > kSleepTime + step * 0.5f;
+
+	const float limit = kSleepTime + step * 0.5f;
+	if (body.restTime <= limit)
+		return false;
+
+	// Bodies which are joined fall asleep together
+	for (auto &joint : joints) {
+		const DynamicsBody *a = joint->bodies[0].get(), *b = joint->bodies[1].get();
+		const DynamicsBody *other = a == &body ? b : b == &body ? a : nullptr;
+		if (other && other->canMove() && other->isActive && other->restTime + step <= limit)
+			return false;
+	}
+
+	return true;
 }
 
 // Lingo
@@ -997,21 +1011,15 @@ static void m_getNothing(int nargs) {
 	}
 
 PHYSICS_STUB(addProxyTemplate)
-PHYSICS_STUB(createAngularJoint)
 PHYSICS_STUB(createCloth)
 PHYSICS_STUB(createClothResource)
 PHYSICS_STUB(createController)
-PHYSICS_STUB(createD6Joint)
-PHYSICS_STUB(createLinearJoint)
 PHYSICS_STUB(createProxyTemplate)
 PHYSICS_STUB(createRigidBodyFromProxy)
-PHYSICS_STUB(createSpring)
 PHYSICS_STUB(createTerrain)
 PHYSICS_STUB(createTerrainDesc)
 PHYSICS_STUB(deleteCloth)
-PHYSICS_STUB(deleteConstraint)
 PHYSICS_STUB(deleteController)
-PHYSICS_STUB(deleteSpring)
 PHYSICS_STUB(deleteTerrain)
 PHYSICS_STUB(loadProxyTemplate)
 PHYSICS_STUB(registerControllerHitCallback)
@@ -1048,16 +1056,16 @@ static const MethodProto worldMethods[] = {
 	{ "getCloths",					m_getNoList,								-1, 0, 1100 },
 	{ "getCollisionCallbackDisabledPairs",	m_getPairs<&DynamicsWorld::reportedPairs, false>,	0, 0, 1100 },
 	{ "getCollisionDisabledPairs",	m_getPairs<&DynamicsWorld::disabledPairs, true>,	0, 0, 1100 },
-	{ "getConstraint",				m_getNothing,								-1, 0, 1100 },
-	{ "getConstraints",				m_getNoList,								-1, 0, 1100 },
+	{ "getConstraint",				m_getConstraint,								-1, 0, 1100 },
+	{ "getConstraints",				m_getConstraints,								-1, 0, 1100 },
 	{ "getController",				m_getNothing,								-1, 0, 1100 },
 	{ "getControllers",				m_getNoList,								-1, 0, 1100 },
 	{ "getRigidBodies",				m_getRigidBodies<false>,					0, 0, 1100 },
 	{ "getRigidBody",				m_getRigidBody,								1, 1, 1100 },
 	{ "getSimulationTime",			m_getSimulationTime,						0, 0, 1100 },
 	{ "getSleepingBodies",			m_getRigidBodies<true>,						0, 0, 1100 },
-	{ "getSpring",					m_getNothing,								-1, 0, 1100 },
-	{ "getSprings",					m_getNoList,								-1, 0, 1100 },
+	{ "getSpring",					m_getSpring,								-1, 0, 1100 },
+	{ "getSprings",					m_getSprings,								-1, 0, 1100 },
 	{ "getTerrain",					m_getNothing,								-1, 0, 1100 },
 	{ "getTerrains",				m_getNoList,								-1, 0, 1100 },
 	{ "init",						m_init,										-1, 0, 1100 },
@@ -1079,12 +1087,6 @@ static const MethodProto worldMethods[] = {
 Symbol PhysicsXtraCastMember::getMethod(const Common::String &methodName) {
 	const Symbol sym = findMethod(worldMethods, methodName, this);
 	return sym.type == VOIDSYM ? XtraCastMember::getMethod(methodName) : sym;
-}
-
-void PhysicsXtra::b_constraintDesc(int nargs) {
-	warning("STUB: Physics: ConstraintDesc()");
-	g_lingo->dropStack(nargs);
-	g_lingo->pushVoid();
 }
 
 } // End of namespace Director
