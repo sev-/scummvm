@@ -26,6 +26,7 @@
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-utils.h"
 #include "director/lingo/xlibs/m/miscx.h"
+#include "director/lingo/xtras/f/fileio.h"
 
 /**************************************************
  *
@@ -34,6 +35,7 @@
  * AMBER: Journeys Beyond
  * Total Distortion
  * Backpacker
+ * Gus and the CyberBuds
  *
  *************************************/
 
@@ -54,6 +56,12 @@
  * SSSSS  mAnswer, query, btnL, btnM, btnR        -- alert type dialog box with variable number of buttons
  * IS     mSpaceOnVol, volumeName     -- return the number of free bytes on volume
  * IS     mDeleteGroup, groupName     -- delete program group under Windows
+ *
+ * The one for the Mac has these in place of mWindowsDirectory, mFileList and mDeleteGroup:
+ * S      mSystemFolder                 -- get the path to the system folder
+ * S      mPrefsFolder                  -- get the path to the preferences folder
+ * SS     mFolderList, folderPath       -- return list of folders in the folder
+ * X      mFlushActions                 -- destroy all pending events in the queue
  * ----
  * -- Copyright 1994 Sanctuary Woods --
  * --    written by Bob McKay and Brian Parkinson
@@ -89,12 +97,15 @@ static const MethodProto xlibMethods[] = {
 	{ "copyFile",				MiscX::m_copyFile,			2,	2,	400 },	// D4
 	{ "folderExists",			MiscX::m_folderExists,		1,	1,	400 },	// D4
 	{ "insureFolder",			MiscX::m_insureFolder,		1,	1,	400 },	// D4
+	{ "systemFolder",			MiscX::m_windowsDirectory,	0,	0,	400 },	// D4
 	{ "prefsFolder",			MiscX::m_prefsFolder,		0,	0,	400 },	// D4
 	{ "deleteFolder",			MiscX::m_deleteFolder,		1,	1,	400 },	// D4
 	{ "fileList",				MiscX::m_fileList,			1,	1,	400 },	// D4
 	{ "ask",					MiscX::m_ask,				4,	4,	400 },	// D4
 	{ "answer",					MiscX::m_answer,			4,	4,	400 },	// D4
 	{ "spaceOnVol",				MiscX::m_spaceOnVol,		1,	1,	400 },	// D4
+	{ "folderList",				MiscX::m_folderList,		1,	1,	400 },	// D4
+	{ "flushActions",			MiscX::m_flushActions,		0,	0,	400 },	// D4
 	{ "deleteGroup",			MiscX::m_deleteGroup,		1,	1,	400 },	// D4
 	{ nullptr, nullptr, 0, 0, 0 }
 };
@@ -126,19 +137,109 @@ void MiscX::m_new(int nargs) {
 	g_lingo->push(g_lingo->_state->me);
 }
 
-XOBJSTUBNR(MiscX::m_dispose)
-XOBJSTUB(MiscX::m_bootName, "")
-XOBJSTUB(MiscX::m_windowsDirectory, "")
-XOBJSTUB(MiscX::m_fileExists, 0)
-XOBJSTUB(MiscX::m_copyFile, 0)
-XOBJSTUB(MiscX::m_folderExists, 0)
-XOBJSTUB(MiscX::m_insureFolder, 0)
-XOBJSTUB(MiscX::m_prefsFolder, "")
-XOBJSTUBNR(MiscX::m_deleteFolder)
-XOBJSTUB(MiscX::m_fileList, "")
-XOBJSTUB(MiscX::m_ask, "")
-XOBJSTUB(MiscX::m_answer, "")
-XOBJSTUB(MiscX::m_spaceOnVol, 0)
-XOBJSTUB(MiscX::m_deleteGroup, 0)
-
+void MiscX::m_dispose(int nargs) {
+	g_lingo->dropStack(nargs);
 }
+
+static bool isWindows() {
+	return g_director->getPlatform() == Common::kPlatformWindows;
+}
+
+// "|" may stand for ":", which older versions of Lingo cannot keep in the paths of Windows
+static Common::String popPath() {
+	Common::String path = g_lingo->pop().asString();
+	if (isWindows())
+		Common::replace(path, "|", ":");
+	return path;
+}
+
+void MiscX::m_bootName(int nargs) {
+	g_lingo->push(Common::String(isWindows() ? "C:\\" : "Macintosh HD"));
+}
+
+void MiscX::m_windowsDirectory(int nargs) {
+	g_lingo->push(Common::String(isWindows() ? "C:\\WINDOWS\\" : "Macintosh HD:System Folder:"));
+}
+
+void MiscX::m_fileExists(int nargs) {
+	g_lingo->push(FileIOXtra::fileExists(popPath()));
+}
+
+void MiscX::m_copyFile(int nargs) {
+	const Common::String to = popPath();
+	const Common::String from = popPath();
+	g_lingo->push(FileIOXtra::copyFile(from, to));
+}
+
+void MiscX::m_folderExists(int nargs) {
+	g_lingo->push(FileIOXtra::folderExists(popPath()));
+}
+
+void MiscX::m_insureFolder(int nargs) {
+	const Common::String path = popPath();
+	g_lingo->push(FileIOXtra::folderExists(path) || FileIOXtra::createFolder(path) ? 0 : -1);
+}
+
+void MiscX::m_prefsFolder(int nargs) {
+	g_lingo->push(Common::String(isWindows() ? "C:\\WINDOWS\\" : "Macintosh HD:System Folder:Preferences:"));
+}
+
+void MiscX::m_deleteFolder(int nargs) {
+	const Common::String path = popPath();
+	// The root of a disk stays
+	if (path.size() > 3)
+		FileIOXtra::deleteFolder(path);
+}
+
+static void pushNames(const Common::StringArray &names) {
+	Common::String list;
+	for (auto &it : names)
+		list += (list.empty() ? "" : ",") + it;
+	g_lingo->push(list);
+}
+
+void MiscX::m_fileList(int nargs) {
+	pushNames(FileIOXtra::listFiles(popPath()));
+}
+
+void MiscX::m_folderList(int nargs) {
+	pushNames(FileIOXtra::listFolders(popPath()));
+}
+
+void MiscX::m_flushActions(int nargs) {
+	g_director->flushInputEvents();
+}
+
+void MiscX::m_ask(int nargs) {
+	const Common::String cancel = g_lingo->pop().asString();
+	const Common::String ok = g_lingo->pop().asString();
+	Common::String text = g_lingo->pop().asString();
+	const Common::String message = g_lingo->pop().asString();
+	g_lingo->push(showTextPrompt(message, text, ok, cancel) ? text : cancel);
+}
+
+void MiscX::m_answer(int nargs) {
+	Common::StringArray buttons;
+	for (int i = 0; i < 3; i++) {
+		const Common::String name = g_lingo->pop().asString();
+		if (!name.empty() || buttons.empty())
+			buttons.insert_at(0, name);
+	}
+
+	const Common::String message = g_lingo->pop().asString();
+	g_lingo->push(buttons[showMessageBox(message, buttons)]);
+}
+
+void MiscX::m_spaceOnVol(int nargs) {
+	const Common::String path = popPath();
+	const FileIOXtra::DriveType type = isWindows() ? FileIOXtra::getDriveType(path + ":") : FileIOXtra::kDriveFixed;
+	g_lingo->push(type == FileIOXtra::kDriveMissing ? -1 : FileIOXtra::getDriveSize(type, true) * 1024);
+}
+
+// Groups are those of the Program Manager, there are none
+void MiscX::m_deleteGroup(int nargs) {
+	g_lingo->dropStack(nargs);
+	g_lingo->push(-1);
+}
+
+} // End of namespace Director

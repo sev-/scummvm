@@ -48,6 +48,8 @@ void m_insureFolder(int nargs);
 void m_prefsFolder(int nargs);
 void m_deleteFolder(int nargs);
 void m_fileList(int nargs);
+void m_folderList(int nargs);
+void m_flushActions(int nargs);
 void m_ask(int nargs);
 void m_answer(int nargs);
 void m_spaceOnVol(int nargs);
