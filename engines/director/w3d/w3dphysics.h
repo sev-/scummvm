@@ -55,6 +55,7 @@ struct PhysicsShape {
 	Math::Vector3d size;		// Of a box
 	float radius = 0;			// Of a sphere
 	bool isFlat = false;		// All points are in a plane
+	bool isTerrain = false;		// A field of heights as kConcave, a ray hits it only once
 	Common::Array<Math::Vector3d> vertices;
 	Common::Array<Face> faces;
 	Common::Array<Edge> edges;	// Not for kConcave

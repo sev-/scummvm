@@ -1885,7 +1885,7 @@ void PhysicsSpace::collideSphere(PhysicsBody &a, PhysicsBody &b, float margin, C
 
 			if (isConcave) {
 				// The neighbor is hit instead
-				if (!b.shape->hasEdges[i] && fabsf(height) < distance * 0.99f)
+				if (!b.shape->hasEdges[i] && fabsf(height) < distance * (b.shape->isTerrain ? 0.9999f : 0.99f))
 					continue;
 
 				addContact(contacts, a, b, point, normalized(offset), distance - radius);
@@ -2054,11 +2054,20 @@ Common::Array<PhysicsHit> PhysicsSpace::castRay(const Vec &origin, Vec direction
 				bool isInside = true;
 				for (uint j = 0; j < face.size() && isInside; j++) {
 					const Vec &from = body->vertices[face[j]];
-					isInside = dot(cross(body->vertices[face[(j + 1) % face.size()]] - from, hit.point - from), hit.normal) >= 0;
+					const Vec side = body->vertices[face[(j + 1) % face.size()]] - from;
+					// Nothing gets through between two triangles of a terrain
+					isInside = dot(cross(side, hit.point - from), hit.normal) >= (body->shape->isTerrain ? -0.00001f * dot(side, side) : 0);
 				}
 
-				if (isInside)
+				if (!isInside)
+					continue;
+
+				if (body->shape->isTerrain && !hits.empty()) {
+					if (hit.distance < hits[0].distance)
+						hits[0] = hit;
+				} else {
 					hits.push_back(hit);
+				}
 			}
 		}
 

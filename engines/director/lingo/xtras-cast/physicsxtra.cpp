@@ -36,7 +36,6 @@
  * - The bodies which rayCastAll() finds have another order.
  *
  * Not implemented:
- * - Terrains: createTerrainDesc(), createTerrain(), deleteTerrain().
  * - Cloth: createClothResource(), createCloth(), deleteCloth().
  * - Controllers: createController(), deleteController(),
  *   register/removeControllerHitCallback(), register/removeControllerRigidBodyHitCallback().
@@ -241,6 +240,8 @@ bool DynamicsBodyObject::hasProp(const Common::String &propName) {
 }
 
 Datum PhysicsXtra::makeBody(const DynamicsWorldPtr &world, const PhysicsBodyPtr &body) {
+	if (body.staticCast<DynamicsBody>()->terrain)
+		return makeTerrain(world, body.staticCast<DynamicsBody>());
 	return Datum(new DynamicsBodyObject(world, body.staticCast<DynamicsBody>()));
 }
 
@@ -376,10 +377,11 @@ void DynamicsBodyObject::setProp(const Common::String &propName, const Datum &va
 
 	case kBodyMass:
 		if (isNumber(value)) {
-			// What is waiting acts on the mass of before
 			body.shownMass = value.asFloat();
 			if (body.shownMass <= 0)
 				break;
+
+			// What is waiting acts on the mass of before
 			const float factor = body.shownMass / body.mass;
 			body.impulse *= factor;
 			body.angularImpulse *= factor;
@@ -556,6 +558,7 @@ Datum DynamicsReportObject::getProp(const Common::String &propName) {
 }
 
 // The pairs of bodies which are in the list, or the ones which are not
+// The pairs without a callback have terrains as if they were bodies
 static Datum makePairs(const DynamicsWorldPtr &world, const DynamicsWorld::PairList &list, bool isInList) {
 	Datum result = makeList();
 	const Common::Array<PhysicsBodyPtr> &bodies = world->_bodies;
@@ -565,8 +568,8 @@ static Datum makePairs(const DynamicsWorldPtr &world, const DynamicsWorld::PairL
 				continue;
 
 			Datum pair = makeList();
-			pair.u.farr->arr.push_back(makeBody(world, bodies[i]));
-			pair.u.farr->arr.push_back(makeBody(world, bodies[j]));
+			for (const auto &body : { bodies[i], bodies[j] })
+				pair.u.farr->arr.push_back(isInList ? makeBody(world, body) : Datum(new DynamicsBodyObject(world, body.staticCast<DynamicsBody>())));
 			result.u.farr->arr.push_back(pair);
 		}
 	}
@@ -869,6 +872,8 @@ static void m_createRigidBody(int nargs) {
 static DynamicsBodyPtr getBody(const DynamicsWorldPtr &world, const Datum &value) {
 	if (value.type != OBJECT)
 		return world->findBody(value.asString());
+	if (const DynamicsBodyPtr terrain = getTerrain(world, value))
+		return terrain;
 	const DynamicsBodyObject *object = dynamic_cast<DynamicsBodyObject *>(value.u.obj);
 	return object && !object->_body->isRemoved && object->_world.get() == world.get() ? object->_body : DynamicsBodyPtr();
 }
@@ -876,15 +881,26 @@ static DynamicsBodyPtr getBody(const DynamicsWorldPtr &world, const Datum &value
 static void m_deleteRigidBody(int nargs) {
 	const Datum value = g_lingo->pop();
 	const DynamicsWorldPtr world = getWorld();
+	const bool isOld = g_director->getVersion() < 1150;
+	if (world && getTerrain(world, value)) {	// Only its name is taken
+		reportError("Error");
+		return;
+	}
+
 	if (value.type != STRING && !(value.type == OBJECT && dynamic_cast<DynamicsBodyObject *>(value.u.obj))) {
 		reportError("Wrong type");
 		return;
 	}
 
 	const DynamicsBodyPtr body = world ? getBody(world, value) : DynamicsBodyPtr();
+	if (!body && isOld) {
+		reportError("Error");
+		return;
+	}
+
 	if (body)
 		world->removeBody(body);
-	g_lingo->push(Datum(body ? 1 : 0));
+	g_lingo->push(isOld ? Datum() : Datum(body ? 1 : 0));
 }
 
 static void m_getRigidBody(int nargs) {
@@ -896,7 +912,7 @@ static void m_getRigidBody(int nargs) {
 	}
 
 	const DynamicsBodyPtr body = world ? world->findBody(name.asString()) : DynamicsBodyPtr();
-	g_lingo->push(body ? makeBody(world, body) : Datum());
+	g_lingo->push(body && !body->terrain ? makeBody(world, body) : Datum());
 }
 
 template<bool isSleeping>
@@ -906,7 +922,7 @@ static void m_getRigidBodies(int nargs) {
 	Datum list = makeList();
 	if (world)
 		for (auto &it : world->_bodies)
-			if (!isSleeping || it->isFixed || !it->isActive)
+			if (!it.staticCast<DynamicsBody>()->terrain && (!isSleeping || it->isFixed || !it->isActive))
 				list.u.farr->arr.push_back(makeBody(world, it));
 
 	g_lingo->push(list);
@@ -1019,11 +1035,8 @@ PHYSICS_STUB(createClothResource)
 PHYSICS_STUB(createController)
 PHYSICS_STUB(createProxyTemplate)
 PHYSICS_STUB(createRigidBodyFromProxy)
-PHYSICS_STUB(createTerrain)
-PHYSICS_STUB(createTerrainDesc)
 PHYSICS_STUB(deleteCloth)
 PHYSICS_STUB(deleteController)
-PHYSICS_STUB(deleteTerrain)
 PHYSICS_STUB(loadProxyTemplate)
 PHYSICS_STUB(registerControllerHitCallback)
 PHYSICS_STUB(registerControllerRigidBodyHitCallback)
@@ -1069,8 +1082,8 @@ static const MethodProto worldMethods[] = {
 	{ "getSleepingBodies",			m_getRigidBodies<true>,						0, 0, 1100 },
 	{ "getSpring",					m_getSpring,								-1, 0, 1100 },
 	{ "getSprings",					m_getSprings,								-1, 0, 1100 },
-	{ "getTerrain",					m_getNothing,								-1, 0, 1100 },
-	{ "getTerrains",				m_getNoList,								-1, 0, 1100 },
+	{ "getTerrain",					m_getTerrain,								-1, 0, 1100 },
+	{ "getTerrains",				m_getTerrains,								-1, 0, 1100 },
 	{ "init",						m_init,										-1, 0, 1100 },
 	{ "loadProxyTemplate",			m_loadProxyTemplate,						-1, 0, 1100 },
 	{ "pauseSimulation",			m_setPaused<true>,							0, 0, 1100 },
