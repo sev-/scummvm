@@ -652,6 +652,10 @@ void Window::show() {
 	Window *previous = !wasShown && isWindowsDirector7() ? _vm->getActiveWindow() : nullptr;
 	if (previous && previous != this)
 		previous->_isActivationIgnored = true;
+	if (!_wasCreated)
+		movePaletteUp();
+
+	_wasCreated = true;
 	setVisible(true);
 	_wm->moveWindowToFront(getId());
 	_isActivationIgnored = false;

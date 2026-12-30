@@ -518,6 +518,8 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 
 // The box in the lower right corner of a resizable window lies above the movie. D4 does not have it.
 static const int kSizeBoxSize = 15;
+// A floating palette
+static const int kPaletteWindowType = 49;
 
 bool Window::hasSizeBox() const {
 	const Common::Platform platform = g_director->getPlatform();
@@ -537,18 +539,38 @@ bool Window::isWindowsDirector7() const {
 	return g_director->getPlatform() == Common::kPlatformWindows && g_director->getVersion() >= 700;
 }
 
+// Before version 7 Windows calculates the place of a palette with a higher title bar
+int Window::getPaletteShift() const {
+	const int version = g_director->getVersion();
+	if (_windowType != kPaletteWindowType || _isStage || version >= 700 || g_director->getPlatform() != Common::kPlatformWindows)
+		return 0;
+	return version < 500 ? 5 : version < 600 ? 3 : 8;
+}
+
+void Window::movePaletteUp() {
+	Common::Rect rect = _window->getInnerDimensions();
+	rect.translate(0, -getPaletteShift());
+	_window->setInnerDimensions(rect);
+}
+
+int Window::getSizeBoxSize() const {
+	return _windowType == kPaletteWindowType ? 12 : kSizeBoxSize;
+}
+
 bool Window::isResizable() const {
-	return !_isStage && _window->isTitleVisible() && (_windowType == -1 || _windowType == 0 || _windowType == 8) &&
+	const bool isSizeablePalette = _windowType == kPaletteWindowType && g_director->getPlatform() == Common::kPlatformMacintosh &&
+			g_director->getVersion() >= 500 && g_director->getVersion() < 600;
+	return !_isStage && _window->isTitleVisible() && (_windowType == -1 || _windowType == 0 || _windowType == 8 || isSizeablePalette) &&
 			(_options.empty() || getOption("resizable"));
 }
 
 void Window::drawSizeBox() {
 	// It is a part of the border in Mac OS 9
-	if (_window->isMacOS9Border() || !hasSizeBox() || _window->getSurface()->w < kSizeBoxSize || _window->getSurface()->h < kSizeBoxSize)
+	const int size = getSizeBoxSize();
+	if (_window->isMacOS9Border() || !hasSizeBox())
 		return;
 
 	const Common::Platform platform = g_director->getPlatform();
-	const int size = kSizeBoxSize;
 	Graphics::ManagedSurface *surface = _window->getSurface();
 	Graphics::MacWindowManager *wm = g_director->_wm;
 	const Common::Rect box(surface->w - size, surface->h - size, surface->w, surface->h);
@@ -557,8 +579,9 @@ void Window::drawSizeBox() {
 		const uint32 shadow = wm->findBestColor(0x80, 0x80, 0x80);
 		surface->fillRect(box, wm->findBestColor(0xc0, 0xc0, 0xc0));
 
-		for (int y = 0; y < size; y++) {
-			for (int x = 0; x < size; x++) {
+		// The window can be smaller than the box
+		for (int y = MAX(0, -box.top); y < size; y++) {
+			for (int x = MAX(0, -box.left); x < size; x++) {
 				const int stripe = x + y - 17;
 				if (stripe >= 0 && stripe % 4 < 3)
 					surface->setPixel(box.left + x, box.top + y, stripe % 4 ? shadow : wm->_colorWhite);
@@ -570,16 +593,22 @@ void Window::drawSizeBox() {
 
 	const uint32 frame = wm->findBestColor(0x33, 0x33, 0x66), light = wm->findBestColor(0xcc, 0xcc, 0xff);
 
-	surface->fillRect(box, _window->isActive() ? wm->findBestColor(0xee, 0xee, 0xee) : wm->_colorWhite);
+	surface->fillRect(box, _window->looksActive() ? wm->findBestColor(0xee, 0xee, 0xee) : wm->_colorWhite);
 	surface->hLine(box.left, box.top, box.right - 1, wm->_colorBlack);
 	surface->vLine(box.left, box.top, box.bottom - 1, wm->_colorBlack);
-	if (!_window->isActive())
+	if (!_window->looksActive())
 		return;
 
 	// A small window in front of a larger one
-	const Common::Rect small(box.left + 3, box.top + 3, box.left + 9, box.top + 9);
-	const Common::Rect large(box.left + 4, box.top + 4, box.left + 13, box.top + 13);
-	const uint32 colors[] = { wm->findBestColor(0xa4, 0xa4, 0xa4), wm->findBestColor(0xbb, 0xbb, 0xbb) };
+	const bool isPalette = _windowType == kPaletteWindowType;
+	Common::Rect small(box.left + 3, box.top + 3, box.left + 9, box.top + 9);
+	Common::Rect large(box.left + 4, box.top + 4, box.left + 13, box.top + 13);
+	if (isPalette) {
+		small = Common::Rect(Common::Point(box.left + 2, box.top + 2), 5, 5);
+		large = Common::Rect(Common::Point(box.left + 3, box.top + 3), 8, 8);
+	}
+
+	const uint32 colors[] = { isPalette ? wm->findBestColor(0xaa, 0xaa, 0xaa) : wm->findBestColor(0xa4, 0xa4, 0xa4), wm->findBestColor(0xbb, 0xbb, 0xbb) };
 	const Common::Rect *squares[] = { &large, &small };
 	for (int i = 0; i < 2; i++) {
 		const Common::Rect &r = *squares[i];
@@ -634,6 +663,8 @@ void Window::reopenWithNewBorder() {
 	updateBorderType();
 	if (_isStage)
 		return;
+	if (_window->isVisible())
+		movePaletteUp();
 
 	_resetScreen = true;
 	_isActivationIgnored = isWindowsDirector6() || isWindowsDirector7();
@@ -672,8 +703,6 @@ void Window::setDirty(bool dirty) {
 void Window::disableBorder() {
 	_window->disableBorder();
 }
-
-static const int kPaletteWindowType = 49;
 
 void Window::center(bool toCenter) {
 	_window->center(toCenter);
@@ -775,6 +804,8 @@ void Window::setStageRect(Datum datum) {
 	}
 
 	const Common::Rect old = _window->getInnerDimensions();
+	if (_wasCreated && g_director->getVersion() < 600 && rect != old)
+		rect.translate(0, -getPaletteShift());
 	_window->setInnerDimensions(rect);
 
 	// The new surface is empty
@@ -1224,6 +1255,11 @@ int Window::getWindowsBorderType() const {
 		return isOld ? Graphics::kWindowBorderWindowsLine : Graphics::kWindowBorderWindowsFixedNoClose;
 
 	case kPaletteWindowType:
+		if (g_director->getVersion() < 500)
+			return Graphics::kWindowBorderWindowsPaletteDirector4;
+		if (g_director->getVersion() < 600)
+			return Graphics::kWindowBorderWindowsPaletteDirector5;
+
 		return isOld ? Graphics::kWindowBorderWindowsFixedNoIcon : Graphics::kWindowBorderWindowsPalette;
 
 	default:
@@ -1245,17 +1281,22 @@ void Window::updateBorderType() {
 
 		// The types 4 and 12 look the same but have no size box
 		if (_windowType == kPaletteWindowType)
-			type = Graphics::kWindowBorderMacPalette;
+			type = g_director->getVersion() < 500 ? Graphics::kWindowBorderMacPaletteDirector4 :
+				g_director->getVersion() < 600 ? Graphics::kWindowBorderMacPaletteDirector5 : Graphics::kWindowBorderMacPalette;
 		if ((type == 0 || type == 8) && (g_director->_wmMode & Graphics::kWMModeMacOS9) && !hasSizeBox())
 			type += 4;
 		_window->setBorderType(type);
 	}
 
+	// They only do so in Director 5 for Windows
+	const bool isDirector5 = g_director->getVersion() >= 500 && g_director->getVersion() < 600;
+	_window->setFloating(_windowType == kPaletteWindowType && isDirector5 && g_director->getPlatform() == Common::kPlatformWindows);
+
 	_window->setSizingFrame(isResizable());
 
 	// Director 4 for Mac does not draw the size box, but its place works
 	const bool isMac4 = g_director->getPlatform() == Common::kPlatformMacintosh && g_director->getVersion() < 500;
-	_window->setSizeBox(hasSizeBox() || (isMac4 && isResizable()) ? kSizeBoxSize : 0);
+	_window->setSizeBox(hasSizeBox() || (isMac4 && isResizable()) ? getSizeBoxSize() : 0);
 	_window->setResizeDistance(isMacDirector7() ? 3 : -1);
 	_window->setZoomable(!_isStage && (_window->isTitleVisible() || g_director->getPlatform() == Common::kPlatformWindows) && (_windowType == 8 || _windowType == 12 || getOption("maximizebox")));
 	_window->setMinimizable(!_isStage && ((g_director->getVersion() >= 700 && (_windowType == 8 || _windowType == 12)) || getOption("minimizebox")));
