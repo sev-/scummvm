@@ -101,7 +101,6 @@ Score::Score(Movie *movie, bool haveInteractivity) {
 
 	_numChannelsDisplayed = 0;
 	_skipTransition = false;
-	_skipIdle = false;
 
 	_curFrameNumber = 1;
 	_framesStream = nullptr;
@@ -421,7 +420,7 @@ void Score::step() {
 			// Otherwise a handler frozen by "go" (e.g. one called from idle itself)
 			// can be overtaken by a re-entrant idle before it resumes.
 			// Director 3 and 4 don't send it while the tempo channel waits.
-			if (!_skipIdle && !_enterFrameWaits && !_window->frozenLingoStateCount())
+			if (!_enterFrameWaits && !_window->frozenLingoStateCount())
 				_movie->processEvent(kEventIdle);
 			_movie->processRollovers();
 			_soundManager->processIdleSounds();
@@ -930,8 +929,6 @@ void Score::update() {
 	// Don't process frozen script if we use jump instructions
 	// like "go to frame", or open a new movie.
 	bool hasJump = (_nextFrame != 0) || !_window->_nextMovie.movie.empty();
-	if ((g_director->getVersion() < 400) && hasJump)
-		_skipIdle = true;
 
 	if (!_window->_newMovieStarted)
 		openEditableField();
@@ -988,7 +985,6 @@ void Score::update() {
 			// VideoWorks also waits in a frame with a button to go on
 			if (_version < kFileVer100 && !_window->_skipFrameAdvance && hasContinueButtonVW())
 				_window->_playbackPaused = true;
-			_skipIdle = false;
 
 			// The scripts have gone to the next frame already
 			if (_enteredFrames != enteredFrames && !_nextFrame && _window->_nextMovie.movie.empty())
