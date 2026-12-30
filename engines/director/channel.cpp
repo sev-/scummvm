@@ -885,8 +885,14 @@ bool Channel::isMatteIntersect(Channel *channel) {
 	if (intersectRect.isEmpty())
 		return false;
 	const Graphics::Surface *myMatte = getDrawnMatte();
-	const Graphics::Surface *yourMatte = channel->getDrawnMatte();
+	Graphics::ManagedSurface copy;
+	if (myMatte && _sprite->_cast == channel->_sprite->_cast) {
+		// A member has only one matte, the size of the other sprite may need a new one
+		copy.copyFrom(*myMatte);
+		myMatte = &copy.rawSurface();
+	}
 
+	const Graphics::Surface *yourMatte = channel->getDrawnMatte();
 
 	if (myMatte && yourMatte) {
 		for (int i = intersectRect.top; i < intersectRect.bottom; i++) {
@@ -935,8 +941,14 @@ bool Channel::isMatteWithin(Channel *channel) {
 	if (!myBbox.contains(yourBbox))
 		return false;
 	const Graphics::Surface *myMatte = getDrawnMatte();
-	const Graphics::Surface *yourMatte = channel->getDrawnMatte();
+	Graphics::ManagedSurface copy;
+	if (myMatte && _sprite->_cast == channel->_sprite->_cast) {
+		// A member has only one matte, the size of the other sprite may need a new one
+		copy.copyFrom(*myMatte);
+		myMatte = &copy.rawSurface();
+	}
 
+	const Graphics::Surface *yourMatte = channel->getDrawnMatte();
 
 	if (myMatte && yourMatte) {
 		for (int i = intersectRect.top; i < intersectRect.bottom; i++) {
