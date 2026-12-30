@@ -33,12 +33,13 @@
  * Differences to Director:
  * - The vertices of #convexShape and #concaveShape have another order in the
  *   properties of a body, and each one is there only once.
+ * - #convexDecomposed: deeper than 4 cuts, Director also gets thin boxes from
+ *   flat pieces.
  * - The bodies which rayCastAll() finds have another order.
  *
  * Not implemented:
  * - Cloth: createClothResource(), createCloth(), deleteCloth().
- * - Proxies: createProxyTemplate(), addProxyTemplate(),
- *   loadProxyTemplate(), createRigidBodyFromProxy().
+ * - Templates made by addProxyTemplate() are not saved with the 3D member.
  * - The axisAffinity of a body is only kept.
  *
  *************************************/
@@ -850,6 +851,16 @@ static void m_getSimulationTime(int nargs) {
 	g_lingo->push(Datum(getMember()->_world ? getMember()->_world->time : 0.0));
 }
 
+Datum PhysicsXtra::addBody(const DynamicsWorldPtr &world, const DynamicsBodyPtr &body, const Common::String &name, bool isStatic) {
+	body->name = name;
+	body->isFixed = isStatic;
+	body->values[kValueSleepMode] = world->values[kValueSleepMode];
+	for (int i = 0; i < kValueCount; i++)
+		body->setValue(i, world->values[i]);
+	world->_bodies.push_back(body);
+	return makeBody(world, body);
+}
+
 // createRigidBody(name, model, shape, #static or #dynamic [, #flipNormals])
 static void m_createRigidBody(int nargs) {
 	static const char *const shapes[] = { "box", "sphere", "convexShape", "concaveShape", nullptr };
@@ -885,13 +896,7 @@ static void m_createRigidBody(int nargs) {
 		return;
 	}
 
-	body->name = name;
-	body->isFixed = isStatic;
-	body->values[kValueSleepMode] = world->values[kValueSleepMode];
-	for (int i = 0; i < kValueCount; i++)
-		body->setValue(i, world->values[i]);
-	world->_bodies.push_back(body);
-	g_lingo->push(makeBody(world, body));
+	g_lingo->push(addBody(world, body, name, isStatic));
 }
 
 // A body can be given by its name or itself. Returns nullptr if there is none.
@@ -1079,29 +1084,25 @@ static void m_getNothing(int nargs) {
 		g_lingo->pushVoid(); \
 	}
 
-PHYSICS_STUB(addProxyTemplate)
 PHYSICS_STUB(createCloth)
 PHYSICS_STUB(createClothResource)
-PHYSICS_STUB(createProxyTemplate)
-PHYSICS_STUB(createRigidBodyFromProxy)
 PHYSICS_STUB(deleteCloth)
-PHYSICS_STUB(loadProxyTemplate)
 
 static const MethodProto worldMethods[] = {
-	{ "addProxyTemplate",			m_addProxyTemplate,							-1, 0, 1100 },
+	{ "addProxyTemplate",			m_addProxyTemplate,							-1, 0, 1150 },
 	{ "createAngularJoint",			m_createAngularJoint,						-1, 0, 1100 },
-	{ "createCloth",				m_createCloth,								-1, 0, 1100 },
-	{ "createClothResource",		m_createClothResource,						-1, 0, 1100 },
+	{ "createCloth",				m_createCloth,								-1, 0, 1150 },
+	{ "createClothResource",		m_createClothResource,						-1, 0, 1150 },
 	{ "createController",			m_createController,							-1, 0, 1150 },
 	{ "createD6Joint",				m_createD6Joint,							-1, 0, 1100 },
 	{ "createLinearJoint",			m_createLinearJoint,						-1, 0, 1100 },
-	{ "createProxyTemplate",		m_createProxyTemplate,						-1, 0, 1100 },
+	{ "createProxyTemplate",		m_createProxyTemplate,						-1, 0, 1150 },
 	{ "createRigidBody",			m_createRigidBody,							-1, 0, 1100 },
-	{ "createRigidBodyFromProxy",	m_createRigidBodyFromProxy,					-1, 0, 1100 },
+	{ "createRigidBodyFromProxy",	m_createRigidBodyFromProxy,					-1, 0, 1150 },
 	{ "createSpring",				m_createSpring,								-1, 0, 1100 },
 	{ "createTerrain",				m_createTerrain,							-1, 0, 1100 },
 	{ "createTerrainDesc",			m_createTerrainDesc,						-1, 0, 1100 },
-	{ "deleteCloth",				m_deleteCloth,								-1, 0, 1100 },
+	{ "deleteCloth",				m_deleteCloth,								-1, 0, 1150 },
 	{ "deleteConstraint",			m_deleteConstraint,							-1, 0, 1100 },
 	{ "deleteController",			m_deleteController,							-1, 0, 1150 },
 	{ "deleteRigidBody",			m_deleteRigidBody,							1, 1, 1100 },
@@ -1112,8 +1113,8 @@ static const MethodProto worldMethods[] = {
 	{ "disableCollisionCallback",	m_setPairs<&DynamicsWorld::reportedPairs, false>,	0, 2, 1100 },
 	{ "enableCollision",			m_setPairs<&DynamicsWorld::disabledPairs, false>,	0, 2, 1100 },
 	{ "enableCollisionCallback",	m_setPairs<&DynamicsWorld::reportedPairs, true>,	0, 2, 1100 },
-	{ "getCloth",					m_getNothing,								-1, 0, 1100 },
-	{ "getCloths",					m_getNoList,								-1, 0, 1100 },
+	{ "getCloth",					m_getNothing,								-1, 0, 1150 },
+	{ "getCloths",					m_getNoList,								-1, 0, 1150 },
 	{ "getCollisionCallbackDisabledPairs",	m_getPairs<&DynamicsWorld::reportedPairs, false>,	0, 0, 1100 },
 	{ "getCollisionDisabledPairs",	m_getPairs<&DynamicsWorld::disabledPairs, true>,	0, 0, 1100 },
 	{ "getConstraint",				m_getConstraint,								-1, 0, 1100 },
@@ -1129,7 +1130,7 @@ static const MethodProto worldMethods[] = {
 	{ "getTerrain",					m_getTerrain,								-1, 0, 1100 },
 	{ "getTerrains",				m_getTerrains,								-1, 0, 1100 },
 	{ "init",						m_init,										-1, 0, 1100 },
-	{ "loadProxyTemplate",			m_loadProxyTemplate,						-1, 0, 1100 },
+	{ "loadProxyTemplate",			m_loadProxyTemplate,						-1, 0, 1150 },
 	{ "pauseSimulation",			m_setPaused<true>,							0, 0, 1100 },
 	{ "rayCastAll",					m_rayCast<false>,							-1, 0, 1100 },
 	{ "rayCastClosest",				m_rayCast<true>,							-1, 0, 1100 },

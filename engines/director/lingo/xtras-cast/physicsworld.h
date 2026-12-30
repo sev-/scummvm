@@ -209,6 +209,9 @@ void addProp(Datum &list, const char *name, const Datum &value);
 Datum makePropList();
 Datum makeBody(const DynamicsWorldPtr &world, const PhysicsBodyPtr &body);
 
+// Gives the body what the world has
+Datum addBody(const DynamicsWorldPtr &world, const DynamicsBodyPtr &body, const Common::String &name, bool isStatic);
+
 Datum makeTerrain(const DynamicsWorldPtr &world, const DynamicsBodyPtr &body);
 DynamicsBodyPtr getTerrain(const DynamicsWorldPtr &world, const Datum &value);	// Of the object
 
@@ -225,6 +228,12 @@ void m_getController(int nargs);
 void m_getControllers(int nargs);
 void m_deleteController(int nargs);
 Datum makeHits(const DynamicsWorldPtr &world, const Common::Array<DynamicsHit> &hits);
+
+// For proxy templates
+void m_createProxyTemplate(int nargs);
+void m_addProxyTemplate(int nargs);
+void m_loadProxyTemplate(int nargs);
+void m_createRigidBodyFromProxy(int nargs);
 
 // For springs and constraints
 void m_createSpring(int nargs);

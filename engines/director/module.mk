@@ -329,6 +329,7 @@ MODULE_OBJS += \
 	lingo/xtras-cast/havokxtra.o \
 	lingo/xtras-cast/physicscontrollers.o \
 	lingo/xtras-cast/physicsjoints.o \
+	lingo/xtras-cast/physicsproxies.o \
 	lingo/xtras-cast/physicsterrain.o \
 	lingo/xtras-cast/physicsvalues.o \
 	lingo/xtras-cast/physicsxtra.o \
@@ -342,8 +343,8 @@ MODULE_OBJS += \
 	w3d/w3dcollision.o \
 	w3d/w3dcontacts.o \
 	w3d/w3dcontroller.o \
-	w3d/w3dextruder.o \
 	w3d/w3ddecomposition.o \
+	w3d/w3dextruder.o \
 	w3d/w3djoints.o \
 	w3d/w3dmerge.o \
 	w3d/w3dmesh.o \
@@ -363,6 +364,7 @@ MODULE_OBJS += \
 	lingo/xtras-cast/havokxtra.o \
 	lingo/xtras-cast/physicscontrollers.o \
 	lingo/xtras-cast/physicsjoints.o \
+	lingo/xtras-cast/physicsproxies.o \
 	lingo/xtras-cast/physicsterrain.o \
 	lingo/xtras-cast/physicsvalues.o \
 	lingo/xtras-cast/physicsxtra.o \
@@ -376,9 +378,9 @@ MODULE_OBJS += \
 	w3d/w3dcollision.o \
 	w3d/w3dcontacts.o \
 	w3d/w3dcontroller.o \
+	w3d/w3ddecomposition.o \
 	w3d/w3dextruder.o \
 	w3d/w3djoints.o \
-	w3d/w3ddecomposition.o \
 	w3d/w3dmerge.o \
 	w3d/w3dmesh.o \
 	w3d/w3dmotion.o \
