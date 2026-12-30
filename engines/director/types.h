@@ -23,6 +23,7 @@
 #define DIRECTOR_TYPES_H
 
 #include "common/scummsys.h"	// For config.h
+#include "common/ptr.h"
 
 // Shockwave 3D needs a renderer. The same condition is in module.mk
 #if defined(USE_TINYGL) || defined(USE_OPENGL_GAME)
@@ -525,9 +526,12 @@ enum DebugDrawModes {
 	kDebugDrawFrame = 1 << 1,
 };
 
+struct FilmLoopState;
+
 // The sprite in a film loop which gets a mouse event, channel 0 for none
 struct LoopSprite {
 	uint16 channelId = 0;	// In the score of the loop
+	Common::SharedPtr<FilmLoopState> loop;	// It can be in another film loop
 	CastMemberID castId;
 	CastMemberID scriptId;
 };

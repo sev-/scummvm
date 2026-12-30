@@ -241,17 +241,18 @@ void Window::showTextCursor() {
 // A film loop or a movie, there can be others in it
 void Window::drawSubChannels(Channel *channel, const Common::Rect &destRect, Graphics::ManagedSurface *blitTo) {
 	FilmLoopCastMember *loop = (FilmLoopCastMember *)channel->_sprite->_cast;
-	if (loop->_isBusy)
+	if (loop->_isListed)
 		return;
 
-	loop->_isBusy = true;
+	loop->_isListed = true;
 	for (auto &it : *channel->getSubChannels()) {
 		if (it.hasSubChannels())
 			drawSubChannels(&it, destRect, blitTo);
 		else
 			inkBlitFrom(&it, destRect, blitTo);
 	}
-	loop->_isBusy = false;
+
+	loop->_isListed = false;
 }
 
 void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics::ManagedSurface *blitTo, bool invert, bool erase, bool isInFront) {

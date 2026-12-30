@@ -165,6 +165,7 @@ public:
 	void flipButton(uint16 channelId);
 	void resolveScriptEvent(LingoEvent &event);
 	LoopSprite getEventLoopSprite(const LingoEvent &event);
+	const Common::Array<Datum> &getEventInstances(const LoopSprite &loopSprite, uint16 channelId);
 	void processEvent(LEvent event, int targetId = 0, const DatumArray *args = nullptr);
 	void sendCuePassed(const Datum &channel, int number, const Common::String &name);
 	bool flushInputEvents();

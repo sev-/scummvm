@@ -158,6 +158,14 @@ LoopSprite Movie::getEventLoopSprite(const LingoEvent &event) {
 	return found;
 }
 
+const Common::Array<Datum> &Movie::getEventInstances(const LoopSprite &loopSprite, uint16 channelId) {
+	if (!loopSprite.channelId)
+		return _score->_channels[channelId]->getScriptInstances();
+	if (!loopSprite.loop || loopSprite.channelId >= loopSprite.loop->behaviors.size())
+		return Channel::getInstances(Datum());
+	return Channel::getInstances(loopSprite.loop->behaviors[loopSprite.channelId].instances);
+}
+
 void Movie::resolveScriptEvent(LingoEvent &event) {
 	// Resolve the script details of an event.
 	// This must be done at execution time, as it relies on
@@ -390,18 +398,20 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 					return;
 
 				if (_vm->getVersion() >= 600) {
-					const Common::Array<Datum> &behaviors = _score->_channels[event.channelId]->getScriptInstances();
+					const Common::Array<Datum> &behaviors = getEventInstances(loopSprite, event.channelId);
 					if (event.behaviorIndex < 0 || event.behaviorIndex >= (int)behaviors.size() || behaviors[event.behaviorIndex].type != OBJECT)
 						return;
 
 					event.scriptType = kScoreScript;
-					if (event.behaviorIndex < (int)sprite->_behaviors.size())
+					event.loopSpriteId = loopSprite.channelId;
+
+					if (!event.loopSpriteId && event.behaviorIndex < (int)sprite->_behaviors.size())
 						event.scriptId = sprite->_behaviors[event.behaviorIndex].memberID;
 					event.scriptInstance = behaviors[event.behaviorIndex].u.obj;
 					return;
 				} else {
-					event.isInLoop = loopSprite.channelId != 0;
-					scriptId = event.isInLoop ? loopSprite.scriptId : sprite->_scriptId;
+					event.loopSpriteId = loopSprite.channelId;
+					scriptId = event.loopSpriteId ? loopSprite.scriptId : sprite->_scriptId;
 					if (!scriptId.member)
 						return;
 				}
@@ -468,7 +478,7 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				targetCast = loopSprite.channelId ? loopSprite.castId : sprite->_castId;
 			}
 
-			event.isInLoop = loopSprite.channelId != 0;
+			event.loopSpriteId = loopSprite.channelId;
 
 			ScriptContext *script = getScriptContext(kCastScript, targetCast);
 			if (script && script->_eventHandlers.contains(event.event)) {
@@ -742,12 +752,12 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 				}
 
 				if (pointedSpriteId != 0) {
-					Channel *channel = _score->getChannelById(pointedSpriteId);
-
 					if (event == kEventMouseDown || event == kEventMouseUp)
 						queue.push(LingoEvent(event, eventId, kXtraHandler, true, pos, pointedSpriteId));
 					// All behaviors get the event. It goes on if none of them handles it without "pass"
-					for (uint i = 0; i < channel->getScriptInstances().size(); i++)
+					const LoopSprite loopSprite = getEventLoopSprite(LingoEvent(event, eventId, kSpriteHandler, true, pos, pointedSpriteId));
+					const uint count = getEventInstances(loopSprite, pointedSpriteId).size();
+					for (uint i = 0; i < count; i++)
 						queue.push(LingoEvent(event, eventId, kSpriteHandler, true, pos, pointedSpriteId, i));
 
 					if (event == kEventMouseUpOutSide)
@@ -1082,9 +1092,9 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		const uint prevSpriteNum = movie->_currentSpriteNum;
 		const uint32 frozenCount = window->frozenLingoStateCount();
 		const uint16 prevLoopChannel = movie->_handlerLoopChannel;
-		movie->_handlerLoopChannel = el.isInLoop && _vm->getVersion() >= 700 ? el.channelId : 0;
+		movie->_handlerLoopChannel = el.loopSpriteId && _vm->getVersion() >= 700 ? el.channelId : 0;
 
-		bool completed = processEvent(el.event, el.scriptType, el.scriptId, el.channelId, el.scriptInstance, &el.args);
+		bool completed = processEvent(el.event, el.scriptType, el.scriptId, isBehavior && el.loopSpriteId ? el.loopSpriteId : el.channelId, el.scriptInstance, &el.args);
 		movie->_handlerLoopChannel = prevLoopChannel;
 		movie->_lastEventId[queuedEvent] = el.eventId;
 
