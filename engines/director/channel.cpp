@@ -344,11 +344,11 @@ DirectorPlotData Channel::getPlotData() {
 }
 
 Graphics::ManagedSurface *Channel::getSurface() {
-	if (_widget) {
-		return _widget->getSurface();
-	} else {
+	if (!_widget)
 		return nullptr;
-	}
+	if (XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget))
+		xtraWidget->paint();
+	return _widget->getSurface();
 }
 
 // 0 shows nothing of the picture, 255 all of it. Black is opaque, each channel on its own in 32 bits
@@ -407,7 +407,9 @@ static Graphics::Surface *scaleMaskLevels(const Graphics::ManagedSurface &mask, 
 }
 
 const Graphics::Surface *Channel::getMask(bool forceMatte) {
-	const XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
+	XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(_widget);
+	if (xtraWidget)
+		xtraWidget->paint();
 	if (xtraWidget && (xtraWidget->_mask || !xtraWidget->_usesInk))
 		return xtraWidget->_mask ? &xtraWidget->_mask->rawSurface() : nullptr;
 

@@ -312,6 +312,23 @@ void Shockwave3DXtraCastMember::startSprite(Channel *channel) {
 	setModified(true);
 }
 
+// Renders when the sprite is drawn. Scripts can change the world many times before, or never show the frame
+class Shockwave3DWidget : public XtraWidget {
+public:
+	Shockwave3DWidget(Shockwave3DXtraCastMember *member, Channel *channel, const Common::Rect &bbox) : XtraWidget(bbox), _member(member), _channel(channel) {}
+
+	void paint() override {
+		if (!_isPainted)
+			_member->paintWidget(*this, *_channel);
+		_isPainted = true;
+	}
+
+private:
+	Shockwave3DXtraCastMember *_member;
+	Channel *_channel;
+	bool _isPainted = false;
+};
+
 Graphics::MacWidget *Shockwave3DXtraCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
 	load();
 
@@ -319,27 +336,34 @@ Graphics::MacWidget *Shockwave3DXtraCastMember::createWidget(Common::Rect &bbox,
 	const InkType ink = channel->_sprite->_ink;
 	const bool isTransparent = (ink == kInkTypeTransparent || ink == kInkTypeBackgndTrans || ink == kInkTypeBlend) &&
 			!channel->_sprite->_cast->isDirectToStage();
-	const bool isAntiAliased = _spriteProps["antiAliasingEnabled"].asInt() != 0;
-	Common::ScopedPtr<XtraWidget> widget(new XtraWidget(bbox));
+	if (bbox.width() <= 0 || bbox.height() <= 0 || getCameras(*channel).empty())
+		return nullptr;
+
+	XtraWidget *widget = new Shockwave3DWidget(this, channel, bbox);
 	widget->_ink = ink;
 	widget->_ignoresBlend = true;
 	if (isTransparent)
 		widget->createMask();
 
-	Graphics::Surface *picture = isTransparent ? renderTransparent(getCameras(*channel), *widget->_mask, isAntiAliased) :
-			render(getCameras(*channel), bbox.width(), bbox.height(), false, isAntiAliased);
+	return widget;
+}
+
+void Shockwave3DXtraCastMember::paintWidget(XtraWidget &widget, Channel &channel) {
+	const bool isAntiAliased = _spriteProps["antiAliasingEnabled"].asInt() != 0;
+	const Common::Rect &dims = widget.getDimensions();
+	Graphics::Surface *picture = widget._mask ? renderTransparent(getCameras(channel), *widget._mask, isAntiAliased) :
+			render(getCameras(channel), dims.width(), dims.height(), false, isAntiAliased);
 	if (!picture)
-		return nullptr;
+		return;
 
 	Graphics::MacWindowManager *wm = g_director->_wm;
 	Graphics::Surface *converted = picture->convertTo(wm->_pixelformat, nullptr, 0, wm->getPalette(), wm->getPaletteSize(), Graphics::kDitherNaive);
-	widget->getSurface()->blitFrom(*converted);
+	widget.getSurface()->blitFrom(*converted);
 
 	converted->free();
 	delete converted;
 	picture->free();
 	delete picture;
-	return widget.release();
 }
 
 Datum Shockwave3DXtraCastMember::getField(int field) {

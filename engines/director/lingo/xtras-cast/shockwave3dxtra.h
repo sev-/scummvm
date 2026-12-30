@@ -32,6 +32,7 @@
 namespace Director {
 
 class XtraCastMember;
+class XtraWidget;
 
 namespace Shockwave3DXtra {
 
@@ -74,6 +75,7 @@ public:
 	Common::Point getRegistrationOffset() override { return _regPoint; }
 	Common::Point getRegistrationOffset(int16 width, int16 height) override;
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
+	void paintWidget(XtraWidget &widget, Channel &channel);
 
 	// What the first camera of the world shows, in the size of the member
 	Graphics::Surface *getRGBImage() override;
