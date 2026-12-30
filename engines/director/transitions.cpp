@@ -69,8 +69,6 @@ enum {
 
 #define TRANS(t,a,d) {t,#t,a,d}
 
-#define TSTEP_FRAC 1024
-
 // One picture per tick at most
 #define MAX_STEPS(duration) ((duration)*60/1000)
 
@@ -1281,68 +1279,61 @@ void Window::transMultiPass(TransParams &t, Common::Rect &clipRect, Graphics::Ma
 
 void Window::transZoom(TransParams &t, Common::Rect &clipRect, Graphics::ManagedSurface *currentFrame, Graphics::ManagedSurface *nextFrame) {
 	Graphics::ManagedSurface *composeSurface = _window->getSurface();
-	Common::Rect r = clipRect;
-	uint w = clipRect.width();
-	uint h = clipRect.height();
-	t.steps >>= 1;
-	t.xStepSize <<= 1;
-	t.yStepSize <<= 1;
-	t.steps += 1;
+	const Graphics::PixelFormat &format = composeSurface->format;
+	const Common::Point center(clipRect.left + (clipRect.width() + 1) / 2, clipRect.top + (clipRect.height() + 1) / 2);
+	const bool isDotted = g_director->getVersion() < 700;
+	const int kTrail = 3;
+	const int count = t.limit;
 
-	DirectorPlotData pd(g_director, kLineTopBottomSprite, kInkTypeReverse, 0, _wm->_colorWhite, _wm->_colorBlack);
-	pd.destRect = clipRect;
-	pd.dst = composeSurface;
+	// Up to D6 the outlines disappear one by one at the end
+	if (isDotted)
+		initTransSteps(t, count + kTrail);
 
-	Graphics::Primitives *primitives = g_director->getInkPrimitives();
+	auto invertPixel = [&](int x, int y) {
+		if (!clipRect.contains(x, y) || (isDotted && ((x + y) & 1)))
+			return;
 
-	for (uint16 i = 1; i < t.steps; i++) {
-		uint32 startTime = g_system->getMillis();
+		uint32 color = currentFrame->getPixel(x, y);
 
-		// FIXME: figure out the bounding box of the drawn bits
-		composeSurface->copyRectToSurface(*currentFrame, clipRect.left, clipRect.top, clipRect);
+		// Where two outlines cross, the picture is as before. With a palette the index is inverted
+		if (composeSurface->getPixel(x, y) == color)
+			color ^= format.bytesPerPixel == 1 ? 0xff : format.ARGBToColor(0, 255, 255, 255);
+		composeSurface->setPixel(x, y, color);
+	};
 
-		for (int s = 2; s >= 0; s--) {
-			if (i - s < 0 || i - s > t.steps - 2)
+	for (int i = 1; i <= t.steps; i++) {
+		composeSurface->copyRectToSurface(i == t.steps ? *nextFrame : *currentFrame, clipRect.left, clipRect.top, clipRect);
+
+		for (int j = MAX(i - kTrail + 1, 1); j <= i && i < t.steps; j++) {
+			const int pos = getTransPos(t, j);
+			if (isDotted ? pos > count : pos >= count)
+				break;
+
+			const int x = t.xpos + t.xStepSize * pos, y = t.ypos + t.yStepSize * pos;
+			Common::Rect r = clipRect;
+			if (t.type == kTransZoomOpen)
+				r = Common::Rect(center.x - x, center.y - y, center.x + x, center.y + y);
+			else
+				r = Common::Rect(r.left + x, r.top + y, MAX(r.left + x, r.right - x), MAX(r.top + y, r.bottom - y));
+			if (r.isEmpty())
 				continue;
 
-			if (t.type == kTransZoomOpen) {
-				r.setHeight(t.yStepSize * (i - s) * 2 / TSTEP_FRAC);
-				r.setWidth(t.xStepSize * (i - s) * 2 / TSTEP_FRAC);
-				r.moveTo(clipRect.left + w / 2 - t.xStepSize * (i - s) / TSTEP_FRAC, clipRect.top + h / 2 - t.yStepSize * (i - s) / TSTEP_FRAC);
-			} else {
-				r.setHeight(h - t.yStepSize * (i - s) * 2 / TSTEP_FRAC);
-				r.setWidth(w - t.xStepSize * (i - s) * 2 / TSTEP_FRAC);
-				r.moveTo(clipRect.left + t.xStepSize * (i - s) / TSTEP_FRAC, clipRect.top + t.yStepSize * (i - s) / TSTEP_FRAC);
+			for (int px = r.left; px < r.right; px++) {
+				invertPixel(px, r.top);
+				if (r.height() > 1)
+					invertPixel(px, r.bottom - 1);
 			}
 
-			primitives->drawLine(r.left,  r.top,    r.right, r.top,    _wm->_colorBlack, &pd);
-			primitives->drawLine(r.right, r.top,    r.right, r.bottom, _wm->_colorBlack, &pd);
-			primitives->drawLine(r.left,  r.bottom, r.right, r.bottom, _wm->_colorBlack, &pd);
-			primitives->drawLine(r.left,  r.top,    r.left,  r.bottom, _wm->_colorBlack, &pd);
+			for (int py = r.top + 1; py < r.bottom - 1; py++) {
+				invertPixel(r.left, py);
+				if (r.width() > 1)
+					invertPixel(r.right - 1, py);
+			}
 		}
 
-		r.setHeight(t.yStepSize * i * 2 / TSTEP_FRAC);
-		r.setWidth(t.xStepSize * i * 2 / TSTEP_FRAC);
-		r.moveTo(clipRect.left + w / 2 - t.xStepSize * i / TSTEP_FRAC, clipRect.top + h / 2 - t.yStepSize * i / TSTEP_FRAC);
-
-		if (_vm->processSysEvents(true)) {
-			exitTransition(t, nextFrame, clipRect);
-			break;
-		}
-
-		stepTransition(t, i);
-
-		uint32 endTime = g_system->getMillis();
-		int diff = MAX(0, (int)t.stepDuration - (int)(endTime - startTime));
-		debugC(6, kDebugImages, "Window::transZoom(): delaying for %d", diff);
-		g_director->delayMillis(diff);
-
-		g_lingo->executePerFrameHook(t.frame, i, false);
+		if (!showTransStep(t, clipRect, nextFrame, i))
+			return;
 	}
-
-	render(true, composeSurface);
-	_window->setDirty(true);
-	g_director->draw();
 }
 
 void Window::initTransParams(TransParams &t, Common::Rect &clipRect) {
@@ -1386,12 +1377,6 @@ void Window::initTransParams(TransParams &t, Common::Rect &clipRect) {
 
 	t.isLastAtOnce = algo == kTransAlgoZoom;
 	initTransSteps(t, limit);
-
-	if (algo == kTransAlgoZoom) {
-		t.xStepSize = (w * TSTEP_FRAC) / t.steps;
-		t.yStepSize = (h * TSTEP_FRAC) / t.steps;
-		return;
-	}
 
 	// The first small step has the remainder too
 	t.xpos = w % t.limit;
