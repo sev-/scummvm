@@ -2013,8 +2013,12 @@ void Lingo::executePerFrameHook(int frame, int subframe, bool stepFrame) {
 				debugC(1, kDebugLingoExec, "Executing perFrameHook : <%s>, frame %d, subframe %d", actor.asString(true).c_str(), frame, subframe);
 				if (method.nargs == 1)
 					push(actor);
+				Window *window = _vm->getCurrentWindow();
+				const uint32 frozenCount = window->frozenLingoStateCount();
 				LC::call(method, method.nargs, false);
 				execute();
+				if (frame >= 0)
+					window->getCurrentMovie()->getScore()->finishJump(frozenCount);
 			}
 		}
 	}

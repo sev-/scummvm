@@ -369,6 +369,7 @@ private:
 	bool _needsStartMovie = false;	///< Sent after the first frame has been drawn
 	int _enterFrameLevel = 0;	// How many enterFrame events are being sent
 	uint32 _enteredFrames = 0;	// By "go" in frame events
+	bool _isStepping = false;	// The timeout objects and the actorList are called for the new frame
 	bool _enterFrameAgain = false;	// startMovie went to another frame
 	uint16 _lastEditedSprite = 0;	// Stays when its field is closed
 	uint16 _notedFrame = 0;	// See noteEditableFields()
