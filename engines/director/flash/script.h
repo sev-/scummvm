@@ -192,6 +192,24 @@ struct SuperObject : public Object {
 	Object *self, *owner;
 };
 
+// Keeps an object for somebody outside of the movie. Both are null as soon as the movie ends
+struct Reference {
+	Reference(Script &script_, Object *object_);
+	Reference(const Reference &source);
+	virtual ~Reference();
+	Reference &operator=(const Reference &source) = delete;
+
+	Script *script;
+	Object *object;
+};
+
+// Can answer the calls of functions instead of the movie
+struct Host {
+	virtual ~Host() {}
+	// The object is null for functions which are no methods. False if the movie shall do it
+	virtual bool call(Script &script, Object *object, const Common::String &name, const Values &args, Value &result) = 0;
+};
+
 // Runs the actions of a movie, ActionScript 1 and 2
 class Script {
 public:
@@ -208,7 +226,8 @@ public:
 	// For Lingo and texts: paths with dots or slashes and a name
 	bool getVariable(const Common::SharedPtr<Clip> &from, const Common::String &path, Value &value);
 	void setVariable(const Common::SharedPtr<Clip> &from, const Common::String &path, const Value &value);
-	Value callFunction(const Common::SharedPtr<Clip> &from, const Common::String &path, const Values &args);
+	bool callFunction(Object *object, const Common::String &name, const Values &args, Value &result);	// False if there is none
+	Value create(const Common::String &className, const Value &constructor, const Values &args);
 
 	double toNumber(const Value &value);
 	int toInt(const Value &value);
@@ -264,6 +283,8 @@ public:
 	Common::Array<TargetObject *> _playingSounds;	// They want to know when it ends
 	Common::HashMap<Common::String, Object *> _classes;	// By the names of the characters which get them
 	Common::RandomSource _random{"director_flash"};
+	Common::SharedPtr<Host> _host;	// Or null
+	Common::Array<Reference *> _references;
 	Value _exception;
 	bool _isThrown = false;
 
@@ -290,6 +311,7 @@ private:
 	Value getName(Activation &activation, const Common::String &name, Value *self = nullptr);
 	void setName(Activation &activation, const Common::String &name, const Value &value);
 	void setTarget(Activation &activation, const Value &target);
+	bool callHost(Object *object, const Common::String &name, const Values &args, Value &result);
 	Object *findPath(const Common::String &path, Object *from, Common::String &name);
 	Value takeProperty(int index, const Common::SharedPtr<Clip> &clip);
 	void putProperty(int index, const Common::SharedPtr<Clip> &clip, const Value &value);

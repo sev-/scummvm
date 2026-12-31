@@ -22,6 +22,8 @@
 #ifndef DIRECTOR_LINGO_XTRAS_A_ACTIONSCRIPTOBJECTS_H
 #define DIRECTOR_LINGO_XTRAS_A_ACTIONSCRIPTOBJECTS_H
 
+#include "director/flash/player.h"
+
 namespace Director {
 
 class ActionScriptObjectsXtraObject : public Object<ActionScriptObjectsXtraObject> {
@@ -30,6 +32,15 @@ public:
 
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
+
+	// Has no movie, all sprites and the objects without a sprite are strangers to it
+	struct Stage {
+		Stage();
+
+		Flash::Movie movie;
+		Flash::Player player;
+	};
+	Common::SharedPtr<Stage> _stage;	// Null until the first object
 };
 
 namespace ActionScriptObjectsXtra {

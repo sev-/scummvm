@@ -77,12 +77,12 @@ struct FlashSpriteState : public AssetSpriteState {
 	uint step = 0;
 	Common::SharedPtr<Flash::Clip> target;	// Of tellTarget, or null
 	bool hasAutoTab = true;
-	int propDirectAccess = 0;
+	int propDirectAccess = 1;
 };
 
 } // End of namespace AssetXtra
 
-// shortcut: nobody can type into texts, and Lingo cannot use the objects of a movie
+// shortcut: nobody can type into texts
 class FlashCastMember : public AssetXtraCastMember {
 public:
 	FlashCastMember(Cast *cast, uint16 castId, XtraCastMember &source, const AssetXtra::AssetInfo *asset) : AssetXtraCastMember(cast, castId, source, asset) {}
@@ -104,6 +104,8 @@ public:
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 	void setField(int field, const Datum &value) override;
 	bool hasSpriteProp(const Common::String &propName) override;
+	bool hasSpriteVariable(int spriteId, const Common::String &name) override;
+	bool callSpriteMethod(int spriteId, const Common::String &name, int nargs, bool allowRetVal) override;
 	Datum getSpriteProp(int spriteId, const Common::String &propName) override;
 	void setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) override;
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
@@ -124,6 +126,7 @@ public:
 	enum Hit { kHitNothing, kHitPicture, kHitButton };
 	Hit hitTest(Channel *channel, const Common::Point &pos);
 	const Flash::Movie &getMovie() { load(); return *_movie; }
+	Datum getRoot(Channel *channel);	// Its main timeline as an object
 
 	Common::String _error;	// The symbol for getError()
 

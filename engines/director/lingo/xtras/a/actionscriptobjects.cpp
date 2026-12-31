@@ -26,6 +26,8 @@
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-utils.h"
+#include "director/lingo/lingo-values.h"
+#include "director/lingo/xtras-cast/flashobject.h"
 #include "director/lingo/xtras/a/actionscriptobjects.h"
 
 /**************************************************
@@ -46,13 +48,13 @@
  */
 
 /*
-Since D9, a part of the Flash Asset. They work without a sprite, with an invisible player. All are stubs, there is no player.
+Since D9, a part of the Flash Asset. They work without a sprite, with an invisible player.
 - newObject(class, ...): an object of ActionScript, like "Array", "XML", "LocalConnection" or "NetConnection". Its properties
-  and methods are then used like those of Lingo objects. The result is VOID here
+  and methods are then used like those of Lingo objects
 - setCallback(object, event, #handler, scriptObject): the handler gets the object and then the arguments of the event.
-  With 0 instead of the handler it ends. With two arguments it is the old command for XCMDs
+  With two arguments it is the old command for XCMDs
 - clearASObjects(): forgets all objects of the invisible player
-- commonPlayerOptions(#name, #setting): for the players which members share by the property commonPlayer
+- commonPlayerOptions(#name, #setting): for the players which members share by the property commonPlayer (stub)
 The methods with the same names are in xtras-cast/flashxtra.cpp.
 */
 
@@ -109,8 +111,39 @@ void ActionScriptObjectsXtra::close(ObjectType type) {
 	g_lingo->_globalvars[xlibName] = Datum();
 }
 
-// All of them need a player with ActionScript
-XOBJSTUBV(ActionScriptObjectsXtra::m_newObject)
+ActionScriptObjectsXtraObject::Stage::Stage() {
+	movie._version = 7;
+	movie._frames.resize(1);
+	player.start(movie);
+}
+
+static ActionScriptObjectsXtraObject *getXtra() {
+	for (auto &it : g_lingo->_openXtraObjects)
+		if (ActionScriptObjectsXtraObject *xtra = it.type == OBJECT ? dynamic_cast<ActionScriptObjectsXtraObject *>(it.u.obj) : nullptr)
+			return xtra;
+	return nullptr;
+}
+
+static Common::SharedPtr<ActionScriptObjectsXtraObject::Stage> getStage() {
+	ActionScriptObjectsXtraObject *xtra = getXtra();
+	if (!xtra)
+		return Common::SharedPtr<ActionScriptObjectsXtraObject::Stage>();
+	if (!xtra->_stage)
+		xtra->_stage.reset(new ActionScriptObjectsXtraObject::Stage());
+	return xtra->_stage;
+}
+
+void ActionScriptObjectsXtra::m_newObject(int nargs) {
+	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	const Common::SharedPtr<ActionScriptObjectsXtraObject::Stage> stage = getStage();
+	Datum result;
+	if (!nargs || args[0].type != STRING)
+		g_lingo->lingoError(nargs ? "String expected" : "Wrong number of parameters");
+	else if (stage)
+		result = FlashLingo::newObject(stage->player, args);
+
+	g_lingo->push(result);
+}
 
 void ActionScriptObjectsXtra::m_setCallback(int nargs) {
 	// There is an old command with the same name
@@ -119,12 +152,24 @@ void ActionScriptObjectsXtra::m_setCallback(int nargs) {
 		return;
 	}
 
-	g_lingo->printSTUBWithArglist("ActionScriptObjectsXtra::m_setCallback", nargs);
-	g_lingo->dropStack(nargs);
+	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	const Common::SharedPtr<ActionScriptObjectsXtraObject::Stage> stage = getStage();
+	if (nargs < 3 || args[2].type != SYMBOL)
+		g_lingo->lingoError("Symbol expected");
+	else if (stage)
+		FlashLingo::setCallback(stage->player, args);
+
 	g_lingo->pushVoid();
 }
 
-XOBJSTUBV(ActionScriptObjectsXtra::m_clearASObjects)
+void ActionScriptObjectsXtra::m_clearASObjects(int nargs) {
+	g_lingo->dropStack(nargs);
+	if (ActionScriptObjectsXtraObject *xtra = getXtra())
+		xtra->_stage.reset();
+	g_lingo->pushVoid();
+}
+
+// There are no common players
 XOBJSTUBV(ActionScriptObjectsXtra::m_commonPlayerOptions)
 
 } // End of namespace Director

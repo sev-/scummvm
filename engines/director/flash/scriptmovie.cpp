@@ -1523,7 +1523,7 @@ void addMovieClasses(Script &script) {
 	abilities->set("screenResolutionY", g_system->getHeight());
 
 	system->set("capabilities", Value(abilities));
-	script.getClipObject(script._player.getMain())->set("$version", getVersionText(script, Value(), Values()), 0);
+	script.getClipObject(script._player.getMain())->set("$version", getVersionText(script, Value(), Values()));
 	system->set("useCodepage", false);
 
 	static const NativeMethod functions[] = {

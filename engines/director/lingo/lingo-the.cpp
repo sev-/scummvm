@@ -3671,7 +3671,7 @@ static bool hasOwnProp(const Datum &obj, const Common::String &propName) {
 	case SPRITEREF: {
 		Sprite *sprite = movie ? movie->getScore()->getSpriteById(obj.u.i) : nullptr;
 		return entityFields.contains(Common::String::format("%d%s", kTheSprite, propName.c_str())) ||
-			(sprite && sprite->_cast && sprite->_cast->hasSpriteProp(propName));
+			(sprite && sprite->_cast && (sprite->_cast->hasSpriteProp(propName) || sprite->_cast->hasSpriteVariable(obj.u.i, propName)));
 	}
 	default:
 		return false;
@@ -3940,7 +3940,7 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 		} else {
 			Score *score = _vm->getCurrentMovie() ? _vm->getCurrentMovie()->getScore() : nullptr;
 			Sprite *sprite = score ? score->getSpriteById(obj.u.i) : nullptr;
-			if (sprite && sprite->_cast && sprite->_cast->hasSpriteProp(propName))
+			if (sprite && sprite->_cast && (sprite->_cast->hasSpriteProp(propName) || sprite->_cast->hasSpriteVariable(obj.u.i, propName)))
 				d = sprite->_cast->getSpriteProp(obj.u.i, propName);
 			else if (AbstractObject *behavior = getBehaviorWithProp(obj, propName))
 				d = behavior->getProp(propName);
@@ -4084,7 +4084,7 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 		} else {
 			Score *score = _vm->getCurrentMovie() ? _vm->getCurrentMovie()->getScore() : nullptr;
 			Sprite *sprite = score ? score->getSpriteById(obj.u.i) : nullptr;
-			if (sprite && sprite->_cast && sprite->_cast->hasSpriteProp(propName))
+			if (sprite && sprite->_cast && (sprite->_cast->hasSpriteProp(propName) || sprite->_cast->hasSpriteVariable(obj.u.i, propName)))
 				sprite->_cast->setSpriteProp(obj.u.i, propName, val);
 			else if (AbstractObject *behavior = getBehaviorWithProp(obj, propName))
 				behavior->setProp(propName, val);

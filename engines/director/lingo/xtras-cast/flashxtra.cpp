@@ -31,6 +31,7 @@
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
+#include "director/lingo/xtras-cast/flashobject.h"
 #include "director/lingo/xtras-cast/flashxtra.h"
 #include "director/lingo/xtras-cast/vectorshapextra.h"
 
@@ -67,7 +68,8 @@ Member properties. Those with * the sprite has as well, for itself alone.
 
 Sprite properties only
 - frame, playing (read only), mouseOverButton (read only)
-- Since D9: autoTab 1, propDirectAccess 0, level (read only, stub: 0), objectList (read only, stub: [:])
+- Since D9: autoTab 1, propDirectAccess 1: variables of the movie are properties of the sprite, level (read only, stub: 0),
+  objectList (read only): symbols of all variables
 
 Member methods
 - clearError(), getError(): 0 or #memory #network #fileNotFound #fileFormat #other
@@ -86,14 +88,16 @@ Sprite methods, also as method(sprite n, ...)
   #highQuality #focusRect #spriteSoundBufferTime
 - tellTarget(target), endTellTarget() (since D8.5)
 - print([target, bounds]), printAsBitmap([target, bounds]) (since D8, stubs)
-- Since D9, stubs: newObject(class, ...), setCallback(object, event, #handler, scriptObject), loadLayer(level, url),
-  clearLayer(level), settingsPanel([tab])
+- Since D9: newObject(class, ...), setCallback(object, function, #handler, script): the handler is called instead of the
+  function, with VOID instead of the object for functions of all of them. Without the handler nothing is called
+- Since D9, stubs: loadLayer(level, url), clearLayer(level), settingsPanel([tab])
+- Since D9 all functions of the main timeline. Objects of ActionScript are values of Lingo, see flashobject.h
 
 Events which the movie sends to the scripts of the sprite
 - on getURL me, address: for links, also with the window and data of a form
 - on name me, ...: for links like "event: name arguments"
 - "lingo: statement" as a link runs the statement, as long as the enableFlashLingo is TRUE
-- on name me, ...: the callbacks of setCallback() (stub)
+- on name script, object, ...: the callbacks of setCallback()
 */
 
 namespace Director {
@@ -294,15 +298,21 @@ void m_flashSetVariable(int nargs) {
 
 void m_flashGetVariable(int nargs) {
 	SpriteCall call(nargs);
-	if (call.args.size() > 2 && !call.args[2].asInt())
-		warning("STUB: FlashXtra::m_flashGetVariable(): Lingo cannot use the objects of a movie, returning the text of %s", call.args[1].asString().c_str());
-	g_lingo->push(Datum(call.member ? call.member->getVariable(call.channel, call.args[1].asString()) : Common::String()));
+	const bool isObject = call.args.size() > 2 && !call.args[2].asInt() && g_director->getVersion() >= 900;
+	if (!isObject)
+		g_lingo->push(Datum(call.member ? call.member->getVariable(call.channel, call.args[1].asString()) : Common::String()));
+	else if (call.member && call.member->update(call.channel).player.hasStarted())
+		g_lingo->push(FlashLingo::getVariable(call.member->update(call.channel).player, call.args[1].asString()));
+	else
+		g_lingo->pushVoid();
 }
 
 void m_flashCreateVariable(int nargs) {
 	SpriteCall call(nargs);
-	if (call.member)
-		call.member->setVariable(call.channel, call.args[1].asString(), call.args[2].asString());
+	if (call.args[1].type != SYMBOL)
+		g_lingo->lingoError("Symbol expected");
+	else if (call.member && call.member->update(call.channel).player.hasStarted())
+		call.member->getRoot(call.channel).u.obj->setProp(call.args[1].asString(), call.args[2], true);
 	g_lingo->pushVoid();
 }
 
@@ -367,11 +377,22 @@ void m_flashSettingsPanel(int nargs) {
 }
 
 void m_flashNewObject(int nargs) {
-	reportMissing(nargs, "flashNewObject", "Lingo cannot use the objects of a movie");
+	SpriteCall call(nargs);
+	Datum result;
+	if (call.member && call.member->update(call.channel).player.hasStarted()) {
+		call.args.remove_at(0);
+		result = FlashLingo::newObject(call.member->update(call.channel).player, call.args);
+	}
+	g_lingo->push(result);
 }
 
 void m_flashSetCallback(int nargs) {
-	reportMissing(nargs, "flashSetCallback", "Lingo cannot use the objects of a movie");
+	SpriteCall call(nargs);
+	if (call.member && call.member->update(call.channel).player.hasStarted()) {
+		call.args.remove_at(0);
+		FlashLingo::setCallback(call.member->update(call.channel).player, call.args);
+	}
+	g_lingo->pushVoid();
 }
 
 void m_flashLoadLayer(int nargs) {
@@ -878,9 +899,32 @@ bool FlashCastMember::hasSpriteProp(const Common::String &propName) {
 	return findSpriteProp(propName) >= 0 || AssetXtraCastMember::hasSpriteProp(propName);
 }
 
+// Since D9 the variables and functions of the main timeline are those of the sprite
+
+bool FlashCastMember::hasSpriteVariable(int spriteId, const Common::String &name) {
+	Channel *channel = g_director->getVersion() >= 900 ? g_director->getCurrentMovie()->getScore()->getChannelById(spriteId) : nullptr;
+	return channel && update(channel).propDirectAccess && update(channel).player.hasStarted() && static_cast<FlashObject *>(getRoot(channel).u.obj)->hasVariable(name);
+}
+
+bool FlashCastMember::callSpriteMethod(int spriteId, const Common::String &name, int nargs, bool allowRetVal) {
+	Channel *channel = g_director->getVersion() >= 900 ? g_director->getCurrentMovie()->getScore()->getChannelById(spriteId) : nullptr;
+	if (!channel || !update(channel).player.hasStarted() || name.equalsIgnoreCase("count") || name.equalsIgnoreCase("getProp") ||
+			name.equalsIgnoreCase("getaProp") || name.equalsIgnoreCase("getPropRef") || name.equalsIgnoreCase("setProp") || name.equalsIgnoreCase("setaProp"))
+		return false;
+	const Datum root = getRoot(channel);
+	return root.u.obj->call(name, nargs, allowRetVal);
+}
+
+Datum FlashCastMember::getRoot(Channel *channel) {
+	Flash::Player &player = update(channel).player;
+	return Datum(new FlashObject(player.getScript(), player.getScript().getClipObject(player.getMain())));
+}
+
 Datum FlashCastMember::getSpriteProp(int spriteId, const Common::String &propName) {
 	const int prop = findSpriteProp(propName);
 	Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(spriteId);
+	if (prop < 0 && !AssetXtraCastMember::hasSpriteProp(propName) && hasSpriteVariable(spriteId, propName))
+		return getRoot(channel).u.obj->getProp(propName);
 	if (prop < 0 || !channel)
 		return AssetXtraCastMember::getSpriteProp(spriteId, propName);
 
@@ -901,13 +945,11 @@ Datum FlashCastMember::getSpriteProp(int spriteId, const Common::String &propNam
 	case kFlashPropDirectAccess:
 		return Datum(state.propDirectAccess);
 
-	case kFlashObjectList: {
-		warning("STUB: FlashCastMember::getSpriteProp(): Lingo cannot use the objects of a movie");
-		Datum list;
-		list.type = PARRAY;
-		list.u.parr = new PArray;
-		return list;
-	}
+	case kFlashObjectList:
+		if (state.player.hasStarted())
+			return static_cast<FlashObject *>(getRoot(channel).u.obj)->getNames();
+
+		return Datum();
 
 	default: {
 		static bool isReported = false;
@@ -922,7 +964,9 @@ Datum FlashCastMember::getSpriteProp(int spriteId, const Common::String &propNam
 void FlashCastMember::setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) {
 	const int prop = findSpriteProp(propName);
 	Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(spriteId);
-	if (prop < 0 || !channel)
+	if (prop < 0 && !AssetXtraCastMember::hasSpriteProp(propName) && hasSpriteVariable(spriteId, propName))
+		getRoot(channel).u.obj->setProp(propName, value);
+	else if (prop < 0 || !channel)
 		AssetXtraCastMember::setSpriteProp(spriteId, propName, value);
 	else if (prop == kFlashFrame)
 		goToFrame(channel, value.asInt() - 1);

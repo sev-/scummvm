@@ -2139,6 +2139,8 @@ static bool callAssetMethod(const Common::String &name, int nargs, bool allowRet
 			funcSym = sprite->_cast->getSpriteMethod(name);
 		if (funcSym.type == VOIDSYM && LB::callBehaviors(name, nargs, allowRetVal))
 			return true;
+		if (funcSym.type == VOIDSYM && sprite && sprite->_cast && sprite->_cast->callSpriteMethod(target.u.i, name, nargs, allowRetVal))
+			return true;
 	}
 
 	if (funcSym.type == VOIDSYM)

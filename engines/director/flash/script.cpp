@@ -440,7 +440,29 @@ Script::Script(Player &player, int version) : _player(player), _version(version)
 	addMovieClasses(*this);
 }
 
+Reference::Reference(Script &script_, Object *object_) : script(&script_), object(object_) {
+	script->_references.push_back(this);
+}
+
+Reference::Reference(const Reference &source) : script(source.script), object(source.object) {
+	if (script)
+		script->_references.push_back(this);
+}
+
+Reference::~Reference() {
+	for (uint i = 0; script && i < script->_references.size(); i++) {
+		if (script->_references[i] == this) {
+			script->_references.remove_at(i);
+			break;
+		}
+	}
+}
+
 Script::~Script() {
+	for (Reference *reference : _references) {
+		reference->script = nullptr;
+		reference->object = nullptr;
+	}
 	for (Object *object : _objects)
 		delete object;
 }
@@ -481,6 +503,8 @@ void Script::collect() {
 		reach(value);
 	for (Object *sound : _playingSounds)
 		reach(sound);
+	for (Reference *reference : _references)
+		reach(reference->object);
 	while (!_reached.empty()) {
 		Object &object = *_reached.back();
 		_reached.pop_back();
@@ -660,6 +684,10 @@ bool Script::has(Object *object, const Common::String &name) {
 	uint index;
 	if (object->kind == Object::kArray && isIndex(name, index))
 		return index < static_cast<ArrayObject *>(object)->items.size();
+
+	const bool isText = object->kind == Object::kBox && static_cast<BoxObject *>(object)->value.type == Value::kString;
+	if ((object->kind == Object::kArray || isText) && compareNames(name, "length", isExact()))
+		return true;
 
 	Value value;
 	if (object->kind == Object::kClip && !static_cast<ClipObject *>(object)->clip->isRemoved && getClipProperty(*this, static_cast<ClipObject *>(object)->clip, name, value))
@@ -960,6 +988,10 @@ Value Script::call(const Value &function, const Value &self, const Values &args,
 
 Value Script::callMethod(const Value &value, const Common::String &name, const Values &args) {
 	Object *object = toObject(value), *owner = nullptr;
+	Value result;
+	if (callHost(object, name, args, result))
+		return result;
+
 	const Value function = get(object, name, &owner);
 
 	// Natives get the text or number itself
@@ -1003,18 +1035,50 @@ bool Script::callHandler(const Common::SharedPtr<Clip> &clip, const char *name, 
 		_deadline = g_system->getMillis() + kMaxTime;
 		_isThrown = false;
 	}
-	call(function, Value(clip->object), args, owner);
+
+	Value result;
+	if (!callHost(clip->object, name, args, result))
+		call(function, Value(clip->object), args, owner);
 
 	return true;
 }
 
-Value Script::callFunction(const Common::SharedPtr<Clip> &from, const Common::String &path, const Values &args) {
-	Common::String name;
-	Object *object = findPath(path, getClipObject(from), name), *owner = nullptr;
+bool Script::callHost(Object *object, const Common::String &name, const Values &args, Value &result) {
+	if (!_host)
+		return false;
+
+	const Common::SharedPtr<Host> keep = _host;
+	_depth++;	// The objects of the arguments stay
+	const bool isDone = keep->call(*this, object, name, args, result);
+	_depth--;
+	if (isDone)
+		_deadline = g_system->getMillis() + kMaxTime;
+
+	return isDone;
+}
+
+bool Script::callFunction(Object *object, const Common::String &name, const Values &args, Value &result) {
+	if (!_depth) {
+		_deadline = g_system->getMillis() + kMaxTime;
+		_isThrown = false;
+	}
+
+	if (callHost(object, name, args, result))
+		return true;
+
+	Object *owner = nullptr;
 	const Value function = get(object, name, &owner);
-	_deadline = g_system->getMillis() + kMaxTime;
-	_isThrown = false;
-	return call(function, Value(object), args, owner);
+	if (function.type != Value::kObject || function.object->kind != Object::kFunction)
+		return false;
+
+	result = call(function, Value(object), args, owner);
+
+	return true;
+}
+
+Value Script::create(const Common::String &className, const Value &constructor, const Values &args) {
+	Value result;
+	return callHost(nullptr, className, args, result) ? result : construct(constructor, args);
 }
 
 void Script::run(const Common::SharedPtr<Clip> &clip, const Code &code) {
@@ -1650,7 +1714,8 @@ void Script::executeObject(Activation &activation, byte code) {
 
 		Value self;
 		const Value function = getName(activation, name, &self);
-		push(call(function, self, args));
+		Value result;
+		push(callHost(nullptr, name, args, result) ? result : call(function, self, args));
 		break;
 	}
 
@@ -1670,7 +1735,7 @@ void Script::executeObject(Activation &activation, byte code) {
 		const Common::String name = toString(pop());
 		Values args;
 		takeArgs(args);
-		push(construct(getName(activation, name), args));
+		push(create(name, getName(activation, name), args));
 		break;
 	}
 

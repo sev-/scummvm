@@ -241,6 +241,7 @@ MODULE_OBJS = \
 	lingo/xtras-cast/assetxtra.o \
 	lingo/xtras-cast/buttonxtra.o \
 	lingo/xtras-cast/cursorxtra.o \
+	lingo/xtras-cast/flashobject.o \
 	lingo/xtras-cast/flashxtra.o \
 	lingo/xtras-cast/fontxtra.o \
 	lingo/xtras-cast/mixerxtra.o \

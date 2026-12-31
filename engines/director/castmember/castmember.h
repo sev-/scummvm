@@ -112,6 +112,9 @@ public:
 	virtual void setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) {}
 	// Methods of these sprites. The sprite is the first argument, unless there is a target.
 	virtual Symbol getSpriteMethod(const Common::String &methodName) { return Symbol(); }
+	// Methods and properties which depend on what the sprite shows. False if there is none
+	virtual bool callSpriteMethod(int spriteId, const Common::String &name, int nargs, bool allowRetVal) { return false; }
+	virtual bool hasSpriteVariable(int spriteId, const Common::String &name) { return false; }
 	// Called before a frame is drawn, if a sprite shows this member. May run Lingo.
 	virtual void runEvents() {}
 	bool hasField(int field) override;
