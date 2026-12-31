@@ -3527,6 +3527,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO2t("vvcyber", "Demo", "CYBER.EXE", "f6a00141499568e167ab0ed901fffa05", 639439,
 								 "CYBER.MMM", "eaa81c1e5ee7229bca5f214f86337f3d", 270188, 310),
 
+	MACGAME2("vvcyber", "4 MB", "Start Game! (4Mb)", "r:7f443f2e63fd497a9ad85b10dc880a91", 384590,
+							   "CH0MAC/START0", "6d6781e7183df66d8995285e4e3f1a50", 551, 310),
+
 //	MACGAME1("vvdinosaur", "", "Start Game", "d41d8cd98f00b204e9800998ecf8427e", AD_NO_SIZE, 300),
 	MACGAME2("vvdinosaur", "", "Start Adventure (8Mb)", 	  "2ce360c9ea2da80a2c6d1040b0ad92dd", 384984,
 							   "Dinosaur/Chapter1/LDE Intro", "4ae7c14351bc9cfd812c410ba37aecd3", 407023, 310),
@@ -3534,10 +3537,16 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2t("vvdinosaur", "v1.1", "DINOSAUR.EXE", "d9a7b8248c831b9af1a0f3c43269d9d6", 370049,
 								    "STARTLDE.MMM", "87da46f4deaa55032ed54b3d366c272d", 792, 310),
 
+	MACGAME2("vvdinosaur", "4 MB", "Start Adventure (4mb)", "r:2ce360c9ea2da80a2c6d1040b0ad92dd", 384984,
+							   "Dinosaur/Chapter1/LDE Intro", "4ae7c14351bc9cfd812c410ba37aecd3", 407023, 310),
+
 	MACGAME2("vvharp", "",  "Start Adventure! (8mb)", "7f443f2e63fd497a9ad85b10dc880a91", 383150,
 						    "Hypnotic/Chapter1/1_01", "827500ffd04e12fca366acdd5e03d83b", 1168697, 310),
 	WINGAME2t("vvharp", "", "HYPNOTIC.EXE", "0cf51de2c038e003dd4046295e12a5d6", 370272,
 							"START.MMM",	"cab5ffd61f5f547d2b7be44fe6b67c76", 954, 310),
+
+	MACGAME2("vvharp", "4 MB", "Start Adventure! (4mb)", "r:7f443f2e63fd497a9ad85b10dc880a91", 383150,
+							   "Hypnotic/Chapter1/1_01", "827500ffd04e12fca366acdd5e03d83b", 1168697, 310),
 
 //	MACGAME1("vvvampire", "", "The Vampire's Coffin", "d41d8cd98f00b204e9800998ecf8427e", AD_NO_SIZE, 300),
 	MACGAME1("vvvampire", "", "The Vampire's Coffin", "7f443f2e63fd497a9ad85b10dc880a91", 384070, 313),
@@ -3695,6 +3704,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("9worlds", "", "9WORLDS.EXE", "9da9df906149916b340a0a8fbee5ca52", 741994, 404),
 	MACGAME1_l("9worlds", "", "Neun Welten", "3930940b5b4b2ae2563cc29b812855a6", 483518, Common::DE_DEU, 404),
 	WINGAME1_l("9worlds", "", "9WORLDS.EXE", "054e5af279a05ab64627ef664631fe37", 742002, Common::DE_DEU, 404),
+	MACGAME1("9worlds", "", "Nine Worlds!", "3930940b5b4b2ae2563cc29b812855a6", 482582, 404),
 
 	MACGAME2("aasunday", "", "Sunday...that One Day", "rt:0ec765127390cef9e153f9c7a502210d",  483490,
 							 "CHAPEL.Dxr",			  "d:7fcb04494f2e743302148a5937cfcefd", 18695154, 404),
@@ -3811,6 +3821,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME2("amnesty", "", "Double-Click Me", "ef59432e7b24df951cb7096cfd45d168", 373184,
 							"Media/Rights.Dir", "d:196e02dd14e685b599cfc6f8dcc7cd3b", 641230, 400),
 	WINGAME1t("amnesty", "", "AMNESTY.EXE", "3e647bd639f00391da11f015a241d9e7", 736902, 404),
+	MACGAME1("amnesty", "", "Double-Click Me", "ef59432e7b24df951cb7096cfd45d168", 373181, 400),
 
 	WINGAME2_l("angelgate", "",		"ANGEL.EXE", "046f0458f64b9008bc4b0dca5b895390", 746991,
 									"FILE/START","9823012f8f3dc309edd7b3642de9070a", 59734, Common::JA_JPN, 404),
@@ -3991,6 +4002,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO2t("baseballhits", "Demo", "BASEBALL.EXE", "008d1690b0b764f8a75e4f4c6542b739", 3569928,
 									  "WINDEMO.DIR", "6f9289021ac872ed504209b0b944c8fb", 2958900, 400),
 
+	MACGAME1("betterd", "10 MB", "Better Dead 10 megs", "17efee018a660458fae80de4364021ac", 486717, 404),
+
 	MACGAME1("blam2", "", "   BLAM!2-powermac", "71287376e445ab9c98f0d150bb0ed175", 60096, 404),
 
 	WINGAME1("blaster", "", "DEMO.EXE", "617725437da4d66c176a9e7011977097", 24300731, 400),
@@ -4130,6 +4143,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Original filename is Chine Crisis /demo
 	MACDEMO1_l("chinacrisis", "Demo", "Chine Crisis -demo", "b06606b4d174b85d41b265bd366959d6", 288158, Common::JA_JPN, 402),
+
+	MACGAME1("chopsuey", "4 MB", "Chop4", "01be45e7241194dad07938e7059b88e3", 481254, 404),
 
 	MACGAME1_l("choroli", "", "The Trip Of Choroli", "953c7bda965b8ee1ddb01e9120186412", 484021, Common::JA_JPN, 404),
 
@@ -4367,6 +4382,15 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2t_l("draculassecret", "", "secret.EXE",	"935dd6dc5bd2ea550396bdfd4f96d975", 763851,
 									  "Int_1.Dir",	"a849d2170b83ea07df7c6f45c2d049a7", 5699816, Common::NL_NLD, 404),  // subdir on original release
 
+	MACGAME2("draculassecret", "68K", "Dracula/Secret.68K", "r:cbce20666bfe47a9533331c6be1e6039", 285310,
+							   "Dracula/Int_1.Dir", "d:6210e24521f440ebd600d869c473444e", 5951298, 404),
+	MACGAME2("draculassecret", "PowerPC", "Dracula/Secret.PPC", "r:ccf864a8dc6e9d0d26eb73b4683e634b", 60096,
+							   "Dracula/Int_1.Dir", "d:6210e24521f440ebd600d869c473444e", 5951298, 404),
+	MACGAME2("draculassecret", "68K", "Secret.68K", "r:cbce20666bfe47a9533331c6be1e6039", 285310,
+							   "Int_1.Dir", "d:6210e24521f440ebd600d869c473444e", 5951298, 404),
+	MACGAME2("draculassecret", "PowerPC", "Secret.PPC", "r:ccf864a8dc6e9d0d26eb73b4683e634b", 60096,
+							   "Int_1.Dir", "d:6210e24521f440ebd600d869c473444e", 5951298, 404),
+
 	MACGAME1("dreidel", "", "dreidel", "77f4098988d5386794d1530065f514cd", 303933, 400),
 
 	MACGAME2_l("dropcity", "", "Mac_Hi",   "17efee018a660458fae80de4364021ac", 481803,
@@ -4375,6 +4399,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 								"MAIN.MOV", "69989b3693715e55366abdcb8cc77a2c", 90280972, Common::JA_JPN, 404),
 
 	MACGAME1_l("earthtia", "", "LATHUR'S LEGEND", "b267d7e5f42c170a4f5dbb50a0f4e064", 289562, Common::JA_JPN, 402),
+	MACGAME1_l("earthtia", "16-bit", "LATHUR'S LEGEND 16bit", "b267d7e5f42c170a4f5dbb50a0f4e064", 289562, Common::JA_JPN, 402),
 
 	// Full game is not Director
 	WINDEMO1("earthwormjim", "Demo", "EWJDEMO.EXE", "4a8fd0d74faef305bc935e1aac94d3e8", 712817, 400),
@@ -4428,6 +4453,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("emme", "", "Les Secrets de la conn..Pow_Mac", "6d6772c4177764f6b556ba7c88f9b949", 60649, Common::FR_FRA, 404),
 	WINGAME1("emme", "", "EMMPCENG.EXE", "b03fc5677dddb8fa85d24361a0e1e9b9", 4406907, 404),
 	WINGAME1_l("emme", "", "EMMPCFRA.EXE", "b3ab1dab136dd60fca422409d8876375", 5120157, Common::FR_FRA, 404),
+	MACGAME1("emme", "68K", "The Keys To Knowledge Mac", "08876be0a21938f382038f8d12d5e5d9", 484047, 404),
+	MACGAME1_l("emme", "68K", "Les Secrets de la connaiss..Mac", "08876be0a21938f382038f8d12d5e5d9", 484047, Common::FR_FRA, 404),
 
 	WINDEMO2t("encarta95", "1995 Demo", "ENCARTA.EXE", 		 "f3ed0fec480c8b0396bfd3b22044fa6f", 12015231,
 									    "SOUNDS/HURDY2.AIF", "a649e6394bc3f8b7037fead811bf7226", 217286, 404),
@@ -4489,6 +4516,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1_l("ffa", "", "FFA-8M", "411051c134236a9ead0d0d1837aafb5e", 290426, Common::JA_JPN, 402),
 	PIPGAME1_l("ffa", "", "FFA", "2618a85198d0180e3eae9162f81aafed", 60921, Common::JA_JPN, 404),
+	MACGAME1_l("ffa", "5 MB", "FFA-5M", "411051c134236a9ead0d0d1837aafb5e", 290426, Common::JA_JPN, 402),
 
 	// Fred en de Flessenfiets (Demo)
 	WINDEMO2t_l("flaschenfahrrad", "Demo", "FREDDEMO.EXE", 		"7a7f294d8c8fb9a956b7f098b29a2aed", 812075,
@@ -4520,6 +4548,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Full game is Director 5
 	MACDEMO1("fpgapirates", "Preview v1.0", "Pirates Preview (Power Mac)", "ccf864a8dc6e9d0d26eb73b4683e634b", 63276, 404),
 	WINDEMO1("fpgapirates", "Preview v1.0", "FPPSTART.EXE", "t:824388aeb958eda1a5691a1d6667a410", 792405, 404),
+	MACDEMO1("fpgapirates", "Preview v1.0", "Pirates Preview (Standard Mac)", "cbce20666bfe47a9533331c6be1e6039", 288490, 404),
 
 	// Collection of demos for the Puddle Books series
 	MACGAME1("fppuddlebooks", "v1.0d2", "Puddle Books Demo", "07710cabdfcf6d9fba4205dce062399c", 644451, 404),
@@ -4578,6 +4607,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("fuzzyfloppy1", "", "BEE.EXE", "t:f60a44f4c3fe602685f972e16746040d", 696827, 404),
 	WINGAME1_l("fuzzyfloppy1", "", "APEDORO.EXE", "t:f60a44f4c3fe602685f972e16746040d", 696827, Common::IT_ITA, 404),
 	WINDEMO1("fuzzyfloppy1", "Demo", "APE.EXE", "t:f60a44f4c3fe602685f972e16746040d", 696827, 404),
+	MACGAME1("fuzzyfloppy1", "68K", "Fuzzy & Floppy", "9acbacaf21035b9476dbdd2b0c52f4be", 483422, 404),
 
 	WINGAME1t_l("fuzzyfloppy2", "", "ROTONDA.EXE", "99b7160243ac5807dc1e39c603284620", 701131, Common::IT_ITA, 404),
 
@@ -4874,6 +4904,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2_l("horrortour1", "", "HORROR.EXE", "b16ecf8ebc02142c742b8a9acc935d52", 752425,
 								  "HORROR.DAT", "42f0450d970a95f0dd47727988996ce9", 450, Common::ZH_TWN, 404),
 
+	MACGAME1("horrortour1", "5 MB", "ZEDDAS(5M)", "da0da5d543b237051975ad70bec129f4", 483187, 404),
+
 	MACGAME2_l("horrortour2", "", "ZEDDAS PowerPC",		"r:da7d3f1d85bdb99518b586c40d2a673e", 59757,
 								  "NEWHT2/A002AW.DIR",	"d:fa060cc849870e9f7821033a61edeb89", 6262642, Common::JA_JPN, 404),
 	WINGAME2_l("horrortour2", "", "HT2.EXE",		    "d:499d8545ee2325b18d3f09fb2c0fc26e", 698029,
@@ -5122,6 +5154,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACDEMO1("jman2", "Overview", "BIT Overview", "01be45e7241194dad07938e7059b88e3", 484028, 400),
 	MACDEMO1_l("jman2", "10/05/95 Demo", "B.I.T Demo PPC", "950744d1d93c7a137d66ab6fec146070", 60665, Common::JA_JPN, 404),
 	WINDEMO1t_l("jman2", "10/02/95 Demo", "BITDEMO.EXE", "649a48ec679574c4df376c62e091f844", 727569, Common::JA_JPN, 404),
+	MACDEMO1_l("jman2", "10/05/95 Demo", "B.I.T Demo 68K", "f5033f237ad1b1639fc46d01a82ac380", 286152, Common::JA_JPN, 404),
+	MACDEMO1_l("jman2", "10/05/95 Demo", "B.I.T Demo Fat", "ea646eccc9a53f44ce082459d4809a06", 484095, Common::JA_JPN, 404),
 
 	// Windows version on the same disc is not Director
 	MACGAME1("jmmd", "", "Just Me & My Dad", "ea646eccc9a53f44ce082459d4809a06", 486710, 400),
@@ -5357,6 +5391,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("martian", "", "The Martian Chronicles PPC CD", "db9b7f11aea52a294d2986a94a184000", 60072, 404),
 	WINGAME2t("martian", "", "MC.EXE",			 "55e0837d623be4218b317370abc5fc3b", 1764151,
 							 "BUTTONS/MAIN.QTW", "06a9aab09811715e8ec2cc553c4bdcb4", 1391726, 404),
+
+	MACGAME1("martian", "68K", "The Martian Chronicles (CD)", "e6833f1ce3b022f0128e4c80a55bcd46", 285286, 404),
 
 	MACDEMO1("mathblasterjr", "Preview v1.0c", "Math Blaster Jr. Power MAC", "r:602e61f10c158183218405dd30a09b3f", 60068, 404),
 	WINDEMO1("mathblasterjr", "Preview v1.0c", "MBSTART.EXE",				 "t:ac78baf4e736b3363dae2a7136d07049", 690041, 404),
@@ -5644,6 +5680,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("necrobius", "Beta", "MAC_APPS/NCROBIUS.PPC", "345463782e71ed33885925d258fe566f", 60096, 404),
 	WINGAME1t("necrobius", "Beta", "WIN_APPS/N_BIUS.EXE", "c1b8ced1a94efcbaa86bdf12f28a0097", 692919, 404),
 	WINDEMO1("necrobius", "Demo", "N_BIUS.EXE", "d17330706956c2fda3ee482b39b0609f", 705049, 400),
+	MACGAME1("necrobius", "Beta", "MAC_APPS/NCROBIUS.MAC", "17e2026714979a0a18a03a0fa6978679", 285310, 404),
+	MACGAME1("necrobius", "Beta", "NCROBIUS.MAC", "17e2026714979a0a18a03a0fa6978679", 285310, 404),
 
 	// Mac folder name is ねぎ
 	MACGAME1_l("negi1", "", "xn--x8j1c/Power", "r:1e817476c1d58b61cc74a08d685460fd", 100069, Common::JA_JPN, 404),
@@ -5936,6 +5974,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Under the working title 'Micromondo'
 	MACDEMO1("phantplanet", "Demo", "MICROMONDO Demo", "8f597c0dc7a7f0d1d1e0b85404c62c1e", 286152, 404),
 	WINDEMO1t("phantplanet", "Demo", "MICRO.EXE", "ce31b9d507cb6355f8f8018f081671df", 744320, 404),
+	MACGAME1_l("phantplanet", "Hybrid release", "phantasmagoria_68k", "8f597c0dc7a7f0d1d1e0b85404c62c1e", 285310, Common::JA_JPN, 404),
 
 	MACDEMO1("photos4us", "Demo", "Photos4us", "r:2c27791a84756be6201d281bad54f7bb", 351304, 404),
 
@@ -6007,6 +6046,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("playskool", "", "goHIGmem PPC", "r:a6043fbba9186296faf8a2b82e5e4182",    64250, 404),
 	WINGAME2("playskool", "", "SAMPLER.EXE",  "t:4de224099dd6f16d5c9892f94c975f2a",   696951,
 							  "START.DIR",    "t:cbd61d015d533b25f3d568002f96bcee", 21469988, 404),
+
+	MACGAME1("playskool", "High memory, 68K", "goHIGmem STD", "9a8b9a9514aec40a7da60898dbbe4a06", 286254, 404),
+	MACGAME1("playskool", "Low memory", "goLOWmem PPC", "a6043fbba9186296faf8a2b82e5e4182", 61040, 404),
 
 	WINGAME2("plbible", "", "PLAY&LRN.EXE",		 "t:e32ea13972b689e2bc707304ae329553",  741444,
 							"MAIN/BIBLESTO.DIR", "f:084b2bce5c70e6ecbf82046f8dfb9869", 2583492, 404),
@@ -6460,6 +6502,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2("thetreasurehunt", "", "TREASURE.EXE",		  "t:76921cff9ad20b9e4bf63ca9aad9ca15",  691027,
 									"TH_PC/THATITLE.DXR", "f:ce5d1141e696080a80a627759132bbaf", 1761874, 400),
 
+	MACDEMO1("totaldistortion", "Great Big Demo", "TD Demo 4 Meg", "17efee018a660458fae80de4364021ac", 485790, 404),
+
 	MACGAME2("trekgiants", "", "START", "r:bcd068aaac1177eab7125ea39f66e86f", 481226,
 							   "MOVIES/BSOP01.DIR", "d:a6d8b53b827f159057d96db6c847de54", 51712, 404),
 	WINGAME2t("trekgiants", "", "START.EXE", "ada312d6242ca830cf7f72767d77c583", 34106973,
@@ -6482,6 +6526,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACDEMO1("trektech", "Demo", "TrekForMac", "68ed73866232194a9a5609040dc1f242", 289696, 403),
 	MACDEMO1("trektech", "Demo", "For_Mac", "bcd3c718db258701496b3c5bcb827ef2", 481226, 404),
 	WINDEMO1t("trektech", "Demo", "TREK_WIN.EXE", "e2f2951b83acf5b15e4d325aa3980872", 4061175, 404),
+	MACGAME1("trektech", "Run from CD", "ALT-Run From CD Tech Manual", "da61a96a720dbd5f987d86e9eb4b7a09", 537671, 404),
+	MACGAME1("trektech", "Run from CD", "xn--ALT-Run From CD Tech ManualPPC-xba68l", "a9bd9f3a82fcde6e4d151868e256aec7", 525690, 404),
 
 	MACGAME1_l("truegolf1", "", "TrueGolf PartI", "9fcf36bf9966574b13e459eb9b94a814", 481862, Common::JA_JPN, 403),
 
@@ -6834,6 +6880,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINDEMO1("zoombini", "Demo", "_ZOOMDAT.EXE", "d573b80bb932f50cbe69395b158e9f47", 696927, 404),
 	WINDEMO1t("zoombini", "Demo", "ZOOMBINI.EXE", "fffa1e234005c89a366a4f5a3d82d34e", 4632551, 404),
+	MACDEMO1("zoombini", "Demo", "Zoombini", "c92cda8365946126cc7d523c49a60bb4", 483490, 404),
 
 //////////////////////////////////////////////////
 //
