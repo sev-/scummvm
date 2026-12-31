@@ -285,6 +285,15 @@ static bool closeSaveFile(Common::OutSaveFile *saveFile, const Common::String &s
 
 	// Add to search index
 	((SavedArchive *)SearchMan.getArchive(kSavedFilesArchive))->_addFile(saveFileName);
+
+	// Whoever opens it from now on needs the new one. The name is enough, reading a file again does no harm
+	Common::String name = replaceAll(saveFileName.substr(g_director->getTargetName().size() + 1), kFolderMark, "/");
+	name = Common::lastPathComponent(name, '/');
+	for (auto &it : g_director->_allSeenResFiles) {
+		if (it._key.baseName().equalsIgnoreCase(name))
+			it._value->_isOutdated = true;
+	}
+
 	return true;
 }
 

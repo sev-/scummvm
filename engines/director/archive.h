@@ -115,6 +115,8 @@ public:
 	Common::Path getPathName() const { return _pathName; }
 	Common::String getFileName() const;
 	void setPathName(const Common::Path &name) { _pathName = name; }
+
+	bool _isOutdated = false;	// The file has been saved after it was opened
 	virtual uint32 getFileSize();
 
 	bool isOpen() const { return _stream != 0; }

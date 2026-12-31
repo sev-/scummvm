@@ -325,7 +325,8 @@ Common::SharedPtr<Archive> DirectorEngine::openArchive(const Common::Path &path)
 	// If the archive is already open, don't reopen it;
 	// just init from the existing archive. This prevents errors that
 	// can happen when trying to load the same archive more than once.
-	if (_allSeenResFiles.contains(path)) {
+	// Not after it has been saved, then the file is newer.
+	if (_allSeenResFiles.contains(path) && !_allSeenResFiles.getVal(path)->_isOutdated) {
 		addArchiveToOpenList(path);
 		return _allSeenResFiles.getVal(path);
 	}
