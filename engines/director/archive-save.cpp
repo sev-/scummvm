@@ -1107,6 +1107,9 @@ Common::SeekableReadStream *SavedArchive::createReadStreamForMember(const Common
 // Normalise it with convertPath.
 Common::String SavedArchive::getOriginalName(const Common::String &fileName) const {
 	Common::String name = replaceAll(fileName.substr(_target.size() + 1), kFolderMark, Common::String(g_director->_dirSeparator));
+	// This one was added for the file dialogs
+	if (name.hasSuffixIgnoreCase(".txt") && hasExtension(name.substr(0, name.size() - 4)))
+		name.erase(name.size() - 4);
 	return Common::Path(convertPath(name), g_director->_dirSeparator).toString();
 }
 

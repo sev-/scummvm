@@ -2491,7 +2491,7 @@ bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Comm
 	uint32 magic3 = file.readUint32BE();
 	file.seek(522, SEEK_SET);
 
-	uint16 pictOpcode = file.readUint16BE();	// Behind the 512 byte header, the size and the frame
+	const uint32 pictVersion = file.readUint32BE();	// Behind the 512 byte header, the size and the frame
 	file.seek(528, SEEK_SET);
 	uint32 magic4 = file.readUint16BE();
 	file.seek(0, SEEK_SET);
@@ -2527,7 +2527,7 @@ bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Comm
 		// AVI file
 		member = new DigitalVideoCastMember(this, castId);
 		((DigitalVideoCastMember *)member)->_avimovie = true;
-	} else if (magic4 == 0xffff || magic4 == 0xfffe || pictOpcode == 0x1101) {
+	} else if (magic4 == 0xffff || magic4 == 0xfffe || pictVersion == 0x001102ff || (pictVersion >> 16) == 0x1101) {
 		// Apple PICT file
 		Image::PICTDecoder *pict = new Image::PICTDecoder();
 		picture.reset(pict);
