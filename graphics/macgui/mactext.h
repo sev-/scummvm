@@ -76,6 +76,8 @@ public:
 
 	/** Leave the text cursor to the owner, who can show it in front of everything. It blinks every half second then. */
 	void setOwnerDrawnCursor() { _hasOwnerDrawnCursor = true; }
+	/** Selected text gets the opposite colors. Otherwise the background becomes black and colored letters stay, like Mac OS does it. */
+	void setSelectionInverted(bool isInverted) { _isSelectionInverted = isInverted; }
 	/** Where the text cursor is in the widget. Empty while it is not shown. */
 	Common::Rect getCursorRect();
 	/** The place of a character and of everything behind it. */
@@ -285,6 +287,7 @@ public:
 	Common::Rect *_cursorRect;
 	bool _cursorOff;
 	bool _hasOwnerDrawnCursor = false;
+	bool _isSelectionInverted = false;
 	bool _selectable;
 
 	int _scrollPos;

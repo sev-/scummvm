@@ -1379,6 +1379,9 @@ void MacText::drawSelection(int xoff, int yoff) {
 	}
 
 	end = MIN(end, maxSelectionHeight - yoff);
+	const uint32 black = _wm->_colorBlack, background = _canvas._tbgcolor;
+	const uint32 invertMask = black ^ _wm->_colorWhite;
+	const bool isInverted = _isSelectionInverted || background == black;
 	for (int y = start; y < end; y++) {
 		if (!numLines && (uint)row < _canvas._text.size()) {
 			x1 = 0;
@@ -1411,8 +1414,12 @@ void MacText::drawSelection(int xoff, int yoff) {
 		byte *maskPtr = (byte *)_glyphMaskSurface->getBasePtr(x1, rowY);
 
 		for (int x = x1; x < x2; x++, maskPtr++) {
-			const bool isText = _composeSurface->getPixel(x, rowY) == _canvas._tfgcolor;
-			_composeSurface->setPixel(x, rowY, isText ? _canvas._tbgcolor : _canvas._tfgcolor);
+			const uint32 color = _composeSurface->getPixel(x, rowY);
+			if (isInverted)
+				_composeSurface->setPixel(x, rowY, color ^ invertMask);
+			else if (color == background || color == black)
+				_composeSurface->setPixel(x, rowY, color == black ? background : black);
+
 			*maskPtr = (*maskPtr == 0xff) ? 0x00 : 0xff;
 			_charBoxMaskSurface->setPixel(x, rowY, 0xff);
 		}
