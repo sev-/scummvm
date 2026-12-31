@@ -863,7 +863,7 @@ struct SIT13Data {
 	struct SIT13Buffer Buffer2[0x1000];
 	struct SIT13Buffer Buffer3[0x1000];
 	struct SIT13Buffer Buffer3b[0x1000];
-	struct SIT13Buffer Buffer5[0x141];
+	struct SIT13Buffer Buffer5[0x141 + 73];	// Damaged data can end with the longest run
 	uint8              TextBuf[658];
 	uint8              Window[0x10000];
 
@@ -990,6 +990,9 @@ static void SIT13_Func1(struct SIT13Data *s, struct SIT13Buffer *buf, uint32 inf
 	{
 		j = bits-12;
 
+		if(s->MaxBits + j >= ARRAYSIZE(s->Buffer4))	// Damaged data
+			return;
+
 		if(buf[info & 0xFFF].bits != 0x1F)
 		{
 			buf[info & 0xFFF].bits = 0x1F;
@@ -1087,7 +1090,7 @@ static void SIT13_Func2(struct SIT13Data *s, struct SIT13Buffer *buf, uint16 bit
 		m = buf2[i].bits;
 		if(m != j)
 		{
-			if((j = m) == -1)
+			if((j = m) < 1 || j > 32)
 				k = 0;
 			else
 				k = 1 << (32-j);
