@@ -1032,6 +1032,7 @@ static const PlainGameDescriptor directorGames[] = {
 
 	// Finnish titles
 	{ "aapelin1",			"Aapelin ABC: Hurjistunut Pölynimuri" },
+	{ "abirom",				"ABIROM" },
 	{ "kcd",				"Kompuutteri Kaikille" },
 	{ "kultapossu",			"Kultapossu ja Leo Leijona: Sateenkaarivarkaat" },
 	{ "pelitcd2000",		"Pelit CD 2000" },
@@ -1160,8 +1161,10 @@ static const PlainGameDescriptor directorGames[] = {
 
 	// Italian titles
 	{ "brillo",				"Brillo: I Segreti del Bosco Antico" },
+	{ "etruschi",			"Etruschi" },
 	{ "fuzzyfloppy2",		"Fuzzy e Floppy: Il furto della rotonda" },
 	{ "fuzzyfloppy3",		"Fuzzy e Floppy: Il raggio magico" },
+	{ "geohabitat",			"Geohabitat" },
 	{ "tesorovenezia",		"Il tesoro di Venezia" },
 	{ "ironmask",			"The Iron Mask" },
 	{ "lunes",				"I Lunes e la sfera di Lasifer" },					// Lunes & the sphere of Lasifer
@@ -1805,8 +1808,10 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "hoffman",			"H+a Collection" },
 	{ "holtza",				"Holtza: Ingeniería, fabricación y construcción en madera laminada" },
 	{ "housejam",			"HouseJam - An excerpt from Meet MediaBand" },
+	{ "hpdesignjetcp",		"Installing and Using HP DesignJet CP Printers" },
 	{ "hpideaguide",		"HP CD-Writer Great Idea Guide" },
 	{ "hpjetadmin",			"HP Web JetAdmin 3.0: Interactive Software Demonstration" },
+	{ "hpphotosmart",		"HP PhotoSmart Photo Printer CD" },
 	{ "hptoolkit",			"HP CD-ROM Toolkit: HP LaserJet Small Office Solutions" },
 	{ "ilearn",				"I-Learn" },
 	{ "imagineers",			"The Imagineers" },
@@ -4677,6 +4682,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACDEMO1_l("gecrs", "Demo", "GECRS 8MB", "0666ae690e459d3d0d91800ebd94de46", 290426, Common::JA_JPN, 402),
 
+	MACGAME1_l("geohabitat", "", "CNR", "73331e9cbde1f8ad31ad73441be2cf56", 482582, Common::IT_ITA, 404),
+	MACGAME1_l("geohabitat", "256 colors", "CNR256", "73331e9cbde1f8ad31ad73441be2cf56", 482582, Common::IT_ITA, 404),
+
 	MACGAME1_l("geraldmccoy", "", "Gerald McCoy", "19a5add87e0382e9149cd7d95de25186", 308080, Common::JA_JPN, 402),
 	WINGAME1t_l("geraldmccoy", "", "G_MCCOY.EXE", "c9a6fb1d25b7ccd7e21cacbe1ecc2181", 739921, Common::JA_JPN, 404),
 
@@ -6971,6 +6979,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// GT Publishing, New York, ABCD-ROM series (1997)
 	WINGAME1("abclunch", "", "ABC95.EXE", "1a7acbba10a7246ba58c1d53fc7203f5", 1421779, 501),
 
+	WINGAME1tf_l("abirom", "Windows 95", "ABI_W95.EXE", "c825263c89e5923d16d44a6976059710", 1438329, Common::FI_FIN, 500, GF_TRUECOLOR),
+	WINGAME1tf_l("abirom", "Windows 3.1", "ABI_W31.EXE", "d5bab8c615a2dd688a6e124e81c96f15", 961959, Common::FI_FIN, 500, GF_TRUECOLOR),
+	MACGAME1f_l("abirom", "", "ABIROM!", "f03b4be52ba01f17c928bc20aad834d6", 737045, Common::FI_FIN, 501, GF_TRUECOLOR),
+
 	// From Computer Buyer v17n68 (January 1997)
 	// Demo of Acacia Revise's GCSE preparation CDs
 	// Full releases are also Director
@@ -7531,6 +7543,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("gasbook2", "", "GASBOOK 2", "73b69ba46fc63ad964cd7119e7f04c1b", 723046, Common::JA_JPN, 501),
 
 	WINDEMO1t("genesplicing", "Demo", "GENESPLICE.EXE", "6f00e6d08e6ddf883de82ee21d943449", 1410343, 501),
+
+	WINGAME1t_l("geohabitat", "", "CNR.EXE", "c63a6395ad2201d5184bed72fc2e8e19", 15513543, Common::IT_ITA, 500),
+	WINGAME1t_l("geohabitat", "256 colors", "CNR256.EXE", "e709820b6b07b2e721199e43974bbe43", 9203883, Common::IT_ITA, 500),
 
 	// Creators make heads to be used in the full games
 	// Win executable needs extraction (MATHHEAD.Z)
@@ -8533,7 +8548,13 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("holtza", "Windows 95", "HOLTZA95.EXE", "e4b34538cbfd2f0ee85ddefe5a10d7f3", 1410437, Common::ES_ESP, 501),
 	WINGAME1t_l("holtza", "Windows 3.1", "HOLTZA31.EXE", "9d5316c282bcc05b6de4658ea20427f3", 932275, Common::ES_ESP, 501),
 
+	WINGAME1t("hpdesignjetcp", "Windows 95", "CANG_32.EXE", "fe229d2c960df8491b23ec33cc3c5fee", 1452265, 500),
+	WINGAME1t("hpdesignjetcp", "Windows 3.1", "CANG_16.EXE", "d96d52c7a4501ec76e03105a82ffba98", 975895, 500),
+	MACGAME1("hpdesignjetcp", "", "Installing and Using", "06ed90580400cd9e263525f84c8075fd", 705445, 500),
+
 	WINGAME1t("hpjetadmin", "", "wjademo.exe", "8e40d9824e8a98b8f0a47910bd183e53", 2667919, 501),
+
+	WINGAME1t("hpphotosmart", "", "START.EXE", "0c5b3a996706e47b7e576231ac1857ff", 1440689, 501),
 
 	MACGAME1("interactivegems", "", "Interactive Gems", "d0514d56eabc37b41a653ea7d2dc897a", 111177, 500),
 
@@ -10137,6 +10158,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("erdisaster", "", "ER Disaster Strikes Start", "0944b962ebb00f4b5d5149d220f8449b", 114634, 702),
 	WINGAME1("erdisaster", "", "ER Disaster Strikes.exe", "7c18c9a6af2694156bf09ed195c1ab09", 2682526, 702),
+
+	WINGAME1tf_l("etruschi", "Disc 2", "data/Etruschi.exe", "43c9c8f90c3f8258d0a7bcf03180f4e0", 1817286, Common::IT_ITA, 702, GF_TRUECOLOR),
+	WINGAME1tf_l("etruschi", "Disc 2", "Etruschi.exe", "43c9c8f90c3f8258d0a7bcf03180f4e0", 1817286, Common::IT_ITA, 702, GF_TRUECOLOR),
 
 	MACGAME1_l("fg25ans", "", "FG25Ans", "dec72b4b6f8e97f1ea24361794bf0bdf", 114045, Common::FR_FRA, 702),
 	WINGAME1_l("fg25ans", "", "FG25Ans.exe", "88d4c24f6d4b78a73ce5b07693eddbc8", 2412706, Common::FR_FRA, 702),
