@@ -1039,8 +1039,33 @@ Common::Path findAbsolutePath(const Common::String &path, bool directory, const 
 	return result;
 }
 
+// Paths without any name, like "@:", "C:\" or "."
+static bool isGameFolder(const Common::String &folder) {
+	if (folder.size() == 2 && folder[1] == ':' && g_director->getPlatform() == Common::kPlatformWindows)
+		return true;
+	for (char c : convertPath(folder))
+		if (c != '.' && c != g_director->_dirSeparator)
+			return false;
+	return true;
+}
+
 Common::StringArray listFolder(const Common::String &folder, Common::FSNode::ListMode mode) {
 	Common::Path path = findAbsolutePath(folder, true);
+	bool isMissing = path.empty() && !isGameFolder(folder);
+
+	// On a Mac a path is absolute without a colon in front, and starts with the name of a volume.
+	// FindFolder etc. return an empty path for the folders of the system
+	if (isMissing && g_director->getPlatform() == Common::kPlatformMacintosh && folder.contains(':') && folder[0] != ':') {
+		path = resolvePathWithFuzz(folder, Common::Path(), true, nullptr);
+		const Common::String inVolume = folder.substr(folder.findFirstOf(':') + 1);
+		if (path.empty() && !inVolume.empty())
+			path = resolvePathWithFuzz(inVolume, Common::Path(), true, nullptr);
+		isMissing = path.empty() && !inVolume.empty();
+	}
+
+	if (isMissing)
+		warning("listFolder(): There is no folder '%s'", folder.c_str());
+
 	// for directory, we either return the correct path, which we can access recursively.
 	// or we get a wrong path, which will lead us to a non-exist file node
 
@@ -1060,7 +1085,7 @@ Common::StringArray listFolder(const Common::String &folder, Common::FSNode::Lis
 
 	// First, mix in any files injected from the quirks
 	Common::Archive *cache = SearchMan.getArchive(kQuirksCacheArchive);
-	if (cache && mode != Common::FSNode::kListDirectoriesOnly) {
+	if (cache && !isMissing && mode != Common::FSNode::kListDirectoriesOnly) {
 		Common::ArchiveMemberList files;
 
 		cache->listMatchingMembers(files, path.append(path.empty() ? "*" : "/*", '/'), true);
@@ -1070,6 +1095,7 @@ Common::StringArray listFolder(const Common::String &folder, Common::FSNode::Lis
 		}
 	}
 
+	// It is not known in which folder a file was saved, so it can be in a missing one
 	Common::Archive *saved = SearchMan.getArchive(kSavedFilesArchive);
 	if (saved && mode != Common::FSNode::kListDirectoriesOnly) {
 		Common::ArchiveMemberList files;
@@ -1082,7 +1108,9 @@ Common::StringArray listFolder(const Common::String &folder, Common::FSNode::Lis
 	}
 
 	// Next, mix in files from the game filesystem (if they exist)
-	if (d.exists()) {
+	if (isMissing) {
+		// No files
+	} else if (d.exists()) {
 		Common::FSList f;
 		if (!d.getChildren(f, mode)) {
 			warning("Cannot access directory %s", path.toString(Common::Path::kNativeSeparator).c_str());
@@ -1090,6 +1118,12 @@ Common::StringArray listFolder(const Common::String &folder, Common::FSNode::Lis
 			for (uint i = 0; i < f.size(); i++)
 				fileNameList.push_back(f[i].getName());
 		}
+	} else if (mode != Common::FSNode::kListDirectoriesOnly) {
+		// The folder can be in another place which is searched
+		Common::ArchiveMemberList files;
+		SearchMan.listMatchingMembers(files, path.append("/*", '/'), true);
+		for (auto &fi : files)
+			fileNameList.push_back(Common::lastPathComponent(fi->getName(), '/'));
 	}
 
 	// Sort files alphabetically

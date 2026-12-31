@@ -92,6 +92,12 @@ struct CachedFile {
 		"WOLFGANG.dat",	// It needs an empty file
 			(const byte *)"", 0
 	},
+	{ "warlock", Common::kPlatformWindows,
+		// The Japanese version looks for this folder on all drives. It is the
+		// one of the game itself.
+		"SSWarlck/ASTEROID",
+			(const byte *)"", 0
+	},
 	{ "teamxtreme1", Common::kPlatformWindows,
 		// In Operation: Weather Disaster, the game will try and check if the
 		// save file exists with getNthFileNameInFolder before attempting to

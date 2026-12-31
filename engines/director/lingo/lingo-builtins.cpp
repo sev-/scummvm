@@ -2436,9 +2436,22 @@ void LB::b_closeXlib(int nargs) {
 void LB::b_getNthFileNameInFolder(int nargs) {
 	int fileNum = g_lingo->pop().asInt() - 1;
 	Common::String pathRaw = g_lingo->pop().asString();
-	if (pathRaw.empty()) {
-		// If we receive a blank string as a path, it shouldn't match anything.
+	const int version = g_director->getVersion();
+	const bool isWindows = g_director->getPlatform() == Common::kPlatformWindows;
+
+	// A path without any name is the current folder, on a Mac since Director 7
+	const bool hasNoFiles = isWindows ? pathRaw == ":" || (pathRaw.empty() && version < 600)
+		: pathRaw == "\\" || ((pathRaw.empty() || pathRaw == ":" || pathRaw == ".") && version < 700);
+	if (hasNoFiles) {
 		g_lingo->push(Datum(""));
+		return;
+	}
+
+	if (fileNum < 0 && isWindows && version >= 700) {
+		fileNum = 0;
+	} else if (fileNum < -1 && (!isWindows || version >= 650)) {
+		// The name of the folder itself
+		g_lingo->push(Datum(Common::lastPathComponent(convertPath(pathRaw), g_director->_dirSeparator)));
 		return;
 	}
 
