@@ -869,8 +869,6 @@ public:
 private:
 	W3DWorld &operator=(const W3DWorld &);
 
-	template<typename T>
-	static Common::String getFreeName(const List<T> &items, const Common::String &name);
 	void updateShaders(W3DNode &node);
 	// Gives the models the shaders of their styles
 	void fillShaders();
@@ -879,6 +877,7 @@ private:
 	struct NameMaps;
 	void merge(W3DWorld &other, NameMaps &names);
 	void copyNode(const W3DWorld &source, const W3DNode &node);
+	void copyShader(const W3DWorld &source, const Common::String &name);
 
 	uint _nodeOrder = 0;
 	bool _hasMotionTime = false;

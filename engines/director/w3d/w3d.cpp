@@ -1237,15 +1237,6 @@ void W3DWorld::fillShaders() {
 	}
 }
 
-template<typename T>
-Common::String W3DWorld::getFreeName(const List<T> &items, const Common::String &name) {
-	Common::String result, base = name;
-	base.toLowercase();
-	for (int i = 1; result.empty() || find(items, result) >= 0; i++)
-		result = Common::String::format("%s-copy%d", base.c_str(), i);
-	return result;
-}
-
 Common::SharedPtr<W3DShader> W3DWorld::newShader(const Common::String &name) {
 	Common::SharedPtr<W3DShader> shader(new W3DShader());
 	shader->name = shader->material = name;
@@ -1275,46 +1266,6 @@ Common::SharedPtr<W3DNode> W3DWorld::newNode(const Common::String &name, W3DNode
 	setParent(*node, "World");
 	_nodes.push_back(node);
 	return node;
-}
-
-Common::SharedPtr<W3DNode> W3DWorld::cloneNode(const W3DNode &node, const Common::String &name, bool isDeep) {
-	const List<W3DNode> children = getChildren(node);
-
-	Common::SharedPtr<W3DNode> copy(new W3DNode(node));
-	copy->name = name;
-	copy->keyframePlayer = node.keyframePlayer.clone();
-	copy->bonesPlayer = node.bonesPlayer.clone();
-	copy->collision.hasPrevious = false;
-	copy->overlays.clear();
-	copy->backdrops.clear();
-	copy->nextView.reset();
-	copy->pointAtFront = W3DNode().pointAtFront;
-	copy->pointAtUp = W3DNode().pointAtUp;
-	setParent(*copy, node.parent);
-
-	if (node.type == kW3DNodeLight) {
-		int index = find(_lights, node.resource);
-		if (index >= 0) {
-			Common::SharedPtr<W3DLight> light(new W3DLight(*_lights[index]));
-			copy->resource = light->name = getFreeName(_lights, light->name);
-			_lights.push_back(light);
-		}
-	}
-
-	if (node.type == kW3DNodeModel && isDeep) {
-		int index = find(_modelResources, node.resource, node.resourceIndex);
-		if (index >= 0) {
-			Common::SharedPtr<W3DModelResource> resource(new W3DModelResource(*_modelResources[index]));
-			copy->resource = resource->name = getFreeName(_modelResources, resource->name);
-			_modelResources.push_back(resource);
-		}
-	}
-
-	_nodes.push_back(copy);
-
-	for (auto &child : children)
-		setParent(*cloneNode(*child, getFreeName(_nodes, child->name), isDeep), name);
-	return copy;
 }
 
 void W3DWorld::updateMotions(uint32 time) {

@@ -218,7 +218,28 @@ static void copyItem(const W3DWorld::List<T> &from, W3DWorld::List<T> &to, const
 		to.push_back(Common::SharedPtr<T>(new T(*from[index])));
 }
 
+void W3DWorld::copyShader(const W3DWorld &source, const Common::String &name) {
+	const int index = find(source._shaders, name);
+	if (index < 0 || name.equalsIgnoreCase("DefaultShader") || find(_shaders, name) >= 0)
+		return;
+
+	const W3DShader &shader = *source._shaders[index];
+	copyItem(source._shaders, _shaders, name);
+	const W3DMaterial *material = source.getMaterial(shader);
+	if (material && !getMaterial(shader))
+		_materials.push_back(*material);
+
+	for (auto &layer : shader.layers) {
+		const int texture = find(source._textures, layer.texture);
+		if (texture >= 0 && !layer.texture.equalsIgnoreCase("DefaultTexture") && find(_textures, layer.texture) < 0)
+			_textures.push_back(source._textures[texture]->clone());
+	}
+}
+
 void W3DWorld::copyNode(const W3DWorld &source, const W3DNode &node) {
+	if (find(_nodes, node.name) >= 0)	// Nodes of damaged files can be their own parents
+		return;
+
 	Common::SharedPtr<W3DNode> copy(new W3DNode(node));
 	copy->keyframePlayer = node.keyframePlayer.clone();
 	copy->bonesPlayer = node.bonesPlayer.clone();
@@ -237,34 +258,90 @@ void W3DWorld::copyNode(const W3DWorld &source, const W3DNode &node) {
 	if (node.type == kW3DNodeModel)
 		copyItem(source._modelResources, _modelResources, node.resource);
 
-	for (auto &name : node.shaders) {
-		const int index = find(source._shaders, name);
-		if (index < 0 || name.equalsIgnoreCase("DefaultShader") || find(_shaders, name) >= 0)
-			continue;
-
-		const W3DShader &shader = *source._shaders[index];
-		copyItem(source._shaders, _shaders, name);
-		const W3DMaterial *material = source.getMaterial(shader);
-		if (material && !getMaterial(shader))
-			_materials.push_back(*material);
-
-		for (auto &layer : shader.layers) {
-			const int texture = find(source._textures, layer.texture);
-			if (texture >= 0 && !layer.texture.equalsIgnoreCase("DefaultTexture") && find(_textures, layer.texture) < 0)
-				_textures.push_back(source._textures[texture]->clone());
-		}
-	}
+	// Models with the same resource also have their shaders there
+	for (auto &other : source._nodes)
+		if (other->type == kW3DNodeModel && node.type == kW3DNodeModel && other->resource.equalsIgnoreCase(node.resource))
+			for (auto &name : other->shaders)
+				copyShader(source, name);
 
 	for (auto &child : source.getChildren(node))
 		copyNode(source, *child);
 }
 
+// Brings copied items into the order of the originals, their numbers follow it
+template<typename T>
+static void sortItems(W3DWorld::List<T> &items, const W3DWorld::List<T> &originals) {
+	W3DWorld::List<T> result;
+	for (auto &it : originals) {
+		const int index = W3DWorld::find(items, it->name);
+		if (index >= 0)
+			result.push_back(items[index]);
+	}
+	items = result;
+}
+
+// Gives the root of a copied branch its new name. The world itself becomes a usual group
+static void renameRoot(W3DWorld::List<W3DNode> &nodes, const Common::String &oldName, const Common::String &name) {
+	for (auto &it : nodes) {
+		if (it->parent.equalsIgnoreCase(oldName))
+			it->parent = name;
+	}
+	W3DNode &root = *nodes[W3DWorld::find(nodes, oldName)];
+	root.name = name;
+	root.parent = "World";
+}
+
+Common::SharedPtr<W3DNode> W3DWorld::cloneNode(const W3DNode &node, const Common::String &name, bool isDeep) {
+	const Common::String oldName = node.name, parent = node.parent;
+	W3DWorld other;
+	other.copyNode(*this, node);
+	other._motions.clear();
+
+	if (!isDeep) {
+		other._materials.clear();
+		other._textures.clear();
+		other._shaders.clear();
+		other._modelResources.clear();
+	}
+
+	for (auto &it : other._modelResources)
+		it->styles.clear();	// The models have got their shaders
+	sortItems(other._textures, _textures);
+	sortItems(other._shaders, _shaders);
+	sortItems(other._modelResources, _modelResources);
+	sortItems(other._nodes, _nodes);
+
+	const int defaultView = find(other._nodes, "DefaultView");
+	if (defaultView > 0)	// Director has it before those of the file
+		other._nodes.insert_at(0, other._nodes.remove_at(defaultView));
+	other._nodeOrder = 0;
+
+	for (auto &it : other._nodes) {
+		it->order = other._nodeOrder++;
+		it->pointAtFront = W3DNode().pointAtFront;
+		it->pointAtUp = W3DNode().pointAtUp;
+	}
+
+	renameRoot(other._nodes, oldName, name);
+
+	NameMaps names(*this, "-copy");
+	names.nodes.set(name, name);
+	names.motions = NameMap("");
+	if (!isDeep)
+		names.shaders = names.resources = NameMap("");
+	merge(other, names);
+	const Common::SharedPtr<W3DNode> result = _nodes[find(_nodes, name)];
+	setParent(*result, parent);
+
+	return result;
+}
+
 Common::SharedPtr<W3DNode> W3DWorld::cloneModel(const W3DWorld &source, const W3DNode &model, const Common::String &name) {
 	W3DWorld other;
 	other.copyNode(source, model);
-	other._nodes[0]->parent = "World";
+	renameRoot(other._nodes, model.name, name);
 	NameMaps names(*this, "-clone");
-	names.nodes.set(model.name, name);
+	names.nodes.set(name, name);
 	merge(other, names);
 	return _nodes[find(_nodes, name)];
 }
