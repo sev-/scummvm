@@ -200,6 +200,7 @@
 #include "director/lingo/xtras/a/audio.h"
 #include "director/lingo/xtras/b/border.h"
 #include "director/lingo/xtras/b/budapi.h"
+#include "director/lingo/xtras/b/budmenu.h"
 #include "director/lingo/xtras/c/capslock.h"
 #include "director/lingo/xtras/d/directos.h"
 #include "director/lingo/xtras/d/directsound.h"
@@ -438,6 +439,7 @@ static const struct XLibProto {
 	XLIBDEF(BlockTheDrawingXObj,			kXObj,					400),	// D4
 	XLIBDEF(BorderXtra,			kXtraObj,		500),	// D5
 	XLIBDEF(BudAPIXtra,			kXtraObj,					500),	// D5
+	XLIBDEF(BudMenuXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(CDROMXObj,			kXObj,			200),	// D2
 	XLIBDEF(CapsLockXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(CloseBleedWindowXCMD,kXObj,			300),	// D3
