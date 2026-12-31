@@ -150,6 +150,7 @@ void Shockwave3DXtraCastMember::load() {
 	applyProps();
 
 	_loaded = true;
+	_world->startMotions(g_system->getMillis());
 	debugC(3, kDebugLoading, "Shockwave3DXtraCastMember::load(): member %d: %s", _castId, formatInfo().c_str());
 }
 
@@ -197,6 +198,7 @@ void Shockwave3DXtraCastMember::loadFile(const Common::String &fileName, bool is
 	_state = isRead && _world->merge(data.data(), data.size(), hasUniqueNames) ? Shockwave3DXtra::kStateLoaded : Shockwave3DXtra::kStateError;
 	if (_state == Shockwave3DXtra::kStateError)
 		warning("Shockwave3DXtraCastMember::loadFile(): %s not decoded", fileName.c_str());
+	_world->startMotions(g_system->getMillis());
 }
 
 Common::Point Shockwave3DXtraCastMember::getRegistrationOffset(int16 width, int16 height) {

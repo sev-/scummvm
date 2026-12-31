@@ -828,6 +828,8 @@ public:
 	Common::SharedPtr<W3DMotion> cloneMotion(const W3DMotion &motion, const Common::String &name);
 	// Plays all motions up to this time, in milliseconds
 	void updateMotions(uint32 time);
+	// Puts new models into their first poses, the others do not go on
+	void startMotions(uint32 time) { updateMotions(_hasMotionTime ? _motionTime : time); }
 	// The models which collided since the last applyCollisions()
 	Common::Array<W3DContact> findContacts();
 	void resolveContact(const W3DContact &contact);

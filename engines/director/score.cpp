@@ -1395,6 +1395,15 @@ void Score::runMemberEvents() {
 		if (it->_sprite->_cast && Common::find(members.begin(), members.end(), it->_sprite->_castId) == members.end())
 			members.push_back(it->_sprite->_castId);
 
+	for (auto &cast : *_movie->getCasts())
+		if (cast._value->_loadedCast)
+			for (auto &it : *cast._value->_loadedCast)
+				if (it._value && it._value->runsUnseen()) {
+					const CastMemberID id(it._key, cast._key);
+					if (Common::find(members.begin(), members.end(), id) == members.end())
+						members.push_back(id);
+				}
+
 	for (auto &it : members)
 		if (CastMember *member = _movie->getCastMember(it))
 			member->runEvents();

@@ -95,6 +95,7 @@ public:
 	void setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) override;
 	Symbol getSpriteMethod(const Common::String &methodName) override;
 	void runEvents() override;
+	bool runsUnseen() const override { return _loaded; }
 	void startSprite(Channel *channel) override;
 
 	// The cameras which a sprite shows
