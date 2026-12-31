@@ -77,7 +77,7 @@ protected:
 void DecompressorDCL::init(SeekableReadStream *sourceStream, WriteStream *targetStream, uint32 targetSize, bool targetFixedSize) {
 	_sourceStream = sourceStream;
 	_targetStream = targetStream;
-	_sourceSize = sourceStream->size();
+	_sourceSize = sourceStream->size() - sourceStream->pos();
 	_targetSize = targetSize;
 	_targetFixedSize = targetFixedSize;
 	_nBits = 0;
@@ -372,6 +372,12 @@ bool DecompressorDCL::unpack(SeekableReadStream *sourceStream, WriteStream *targ
 	dictionaryMask = dictionarySize - 1;
 
 	while ((!targetFixedSize) || (_bytesWritten < _targetSize)) {
+		// Only the end of stream signal ends data of an unknown size. The bits left were read ahead
+		if (!targetFixedSize && _bytesRead - _nBits / 8 > _sourceSize) {
+			warning("DCL-IMPLODE: Error: The data is incomplete");
+			return false;
+		}
+
 		if (getBitsLSB(1)) { // (length,distance) pair
 			value = huffman_lookup(length_tree);
 
