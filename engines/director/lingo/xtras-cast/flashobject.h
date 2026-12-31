@@ -52,6 +52,8 @@ namespace FlashLingo {
 Datum toDatum(Flash::Script &script, const Flash::Value &value);
 Datum getVariable(Flash::Player &player, const Common::String &path);	// VOID if there is none
 Datum newObject(Flash::Player &player, const Common::Array<Datum> &args);	// The name of the class and the arguments of its constructor
+// The object or value of Lingo as this type: #image, #rect and #list for Lingo, #bitmapdata, #rectangle and #flashobjectarray for the movie
+Datum convert(Flash::Player &player, const Datum &type, const Datum &value);
 // The object or VOID, the name of its function, the handler and the script for it. This cannot be undone,
 // without a handler the function does nothing
 void setCallback(Flash::Player &player, const Common::Array<Datum> &args);

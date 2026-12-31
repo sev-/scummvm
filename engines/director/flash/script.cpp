@@ -1200,6 +1200,9 @@ Object *Script::findPath(const Common::String &path, Object *from, Common::Strin
 		Value next = parts[i] == "this" ? Value(object) : get(object, parts[i]);
 		if (!i && next.isUndefined() && !hasSlash && _activation)	// A local variable
 			next = getName(*_activation, parts[i]);
+		else if (!i && next.isUndefined() && !hasSlash)	// A package
+			next = get(_global, parts[i]);
+
 		object = next.type == Value::kObject ? next.object : nullptr;
 	}
 

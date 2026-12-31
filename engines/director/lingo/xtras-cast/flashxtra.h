@@ -49,6 +49,7 @@ void m_flashHitTest(int nargs);
 void m_flashHold(int nargs);
 void m_flashLoadLayer(int nargs);
 void m_flashNewObject(int nargs);
+void m_flashConvert(int nargs);
 void m_flashPlay(int nargs);
 void m_flashPrint(int nargs);
 void m_flashPrintAsBitmap(int nargs);

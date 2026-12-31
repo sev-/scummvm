@@ -387,6 +387,16 @@ void m_flashNewObject(int nargs) {
 	g_lingo->push(result);
 }
 
+void m_flashConvert(int nargs) {
+	SpriteCall call(nargs);
+	Datum result;
+	if (g_director->getVersion() < 1100)
+		g_lingo->lingoError("Handler not found in object: convert");
+	else if (call.member && call.member->update(call.channel).player.hasStarted())
+		result = FlashLingo::convert(call.member->update(call.channel).player, call.args[1], call.args[2]);
+	g_lingo->push(result);
+}
+
 void m_flashSetCallback(int nargs) {
 	SpriteCall call(nargs);
 	if (call.member && call.member->update(call.channel).player.hasStarted()) {

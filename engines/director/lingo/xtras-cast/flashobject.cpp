@@ -172,6 +172,118 @@ Datum FlashLingo::newObject(Flash::Player &player, const Common::Array<Datum> &a
 	return result;
 }
 
+static Datum convertToImage(Flash::Object *object) {
+	const Flash::BitmapObject *source = Flash::getBitmap(Flash::Value(object));
+	if (!source) {
+		g_lingo->lingoError("convert(): Only a BitmapData gets an image");
+		return Datum();
+	}
+
+	const Flash::Bitmap &bitmap = *source->bitmap;
+	ImageObject *image = new ImageObject(bitmap.width, bitmap.height, 32, bitmap.hasAlpha, g_director->getCurrentMovie()->_defaultPalette);
+	const Datum result(image);
+	for (int y = 0; y < bitmap.height; y++)
+		for (int x = 0; x < bitmap.width; x++)
+			image->storePixel(x, y, Flash::unmultiply(bitmap.pixels[y * bitmap.width + x]));
+
+	return result;
+}
+
+static Datum convertToRect(Flash::Script &script, Flash::Object *object) {
+	static const char *const names[] = { "left", "top", "right", "bottom" };
+	Datum result;
+	result.type = RECT;
+	result.u.farr = new FArray();
+
+	for (int i = 0; i < 4; i++) {
+		const Flash::Value side = script.get(Flash::Value(object), names[i]);
+		if (side.type != Flash::Value::kNumber) {
+			g_lingo->lingoError("convert(): The object has no %s", names[i]);
+			return Datum();
+		}
+
+		result.u.farr->arr.push_back(Datum(script.toInt(side)));
+	}
+
+	return result;
+}
+
+static Datum convertToList(Flash::Script &script, Flash::Object *object) {
+	Flash::Values items;
+	Flash::getItems(script, Flash::Value(object), items);
+	Datum result;
+	result.type = ARRAY;
+	result.u.farr = new FArray();
+	for (auto &item : items)
+		result.u.farr->arr.push_back(item.object && item.object->kind == Flash::Object::kArray ? convertToList(script, item.object) : FlashLingo::toDatum(script, item));
+	return result;
+}
+
+static Flash::Value convertToBitmapData(Flash::Script &script, const ImageObject &image) {
+	const Graphics::Surface &surface = image.getSurface();
+	Flash::Values size;
+	size.push_back(Flash::Value(surface.w));
+	size.push_back(Flash::Value(surface.h));
+	size.push_back(Flash::Value(image.getUseAlpha()));
+
+	const Flash::Value result = Flash::createFlash(script, "display", "BitmapData", size);
+	if (Flash::BitmapObject *object = Flash::getBitmap(result))
+		for (int y = 0; y < surface.h; y++)
+			for (int x = 0; x < surface.w; x++)
+				object->bitmap->pixels[y * surface.w + x] = Flash::multiplyColor(image.getColorAt(x, y));	// An opaque one keeps its alpha, too
+
+	return result;
+}
+
+static Flash::Value convertToArray(Flash::Script &script, const FArray &list) {
+	Flash::ArrayObject *array = script.createArray();
+	for (auto &item : list.arr)
+		array->items.push_back(item.type == ARRAY ? convertToArray(script, *item.u.farr) : toValue(script, item, true));
+	return Flash::Value(array);
+}
+
+Datum FlashLingo::convert(Flash::Player &player, const Datum &type, const Datum &value) {
+	Flash::Script &script = player.getScript();
+	if (type.type != SYMBOL) {
+		g_lingo->lingoError("convert(): Symbol expected");
+		return Datum();
+	}
+
+	const Common::String name = type.asString();
+	const bool isImage = name.equalsIgnoreCase("image"), isRect = name.equalsIgnoreCase("rect"), isList = name.equalsIgnoreCase("list");
+	if (isImage || isRect || isList) {
+		const FlashObject *source = getFlashObject(value);
+		if (!source || source->script != &script || (isList && source->object->kind != Flash::Object::kArray)) {
+			g_lingo->lingoError("convert(): Wrong type");
+
+			return Datum();
+		}
+
+		return isImage ? convertToImage(source->object) : isRect ? convertToRect(script, source->object) : convertToList(script, source->object);
+	}
+
+	if (name.equalsIgnoreCase("bitmapdata")) {
+		ImageObject *image = LingoValues::toImage(value);
+		if (image && image->update() && image->getDepth() == 32)
+			return toDatum(script, convertToBitmapData(script, *image));
+	} else if (name.equalsIgnoreCase("rectangle")) {
+		if (value.type == RECT) {
+			const int left = value.u.farr->arr[0].asInt(), top = value.u.farr->arr[1].asInt();
+			return toDatum(script, Flash::createRectangle(script, left, top, value.u.farr->arr[2].asInt() - left, value.u.farr->arr[3].asInt() - top));
+		}
+	} else if (name.equalsIgnoreCase("flashObjectArray")) {
+		if (value.type == ARRAY)
+			return toDatum(script, convertToArray(script, *value.u.farr));
+	} else {
+		g_lingo->lingoError("convert(): Unknown type %s", name.c_str());
+		return Datum();
+	}
+
+	g_lingo->lingoError("convert(): Wrong type");
+
+	return Datum();
+}
+
 void FlashLingo::setCallback(Flash::Player &player, const Common::Array<Datum> &args) {
 	Flash::Script &script = player.getScript();
 	if (!script._host)

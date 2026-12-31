@@ -524,6 +524,7 @@ static const MethodInfo flashMethods[] = {
 	{ "stream",			m_flashStream,			0, 1, false },
 	{ "callFrame",		m_flashCallFrame,		2, 2, true },
 	{ "clearLayer",		m_flashClearLayer,		2, 2, true },	// D9
+	{ "convert",		m_flashConvert,			3, -1, true },	// D11
 	{ "createVariable",	m_flashCreateVariable,	3, 3, true },	// D9
 	{ "dumpProps",		m_flashShowProps,		1, 1, true },
 	{ "endTellTarget",	m_flashEndTellTarget,	1, 1, true },
