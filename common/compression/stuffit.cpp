@@ -326,6 +326,247 @@ Common::SharedArchiveContents StuffItArchive::readContentsForPathAltStream(const
 	return Common::SharedArchiveContents();
 }
 
+static void decompress1(Common::SeekableReadStream &src, byte *dst, uint32 size) {
+	const byte kMark = 0x90;
+	byte last = 0;
+	for (uint32 pos = 0; pos < size;) {
+		const byte value = src.readByte();
+		const byte count = value == kMark ? src.readByte() : 0;
+		if (src.eos())
+			return;
+
+		if (count) {
+			for (uint i = 1; i < count && pos < size; i++)
+				dst[pos++] = last;
+		} else {
+			dst[pos++] = last = value;
+		}
+	}
+}
+
+// The same as the Unix program compress with at most 14 bits
+static void decompress2(Common::SeekableReadStream &src, byte *dst, uint32 size) {
+	const uint kMinBits = 9, kMaxBits = 14, kClear = 256;
+	Common::Array<uint16> prefix(1 << kMaxBits);
+	Common::Array<byte> suffix(1 << kMaxBits), text;
+	Common::BitStream8LSB bits(&src);
+	uint width = kMinBits, next = kClear + 1, codesOfWidth = 0;
+	int previous = -1;
+	byte first = 0;
+
+	// The codes are written in groups of eight, also when the width changes
+	auto setWidth = [&](uint newWidth) {
+		bits.skip((8 - codesOfWidth % 8) % 8 * width);
+		width = newWidth;
+		codesOfWidth = 0;
+	};
+
+	for (uint32 pos = 0; pos < size;) {
+		if (next == 1U << width && width < kMaxBits)
+			setWidth(width + 1);
+		if (bits.pos() + width > bits.size())
+			return;
+
+		const uint code = bits.getBits(width);
+		codesOfWidth++;
+
+		if (code == kClear) {
+			setWidth(kMinBits);
+			next = kClear + 1;
+			previous = -1;
+			continue;
+		}
+
+		if (code > next || (code == next && previous == -1))
+			return;
+
+		text.clear();
+		uint value = code;
+		if (code == next) {
+			text.push_back(first);
+			value = previous;
+		}
+
+		for (; value > kClear; value = prefix[value])
+			text.push_back(suffix[value]);
+		text.push_back(first = value);
+
+		if (previous != -1 && next < 1U << kMaxBits) {
+			prefix[next] = previous;
+			suffix[next++] = first;
+		}
+
+		previous = code;
+		while (!text.empty() && pos < size) {
+			dst[pos++] = text.back();
+			text.pop_back();
+		}
+	}
+}
+
+static void decompress3(Common::SeekableReadStream &src, byte *dst, uint32 size) {
+	const uint kMaxNodes = 511;
+	struct Node {
+		int16 child[2];		// -1 if it is a leaf
+		byte value;
+	};
+
+	Common::Array<Node> nodes;
+	Common::Array<uint16> open;		// Nodes which wait for their second child
+	Common::BitStream8MSB bits(&src);
+
+	do {
+		if (nodes.size() == kMaxNodes || bits.pos() + 9 > bits.size())
+			return;
+
+		const uint number = nodes.size();
+		if (number) {
+			Node &parent = nodes[open.back()];
+			parent.child[parent.child[0] == -1 ? 0 : 1] = number;
+			if (parent.child[1] != -1)
+				open.pop_back();
+		}
+
+		Node node = { { -1, -1 }, 0 };
+		if (bits.getBit())
+			node.value = bits.getBits<8>();
+		else
+			open.push_back(number);
+
+		nodes.push_back(node);
+	} while (!open.empty());
+
+	for (uint32 pos = 0; pos < size; pos++) {
+		uint number = 0;
+		while (nodes[number].child[0] != -1) {
+			if (bits.pos() == bits.size())
+				return;
+
+			number = nodes[number].child[bits.getBit()];
+		}
+
+		dst[pos] = nodes[number].value;
+	}
+}
+
+// The tree of LZHUF, method lh1 of LHarc. Its nodes are sorted by their frequencies, the last one is the root
+class AdaptiveHuffmanTree {
+public:
+	static const uint kSymbols = 314;
+
+	AdaptiveHuffmanTree() {
+		for (uint i = 0; i < kSymbols; i++)
+			setChild(i, i + kNodes, 1);
+		build();
+	}
+
+	uint readSymbol(Common::BitStream8MSB &bits) {
+		uint child = _child[kNodes - 1];
+		while (child < kNodes && bits.pos() < bits.size())
+			child = _child[child + bits.getBit()];
+		if (child < kNodes)
+			return kSymbols;
+		update(child);
+		return child - kNodes;
+	}
+
+private:
+	static const uint kNodes = 2 * kSymbols - 1, kMaxFrequency = 0x8000;
+
+	// Children from kNodes on are symbols, the others are pairs of nodes
+	void setChild(uint node, uint child, uint frequency) {
+		_child[node] = child;
+		_frequency[node] = frequency;
+		_parent[child] = node;
+		if (child < kNodes)
+			_parent[child + 1] = node;
+	}
+
+	// The first nodes are the symbols, sort the pairs in between
+	void build() {
+		for (uint pair = 0, count = kSymbols; count < kNodes; pair += 2, count++) {
+			const uint frequency = _frequency[pair] + _frequency[pair + 1];
+			uint place = count;
+			for (; frequency < _frequency[place - 1]; place--) {
+				_child[place] = _child[place - 1];
+				_frequency[place] = _frequency[place - 1];
+			}
+
+			_child[place] = pair;
+			_frequency[place] = frequency;
+		}
+
+		for (uint i = 0; i < kNodes; i++)
+			setChild(i, _child[i], _frequency[i]);
+	}
+
+	void update(uint child) {
+		if (_frequency[kNodes - 1] == kMaxFrequency) {
+			uint count = 0;
+			for (uint i = 0; i < kNodes; i++) {
+				if (_child[i] >= kNodes) {
+					_child[count] = _child[i];
+					_frequency[count++] = (_frequency[i] + 1) / 2;
+				}
+			}
+
+			build();
+		}
+
+		uint node = _parent[child];
+		for (;;) {
+			const uint frequency = ++_frequency[node];
+			uint last = node;
+			while (last + 1 < kNodes && _frequency[last + 1] < frequency)
+				last++;
+
+			if (last != node) {
+				const uint other = _child[last];
+				_frequency[node] = _frequency[last];
+				setChild(last, _child[node], frequency);
+				setChild(node, other, _frequency[node]);
+				node = last;
+			}
+
+			if (node == kNodes - 1)
+				return;
+
+			node = _parent[node];
+		}
+	}
+
+	uint16 _child[kNodes], _frequency[kNodes], _parent[kNodes + kSymbols];
+};
+
+static void decompress5(Common::SeekableReadStream &src, byte *dst, uint32 size) {
+	// The upper six bits of a distance have a fixed code of three to eight bits
+	static const byte codesOfLength[] = { 1, 3, 8, 12, 24, 16 };
+
+	AdaptiveHuffmanTree tree;
+	Common::BitStream8MSB bits(&src);
+	for (uint32 pos = 0; pos < size;) {
+		const uint symbol = tree.readSymbol(bits);
+		if (symbol < 256) {
+			dst[pos++] = symbol;
+			continue;
+		}
+
+		if (symbol == AdaptiveHuffmanTree::kSymbols || bits.pos() + 14 > bits.size() + 8)
+			return;
+
+		uint code = bits.getBits<3>(), firstCode = 0, upper = 0, i = 0;
+		while (code - firstCode >= codesOfLength[i]) {
+			upper += codesOfLength[i];
+			firstCode = (firstCode + codesOfLength[i++]) * 2;
+			code = code * 2 + bits.getBit();
+		}
+
+		const uint distance = ((upper + code - firstCode) << 6 | bits.getBits<6>()) + 1;
+		for (uint count = symbol - 253; count && pos < size; count--, pos++)
+			dst[pos] = distance <= pos ? dst[pos - distance] : ' ';
+	}
+}
+
 Common::SharedArchiveContents StuffItArchive::readContentsForPathFork(const Common::Path &path, bool isResFork) const {
 	FileMap::const_iterator entryIt = _map.find(path);
 
@@ -349,13 +590,30 @@ Common::SharedArchiveContents StuffItArchive::readContentsForPathFork(const Comm
 
 	Common::SeekableSubReadStream subStream(_stream, entryFork.offset, entryFork.offset + entryFork.compressedSize);
 
-	byte *uncompressedBlock = new byte[entryFork.uncompressedSize];
+	byte *uncompressedBlock = new byte[entryFork.uncompressedSize]();
 
-	// We currently only support type 14 compression
+	// The checksum tells if the data is complete
 	switch (entryFork.compression) {
 	case 0: // Uncompressed
 		subStream.read(uncompressedBlock, entryFork.uncompressedSize);
 		break;
+
+	case 1: // Runs of bytes
+		decompress1(subStream, uncompressedBlock, entryFork.uncompressedSize);
+		break;
+
+	case 2: // LZW
+		decompress2(subStream, uncompressedBlock, entryFork.uncompressedSize);
+		break;
+
+	case 3: // Huffman
+		decompress3(subStream, uncompressedBlock, entryFork.uncompressedSize);
+		break;
+
+	case 5: // LZ and adaptive Huffman
+		decompress5(subStream, uncompressedBlock, entryFork.uncompressedSize);
+		break;
+
 	case 13: // TableHuff
 		if (!decompress13(&subStream, uncompressedBlock, entryFork.uncompressedSize)) {
 			warning("SIT-13 decompression failed for file %s", path.toString().c_str());
