@@ -104,6 +104,7 @@ public:
 	bool isInScore() const { return _score != nullptr; }	// The others are parts of film loops
 	bool isMemberModified();
 	bool isDirectToStage();
+	bool isStillOnStage();
 
 	inline void setWidth(int w) { _sprite->setWidth(w); replaceWidget(); setNeedsDraw(); };
 	inline void setHeight(int h) { _sprite->setHeight(h); replaceWidget(); setNeedsDraw(); };

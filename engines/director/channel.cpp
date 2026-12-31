@@ -1022,6 +1022,12 @@ bool Channel::isDirectToStage() {
 	return _sprite->_cast && _sprite->_cast->isDirectToStage();
 }
 
+// Before Director 7 a video direct to stage only paints itself when its picture changes.
+// If it stands still, other sprites leave holes in it.
+bool Channel::isStillOnStage() {
+	return g_director->getVersion() < 700 && isActiveVideo() && _movieRate == 0.0 && isDirectToStage();
+}
+
 // The size stored in the member can be outdated, the one of the file is only known after loading it
 static void updateVideoSize(Sprite *sprite) {
 	if (sprite->_stretch)

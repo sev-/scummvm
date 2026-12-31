@@ -305,6 +305,8 @@ void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics:
 
 	for (size_t i = startIdx; i < dirtyChannels.size(); i++) {
 		Channel *ch = dirtyChannels[i];
+		if (ch != channel && ch->isStillOnStage())
+			continue;
 
 		if (ch->_visible && !ch->_hideFromStage) {
 			if (ch->hasSubChannels()) {
@@ -451,7 +453,7 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 			renderChannel(chan, typed, blitTo, false, false, true);
 	}
 
-	Common::Array<Channel *> trails;
+	Common::Array<Channel *> trails, stillVideos;
 	for (size_t i = 0; i < channels.size(); i++) {
 		Channel *chan = channels[i];
 		if (onlyMember) {
@@ -493,6 +495,8 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 			trails.push_back(chan);
 		else
 			renderChannel(chan, bbox, blitTo, chan == hiliteChannel);
+		if (chan->isStillOnStage())
+			stillVideos.push_back(chan);
 
 		// Measured with a Pentium 75 and Director 4
 		_oldDrawTime += 2 + bbox.width() * bbox.height() / 3000;
@@ -522,6 +526,10 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 
 		addDirtyRect(r);
 	}
+
+	// The sprites above have left holes in them
+	for (auto &chan : stillVideos)
+		renderChannel(chan, chan->getDrawRect(), blitTo, chan == hiliteChannel);
 
 	if (!_overviewCharts.empty())
 		drawOverviewLayers(blitTo);
