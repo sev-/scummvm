@@ -1595,6 +1595,7 @@ static const PlainGameDescriptor directorGames[] = {
 	// Swedish titles
 	{ "alfons",				"Alfons Åberg ”Bara Överallt!”" },
 	{ "acneattack",			"Acne-Attack!" },
+	{ "ankipytte",			"Anki och Pytte" },
 	{ "backpacker",			"BackPacker" },
 	{ "backpacker2",		"Backpacker 2" },							// Other games listed under English
 	{ "backpacker3",		"Backpacker 3" },
@@ -1611,6 +1612,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "garygadget3",		"Bygg flygplan med Mulle Meck" },
 	{ "garygadget4",		"Bygg hus med Mulle Meck" },
 	{ "garygadget5",		"Upptäck rymden med Mulle Meck" },
+	{ "halvanbrandbil",		"Halvan: Här kommer brandbilen" },
 	{ "historia",			"Svensk historia: från asatro till frihetskrig år 800-1500" },
 	{ "jonssonligan1",		"Jönssonligan: Jakten på Mjölner" },
 	{ "jonssonligan2",		"Jönssonligan går på djupet" },
@@ -1634,6 +1636,8 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "singingbirdbook",	"Jan Lindblad presenterar den sjungande Fågelboken" },
 	{ "sverigejakten",		"Sverigejakten"},
 	{ "speltajm",			"Trazan & Banarne presenterar Speltajm" },
+	{ "symedcastor",		"Sy med Castor" },
+	{ "troddeduja",			"Trodde du ja!" },
 	{ "xtown1",				"CrossTown: Giftet" },
 	{ "xtown2",				"CrossTown: Ängeln" },
 
@@ -8266,6 +8270,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("girltechhomepage", "",	"MYHOMEPG.EXE", "t:1d74092e20738ed5661ea5d68c0c0c36", 1410487, 501),
 	MACGAME1("girltechhomepage", "",	"My Home Page", "r:6b82167b30f99bdfa6ee64fbde0b83fd", 718097, 501),
 
+	WINGAME1t_l("halvanbrandbil", "Windows 95", "HALVAN95.EXE", "497b8586776629fd1b7827af63877bfb", 1412103, Common::SV_SWE, 501),
+	WINGAME1t_l("halvanbrandbil", "Windows 3.1", "HALVAN31.EXE", "542341ce6ed717a8741202cae7b1b883", 935229, Common::SV_SWE, 501),
+
 	WINDEMO1t("musicbox", "v1.1 Demo", "MBOXDEMO.EXE", "fcad89ce7132cee0703d5c0cac68ef3b", 1091967, 500),
 
 	WINDEMO2t_l("oscar1", "Demo", "START.EXE", "b9780e48dda448a8ddb96a298abb5798", 980607,
@@ -8320,6 +8327,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("trekchair", "1.0", "xn--Star Trek Captain's Chair-tl1p/Captain's Chair Player", "r:d8bad538d97edf5990c451699e429db3", 764476, 501),
 	WINGAME1("trekchair", "1.0", "SOURCE/CAP_WIN.EXE", "t:6c3c66dd2a5a91257fd2691e3888d47d", 1399089, 500),
+
+	WINDEMO1t_l("troddeduja", "Demo", "TDJ.AHD", "99fc547319684007388755d69a88dbb0", 1001291, Common::SV_SWE, 501),
 
 	MACGAME1("troubleshoot101", "Basic", "Troubleshooting 101 IA",		   "r:62e979424add2428daa835610fb83864", 719005, 501),
 	MACGAME1("troubleshoot101", "Music", "Troubleshooting 101 IA w MUSIC", "r:222fbd020a3910ef748724945145771c", 719005, 501),
@@ -9415,6 +9424,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2("supertutorgram", "v1.0", "GRAMMAR.EXE", "t:fda7b633747e5c04d0841db5d2a3dc16", 1853673,
 									   "UNIT.DXR",	  "f:86afc72b6c8a4675406fd1074e587e19",  247156, 600),
 
+	WINDEMO1t_l("symedcastor", "Windows 95 Demo", "Castor Demo.exe", "1c66d0286c36e3fd90dda0e3c975d040", 1704098, Common::SV_SWE, 602),
+	WINDEMO1t_l("symedcastor", "Windows 3.1 Demo", "CASTOR16.exe", "c75fbf560f397ccb999c2392adb0472c", 1352138, Common::SV_SWE, 602),
+
 	WINDEMO1_l("tchaik", "Demo", "TCHAIK.EXE", "t:243088a44663ca65120dcbac4755bb1f", 15780729, Common::RU_RUS, 600),
 
 	WINGAME1("technik", "Exe 1", "Technik/Exe1/Techni00.exe", "t:5d018dbf7eb8157bb344aeebece996a1", 1615559, 650),
@@ -10216,6 +10228,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Published by Future Soft of Nasr City, Cairo
 	WINGAME1_l("anasheed", "", "Anasheed.exe", "e24d4bab978b1a5c2326d2c56cf4d781", 3595486, Common::AR_ARB, 800),
+
+	WINDEMO1t_l("ankipytte", "Demo", "Anki och Pytte.exe", "704190714b17956b4c6ef60e919fae01", 2252828, Common::SV_SWE, 800),
 
 	MACGAME2("artintact", "", "Start_Mac", "4ea5fc09f79eee6dded94dc40f303779", 214865,
 							  "DATA/intro.dxr", "d:e2ae1092a0bbe433cdc33d82bcc8adb7", 997164, 800),
