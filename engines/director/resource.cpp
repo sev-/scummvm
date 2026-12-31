@@ -129,7 +129,8 @@ Common::Error Window::loadInitialMovie() {
 	}
 
 	_currentMovie = new Movie(this);
-	_currentPath = getPath(movie, _currentPath);
+	// The given name can have the separators of the other platform
+	_currentPath = getPath(path.toString(g_director->_dirSeparator), _currentPath);
 	Common::Path sharedCastPath = getSharedCastPath();
 	if (!sharedCastPath.empty() && !(sharedCastPath == path))
 		_currentMovie->loadSharedCastsFrom(sharedCastPath);
