@@ -100,7 +100,7 @@ public:
 	bool isMediaChanged() override { return !_importedWorld.empty(); }
 	void writeMedia(Common::Array<SavedChunk> &media) override;
 	void runEvents() override;
-	bool runsUnseen() const override { return _loaded; }
+	void runEventsUnseen(bool isInLoop) override;
 	void startSprite(Channel *channel) override;
 
 	// The cameras which a sprite shows
@@ -126,6 +126,7 @@ private:
 	Graphics::Surface *renderTransparent(const CameraList &cameras, Graphics::ManagedSurface &mask, bool isAntiAliased);
 	bool prepareRenderer(const CameraList &cameras);
 	bool loadWorld(const Common::Array<byte> &data);
+	void runWorld();
 	void setDefaultProps();
 	bool readProps(const Common::Array<byte> &data);
 	void readWorldProps();
@@ -143,6 +144,7 @@ private:
 	Common::String _worldTexture;
 	uint32 _streamSize = 0;
 	Common::Array<byte> _importedWorld;	// A W3D file
+	bool _isShown = false;			// By a sprite in the last frame
 	Common::HashMap<Common::String, Datum, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _spriteProps;
 
 	Common::Point _regPoint;

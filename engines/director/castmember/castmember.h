@@ -119,8 +119,8 @@ public:
 	virtual bool hasSpriteVariable(int spriteId, const Common::String &name) { return false; }
 	// Called before a frame is drawn, if a sprite shows this member. May run Lingo.
 	virtual void runEvents() {}
-	// Needs runEvents() without a sprite as well
-	virtual bool runsUnseen() const { return false; }
+	// The same for loaded members which no sprite shows, except in film loops
+	virtual void runEventsUnseen(bool isInLoop) {}
 	bool hasField(int field) override;
 	Datum getField(int field) override;
 	void setField(int field, const Datum &value) override;

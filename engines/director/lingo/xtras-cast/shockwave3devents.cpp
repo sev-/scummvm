@@ -122,7 +122,7 @@ bool add(W3DWorld &world, const Common::SharedPtr<W3DItem> &node, const Common::
 	}
 
 	if (isTime) {
-		handler->start = g_system->getMillis() + args[3].asInt();
+		handler->start = world.getClock(g_system->getMillis()) + args[3].asInt();
 		handler->period = MAX(args[4].asInt(), 0);
 		handler->repetitions = MAX(args[5].asInt(), 0);
 	}
@@ -182,7 +182,7 @@ static void runMotionEvents(W3DWorld &world) {
 
 // Director calls a handler as often as its time came since the last frame
 static void runTimeEvents(W3DWorld &world) {
-	const uint32 now = g_system->getMillis();
+	const uint32 now = world.getClock(g_system->getMillis());
 	const W3DWorld::List<W3DEventHandler> handlers = world._eventHandlers;
 	bool isDone = false;
 	while (!isDone) {

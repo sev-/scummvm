@@ -1396,18 +1396,43 @@ void Score::runMemberEvents() {
 		if (it->_sprite->_cast && Common::find(members.begin(), members.end(), it->_sprite->_castId) == members.end())
 			members.push_back(it->_sprite->_castId);
 
+	Common::Array<CastMemberID> loopMembers, others;
+	for (auto &it : _channels)
+		addLoopMembers(*it, loopMembers);
+
 	for (auto &cast : *_movie->getCasts())
 		if (cast._value->_loadedCast)
-			for (auto &it : *cast._value->_loadedCast)
-				if (it._value && it._value->runsUnseen()) {
-					const CastMemberID id(it._key, cast._key);
-					if (Common::find(members.begin(), members.end(), id) == members.end())
-						members.push_back(id);
-				}
+			for (auto &it : *cast._value->_loadedCast) {
+				const CastMemberID id(it._key, cast._key);
+				if (it._value && it._value->_type == kCastXtra && Common::find(members.begin(), members.end(), id) == members.end())
+					others.push_back(id);
+			}
 
 	for (auto &it : members)
 		if (CastMember *member = _movie->getCastMember(it))
 			member->runEvents();
+	for (auto &it : others)
+		if (CastMember *member = _movie->getCastMember(it))
+			member->runEventsUnseen(Common::find(loopMembers.begin(), loopMembers.end(), it) != loopMembers.end());
+}
+
+void Score::addLoopMembers(Channel &channel, Common::Array<CastMemberID> &members) {
+	if (!channel._sprite->_cast || channel._sprite->_cast->_type != kCastFilmLoop)
+		return;
+
+	FilmLoopCastMember *loop = (FilmLoopCastMember *)channel._sprite->_cast;
+	if (loop->_isListed)
+		return;
+
+	loop->_isListed = true;
+
+	for (auto &it : *channel.getSubChannels()) {
+		if (it._sprite->_cast && it._sprite->_cast->_type == kCastXtra)
+			members.push_back(it._sprite->_castId);
+		addLoopMembers(it, members);
+	}
+
+	loop->_isListed = false;
 }
 
 // A movie cast member steps its own embedded score like a normal movie, not the film loop flipbook

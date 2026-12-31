@@ -854,6 +854,14 @@ public:
 	void updateMotions(uint32 time);
 	// Puts new models into their first poses, the others do not go on
 	void startMotions(uint32 time) { updateMotions(_hasMotionTime ? _motionTime : time); }
+	// The time of the world, in milliseconds
+	uint32 getClock(uint32 time) const { return _clock + (_isClockRunning && _hasMotionTime ? time - _motionTime : 0); }
+	void startClock(uint32 time) {
+		if (!_isClockRunning)
+			_motionTime = time;
+		_isClockRunning = _hasMotionTime = true;
+	}
+	bool _isClockRunning = false;
 	// The models which collided since the last applyCollisions()
 	Common::Array<W3DContact> findContacts();
 	void resolveContact(const W3DContact &contact);
@@ -904,7 +912,7 @@ private:
 
 	uint _nodeOrder = 0;
 	bool _hasMotionTime = false;
-	uint32 _motionTime = 0;
+	uint32 _motionTime = 0, _clock = 0;
 
 	struct MeshState;
 	struct ModelState;

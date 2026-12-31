@@ -188,6 +188,8 @@ void Shockwave3DXtraCastMember::resetWorld() {
 	W3DEvents::removeAll(*_world);
 	_world->_isReplaced = true;
 	_world = Common::SharedPtr<W3DWorld>(new W3DWorld());
+	_world->startClock(g_system->getMillis());
+
 	_loaded = false;
 	load();
 
@@ -210,6 +212,7 @@ void Shockwave3DXtraCastMember::loadFile(const Common::String &fileName, bool is
 		W3DEvents::removeAll(*_world);
 		_world->_isReplaced = true;
 		_world = Common::SharedPtr<W3DWorld>(new W3DWorld());
+		_world->startClock(g_system->getMillis());
 		_world->addDefaults();
 		readWorldProps();
 		applyProps();
@@ -241,7 +244,28 @@ Shockwave3DXtraCastMember::~Shockwave3DXtraCastMember() {
 	_world->_isReplaced = true;
 }
 
+// The time of a world stands still until a sprite shows it, or loadFile() or resetWorld() make it a new one.
+// It stops with the last sprite
+void Shockwave3DXtraCastMember::runEventsUnseen(bool isInLoop) {
+	if (isInLoop) {
+		runEvents();
+		return;
+	}
+
+	if (_isShown)
+		_world->_isClockRunning = false;
+	_isShown = false;
+	if (_world->_isClockRunning)
+		runWorld();
+}
+
 void Shockwave3DXtraCastMember::runEvents() {
+	_isShown = true;
+	_world->startClock(g_system->getMillis());
+	runWorld();
+}
+
+void Shockwave3DXtraCastMember::runWorld() {
 	if (!_loaded)
 		return;
 	const Common::SharedPtr<W3DWorld> world = _world;	// It may be reset
@@ -332,6 +356,7 @@ Graphics::Surface *Shockwave3DXtraCastMember::renderTransparent(const CameraList
 
 // The first camera of a new sprite clears with the color of the member, whatever it had before
 void Shockwave3DXtraCastMember::startSprite(Channel *channel) {
+	_world->startClock(g_system->getMillis());
 	if (channel->_xtraState)
 		return;
 	channel->_xtraState.reset(new XtraSpriteState());

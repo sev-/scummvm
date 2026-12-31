@@ -193,6 +193,7 @@ public:
 	void sendStepFrame();
 	void sendPrepareFrame();
 	void runMemberEvents();
+	void addLoopMembers(Channel &channel, Common::Array<CastMemberID> &members);
 	void updateLinkedMovies();
 	void updateFrameSprites();
 	void stepFilmLoops();
