@@ -86,6 +86,7 @@ struct Clip {
 	int blendMode = kBlendNormal;
 	bool isCached = false;		// Drawn as a picture of its own
 	uint32 background = 0;		// Of the whole area, if it is opaque
+	Common::SharedPtr<Common::Rect32> scale9Grid;	// The part which changes its size
 
 	int frame = -1;		// Counted from 0, -1 as long as nothing was shown
 	bool isPlaying = true;
@@ -114,6 +115,16 @@ struct Clip {
 	Common::SharedPtr<TextField> text;
 	Common::SharedPtr<Clip> textTarget;	// Has its variable
 	Common::String textVariable;
+};
+
+// Keeps the size of the corners of a clip when its scale changes, and stretches what is between them
+struct ScalingGrid {
+	Common::Point32 apply(const Common::Point32 &place) const;
+	ShapeSegment apply(const ShapeSegment &segment) const;
+
+	Common::Rect32 bounds, inner;
+	double scaleX = 0, scaleY = 0;
+	Transform toClip;	// From the space of the shape which is drawn
 };
 
 // One performance of a movie
@@ -267,6 +278,7 @@ private:
 	Common::HashMap<int, bool> _keys;
 	uint32 _startTime = 0;
 	Transform _view;		// Of the picture which is drawn
+	const ScalingGrid *_grid = nullptr;	// For the shapes which are drawn now
 };
 
 } // End of namespace Flash

@@ -75,6 +75,7 @@ enum TagType {
 	kTagPlaceObject3 = 70,
 	kTagDefineFontAlignZones = 73,
 	kTagCSMTextSettings = 74,
+	kTagDefineScalingGrid = 78,
 	kTagDefineFont3 = 75,
 	kTagMetadata = 77,
 	kTagDefineFontName = 88
@@ -782,6 +783,13 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 				reader.readByte();	// The language
 			for (uint i = 0; i < font.glyphs.size() && reader.pos() < tag.offset + tag.size; i++)
 				font.letters.push_back(flags & kWideLetters ? reader.readUint16LE() : reader.readByte());
+			break;
+		}
+
+		case kTagDefineScalingGrid: {
+			const uint16 id = reader.readUint16LE();
+			if (_characters.contains(id))
+				_characters[id]->scale9Grid.reset(new Common::Rect32(reader.readRect()));
 			break;
 		}
 

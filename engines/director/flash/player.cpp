@@ -211,8 +211,11 @@ Common::SharedPtr<Clip> Player::place(Clip &clip, const Placement &placement) {
 			return Common::SharedPtr<Clip>();
 
 		Clip &child = *clip.children[index];
-		if ((placement.flags & Placement::kCharacter) && child.character->type == placement.character->type)
+		if ((placement.flags & Placement::kCharacter) && child.character->type == placement.character->type) {
 			child.character = placement.character;
+			child.scale9Grid = placement.character->scale9Grid;
+		}
+
 		if ((placement.flags & Placement::kMatrix) && !child.isScripted)
 			child.move(placement.matrix);
 		if ((placement.flags & Placement::kColors) && !child.isScripted)
@@ -230,6 +233,7 @@ Common::SharedPtr<Clip> Player::place(Clip &clip, const Placement &placement) {
 	child->number = ++_clipCount;
 	child->parent = &clip;
 	child->character = placement.character;
+	child->scale9Grid = placement.character->scale9Grid;
 	child->depth = placement.depth;
 	child->ratio = placement.ratio;
 	child->maskDepth = placement.maskDepth;
@@ -1438,6 +1442,27 @@ static int getThickness(const Transform &transform, const Transform &view, int f
 	return Transform(scale, 0, 0, scale).getThickness(width);
 }
 
+Common::Point32 ScalingGrid::apply(const Common::Point32 &place) const {
+	auto move = [](int point, int from, int start, int end, int to, double scale) {
+		// If there is no room between them the corners get smaller, too
+		const double before = start - from, after = to - end, whole = scale * (to - from), edges = MIN(whole / MAX(before + after, 1.0), 1.0);
+		double result = (point - from) * edges;
+		if (point >= end)
+			result = whole - (to - point) * edges;
+		else if (point > start)
+			result = before * edges + (point - start) * (whole - (before + after) * edges) / (end - start);
+
+		return (int)floor(from + result / scale + 0.5);
+	};
+
+	return Common::Point32(move(place.x, bounds.left, inner.left, inner.right, bounds.right, scaleX), move(place.y, bounds.top, inner.top, inner.bottom, bounds.bottom, scaleY));
+}
+
+ShapeSegment ScalingGrid::apply(const ShapeSegment &segment) const {
+	const ShapeSegment own = toClip.apply(segment), moved = makeSegment(apply(own.from), apply(own.control), apply(own.to), own.isLine);
+	return toClip.getInverse().apply(moved);
+}
+
 void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Common::SWFShape *endShape, uint16 ratio, const Transform &transform, const ColorTransform &colors, uint mask) {
 	Common::Array<ShapeSegment> ends;
 	for (uint i = 0; endShape && i < endShape->layers[0].paths.size(); i++) {
@@ -1447,6 +1472,14 @@ void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Comm
 			ends.push_back(transform.apply(makeSegment(from, edge.control, edge.to, !edge.isCurve)));
 			from = edge.to;
 		}
+	}
+
+	Transform ofLines = transform;
+	if (_grid) {
+		ofLines.xx /= _grid->scaleX;
+		ofLines.yx /= _grid->scaleX;
+		ofLines.xy /= _grid->scaleY;
+		ofLines.yy /= _grid->scaleY;
 	}
 
 	uint edges = 0;
@@ -1460,7 +1493,7 @@ void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Comm
 			const Common::SWFLineStyle &from = layer.lines[i], &to = endShape ? endShape->layers[0].lines[i] : from;
 			const int width = from.width + multiplyFixed(to.width - from.width, ratio);
 			const int fixed = Common::SWFLineStyle::kNoHorizontalScale | Common::SWFLineStyle::kNoVerticalScale;
-			widths.push_back(endShape && (from.flags & fixed) == fixed ? _view.getThickness(width * 5 / 4) : getThickness(transform, _view, from.flags, width));	// Such lines are too thick in the original
+			widths.push_back(endShape && (from.flags & fixed) == fixed ? _view.getThickness(width * 5 / 4) : getThickness(ofLines, _view, from.flags, width));	// Such lines are too thick in the original
 			const bool isShown = !mask && (!endShape || widths.back());
 			lines.push_back(!isShown ? 0 : from.hasFill ? addFill(raster, endShape ? mixFills(from.fill, to.fill, ratio) : from.fill, transform, colors) : raster.addColor(colors.apply(mixColors(from.color, to.color, ratio))));
 		}
@@ -1479,7 +1512,7 @@ void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Comm
 			Common::Point32 from = path.from;
 			for (auto &edge : path.edges) {
 				const ShapeSegment source = makeSegment(from, edge.control, edge.to, !edge.isCurve);
-				ShapeSegment segment = transform.apply(source);
+				ShapeSegment segment = transform.apply(_grid ? _grid->apply(source) : source);
 				if (edges < ends.size()) {
 					const ShapeSegment &end = ends[edges++];
 					segment = makeSegment(mixPoints(segment.from, end.from, ratio), mixPoints(segment.control, end.control, ratio),
@@ -1681,14 +1714,48 @@ void Player::drawPlainClip(Raster &raster, const Clip &clip, const Transform &ow
 }
 
 void Player::drawContents(Raster &raster, const Clip &clip, const Transform &own, const ColorTransform &colors, uint mask) {
+	const ScalingGrid *outerGrid = _grid;
+	ScalingGrid grid;
+	bool hasGrid = false;
+
+	if (clip.canHaveObject()) {		// The shapes on its timeline keep the grid
+		const double scaleX = clip.matrix.scaleX, scaleY = clip.matrix.scaleY;
+		if (clip.scale9Grid && clip.frames && !clip.matrix.skewX && !clip.matrix.skewY && scaleX > 0 && scaleY > 0) {
+			Bounds bounds;		// Of the shapes which can change. Their own matrix does not count
+			if (clip.drawing && clip.drawing->hasBounds)
+				bounds.add(clip.drawing->shape.bounds, Transform());
+			for (auto &child : clip.children)
+				if (child->character && (child->character->type == Character::kShape || child->character->type == Character::kMorphShape))
+					bounds.add(child->character->shape.bounds, Transform());
+
+			grid.bounds = bounds.rect;
+			grid.inner = *clip.scale9Grid;
+			grid.scaleX = scaleX;
+			grid.scaleY = scaleY;
+			Common::Rect32 room = grid.bounds;
+			room.grow(-1);
+			hasGrid = !grid.inner.isEmpty() && room.contains(grid.inner);
+		}
+
+		_grid = hasGrid ? &grid : nullptr;
+	}
+
 	drawContent(raster, clip, own, colors, mask);
 
 	for (uint i = 0; i < clip.children.size();) {
-		if (mask)
-			drawClip(raster, *clip.children[i++], own, colors, mask);
-		else
+		const Clip &child = *clip.children[i];
+		_grid = hasGrid && !child.canHaveObject() ? &grid : nullptr;
+		grid.toClip = child.matrix;
+
+		if (mask) {
+			drawClip(raster, child, own, colors, mask);
+			i++;
+		} else {
 			i = drawChild(raster, clip, i, own, colors);
+		}
 	}
+
+	_grid = outerGrid;
 }
 
 // Draws it as a picture of its own, changes that and puts it into the other one

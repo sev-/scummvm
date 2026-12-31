@@ -243,6 +243,7 @@ struct Character {
 	uint16 tag = 0;
 	Common::SWFShape shape, endShape;	// The second one of a morph shape
 	Timeline frames;
+	Common::SharedPtr<Common::Rect32> scale9Grid;	// The part which changes its size
 	Common::SWFMatrix textMatrix;
 	Common::Array<TextRun> runs;
 	Common::Array<Common::SWFShape> glyphs;
