@@ -142,12 +142,13 @@ private:
 	Common::SharedPtr<Flash::Clip> findButton(AssetXtra::FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool *isOnPicture = nullptr);
 	void pressButton(AssetXtra::FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool isDown, bool isDoubleClick = false);
 	void trackMovie(AssetXtra::FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool isDown);
-	void openLinks(AssetXtra::FlashSpriteState &state, Channel *channel);
+	void openLinks(AssetXtra::FlashSpriteState &state, Channel *channel, bool isFrameEvent = false);
 	void moveMouse(AssetXtra::FlashSpriteState &state, Channel *channel);
 	Graphics::Surface *render(Flash::Player &player, const AssetXtra::ShapeView &view);
 
 	Common::SharedPtr<Flash::Movie> _movie{new Flash::Movie()};
 	uint _step = 0;		// Counts the steps of the playhead
+	bool _isInStep = false;
 };
 
 } // End of namespace Director

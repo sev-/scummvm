@@ -559,17 +559,18 @@ FlashSpriteState &FlashCastMember::update(Channel *channel) {
 
 		state.isRewound = false;
 		state.nextTime = now + delay;
-		state.step = _step;
+		state.step = _isInStep ? _step : _step + 1;	// The coming step shows its first frame
+
 		player.runActions();
 		player.step(isLooping, false);
 	}
 
-	if (count && state.step != _step)
+	if (count && state.step < _step)
 		moveMouse(state, channel);
 
 	// A round is enough to come to the end or to where it was
 	for (int i = 0; count && i <= count && !state.isPaused && !(isFixed && fixedRate == 0); i++) {
-		if (isLockStep ? state.step == _step : state.nextTime > now)
+		if (isLockStep ? state.step >= _step : state.nextTime > now)
 			break;
 
 		state.step++;
@@ -579,7 +580,8 @@ FlashSpriteState &FlashCastMember::update(Channel *channel) {
 
 	if (state.isPaused || state.nextTime <= now)
 		state.nextTime = now + delay;
-	state.step = _step;
+
+	state.step = MAX(state.step, _step);
 	if (!state.isPaused)
 		player.runTimers();
 
@@ -935,7 +937,7 @@ void FlashCastMember::moveMouse(FlashSpriteState &state, Channel *channel) {
 }
 
 // They are events for the sprite, or Lingo
-void FlashCastMember::openLinks(FlashSpriteState &state, Channel *channel) {
+void FlashCastMember::openLinks(FlashSpriteState &state, Channel *channel, bool isFrameEvent) {
 	Common::StringArray links;
 	SWAP(links, state.player._links);	// The scripts can do anything with the sprite
 	if (!g_lingo->_coreSettings.getValOrDefault("enableFlashLingo", 1))
@@ -969,8 +971,18 @@ void FlashCastMember::openLinks(FlashSpriteState &state, Channel *channel) {
 				text += ", " + args;
 		}
 
+		Window *window = g_director->getCurrentWindow();
+		const uint32 frozenCount = window->frozenLingoStateCount();
 		g_lingo->push(Datum(text));
 		g_lingo->executeHandler("do", 1);
+		if (!isFrameEvent)
+			continue;
+
+		// "go" plays the other frame before it returns. That is one more step, but not in Director 11.5
+		Score *score = window->getCurrentMovie()->getScore();
+		if (score->getNextFrame() && g_director->getVersion() / 50 != 1150 / 50)
+			_step++;
+		score->finishJump(frozenCount);
 	}
 }
 
@@ -982,8 +994,12 @@ void FlashCastMember::runEvents() {
 	Score *score = g_director->getCurrentMovie()->getScore();
 	for (uint i = 1; i < score->_channels.size(); i++) {
 		Channel *channel = score->_channels[i];
-		if (channel->_sprite->_cast == this)
-			openLinks(update(channel), channel);
+		if (channel->_sprite->_cast == this) {
+			_isInStep = true;
+			FlashSpriteState &state = update(channel);
+			_isInStep = false;
+			openLinks(state, channel, true);
+		}
 	}
 }
 
