@@ -1683,6 +1683,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "pqmakingof",			"The Making of Police Quest" },
 	{ "ronja",				"Ronja Rövardotter" },
 	{ "scissorsnstones",	"Scissors N Stones On-Line Manual" },
+	{ "shockwavecd",		"ShockWave CD-ROM (Ventana)" },
 	{ "solmahjong",			"Solitudes Mahjong Game" },
 	{ "superbowltrivia",	"Super Bowl Trivia Game" },
 	{ "tenchijukebox",		"Tenchi Muyo Jukebox" },	// from "Tenchi-Muyo! - The Screen Saver"
@@ -1769,7 +1770,11 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "grolier",			"Grolier Products" },
 	{ "gusbuds",			"Gus and the CyberBuds Learning Adventure Series" },
 	{ "headbone",			"Headbone CD-ROM Sampler" },
+	{ "headhunters",		"Headhunters: Stock Photography, CD Catalogue 1" },
+	{ "heritagehomes",		"Brookfield Homes: The Heritage Collection" },
+	{ "hiabgallery",		"Hiab Product Presentation Gallery" },
 	{ "hoffman",			"H+a Collection" },
+	{ "holtza",				"Holtza: Ingeniería, fabricación y construcción en madera laminada" },
 	{ "housejam",			"HouseJam - An excerpt from Meet MediaBand" },
 	{ "hptoolkit",			"HP CD-ROM Toolkit: HP LaserJet Small Office Solutions" },
 	{ "ilearn",				"I-Learn" },
@@ -1781,13 +1786,16 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "ipc",				"About InterActive Publishing" },
 	{ "jsa",				"JumpStart Advanced: How Does Your Child Learn Best?" },
 	{ "jslearn",			"JumpStart Learning System" },
+	{ "jthomson",			"J. Thomson Colour Printers: From Disk to Delivery" },
 	{ "kidtools",			"Kid Tools Series Demo" },
 	{ "learningsystem",		"The Learning System" },
 	{ "maxissampler",		"Maxis CD-ROM Sampler" },
 	{ "mcdonaldland",		"Mission to McDonaldland" },    // Promo game distributed by McDonald's fastfood chain (AU/NZ only)
 	{ "meccsampler",		"MECC Sampler" },
 	{ "msgfromapple",		"Message from Apple" },
+	{ "navyintern",			"Navy Strategic Systems Programs: Engineering Intern Program" },
 	{ "newton",				"World of Newton" },
+	{ "nortelscc",			"Nortel Symposium Call Center Server Documentation" },
 	{ "optimumrsrc",		"Optimum Resource Sampler" },
 	{ "origin",				"Origin Systems Product Catalog" },
 	{ "playskool",			"Playskool Software Experience CD-ROM Sampler" },
@@ -6156,6 +6164,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("shinshofukei", "",		   "SINSYO2.EXE",		"t:bb16588758a1ebd5df9fa8ecdd6bc249", 1296944, Common::JA_JPN, 404),
 	WINDEMO1_l("shinshofukei", "Autodemo", "SINSYOU.EXE",		"t:daa65f2f0459fef6725d8a94a68c7ab0",  761098, Common::JA_JPN, 404),
 
+	MACGAME1("shockwavecd", "", "Viewer", "2c7d0c0d55cbe3f622c7d68cedb671e0", 482582, 404),
+	WINGAME1t("shockwavecd", "", "SHCKWAVE.EXE", "eed5e561696647a0cdf5bdcf15c2db2b", 24644883, 404),
+
 	WINDEMO1("shramerica", "Demo", "SHRAMER.EXE", "b50e77a25088cfe1cb88ee2dc4d3a9c9", 1335269, 404),
 
 	MACGAME2("shrgrammar", "",	   "Grammar Power Mac",		"r:096e0aacbc1670c80a354c3c49b3fabe", 63304,
@@ -8323,9 +8334,18 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("halvanbrandbil", "Windows 95", "HALVAN95.EXE", "497b8586776629fd1b7827af63877bfb", 1412103, Common::SV_SWE, 501),
 	WINGAME1t_l("halvanbrandbil", "Windows 3.1", "HALVAN31.EXE", "542341ce6ed717a8741202cae7b1b883", 935229, Common::SV_SWE, 501),
 
+	WINGAME1t("hiabgallery", "Windows 95", "go95.exe", "38e9a6a49e60851d88c428d3cd83781c", 1467983, 500),
+	WINGAME1t("hiabgallery", "Windows 3.1", "go.exe", "0e38c8386e006e39c365ba90c3392ffd", 991645, 500),
+
+	WINGAME1t_l("holtza", "Windows 95", "HOLTZA95.EXE", "e4b34538cbfd2f0ee85ddefe5a10d7f3", 1410437, Common::ES_ESP, 501),
+	WINGAME1t_l("holtza", "Windows 3.1", "HOLTZA31.EXE", "9d5316c282bcc05b6de4658ea20427f3", 932275, Common::ES_ESP, 501),
+
 	MACGAME1("interactivegems", "", "Interactive Gems", "d0514d56eabc37b41a653ea7d2dc897a", 111177, 500),
 
 	WINDEMO1t("musicbox", "v1.1 Demo", "MBOXDEMO.EXE", "fcad89ce7132cee0703d5c0cac68ef3b", 1091967, 500),
+
+	WINGAME1t("navyintern", "v1.0", "SSP/SSP.exe", "ac544fbffd2956382e8fe183eeb6e0d3", 1424633, 501),
+	WINGAME1t("navyintern", "v1.0", "SSP.exe", "ac544fbffd2956382e8fe183eeb6e0d3", 1424633, 501),
 
 	WINDEMO2t_l("oscar1", "Demo", "START.EXE", "b9780e48dda448a8ddb96a298abb5798", 980607,
 							   "MAIN.DXR", "41199295ce08eb5ff040620afbd77d10", 1091932, Common::DE_DEU, 501),
@@ -8983,6 +9003,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("hausundholz", "Windows 95", "start95.exe", "a4d6bfe5b2edc25c01e1d4731c8ece2d", 1515082, Common::DE_DEU, 601),
 	WINGAME1t_l("hausundholz", "Windows 3.1", "start31.exe", "35cdfa04d9a3dbac4cc0b555d39d0a22", 1054104, Common::DE_DEU, 601),
 
+	MACGAME1("headhunters", "", "xn--HEADHUNTERSCD folder-6ya/xn--HEADHUNTERSMAC CD-ova", "cda56f5a7f07ca777a9cb96af3712bad", 1031393, 650),
+	MACGAME1("headhunters", "", "xn--HEADHUNTERSMAC CD-ova", "cda56f5a7f07ca777a9cb96af3712bad", 1031393, 650),
+
 	WINGAME1t_l("historia", "", "HISTORIA.EXE", "1c213a176ea0441a145ebf6f1f5b9f66", 1508366, Common::SV_SWE, 600),
 
 	WINGAME2t("hptoolkit", "", "start.exe", "2d1c5600183c6e935d12273f3176ccc6", 1514099,
@@ -9035,6 +9058,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Both versions require installation
 	MACGAME1("jsspanish", "", "JumpStart Spanish", "rt:162551d12809ce71325f605c03df26eb", 1031390, 601),
 	WINGAME1("jsspanish", "", "JSSPAN.EXE",		   "t:49baaa9e9abf238e8e24d8c37ad16318",  1511580, 601),
+
+	MACGAME1("jthomson", "", "THOMSONS", "78e8cd5936ab09ec8ba98b12af2dccaa", 1028909, 600),
+	WINGAME1t("jthomson", "", "Thomsons.exe", "537d1ae1d829f4500d5568a767d138cc", 4133918, 600),
 
 	WINGAME1("jumpaheadss2000at", "", "TEST/ATEST.EXE",		   "t:fe6968aaa09f12a147ec8308035e036b", 1508221, 600),
 	WINGAME1("jumpaheadss2000wb", "", "WORKBOOK/WORKBOOK.EXE", "t:9de83189e0248c218862eda6940e4fc3", 1731863, 600),
@@ -9251,6 +9277,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME2_l("norgesjakten", "Windows 3",  "DATA/STARTW3.EXE",  "t:de6712e37479f952a52d3e64f172cd24", 1324086,
 											 "LOGOS.DXR",		  "f:03374db319b1eb2d1a6de1c0913b6c33",   43466, Common::NB_NOR, 600),
+
+	WINGAME1t("nortelscc", "Windows 95", "NSCCS95.EXE", "cee0144660033a487db9634762572a71", 6224844, 600),
+	WINGAME1t("nortelscc", "Windows 3.1", "NSCCS31.EXE", "73acd5cf86b6d03d80533ff62aee5093", 5877120, 602),
 
 	// Found on NY Knicks CDK from CDKNet LLC, Garden City, New York
 	// Extremely annoying, play with sound off
@@ -9947,6 +9976,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Special Hemglass edition containing a selection of games from the full version
 	MACGAME1_l("femmyrorhem", "", "MEDIA/Fem myror 2",	"rt:0c1b651e859910726f8fd3dc62ae6fb3",  111222, Common::SV_SWE, 702),
 	WINGAME1_l("femmyrorhem", "", "MEDIA/femmyror.exe", "t:43b50ede4f3dc75d44d1597e40a44465",  2619547, Common::SV_SWE, 702),
+
+	MACGAME1("heritagehomes", "", "Heritage", "05c518eb9129acac795752d6820d4ddb", 106814, 700),
+	WINGAME1t("heritagehomes", "", "HERITAGE.EXE", "9c72433ec2db3fb64af2001ac769c3cf", 23689414, 700),
 
 	// All of the installers also use Director
 	// Mac filename is Starta Jönssonligan
