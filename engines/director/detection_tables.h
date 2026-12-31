@@ -1064,6 +1064,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "guignols2",			"Les Guignols de l'Info: Le cauchemar de PPD" },
 	{ "lvi",				"La Vague Interactive" },
 	{ "madmac",				"Mad Mac Cartoons" },
+	{ "phenomenes",			"Phénomènes ineXpliqués" },
 	{ "recfantome",			"Récréation fantôme" },
 	{ "reinedesneiges",		"La reine des neiges" },
 	{ "sethi2",				"Sethi et le sorcier inca" },
@@ -1108,6 +1109,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "howoge",				"Die Howoge stellt sich vor" },
 	{ "ichsehewas",			"Ich sehe was..." },
 	{ "informaticus",		"Informaticus" },
+	{ "jahrimbild94",		"Das Jahr im Bild 1994" },
 	{ "janoschpanama",		"JANOSCH: Oh, wie schön ist Panama" },
 	{ "janoschverkehr",		"JANOSCH: Tiger und Bär im Straßenverkehr" },
 	{ "kgbpocahontas",		"Die große Kinder Gamebox - Pocahontas, die Indianerprinzessin + 12 lustige Spiele" },
@@ -2066,6 +2068,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "ssspacejam",			"Space Jam Screen Saver" },
 	{ "tamafridgi",			"TamaFridgi" },
 
+	{ "bladerunnerpk",		"Blade Runner Digital Press Kit" },
 	// Press kits with Director content
 	{ "bvi1997",			"Buena Vista International 1997 Promotional Interactive CD-ROM" },
 	{ "bluesbros2000",		"Blues Brothers 2000 Full Promotion" },
@@ -5175,6 +5178,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("iwave", "Issue 1", "!",		  "r:ae7178ba5dd9dcd15fb7a27cd99089b2", 484133, 404),
 	WINGAME1("iwave", "Issue 1", "IWAVE.EXE", "d:67aa1f75dc23e071e5325be04e9738a6", 690955, 404),
 
+	MACGAME1_l("jahrimbild94", "", "Das Jahr1994", "77f4098988d5386794d1530065f514cd", 303933, Common::DE_DEU, 400),
+	WINGAME1t_l("jahrimbild94", "", "0_JAHR94.EXE", "5dfac99bf2b201894b5c8023b46e0174", 691023, Common::DE_DEU, 404),
+
 	// Note: There are four versions of the binary included on the disc.
 	// French version was distributed by Ubi Soft
 	// English versions 2.00 and 2.0.1 were distibuted by Discis and DreamCatcher, respectively
@@ -7167,6 +7173,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 							  "BIBLELND.Dxr",  "f:d87ade22f3c2900fba710275148421fd", 3062290, 500),
 
 	WINGAME1_l("bigmax", "nº10", "BIG32.EXE", "3460ad87d2ba57104e2810a77b53c220", 4539109, Common::PT_BRA, 500),
+
+	MACGAME1("bladerunnerpk", "", "DPKMAC", "d198b67d32b2bee9ce56760147383cb0", 716769, 500),
+	WINGAME1t("bladerunnerpk", "", "DPKWIN.EXE", "d960e48284a76490ece380546395985a", 12127001, 500),
 
 	MACGAME1("blam3", "", "  BLAM!3ppc.prj", "8a093239a2bbfd73269bc70f873c69b8", 106887, 501),
 
@@ -9696,6 +9705,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("pettsonjk", "", "Pesosen joulukalenteri", "r:3aaab7a6b2cbcc767f839bd6d8d3dd26", 1032326, Common::FI_FIN, 602),
 	WINGAME1_l("pettsonjk", "", "PETWIN95.EXE",			  "t:edd2cf4247f1c2cab22b29fe05bedf27", 1702396, Common::SV_SWE, 600),
 	WINGAME1_l("pettsonjk", "", "PETWIN95.EXE",			  "t:830555760679ed109ad15a23f00a8675", 1738188, Common::FI_FIN, 602),
+
+	WINGAME1t_l("phenomenes", "Windows 95", "CDrMag95.exe", "9ab56f95fef5702d6703acfe595de84b", 1514474, Common::FR_FRA, 650),
+	WINGAME1t_l("phenomenes", "Windows 3.1", "CDrMag31.exe", "f463168434603f49de74e40bab10fe50", 1156682, Common::FR_FRA, 650),
 
 	// Global Software Products catalogue # 1282B (1999) and 1282C (Favourites, 2006)
 	WINGAME2("pingu1", "1282B", "PINGU.EXE",	"d62438566e44826960fc16c5c23dbe43", 1570152,
