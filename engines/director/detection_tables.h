@@ -933,8 +933,10 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "rednex",				"Inbred With REDNEX" },
 	{ "relaxation",			"Solitudes: Natural Relaxation" },
 	{ "relaxplayer",		"Solitudes: Natural Relaxation Audio Player" },
+	{ "roomfulblues",		"Roomful of Blues: Turn It On! Turn It Up!" },
 	{ "royksoppam",			"Röyksopp: Melody A.M." },
 	{ "sarahsurfacing",		"Sarah McLachlan: Surfacing" },
+	{ "scooterhardcore",	"Scooter: Our Happy Hardcore" },
 	{ "smashchillin",		"Smash Hits: Chillin' Out Summer 2001" },
 	{ "songbird",			"Solitudes: Songbird Symphony" },
 	{ "sscranberries",		"The Cranberries: When You're Gone • Free to Decide Screen Saver" },
@@ -5984,6 +5986,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Found on MacEasy issue 15
 	MACGAME1("rooked", "v1.1P", "ROOKED v1.1P", "r:58b4e23f8260c100f84232e7b62b74f8", 504455, 404),
 
+	WINGAME1t("roomfulblues", "", "START.EXE", "fe7ad080c99ad54ce9568a6d6092813a", 696857, 404),
+
 	WINGAME2_l("rosaboken", "", "ROZA.EXE",	   "t:77d284794cb44421cb6e27e23b29988d", 1373353,
 								"ROZA_MN.DXR", "t:7dea46f5097703e241ddc07d403ee904", 1836896, Common::JA_JPN, 404),
 
@@ -6021,6 +6025,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Mac version requires installation
 	MACGAME1("sciencesmart", "", "Science Smart",		"r:e020c33ab426b167647fed5e7aea6659", 295198, 404),
 	WINGAME1("sciencesmart", "", "SCIENCE/SCIENCE.EXE", "t:86c4b99ed6c1692ba75ce107d674469d", 759951, 404),
+
+	WINGAME1t_l("scooterhardcore", "", "SCOOTER.EXE", "4ca525ace902e120028959d1b3ddaa5a", 989443, Common::DE_DEU, 404),
 
 	MACGAME1("scrutiny", "",	 "ScruTiny in the Great Round", "r:f5c99f14046b52844b2e9bd0575f1eed", 493886, 404),
 	WINGAME1("scrutiny", "", 	 "SCRUTINY.EXE",				"t:48bce8c2eabcb3615ff14d712bbd8214", 724885, 404),
