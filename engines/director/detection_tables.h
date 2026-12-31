@@ -641,6 +641,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "blam2",				"BLAM! 2" },
 	{ "blam3",				"BLAM! 3" },
 	{ "blindrom",			"BlindRom 0.9: The Prototype" },
+	{ "bondultimate",		"The Ultimate James Bond: An Interactive Dossier" },
 	{ "bookofnotes",		"A Book of Notes" },
 	{ "bowie",				"JUMP: The David Bowie Interactive CD-ROM" },
 	{ "browser",			"Browser: Artopolis 97" },
@@ -772,9 +773,11 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "supersonic",			"Supersonic: A Multimedia Guide to Modern Military Aircraft" },
 	{ "survive",			"How Would You Survive?" },
 	{ "take5",				"Take Five: Relaxation at Your Finger Tips" },
+	{ "techlab1",			"TechLab 01" },
 	{ "technik",			"Glasklar Interactive: Technology" },
 	{ "texas",				"A Virtual Reality CD-ROM Guide to Texas" },
 	{ "theatreimag",		"Theatre of the Imagination" },
+	{ "titanicexplorer",	"James Cameron's Titanic Explorer" },
 	{ "toyota95",			"1995 Toyota Interactive" },
 	{ "treasuresamnh",		"Treasures of the American Museum of Natural History" },
 	{ "trekchair",			"Star Trek: Captain's Chair"},
@@ -1747,6 +1750,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "origin",				"Origin Systems Product Catalog" },
 	{ "playskool",			"Playskool Software Experience CD-ROM Sampler" },
 	{ "poohlearn",			"Disney Learning Winnie the Pooh Demos" },
+	{ "qt20anniversary",	"QuickTime Showcase for the Twentieth Anniversary Macintosh" },
 	{ "rh",					"Rescue Heroes Demo" },
 	{ "sfk",				"Science for Kids Product Demos" },
 	{ "sonywalkman",		"Sony Walkman PRD-155SB / PRD-150" },
@@ -1883,6 +1887,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "pitfall",			"Pitfall: The Mayan Adventure" },
 	{ "powerchess",			"Power Chess" },
 	{ "princeint",			"Prince Interactive" },
+	{ "printartist4",		"Print Artist 4.0" },
 	{ "pspice",				"MicroSim PSpice" },
 	{ "ramdoubler",			"RAM Doubler" },
 	{ "raydream",			"Ray Dream Designer" },
@@ -6868,6 +6873,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("bluesbros2000", "Windows 95", "Blues95.exe", "1a7acbba10a7246ba58c1d53fc7203f5", 1410935, 501),
 	WINGAME1("bluesbros2000", "Windows NT", "BluesNT.exe", "842014a812b454620f64b860fd7211f0", 932773, 501),
 
+	WINDEMO1t("bondultimate", "Demo, Windows 3.1", "BOND16.EXE", "7c4e6b30211c5020c4a020852e8c9d0b", 932335, 501),
+	WINDEMO1t("bondultimate", "Demo, Windows 95", "BOND32.EXE", "8d853b7144a86ee572269f612aba92f7", 1410497, 501),
+
 	// Published by DeAgostini
 	WINGAME1_l("brillo", "", "brillo95.exe", "t:b070e0d39b528b75426d73a3b80020f0", 1393959, Common::IT_ITA, 500),
 
@@ -8183,6 +8191,15 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("girltechhomepage", "",	"MYHOMEPG.EXE", "t:1d74092e20738ed5661ea5d68c0c0c36", 1410487, 501),
 	MACGAME1("girltechhomepage", "",	"My Home Page", "r:6b82167b30f99bdfa6ee64fbde0b83fd", 718097, 501),
 
+	WINDEMO1t("printartist4", "Demo, Windows 3.1", "PA11W31A.EXE", "6098232466a13df841009a9eb2cadebb", 923977, 500),
+	WINDEMO1t("printartist4", "Demo, Windows 95", "PA11W95A.EXE", "10fd2ee7da83e6d0a703aca0533e5ee9", 1400347, 500),
+
+	MACGAME1("qt20anniversary", "", "QuickTime Showcase", "0311ac1abcced42ea1487f584cc98d6b", 719033, 501),
+
+	WINGAME1t("techlab1", "", "TECHLAB1.EXE", "4d8336f85f14003faa237f7c05922e3b", 932311, 501),
+	MACGAME1("techlab1", "12 MB", "xn--TechLab 01  12Mb-wn6i", "231d3041df162be4a0ddd36a74eb03b6", 719033, 501),
+	MACGAME1("techlab1", "7 MB", "xn--TechLab 01  7Mb-j19h", "231d3041df162be4a0ddd36a74eb03b6", 719033, 501),
+
 	// Original Mac filename is "天楼都市フォルダ/天楼都市 for Mac"
 	// "0_tenrou.exe" doesn't add "Opning" to the search path, Readme.txt says to use "tenrou.exe"
 	MACGAME1_l("tenroutoshi", "", "xn--jck3b1c9dp66v0cguuvth6e/xn-- for Mac-n00o010bmx4alc3h", "dabaeab8b01bece0610362ff5f8416b3", 108480, Common::JA_JPN, 501),
@@ -9309,6 +9326,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 							"dir/sims1.dir", "f:8c6ccc894cce347ddec675ebe56505c0", 11132824, 650),
 
 	WINGAME1_l("tiefsee", "", "Tiefsee.exe", "t:c932fbb3da13e4fdecd49f877531e422", 1508764, Common::DE_DEU, 650),
+
+	WINGAME1t("titanicexplorer", "v1.0", "titanic.exe", "e107a4328cddddf9808b936ec508cdd4", 1570578, 650),
 
 	// "Die tolle Spiele-Box" is a collection of mini-games released by Tivola based on their
 	// full titles. One of the mini-games is an enhanced version of the juggling game in
