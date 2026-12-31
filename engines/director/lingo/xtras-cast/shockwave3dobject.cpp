@@ -817,7 +817,10 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 	case kShaderList:
 		for (auto &it : node().shaders) {
 			int index = W3DWorld::find(w._shaders, it);
-			list.u.farr->arr.push_back(index >= 0 ? makeObject(kShader, w._shaders[index]) : Datum());
+			if (index >= 0)	// Deleted ones are missing, only shaderList[i] counts them
+				list.u.farr->arr.push_back(makeObject(kShader, w._shaders[index]));
+			else if (proto->prop == kShaderProp)
+				return Datum();
 		}
 
 		return proto->prop == kShaderList ? list : getElement(list, Datum(1));
@@ -2123,6 +2126,12 @@ bool Shockwave3DObject::getListElement(const Common::String &propName, const Dat
 	}
 
 	const int i = toIndex(index);
+	if (proto && proto->prop == kShaderList && i >= 0 && i < (int)node().shaders.size()) {
+		const int shader = W3DWorld::find(_world->_shaders, node().shaders[i]);
+		result = shader >= 0 ? makeObject(kShader, _world->_shaders[shader]) : Datum();
+		return true;
+	}
+
 	if (proto && proto->isLayer && !propName.equalsIgnoreCase(proto->name) && i >= 0 && i < (int)kTextureLayers) {
 		result = getLayerProp(proto->prop, i);
 		return true;

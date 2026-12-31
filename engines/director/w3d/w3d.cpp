@@ -1912,12 +1912,7 @@ void W3DWorld::updateModels(const W3DModelResource &resource) {
 }
 
 void W3DWorld::deleteShader(uint index) {
-	const Common::String name = _shaders[index]->name;
-	_shaders.remove_at(index);
-	for (auto &node : _nodes)
-		for (auto &shader : node->shaders)
-			if (shader.equalsIgnoreCase(name))
-				shader = "DefaultShader";
+	_shaders.remove_at(index);	// Its meshes are not drawn until there is another one with this name
 }
 
 void W3DWorld::deleteNode(uint index) {
