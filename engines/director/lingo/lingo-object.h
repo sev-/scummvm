@@ -57,6 +57,9 @@ public:
 	virtual Common::String asString() = 0;
 	virtual AbstractObject *clone() = 0;
 	virtual Symbol getMethod(const Common::String &methodName) = 0;
+	// Objects without a list of methods. Calls the one of the object which is the first of
+	// the arguments. Returns false for functions which get the object as an argument
+	virtual bool call(const Common::String &name, int nargs, bool allowRetVal) { return false; }
 	virtual bool hasProp(const Common::String &propName) = 0;
 	virtual Datum getProp(const Common::String &propName) = 0;
 	// The property itself instead of a copy, if its value can be changed in place
@@ -245,9 +248,7 @@ public:
 	CoreObject(const Common::String &name, Window *window = nullptr);
 
 	static bool isCoreObject(const Common::String &name);
-	// Calls the method of the object which is the first of the arguments.
-	// Returns false for functions which get the object as an argument.
-	bool call(const Common::String &name, int nargs, bool allowRetVal);
+	bool call(const Common::String &name, int nargs, bool allowRetVal) override;
 
 	Common::String asString() override { return Common::String::format("<%s>", _name.c_str()); }
 	bool equals(const AbstractObject *obj) const override;

@@ -2154,8 +2154,7 @@ bool LC::callOwnMethod(const Common::String &name, int nargs, bool allowRetVal) 
 	Symbol funcSym;
 	switch (target.type) {
 	case OBJECT: {
-		CoreObject *core = dynamic_cast<CoreObject *>(target.u.obj);
-		if (core && core->call(name, nargs, allowRetVal))
+		if (target.u.obj->call(name, nargs, allowRetVal))
 			return true;
 
 		funcSym = target.u.obj->getMethod(name);
@@ -2248,8 +2247,7 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 		if (firstArg.type == OBJECT && !(firstArg.u.obj->getObjType() & (kFactoryObj | kXObj))) {
 			debugC(3, kDebugLingoExec, "Script/Xtra method called on object: <%s>", firstArg.asString(true).c_str());
 			AbstractObject *target = firstArg.u.obj;
-			CoreObject *core = dynamic_cast<CoreObject *>(target);
-			if (core && core->call(name, nargs, allowRetVal))
+			if (target->call(name, nargs, allowRetVal))
 				return;
 
 			// new() of a timeout object or of an instance of a script sets up that object
