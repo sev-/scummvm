@@ -414,7 +414,8 @@ ADDetectedGame DirectorMetaEngineDetection::fallbackDetect(const FileMap &allFil
 						f.seek(128);
 
 						const uint32 dataTag = f.readUint32BE();
-						if (dataTag == MKTAG('R', 'I', 'F', 'X') || dataTag == MKTAG('X', 'F', 'I', 'R'))
+						const bool isProjector = (dataTag >> 16) == MKTAG16('P', 'J') || (dataTag & 0xffff) == MKTAG16('J', 'P');
+						if (isProjector || dataTag == MKTAG('R', 'I', 'F', 'X') || dataTag == MKTAG('X', 'F', 'I', 'R'))
 							desc->version = 400;
 						else
 							warning("Director fallback detection: Start movie has unrecognized Finder type %s, cannot determine version", tag2str(info.type));
