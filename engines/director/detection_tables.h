@@ -2628,7 +2628,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Original Mac filename is *デモスタート
 	MACDEMO2_l("adamtis", "Demo", "Demo start",	  "1ae45c23586b41997ba52e2e7c771c4c", 1676689,
-								  "step1",		  "7e17288d51f610daf84941e318404518", 393530, Common::JA_JPN, 311),
+								  "step1",		  "d:0c89224685aeb4379dbd9a292e2a2f52", 393402, Common::JA_JPN, 311),
 
 	MACDEMO1_l("adobedimensions", "Demo", "PD.Demo", "f5277c53bacd27936158dd3867e587e2", 1439236, Common::JA_JPN, 311),
 
@@ -3147,7 +3147,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Original filename is ﾌﾟﾛｼﾞｪｸﾀ
 	MACDEMO2_l("maczaurus", "Demo", "Projector", "a03ae8a9bf211bcb26388b6b6da17c2b", 309263,
-									"MSI C-S",   "224006f035e5f5fc0dd0133fbc5c6b89", 142729, Common::JA_JPN, 311),
+									"MSI C-S",   "d:d2f398a85a5180a98c46a181b46bc606", 142601, Common::JA_JPN, 311),
 
 	// Original Mac filename is Maniac Sports™
 	MACGAME1("maniacsports", "", "xn--Maniac Sports-8q9g", "2ce360c9ea2da80a2c6d1040b0ad92dd", 420962, 311),
@@ -3874,7 +3874,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACDEMO1_l("americaodan2", "Demo", "xn--ct. Demo-q35dl985ddlkjw05bpan6b9a5f2ftlvdpa0a4j", "bcd3c718db258701496b3c5bcb827ef2", 484067, Common::JA_JPN, 404),
 	WINDEMO1t_l("americaodan2", "Demo", "UQ2DEMO.EXE", "b49fa67b361e2692023d464b43beae4e", 12070621, Common::JA_JPN, 404),
 
-	MACGAME2("amnesty", "", "Double-Click Me", "ef59432e7b24df951cb7096cfd45d168", 373184,
+	MACGAME2("amnesty", "", "Double-Click Me", "r:ef59432e7b24df951cb7096cfd45d168", 373181,
 							"Media/Rights.Dir", "d:196e02dd14e685b599cfc6f8dcc7cd3b", 641230, 400),
 	WINGAME1t("amnesty", "", "AMNESTY.EXE", "3e647bd639f00391da11f015a241d9e7", 736902, 404),
 	MACGAME1("amnesty", "", "Double-Click Me", "ef59432e7b24df951cb7096cfd45d168", 373181, 400),
@@ -3884,7 +3884,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO2_l("angelgate", "Demo", "DEMO.EXE",	 "32640d047e9e0d9498a6654de07e8248", 746865,
 									"START",	 "9261f9d13410517d9172975ea33695c2", 10354, Common::JA_JPN, 404),
 	MACDEMO2_l("angelgate", "Demo", "DEMO",		 "bcd3c718db258701496b3c5bcb827ef2", 483159,
-									"START",	 "66600069c64ac7938eba0531ea1c1537", 10482, Common::JA_JPN, 404),
+									"START",	 "d:9261f9d13410517d9172975ea33695c2", 10354, Common::JA_JPN, 404),
 	// Original filename is 'デモ', e.g. 'demo'
 	MACDEMO2_l("angelgate", "Demo", "xn--edkuc", 	 "bcd3c718db258701496b3c5bcb827ef2", 483159,
 									"MOVIE/START",	 "d:9261f9d13410517d9172975ea33695c2", 10354, Common::JA_JPN, 404),
@@ -4249,11 +4249,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 						   "MAIN.DIR",	 "9aadad95362ec5204151e14dc8bf7e6c", 4324948, 404),
 	PIPGAME1_l("circus", "", "Circus!", "0d69b9bb731fba3d861a5f18e1810aa5", 61483, Common::JA_JPN, 404),
 	MACDEMO2("circus", "Demo", "Demo",		  "dc5a87dda7a0daf46604515f7d2cca66", 308286,
-							   "PREVIEW.MOV", "7d33c9b1fa93092499e29305f9b3a414", 5698025, 403),
+							   "PREVIEW.MOV", "d:7d33c9b1fa93092499e29305f9b3a414", 5698025, 403),
 	WINDEMO2t("circus", "Demo", "DEMO.EXE",	   "f4c553260761cbc7b070515d514b44ad", 685645,
 								"PREVIEW.MOV", "2975f81df0e3540567f6e9460ba831f1", 5698025, 400),
 	MACDEMO2("circus", "Looping Demo", "DemoLoop", "dc5a87dda7a0daf46604515f7d2cca66", 308286,
-									   "PREVIEW.MOV", "7d33c9b1fa93092499e29305f9b3a414", 5698025, 403),
+									   "PREVIEW.MOV", "d:7d33c9b1fa93092499e29305f9b3a414", 5698025, 403),
 	WINDEMO2t("circus", "Looping Demo", "PREVIEW.EXE", "edeb117e306c77f1496631ff9d6f1cbb", 686139,
 										"PREVIEW.MOV", "2975f81df0e3540567f6e9460ba831f1", 5698025, 400),
 
@@ -4787,7 +4787,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("grammys38", "", "Mac/GRAMMYS", "85c652b2fa90dc1b4efa144871a434a8", 306782, 404),
 
 	MACDEMO2_l("greetingstudio", "Demo", "Click Me",   "r:17efee018a660458fae80de4364021ac", 484095,
-										 "MAIN.DIR",   "d:f5f8e6c76bb0659fc80fa2c1c263afa9", 3016176, Common::JA_JPN, 404),
+										 "MAIN.DIR",   "d:25318ea83da85b9237d971c085ce2656", 3016048, Common::JA_JPN, 404),
 	WINDEMO1_l("greetingstudio", "Demo", "SHOWME.EXE", "711b37028bca19093720fcb281c08b4d", 754977, Common::JA_JPN, 404),
 
 	MACDEMO1("grolier", "Catalog", "Grolier Products", "r:f5033f237ad1b1639fc46d01a82ac380", 283018, 404),
@@ -4970,7 +4970,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Original movie filename is デモ
 	// First entry is unconfimed
 	MACDEMO2_l("himejijo", "Demo", "Macromedia Player", "de889febf08007ca7ac501a952cfba6f", 457019,
-								   "Demo",				"88c318f3e821b4a76f8ff67bb97c002f", 6736268, Common::JA_JPN, 400),
+								   "Demo",				"r:4ca934f513ff2a0d75b22ea29662a228", 6611457, Common::JA_JPN, 400),
 	MACDEMO2_l("himejijo", "Demo", "Macromedia Player", "r:de889febf08007ca7ac501a952cfba6f", 457019,
 								   "xn--edkuc",			"r:4ca934f513ff2a0d75b22ea29662a228", 6611457, Common::JA_JPN, 400),
 
@@ -5947,7 +5947,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO2_l("osaka1", "Demo", "DEMO.EXE",  "763f360a098cf3bec7cbdc5685b1e4a3", 1193483,
 								 "START.DIR", "83190aa4c2db873334d36bac329ec670", 825036, Common::JA_JPN, 404),
 	MACDEMO2_l("osaka1", "Demo", "DEMO",	  "r:bcd3c718db258701496b3c5bcb827ef2", 483159,
-								 "START.DIR", "d:8b82c58788768cfa88115217de4e8995", 825192, Common::JA_JPN, 404),
+								 "START.DIR", "d:e8f6586613a4b8e820d6e5fb7c00bbc4", 825064, Common::JA_JPN, 404),
 
 	// Mac folder ends with a space
 	MACGAME1("oslotg", "", "xn--Oslo -/OSLO's T&G", "rt:0464b60b020ff21b265c9e91f8cf79ce", 307171, 400),
@@ -6329,7 +6329,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Product was published by 夢本舗株式会社 (Yumehonpo)
 	MACDEMO2_l("shadeviewer", "Operation Manual", "Manual", "8b138db44d4421cc7294a9dc792ccf1b", 502657,
-							"xn--n8jlpy8c5cwhn28z6jxbst0e", "07c17d30a1e0cad5ef8a865587afb5ed", 4049, Common::JA_JPN, 404),
+							"xn--n8jlpy8c5cwhn28z6jxbst0e", "d:f81439567f16b51dc824a4e9ca7cd402", 3921, Common::JA_JPN, 404),
 
 	// Full game is not Director
 	WINDEMO1("shanghai", "Demo", "SHGMDEMO.EXE", "4a8fd0d74faef305bc935e1aac94d3e8", 712817, 400),
@@ -6508,11 +6508,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Mac demo executable name is デモ
 	MACGAME1_l("tetsuman", "",	   "xn--88j1a0njgyc5f0596ez1nh", "r:bcd3c718db258701496b3c5bcb827ef2", 484067, Common::JA_JPN, 404),
 	MACDEMO2_l("tetsuman", "Demo", "Demo",			"rt:78a6d948167b00afee528a1ed0c85d2c", 484067,
-								   "MOVIE/LOGO",	"d:eca1db6f65dbd3213dbddf121adb3db2", 1050164, Common::JA_JPN, 404),
+								   "MOVIE/LOGO",	"d:47d62361bd7d3cbf48918c8136a8c5fa", 1050036, Common::JA_JPN, 404),
 	MACDEMO2_l("tetsuman", "Demo", "xn--edkuc",		"bcd3c718db258701496b3c5bcb827ef2", 484067,
-								   "MOVIE/LOGO",	"47d62361bd7d3cbf48918c8136a8c5fa", 1050036, Common::JA_JPN, 404),
+								   "MOVIE/LOGO",	"d:47d62361bd7d3cbf48918c8136a8c5fa", 1050036, Common::JA_JPN, 404),
 	MACDEMO2_l("tetsuman", "Demo", "xn--2bkvetd",	"bcd3c718db258701496b3c5bcb827ef2", 484067,
-								   "MOVIE/LOGO",	"47d62361bd7d3cbf48918c8136a8c5fa", 1050036, Common::JA_JPN, 404),
+								   "MOVIE/LOGO",	"d:47d62361bd7d3cbf48918c8136a8c5fa", 1050036, Common::JA_JPN, 404),
 	WINGAME1_l("tetsuman", "", 	   "TETUMAN.EXE", 	"t:12e6bae808755ef4b6bd6b2451394a87", 746847, Common::JA_JPN, 404),
 	WINDEMO2_l("tetsuman", "Demo", "DEMO.EXE", 		"t:12e6bae808755ef4b6bd6b2451394a87", 746847,
 								   "FILE/KAISO", 	"f:b4e8d607e9924d7c4bf8c51f07940c9f", 884406, Common::JA_JPN, 404),
@@ -6522,9 +6522,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Mac demo executable name is デモ
 	MACGAME1_l("tetsumangaiden", "",	 "xn--1dkzb406l01ic65e", "r:ea646eccc9a53f44ce082459d4809a06", 484067, Common::JA_JPN, 404),
 	MACDEMO2_l("tetsumangaiden", "Demo", "Demo",			"r:25acbcd01e2b51f4074bd5c4d6e0617b",  484067,
-										 "MOVIE/LOGO",		"d:e656c2676aa805ae95c40dbd3ac3cd61", 1049760, Common::JA_JPN, 404),
+										 "MOVIE/LOGO",		"d:ece57f52b75309e969381183fa2af5df", 1049632, Common::JA_JPN, 404),
 	MACDEMO2_l("tetsumangaiden", "Demo", "xn--edkuc",		"r:25acbcd01e2b51f4074bd5c4d6e0617b",  484067,
-										 "MOVIE/LOGO",		"d:e656c2676aa805ae95c40dbd3ac3cd61", 1049760, Common::JA_JPN, 404),
+										 "MOVIE/LOGO",		"d:ece57f52b75309e969381183fa2af5df", 1049632, Common::JA_JPN, 404),
 	PIPGAME1_l("tetsumangaiden", "",	 "GAIDEN.Pippin",	"2618a85198d0180e3eae9162f81aafed", 60803, Common::JA_JPN, 404),
 	WINGAME2_l("tetsumangaiden", "",	 "GAIDEN.EXE",		"t:bc2bd036fdfa2c42821e6949e60b8773",  747105,
 										 "FILE/ARBEIT",		"f:f934e485d5de8026da3d6f2ca66e2b0f", 1527664, Common::JA_JPN, 404),
@@ -6683,8 +6683,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Windows demos on Uki Uki 3 sample disc are hidden in MOVIE/BMP
 	// All of the Windows demo projectors use the S.EXE filename
 	MACGAME1_l("ukiuki2", "",	  "xn--u9jwc349jyrz3tb9y0ahq8b", "r:bcd3c718db258701496b3c5bcb827ef2", 488690, Common::JA_JPN, 404),
-	MACDEMO2_l("ukiuki2", "Demo", "Demo",				   "5ef06a50a335ec0a9a0f9017057ccfe9", 1097213,
-								  "START",				   "d:c1eaf606b97d1fb5a55214485d330aa9", 9228, Common::JA_JPN, 404),
+	MACDEMO2_l("ukiuki2", "Demo", "Demo",				   "r:bcd3c718db258701496b3c5bcb827ef2", 484067,
+								  "START",				   "d:a1b66467c139c001662b0508b85e5292", 9100, Common::JA_JPN, 404),
 	WINDEMO2_l("ukiuki2", "Demo", "S.EXE",				   "5ef06a50a335ec0a9a0f9017057ccfe9", 1097469,
 								  "OPENING",			   "c1eaf606b97d1fb5a55214485d330aa9", 9228, Common::JA_JPN, 404),
 
@@ -7661,7 +7661,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Sourced from Dimension Q disc
 	MACGAME2("headbone", "Sampler 2", "Sampler 2",		 "rt:3ae81426eedd3d5e64667086483fbe86",  705415,
-									  "DEMOS/DEMOS.DXR", "d:bd5f0743860693c5a3c32caa180c1500",  3017048, 500),
+									  "DEMOS/DEMOS.DXR", "d:d8c086a6879d092b409110f9bf5b93de",  3016920, 500),
 	WINGAME2("headbone", "Sampler 2", "SAMPLER.EXE",	 "t:807d144f66b8252f8e845176f25bb0ff",  1019877,
 									  "DEMOS/DEMOS.DXR", "f:d8c086a6879d092b409110f9bf5b93de",  3016920, 500),
 
@@ -8064,7 +8064,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1("orly", "Director Demo", "_ORLYDEM.EXE", "2e62abdad839e42068afdcd0644d7dcf", 917641, 500),
 
 	MACDEMO2_l("osaka2", "Demo", "OSAKA2",				 "rt:6a89064cced952e2025581c1d7aa0378", 718756,
-								 "MOVIE/BARGAIN.DIR",	 "d:8ef5ddeb3153adc23eeb864c49aaaada", 1880248, Common::JA_JPN, 501),
+								 "MOVIE/BARGAIN.DIR",	 "d:f8e6a1e7541d2665ea7c14694208db1a", 1880120, Common::JA_JPN, 501),
 	WINDEMO2_l("osaka2", "Demo", "OSAKA2.EXE",		  	 "t:a1b15df3e663f99b015753bc82e22bcd", 1410110,
 								 "WINMOVIE/BARGAIN.DIR", "d:949640df6d4db94e85b466da5e5d8470", 1880116, Common::JA_JPN, 501),
 	WINDEMO1t_l("osaka2", "Demo", "OSAKA231.EXE", "3796628834c02b7537b617811db61105", 1033902, Common::JA_JPN, 501),
@@ -10373,7 +10373,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 								 "SharedSFX.cxt", "d:1e9365407ac1af5fa61670559bfabc65", 6761719, 700),
 
 	MACGAME2("leepipes", "", "Press Kit",	  "0944b962ebb00f4b5d5149d220f8449b", 111194,
-							 "ss_fs.dxr",	  "d:deddb2749bdfde8648e51fc9e18ae3db", 6451729, 702),
+							 "ss_fs.dxr",	  "d:b5f34c9b5222b64bda16b9c71bc14d62", 6451601, 702),
 	WINGAME2("leepipes", "", "Press Kit.exe", "c1a2e8b7e41fa204009324a9c7db1030", 7448796,
 							 "ss_fs.dxr",	  "b5f34c9b5222b64bda16b9c71bc14d62", 6451601, 700),
 
@@ -11409,7 +11409,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("unlimitedcl", "", "CD-ROMs Educativos.exe", "0c81c84ca4966313ad27d47daba44537", 2366839, Common::ES_ESP, 851),
 
 	MACGAME2("unwrap", "", "Start Here", "4ea5fc09f79eee6dded94dc40f303779", 194607,
-						   "unwrap.dxr", "d:4016e7c9c9782eb8533d68aa96898066", 50599511, 800),
+						   "unwrap.dxr", "d:5468dcaac5ba161419a444f41432604a", 50599383, 800),
 	WINGAME2("unwrap", "", "Start.exe",	 "e24d4bab978b1a5c2326d2c56cf4d781", 3631198,
 						   "unwrap.dxr", "69dd7f79e76af5b0eab89d5ae589f836", 50599487, 800),
 
@@ -11528,7 +11528,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("garygadget5", "",     "Setup/WinRoot/Terzio/WillyRaumschiff/WillyRaumschiff.exe", "t:1f914ca6b4bbf8b452df0e80b0fafee2", 2185322, Common::DE_DEU, 900),
 
 	MACGAME2("gp2006", "", "CLICK ME",		   "r:d483e955df901222145267d2ad729ea2", 233544,
-						   "SOURCE/Intro.cxt", "d:c7d1f703b3cfa4d134f601d17f8563a1", 673544, 900),
+						   "SOURCE/Intro.cxt", "d:976a238d9dce0ea4a6544cf1fd2bd2fc", 673416, 900),
 	WINGAME2("gp2006", "", "CLICK_ME.EXE", 	   "d:c612aa43e7ef55aa4fd2e1085fb1ef7a", 2182372,
 						   "SOURCE/Intro.cxt", "d:976a238d9dce0ea4a6544cf1fd2bd2fc", 673416, 900),
 
