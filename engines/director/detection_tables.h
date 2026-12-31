@@ -748,6 +748,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "nimoyscifi",			"Leonard Nimoy Science Fiction: The Gold Collection" },
 	{ "nixon",				"Nixon: Watergate" },
 	{ "nmm",				"Nine Month Miracle" },
+	{ "noahsarkedge",		"Noah's Ark (Edge Technologies)" },
 	{ "nobel100",			"The Nobel Prize: 100 Years of Creativity and Innovation" },
 	{ "ozonehole",			"Data Discovery: Ozone Hole" },
 	{ "painters",			"Emile de Antonio's Painters Painting" },
@@ -1566,6 +1567,7 @@ static const PlainGameDescriptor directorGames[] = {
 
 	// Norwegian titles
 	{ "cyberfalsk", 		"Cyberfalsk" },
+	{ "kapteinsabel",		"Kaptein Sabeltann" },
 	{ "norgesjakten",		"Norgesjakten" },
 
 	// Polish titles
@@ -1641,6 +1643,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "historia",			"Svensk historia: från asatro till frihetskrig år 800-1500" },
 	{ "jonssonligan1",		"Jönssonligan: Jakten på Mjölner" },
 	{ "jonssonligan2",		"Jönssonligan går på djupet" },
+	{ "karusellerna",		"När karusellerna sover" },
 	{ "konrad",				"Konrad & Nobelmysteriet" },
 	{ "kosmopolska",		"Kosmopolska" },
 	{ "krakeldamm",			"Krakels ABC: Den galna dammsugaren/Mera Krakel" },
@@ -1659,6 +1662,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "requiem",			"Requiem: en mordgåta på 1600-talet" },
 	{ "rymdjakten",			"Rymdjakten" },
 	{ "singingbirdbook",	"Jan Lindblad presenterar den sjungande Fågelboken" },
+	{ "sopkoping",			"Sopköping" },
 	{ "sverigejakten",		"Sverigejakten"},
 	{ "speltajm",			"Trazan & Banarne presenterar Speltajm" },
 	{ "symedcastor",		"Sy med Castor" },
@@ -1731,6 +1735,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "cmi",				"Computer Music Interactive" },
 	{ "gamingmegapac",		"MacUser Presents Gaming MegaPac" },
 	{ "godigital",			"Go Digital Interactive Magazine" },
+	{ "idgcover",			"IDG Cover Magazine CD" },
 	{ "insidemacgames",		"Inside Mac Games" },
 	{ "interactivemagic",   "MacUser Mac Interactive Magic" },
 	{ "iwave",				"Interactive Wave" },
@@ -3411,6 +3416,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 							   "MMVLOGO.DXR", "d:8971eb558c342d539aef41bf0b6e1268", 81586, 310),
 
 	WINGAME1t("lzone", "", "L_ZONE.EXE", "079429bfc54a1df8e7b4d379aefa0b59", 370009, 300),
+	// Has no projector, but a player which opens this movie
+	WINGAME1t("lzone", "Windows 3.1", "DATA/SYNER_01.MMD", "2561884f33a53465d70dbea4a67e154b", 393407, 300),
+	WINGAME1t("lzone", "Windows 3.1", "SYNER_01.MMD", "2561884f33a53465d70dbea4a67e154b", 393407, 300),
 
 	// Original filename is Station-四季を旅する
 	MACGAME1_l("shikiotabisuru", "", "xn--Station--883ghrnc9646d4kmin9a", "rt:5ee55eaa551cd866da692454e0691f1d", 398904, Common::JA_JPN, 311),
@@ -4992,6 +5000,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2("id4p11", "", "AREA51.EXE", "t:0be4cde7353b488bf7a8daaafdfd1321", 1776077,
 						   "ID4.ICO",	 "f:309dc88201ab742ffeb3e77f391cef3d", 766, 404),
 
+	WINGAME2t_l("idgcover", "", "START.EXE", "231e6fe04b5086e320b6946612fd5e23", 692533,
+							   "IDG001.DXR", "cca69f3af376d62ed307b1c3fb2f4409", 83434, Common::NB_NOR, 404),
+
 	// From More MacCube, disc 3
 	MACGAME1("illusions", "", "ILLUSIONS", "7fd44b6dffa0ea0402eaed4c3769b39b", 285282, 404),
 
@@ -5822,6 +5833,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 								   "NOADATA/NOAm16h.dxr", "d:5ff168be3f36b3c7c1a27e0ba92af80a", 4313024, Common::JA_JPN, 404),
 	WINDEMO2_l("noahsark", "Demo", "GO.EXE",			  "t:bf8926c2275b8e83f237812a18964dbd",  747005,
 								   "NOADATA/NOAW08H.DXR", "t:c66f86fe178c6a0bb9c5165202c0f8c3", 2991026, Common::JA_JPN, 404),
+
+	WINDEMO1t("noahsarkedge", "Demo", "PC_DEMO.EXE", "ee67dbd57457f890efdd9fd4c44d1113", 2057049, 404),
 
 	WINGAME1("noddytoytown", "", "MNWG/NODDY.EXE", "d16d57c823205e32759e1771bfdbb330", 4505770, 404),
 
@@ -9274,6 +9287,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("kanazawa", "", "xn--uisp89b590a", "r:615af206c4db984744d045f1d4705dd2", 1035232, Common::JA_JPN, 602),
 	WINGAME1_l("kanazawa", "", "KANAZAWA.EXE",	  "t:3e54b92d68a7e1bfaf4b92b37f4f9eea", 1896688, Common::JA_JPN, 600),
 
+	WINDEMO1t_l("karusellerna", "Demo", "nksdemo.exe", "bec695cb9f88beaf21ebdbaf45091047", 11849323, Common::SV_SWE, 650),
+
 	WINGAME1_l("kcd", "K15 2001", "V_Fi.exe", "t:2fa05adc6cbc2c46702d4992a82f932b", 1704035, Common::FI_FIN, 602),
 
 	// Mac version requires installation
@@ -9707,6 +9722,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1t_l("snipsnap1", "Menu", "menu1.exe", "6e2ad40a2d2923036132d56c0317f645", 1515319, Common::DA_DNK, 650),
 	WINGAME1t_l("snipsnap1", "", "snip1.exe", "78b8c9a129f6c61e335a3bf02210f552", 1518203, Common::DA_DNK, 650),
+
+	WINDEMO1t_l("sopkoping", "Windows 95 Demo", "WIN95.EXE", "4ac3709a221a22eef8c24cfe29a0d3cb", 25890994, Common::SV_SWE, 600),
+	WINDEMO1t_l("sopkoping", "Windows 3.1 Demo", "WIN311.EXE", "a4dca95287352d974ebc2633e5cdd6dc", 25700720, Common::SV_SWE, 600),
 
 	// From "The Official 007 Multimedia Screen Saver Collection Vol. 1"
 	WINGAME2("ss007", "", "007.exe", "t:b81fd67eca21e29d2e1e81a00522faab", 4971852,
@@ -11618,6 +11636,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 									 "Data_2/LevelData.utd", "f:5b504423963c8c6a09713f8ba96e100f",  976888, 1000),
 	WINGAME2("jsworld2t", "",		 "TeacherPanel.exe",	 "t:473f57fe3a52cb158dfe681af446bc08", 3142911,
 									 "TeacherHub.dcr",		 "f:95a9c2e05fac3181cafc22da932dae2a",  270371, 1000),
+
+	WINGAME1t_l("kapteinsabel", "", "StartGame.exe", "ed96db0959934c8a63b3975e31a5360e", 2345732, Common::NB_NOR, 1010),
 
 	// Original filename is Límit 0.exe
 	// Requires installation from D8 app limit0inici
