@@ -4076,6 +4076,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("chuteng", "", "xn--VX^[g-6lazbd6pugk", "r:ea646eccc9a53f44ce082459d4809a06", 484095, Common::JA_JPN, 404),
 	MACGAME1("chuteng", "", "xn--VX^[g-6lazbd6pugk", "r:ea646eccc9a53f44ce082459d4809a06", 484351, 404),
 	WINGAME1_l("chuteng", "", "CHUTENG.EXE", "aaef7b33829ff7b0243412c89869e011", 746971, Common::JA_JPN, 404),
+	// Decoded variant of the above
+	MACGAME1_l("chuteng", "", "xn--zckm1a5qv79kc1n", "ea646eccc9a53f44ce082459d4809a06", 484095, Common::JA_JPN, 404),
 
 	MACDEMO1("cinemac", "Sample Projector", "Sample Projector with BackDrop", "2c27791a84756be6201d281bad54f7bb", 285958, 404),
 
@@ -4627,6 +4629,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2_l("guscarn", "", "PRETPARK.EXE", "t:d0babe1503cdec2b3c45674f91911c13", 690553,
 				"TITLE.DIR", "t:572cfd8f36dbf42fe13d5f9f4bf59f73", 195306, Common::NL_NLD, 404),
 	MACDEMO1("guscarn", "Demo", "Carnival Demo 4 you", "r:67f572196550aedb1f9523d782022be0", 481226, 404),
+	WINGAME1t("guscarn", "Golden Master", "CARNIVAL.EXE", "e7a2d17289988b1badbf637bb06185f2", 703749, 404),
 
 	MACGAME2("gusmuse", "", "Gus Goes to the Museum", "r:ccfbfc1a0ac231db40a250babaa6ad7c", 285282,
 			"Content/Intro.dir", "t:2b6830757b15dc6546a492df2c3fd032", 115390, 404),
@@ -4657,6 +4660,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Guus in Cyberstad (demo)
 	WINDEMO2_l("gustown", "Demo", "GUUS.EXE",	  "775eb4d8a78916b10e7531eebc758dd2", 8319869,
 								  "STRAAT.DIR",	  "3f8a0dbad3f6af64d23bf2fc257bdd3d", 3286688, Common::NL_NLD, 404),
+
+	WINGAME1t_l("gustown", "Retail", "GUUS.EXE", "0334eb4d4e54a7585838520019fa1f9d", 684211, Common::NL_NLD, 404),
 
 	// Disc 1 is called Haight, Disc 2 is called Ashbury. You can start either one.
 	// Mac partition contains three mini-games that can be launched directly from Finder
