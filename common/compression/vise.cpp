@@ -52,7 +52,6 @@ private:
 		uint32 uncompressedResSize;
 		uint32 positionInArchive;
 
-		uint16 containingDirectory;
 		uint16 part;
 
 		// Small files are compressed together
@@ -60,14 +59,6 @@ private:
 		uint32 dataOffset;
 		uint32 resOffset;
 
-		Common::String name;
-		Common::Path fullPath;
-	};
-
-	struct DirectoryDesc {
-		uint16 containingDirectory;
-
-		Common::String name;
 		Common::Path fullPath;
 	};
 
@@ -111,7 +102,6 @@ private:
 	Common::Array<Common::SeekableReadStream *> _parts;
 	uint32 _catalogPosition;
 	Common::Array<FileDesc> _fileDescs;
-	Common::Array<DirectoryDesc> _directoryDescs;
 };
 
 MacVISEArchive::ArchiveMember::ArchiveMember(const MacVISEArchive *archive, const FileDesc *fileDesc)
@@ -235,7 +225,7 @@ Common::Path MacVISEArchive::ArchiveMember::getPathInArchive() const {
 }
 
 Common::String MacVISEArchive::ArchiveMember::getFileName() const {
-	return _fileDesc->name;
+	return _fileDesc->fullPath.baseName();
 }
 
 bool MacVISEArchive::ArchiveMember::isInMacArchive() const {
@@ -243,7 +233,7 @@ bool MacVISEArchive::ArchiveMember::isInMacArchive() const {
 }
 
 MacVISEArchive::FileDesc::FileDesc() : finderInfo(), dates(), compressedDataSize(0), uncompressedDataSize(0), compressedResSize(0), uncompressedResSize(0), positionInArchive(0),
-	containingDirectory(0), part(0), isInGroup(false), dataOffset(0), resOffset(0) {
+	part(0), isInGroup(false), dataOffset(0), resOffset(0) {
 }
 
 MacVISEArchive::MacVISEArchive(const Common::Array<Common::SeekableReadStream *> &parts) : _parts(parts), _catalogPosition(0) {
@@ -359,6 +349,7 @@ bool MacVISEArchive::loadCatalog() {
 
 	uint16 numEntries = READ_BE_UINT16(vl3Catalog + 16);
 
+	Common::Array<Common::Path> parents;
 	for (uint16 i = 0; i < numEntries; i++) {
 		const byte entryType = findCatalogEntry(catalog);
 		const uint size = entryType == 'D' ? directorySize : fileSize;
@@ -375,13 +366,18 @@ bool MacVISEArchive::loadCatalog() {
 			return false;
 		}
 
-		const Common::String name(nameChars, nameLength);
+		// The entries are in the order of the tree, and only have their depth in it
+		const uint16 depth = READ_BE_UINT16(data + (entryType == 'D' ? 68 : 92));
+		if (depth > parents.size()) {
+			warning("VISE catalog item is too deep in the tree");
+			return false;
+		}
+
+		const Common::Path path = (depth ? parents[depth - 1] : Common::Path()).appendComponent(Common::String(nameChars, nameLength));
 
 		if (entryType == 'D') {
-			DirectoryDesc desc;
-			desc.containingDirectory = READ_BE_UINT16(data + 68);
-			desc.name = name;
-			_directoryDescs.push_back(desc);
+			parents.resize(depth);
+			parents.push_back(path);
 			continue;
 		}
 
@@ -393,44 +389,16 @@ bool MacVISEArchive::loadCatalog() {
 		desc.uncompressedDataSize = READ_BE_UINT32(data + 68);
 		desc.compressedResSize = READ_BE_UINT32(data + 72);
 		desc.uncompressedResSize = READ_BE_UINT32(data + 76);
-		desc.containingDirectory = READ_BE_UINT16(data + 92);
 		desc.part = READ_BE_UINT16(data + 94);
 		desc.positionInArchive = READ_BE_UINT32(data + 96);
 		desc.isInGroup = data[8] & 0x10;
 		desc.dataOffset = READ_BE_UINT32(data + 100);
 		desc.resOffset = READ_BE_UINT32(data + 104);
-		desc.name = name;
+		desc.fullPath = path;
 
 		// Others are actions like making an alias, or files which are next to the installer
 		if (!(data[8] & 0x08) && desc.part != 0)
 			_fileDescs.push_back(desc);
-	}
-
-	// Generate full paths
-	for (DirectoryDesc &dirDesc : _directoryDescs) {
-		if (dirDesc.containingDirectory == 0)
-			dirDesc.fullPath = dirDesc.name;
-		else {
-			if (dirDesc.containingDirectory > _directoryDescs.size()) {
-				warning("VISE 3 containing directory index was invalid");
-				return false;
-			}
-
-			dirDesc.fullPath = _directoryDescs[dirDesc.containingDirectory - 1].fullPath.appendComponent(dirDesc.name);
-		}
-	}
-
-	for (FileDesc &fileDesc : _fileDescs) {
-		if (fileDesc.containingDirectory == 0)
-			fileDesc.fullPath = fileDesc.name;
-		else {
-			if (fileDesc.containingDirectory > _directoryDescs.size()) {
-				warning("VISE 3 containing directory index was invalid");
-				return false;
-			}
-
-			fileDesc.fullPath = _directoryDescs[fileDesc.containingDirectory - 1].fullPath.appendComponent(fileDesc.name);
-		}
 	}
 
 	return true;
