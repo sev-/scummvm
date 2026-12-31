@@ -98,10 +98,14 @@ AlertDialog::AlertDialog(const Common::U32String &text, Graphics::MacDialogButto
 	_layout = _isMacOS9 ? (g_director->getVersion() < 800 ? &alertMac7 : &alertMac8) : _windows ? (_old ? &alertWin4 : &alertWin5) : isMac2 ? &alertMac2 : (_old ? &alertMac4 : &alertMac5);
 
 	_textFont = _font;
-	if (_windows)
+	const bool isJapanese = g_director->getLanguage() == Common::JA_JPN;
+	if (_windows && isJapanese)
+		_textFont = _wm->_fontMan->getFont(Graphics::MacFont(Graphics::kMacFontOsaka, 12));	// As in fields
+	else if (_windows)
 		_textFont = _old ? windowsFont("System", 12, Graphics::kMacFontRegular) : windowsFont("MS Sans Serif", 9, Graphics::kMacFontRegular);
-	// The Mac fonts have their characters at the places of Mac Roman
-	_textFont->wordWrapText(_windows ? text : Common::U32String(text.encode(Common::kMacRoman), Common::kISO8859_1), _layout->width - _layout->textX - kAlertMargin - 1, _lines);
+
+	// The Mac fonts have their characters at the places of Mac Roman, except the Japanese ones
+	_textFont->wordWrapText(_windows || isJapanese ? text : Common::U32String(text.encode(Common::kMacRoman), Common::kISO8859_1), _layout->width - _layout->textX - kAlertMargin - 1, _lines);
 
 	// The box grows with the text, but Director 4 and 7 have a fixed one that we only enlarge when needed
 	const int textSpace = _layout == &alertMac8 ? _textFont->getFontHeight() : _old || _isMacOS9 ? _layout->buttonY - _layout->textY - 4 : kAlertIconSize;
