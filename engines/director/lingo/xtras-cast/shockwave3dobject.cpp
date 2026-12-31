@@ -371,11 +371,42 @@ static Datum makeFloat(float f) {
 }
 
 static bool getFloat(const Datum &d, float &result) {
+	// Lingo takes VOID as 0
+	if (d.isVoid()) {
+		result = 0;
+		return true;
+	}
+
 	if (d.type != INT && d.type != FLOAT) {
 		g_lingo->lingoError("Number expected");
 		return false;
 	}
 	result = d.asFloat();
+
+	return true;
+}
+
+// For numbers and switches
+template<typename T>
+static bool getInt(const Datum &d, T &result) {
+	float number;
+	if (!getFloat(d, number))
+		return false;
+	result = (T)(int)roundf(CLIP<float>(number, -0x7fffffff, 0x7fffff00));
+	return true;
+}
+
+static bool getFloatInRange(const Datum &d, float min, float max, float &result) {
+	float number;
+	if (!getFloat(d, number))
+		return false;
+
+	if (number < min || number > max) {
+		g_lingo->lingoError("Value out of range");
+		return false;
+	}
+
+	result = number;
 	return true;
 }
 
@@ -1243,7 +1274,7 @@ void Shockwave3DObject::setPlayerProp(int prop, const Datum &value) {
 
 	switch (prop) {
 	case kAutoBlend:
-		player.autoBlend = value.asInt() != 0;
+		getInt(value, player.autoBlend);
 		break;
 
 	case kBlendFactor:
@@ -1258,7 +1289,7 @@ void Shockwave3DObject::setPlayerProp(int prop, const Datum &value) {
 
 	case kCurrentLoopState:
 		if (!player.playList.empty())
-			player.playList[0].loop = value.asInt() != 0;
+			getInt(value, player.playList[0].loop);
 		break;
 
 	case kCurrentTime:
@@ -1279,7 +1310,7 @@ void Shockwave3DObject::setPlayerProp(int prop, const Datum &value) {
 		break;
 
 	case kRootLock:
-		player.rootLock = value.asInt() != 0;
+		getInt(value, player.rootLock);
 		break;
 
 	case kLockTranslation:
@@ -1457,7 +1488,7 @@ void Shockwave3DObject::setStyleProp(int prop, const Datum &value) {
 	if (!getFloat(value, number))
 		return;
 
-	const int integer = value.asInt();
+	const int integer = (int)roundf(number);
 	const bool isPercentage = number >= 0 && number <= 100;
 	switch (prop) {
 	case kSubdivided:
@@ -1690,19 +1721,19 @@ void Shockwave3DObject::setParticleProp(int prop, const Datum &value) {
 		break;
 
 	case kPaused:
-		p.paused = value.asInt() != 0;
+		getInt(value, p.paused);
 		break;
 
 	case kFaceCamera:
-		p.faceCamera = value.asInt() != 0;
+		getInt(value, p.faceCamera);
 		break;
 
 	case kUseUpVector:
-		p.useUpVector = value.asInt() != 0;
+		getInt(value, p.useUpVector);
 		break;
 
 	case kLoop:
-		p.loop = value.asInt();
+		getInt(value, p.loop);
 		break;
 
 	case kNumParticles:
@@ -2245,9 +2276,9 @@ void Shockwave3DObject::setLayerProp(int prop, uint index, const Datum &value) {
 		}
 
 		if (prop != kTextureRepeatV)
-			layer.repeatU = value.asInt() != 0;
+			getInt(value, layer.repeatU);
 		if (prop != kTextureRepeatU)
-			layer.repeatV = value.asInt() != 0;
+			getInt(value, layer.repeatV);
 		break;
 
 	case kTextureCoordGenMode:
@@ -2447,7 +2478,7 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		bool isShape = side >= 0 || prop;
 
 		if (side >= 0) {
-			resource.boxSide[side] = value.asInt() != 0;
+			getInt(value, resource.boxSide[side]);
 		} else if (prop) {
 			float f;
 			if (!getFloat(value, f))
@@ -2598,7 +2629,7 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 
 	// Models
 	case kDebug:
-		node().debug = value.asInt() != 0;
+		getInt(value, node().debug);
 		return;
 
 	case kResource: {
@@ -2635,15 +2666,15 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 
 	case kCollisionEnabled:
-		node().collision.enabled = value.asInt();
+		getInt(value, node().collision.enabled);
 		return;
 
 	case kCollisionResolve:
-		node().collision.resolve = value.asInt();
+		getInt(value, node().collision.resolve);
 		return;
 
 	case kCollisionImmovable:
-		node().collision.immovable = value.asInt();
+		getInt(value, node().collision.immovable);
 		return;
 
 	case kCollisionMode:
@@ -2660,7 +2691,7 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 
 	case kLodAuto:
-		lod().isAuto = value.asInt() != 0;
+		getInt(value, lod().isAuto);
 		return;
 
 	case kLodBias:
@@ -2685,15 +2716,15 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 
 	// Cameras
 	case kFieldOfView:
-		getFloat(value, node().fieldOfView);
+		getFloatInRange(value, 0, 180, node().fieldOfView);
 		return;
 
 	case kHither:
-		getFloat(value, node().hither);
+		getFloatInRange(value, 1, std::numeric_limits<float>::max(), node().hither);
 		return;
 
 	case kOrthoHeight:
-		getFloat(value, node().orthoHeight);
+		getFloatInRange(value, std::numeric_limits<float>::min(), std::numeric_limits<float>::max(), node().orthoHeight);
 		return;
 
 	case kProjection:
@@ -2715,11 +2746,11 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 
 	case kYon:
-		getFloat(value, node().yon);
+		getFloatInRange(value, node().hither, std::numeric_limits<float>::max(), node().yon);
 		return;
 
 	case kClearAtRender:
-		node().clearAtRender = value.asInt() != 0;
+		getInt(value, node().clearAtRender);
 		return;
 
 	case kClearValue:
@@ -2727,7 +2758,7 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 
 	case kFogEnabled:
-		node().fogEnabled = value.asInt() != 0;
+		getInt(value, node().fogEnabled);
 		return;
 
 	case kFogColor:
@@ -2776,16 +2807,16 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 
 	// Textures
 	case kCompressed:
-		static_cast<W3DTexture &>(*_item).compressed = value.asInt() != 0;
+		getInt(value, static_cast<W3DTexture &>(*_item).compressed);
 		return;
 
 	case kNearFiltering:
-		static_cast<W3DTexture &>(*_item).nearFiltering = value.asInt() != 0;
+		getInt(value, static_cast<W3DTexture &>(*_item).nearFiltering);
 		return;
 
 	case kImageUpdated:
 		if (static_cast<const W3DTexture &>(*_item).source == kW3DTextureRendered)
-			static_cast<W3DTexture &>(*_item).isImageUpdated = value.asInt() != 0;
+			getInt(value, static_cast<W3DTexture &>(*_item).isImageUpdated);
 		else
 			g_lingo->lingoError("Property not found");
 
@@ -2831,7 +2862,7 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 
 	case kFlat:
-		static_cast<W3DShader &>(*_item).flat = value.asInt() != 0;
+		getInt(value, static_cast<W3DShader &>(*_item).flat);
 		return;
 
 	case kRenderStyle:
@@ -2840,24 +2871,23 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 
 	case kTransparent:
-		static_cast<W3DShader &>(*_item).transparent = value.asInt() != 0;
+		getInt(value, static_cast<W3DShader &>(*_item).transparent);
 		return;
 
 	case kUseDiffuseWithTexture:
-		static_cast<W3DShader &>(*_item).useDiffuseWithTexture = value.asInt() != 0;
+		getInt(value, static_cast<W3DShader &>(*_item).useDiffuseWithTexture);
 		return;
 
 	case kAlphaSort:
 		if (value.isNumeric() || value.isVoid())
-			static_cast<W3DShader &>(*_item).alphaSort = value.isVoid() ? 0 : (int)round(value.asFloat());
+			getInt(value, static_cast<W3DShader &>(*_item).alphaSort);
 		else
 			g_lingo->lingoError("Wrong type");
 
 		return;
-
 	case kMultiTexturing:
 		if (value.isNumeric() || value.isVoid())
-			static_cast<W3DShader &>(*_item).multiTexturing = value.isVoid() ? 0 : (byte)(int)round(value.asFloat());
+			getInt(value, static_cast<W3DShader &>(*_item).multiTexturing);
 		else
 			g_lingo->lingoError("Integer expected");
 
@@ -2880,13 +2910,14 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 			getColor(value, light->color);
 			return;
 		case kLightSpecular:
-			light->specular = value.asInt() != 0;
+			getInt(value, light->specular);
 			return;
 		case kSpotAngle:
-			getFloat(value, light->spotAngle);
+			if (getFloat(value, number))
+				light->spotAngle = CLIP<float>(number, 0, 90);
 			return;
 		case kSpotDecay:
-			light->spotDecay = value.asInt() != 0;
+			getInt(value, light->spotDecay);
 			return;
 		case kLightType:
 			if ((symbol = getSymbol(value, lightTypeNames)) >= 0)
