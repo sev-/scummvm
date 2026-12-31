@@ -1130,7 +1130,14 @@ Graphics::Surface *FlashCastMember::render(Flash::Player &player, const ShapeVie
 
 	player.draw(raster, ShapeTransform(view, _movie->_rect, view.points, 1), getColors(view));
 	// Texts which can be changed have no transparent colors
-	raster.draw(*picture, view.isTransparent && !player.hasEditText() ? 0 : _movie->_backgroundColor);
+	const bool isTransparent = view.isTransparent && !player.hasEditText();
+	if (isTransparent && !_isMixReported && raster.isMixedWithBackground()) {
+		_isMixReported = true;
+		warning("STUB: FlashCastMember::render(): Blend modes of the transparent member %d do not see the sprites below", _castId);
+	}
+
+	raster.draw(*picture, isTransparent ? 0 : _movie->_backgroundColor);
+
 	return picture;
 }
 

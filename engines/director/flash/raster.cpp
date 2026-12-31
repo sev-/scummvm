@@ -114,6 +114,71 @@ uint32 transformColor(uint32 color, const ColorTransform &colors) {
 	return premultiply(colors.apply(plain));
 }
 
+static uint32 transformLayer(uint32 color, const ColorTransform &colors) {
+	const uint32 alpha = color >> 24;
+	uint32 plain = alpha;
+	for (int shift = 16; shift >= 0; shift -= 8)
+		plain = plain << 8 | (alpha ? MIN<uint32>((color >> shift & 0xff) * 255 / alpha, 255) : 0);
+	return alpha ? premultiply(colors.apply(plain)) : 0;
+}
+
+// All colors are premultiplied, so a and b are 255 at most
+static int blendChannel(int mode, int color, int alpha, int background, int backAlpha) {
+	const int rest = color * (255 - backAlpha) + background * (255 - alpha);
+	switch (mode) {
+	case kBlendMultiply:
+		return (color * background + rest) / 255;
+	case kBlendScreen:
+		return color + background - color * background / 255;
+	case kBlendLighten:
+		return (MAX(color * backAlpha, background * alpha) + rest) / 255;
+	case kBlendDarken:
+		return (MIN(color * backAlpha, background * alpha) + rest) / 255;
+	case kBlendDifference:
+		return color + background - 2 * (MIN(color * backAlpha, background * alpha) / 255);
+	case kBlendAdd:
+		return color + background;
+	case kBlendSubtract:
+		return background - color;
+	case kBlendInvert:
+		return alpha + background - 2 * (alpha * background / 255);
+	case kBlendAlpha:
+		return background * alpha / 255;
+	case kBlendErase:
+		return background * (255 - alpha) / 255;
+	case kBlendOverlay:
+	case kBlendHardLight:
+		if (mode == kBlendOverlay ? background <= backAlpha / 2 : color <= alpha / 2)
+			return (2 * color * background + rest) / 255;
+
+		return (alpha * backAlpha - 2 * (backAlpha - background) * (alpha - color) + rest - 1) / 255;
+	default:
+		return color;
+	}
+}
+
+// Where a layer is empty it gets the colors, the stage does not
+static uint32 blend(uint32 color, uint32 background, int mode, bool isLayer) {
+	if (mode <= kBlendLayer || mode > kBlendHardLight)
+		return blend(color, background);
+
+	const int alpha = color >> 24, backAlpha = background >> 24;
+	if (isLayer && !backAlpha && mode != kBlendAlpha && mode != kBlendErase)
+		return color;
+
+	int resultAlpha = (255 * (alpha + backAlpha) - alpha * backAlpha) / 255;
+	if (mode == kBlendAdd || mode == kBlendSubtract)
+		resultAlpha = MIN(alpha + backAlpha, 255);
+	else if (mode == kBlendAlpha || mode == kBlendErase)
+		resultAlpha = blendChannel(mode, alpha, alpha, backAlpha, backAlpha);
+
+	uint32 result = resultAlpha;
+	for (int shift = 16; shift >= 0; shift -= 8)
+		result = result << 8 | CLIP(blendChannel(mode, color >> shift & 0xff, alpha, background >> shift & 0xff, backAlpha), 0, 255);
+
+	return result;
+}
+
 int fastDistance(const Common::Point32 &a, const Common::Point32 &b) {
 	const int dx = ABS(a.x - b.x), dy = ABS(a.y - b.y);
 	return dx + dy - (MIN(dx, dy) >> 1);
@@ -448,6 +513,7 @@ void Raster::addStroke(const ShapeCurve &curve, int width, uint paint, const Com
 uint Raster::addPaint(const Paint &paint) {
 	_paints.push_back(paint);
 	_paints.back().mask = _mask;
+	_paints.back().group = _group;
 	return _paints.size() - 1;
 }
 
@@ -485,6 +551,38 @@ uint Raster::addMask() {
 	Paint paint;
 	paint.type = Paint::kMask;
 	return addPaint(paint);
+}
+
+void Raster::beginGroup(int blendMode, const ColorTransform &colors) {
+	Group group;
+	group.parent = _group;
+	group.blendMode = blendMode;
+	group.colors = colors;
+	_group = _groups.size();
+	_groups.push_back(group);
+}
+
+void Raster::addLayer(const Common::SharedPtr<Bitmap> &layer, const Common::Point32 &place, const ColorTransform &colors, int blendMode) {
+	Paint paint;
+	paint.type = Paint::kLayer;
+	paint.layer = layer;
+	paint.layerPlace = place;
+	if (!colors.isIdentity())
+		for (uint32 &pixel : layer->pixels)
+			pixel = transformLayer(pixel, colors);
+
+	beginGroup(blendMode);
+	const uint number = addPaint(paint);
+	endGroup();
+
+	// It has no alpha outside, there it erases everything
+	addArea(blendMode == kBlendAlpha ? Common::Rect32(0, 0, getWidth(), getHeight()) : Common::Rect32(place.x, place.y, place.x + layer->width, place.y + layer->height), number);
+}
+
+void Raster::addArea(const Common::Rect32 &area, uint paint) {
+	const int top = area.top * _scale, bottom = area.bottom * _scale;
+	addEdge(makeSegment(Common::Point32(area.left * _scale, top), Common::Point32(), Common::Point32(area.left * _scale, bottom), true), paint);
+	addEdge(makeSegment(Common::Point32(area.right * _scale, top), Common::Point32(), Common::Point32(area.right * _scale, bottom), true), paint);
 }
 
 // From pixels to a gradient or bitmap, with this number of steps for each
@@ -594,6 +692,11 @@ void Raster::getSides(const Paint &paint, const Common::Point32 &place, int &sid
 uint32 Raster::getColor(Paint &paint, int x, int y, int first) const {
 	if (paint.type == Paint::kColor)
 		return paint.color;
+	if (paint.type == Paint::kLayer) {
+		const Bitmap *layer = paint.layer.get();
+		const int layerX = x - paint.layerPlace.x, layerY = y - paint.layerPlace.y;
+		return layerX >= 0 && layerY >= 0 && layerX < layer->width && layerY < layer->height ? layer->pixels[layerY * layer->width + layerX] : 0;
+	}
 
 	if (paint.row.empty()) {
 		paint.row.resize(_width / _scale);
@@ -693,9 +796,34 @@ bool Raster::isMasked(const Paint &paint) const {
 	return paint.type == Paint::kMask;
 }
 
+// Ends the groups which it is not in and begins its own
+void Raster::goToGroup(uint group, Common::Array<Level> &levels) const {
+	auto isWithin = [&](uint inner, uint outer) {
+		while (inner > outer)
+			inner = _groups[inner].parent;
+		return inner == outer;
+	};
+
+	while (!isWithin(group, levels.back().group)) {
+		const Level top = levels.back();
+		levels.pop_back();
+		const Level parent = { _groups[top.group].parent, 0 };
+		if (levels.back().group != parent.group)
+			levels.push_back(parent);
+
+		const Group &ended = _groups[top.group];
+		const uint32 color = ended.colors.isIdentity() ? top.color : transformLayer(top.color, ended.colors);
+		levels.back().color = blend(color, levels.back().color, ended.blendMode, _isLayer || parent.group);
+	}
+
+	const Level level = { group, 0 };
+	if (levels.back().group != group)
+		levels.push_back(level);
+}
+
 // Adds the same paints for a part of a row to the sums of its pixels
 void Raster::addSpan(int left, int right, int y, Common::Array<uint32> &sums) {
-	bool isPlain = true;
+	bool isPlain = true, isGrouped = false;
 	Common::Array<Paint *> stack;	// Down to the first opaque one
 	for (uint i = 0; i < _active.size(); i++) {
 		Paint &paint = _paints[_active[i]];
@@ -704,7 +832,9 @@ void Raster::addSpan(int left, int right, int y, Common::Array<uint32> &sums) {
 
 		stack.push_back(&paint);
 		isPlain &= paint.type == Paint::kColor;
-		if (paint.isOpaque)
+		isGrouped |= paint.group != 0;
+
+		if (paint.isOpaque && !paint.group)
 			break;
 	}
 
@@ -713,12 +843,28 @@ void Raster::addSpan(int left, int right, int y, Common::Array<uint32> &sums) {
 
 	uint32 color = 0;
 	bool isKnown = false;
+	Common::Array<Level> levels;
 	for (int x = left; x < right;) {
 		const int pixel = x / _scale, end = MIN((pixel + 1) * _scale, right);
 		if (!isKnown || !isPlain) {
-			color = _isFlash8 ? _background : 0;
-			for (int i = (int)stack.size() - 1; i >= 0; i--)
-				color = blend(getColor(*stack[i], pixel, y, left / _scale), color);
+			if (isGrouped) {
+				const Level stage = { 0, _background };
+				levels.clear();
+				levels.push_back(stage);
+
+				for (int i = (int)stack.size() - 1; i >= 0; i--) {
+					goToGroup(stack[i]->group, levels);
+					levels.back().color = blend(getColor(*stack[i], pixel, y, left / _scale), levels.back().color);
+				}
+
+				goToGroup(0, levels);
+				color = levels.back().color;
+			} else {
+				color = _isFlash8 ? _background : 0;
+				for (int i = (int)stack.size() - 1; i >= 0; i--)
+					color = blend(getColor(*stack[i], pixel, y, left / _scale), color);
+			}
+
 			isKnown = true;
 		}
 
@@ -806,6 +952,30 @@ void Raster::draw(Graphics::Surface &picture, uint32 background) {
 			}
 
 			picture.setPixel(x, y, picture.format.ARGBToColor(color >> 24, color >> 16 & 0xff, color >> 8 & 0xff, color & 0xff));
+		}
+	}
+}
+
+bool Raster::isMixedWithBackground() const {
+	for (uint i = 1; i < _groups.size(); i++)
+		if (!_groups[i].parent && _groups[i].blendMode > kBlendLayer && _groups[i].blendMode != kBlendAlpha && _groups[i].blendMode != kBlendErase)
+			return true;
+	return false;
+}
+
+void Raster::drawLayer(Bitmap &layer) {
+	const int points = _scale * _scale;
+	layer.width = getWidth();
+	layer.height = getHeight();
+	layer.hasAlpha = true;
+	layer.pixels.resize(layer.width * layer.height);
+
+	Common::Array<uint32> sums;
+	for (int y = 0; y < layer.height; y++) {
+		addRow(y, layer.width, sums);
+		for (int x = 0; x < layer.width; x++) {
+			const uint32 *sum = &sums[x * 4];
+			layer.pixels[y * layer.width + x] = (sum[0] / points) << 24 | (sum[1] / points) << 16 | (sum[2] / points) << 8 | sum[3] / points;
 		}
 	}
 }

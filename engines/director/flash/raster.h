@@ -24,6 +24,7 @@
 
 #include "common/array.h"
 #include "common/formats/swf.h"
+#include "common/ptr.h"
 #include "common/rect.h"
 #include "common/util.h"
 
@@ -129,6 +130,24 @@ struct Bitmap {
 	uint32 getMixedPixel(int placeX, int placeY, bool isClipped) const;	// Flash 8+, with 8 bits of fraction
 };
 
+// How a layer changes what is below it, Flash 8+
+enum BlendMode {
+	kBlendNormal = 1,
+	kBlendLayer,
+	kBlendMultiply,
+	kBlendScreen,
+	kBlendLighten,
+	kBlendDarken,
+	kBlendDifference,
+	kBlendAdd,
+	kBlendSubtract,
+	kBlendInvert,
+	kBlendAlpha,		// Only alpha counts, and only inside of another layer
+	kBlendErase,
+	kBlendOverlay,
+	kBlendHardLight
+};
+
 // Draws shapes with their outlines in one go, so that no background shines through where they touch.
 // Smooth pictures have 4 x 4 points for each pixel, and all coordinates are in these
 class Raster {
@@ -140,6 +159,15 @@ public:
 	uint addGradient(const Common::SWFFillStyle &style, const Transform &toPicture, const ColorTransform &colors);
 	uint addBitmap(const Bitmap &bitmap, const Common::SWFFillStyle &style, const Transform &toPicture, const ColorTransform &colors, bool isSmooth);
 	uint addMask();
+	// A finished picture, one of its pixels for each of this one. It gets the colors
+	void addLayer(const Common::SharedPtr<Bitmap> &layer, const Common::Point32 &place, const ColorTransform &colors, int blendMode);
+
+	// What is added until its end is put together first, then it gets the colors and changes what is below
+	void beginGroup(int blendMode, const ColorTransform &colors = ColorTransform());
+	void endGroup() { _group = _groups[_group].parent; }
+	bool isInLayer() const { return _isLayer || _group; }
+	bool isMixedWithBackground() const;
+
 	// The next paints show only where this mask is. Each mask lies within the one that was set before it
 	void setMask(uint mask) { _mask = mask; }
 	uint getMask() const { return _mask; }
@@ -154,11 +182,14 @@ public:
 
 	// The picture is ARGB. A transparent background gives it an alpha channel, without premultiplied colors
 	void draw(Graphics::Surface &picture, uint32 background);
+	// The picture inside of another one
+	void drawLayer(Bitmap &layer);
 	int getWidth() const { return _width / _scale; }
 	int getHeight() const { return _edges.size() / _scale; }
 	int getScale() const { return _scale; }
 
 	bool _isFlash8 = false;	// Rounds some colors in another way
+	bool _isLayer = false;	// Colors below can be changed or erased
 
 private:
 	struct Edge {
@@ -175,6 +206,7 @@ private:
 			kLinearGradient,
 			kRadialGradient,
 			kBitmap,
+			kLayer,
 			kMask
 		};
 
@@ -187,11 +219,26 @@ private:
 		const Bitmap *bitmap = nullptr;
 		ColorTransform colors;	// Of the bitmap
 		bool isSmooth = false, isClipped = false;
+		Common::SharedPtr<Bitmap> layer;
+		Common::Point32 layerPlace;
+		uint group = 0;
 		Common::Array<uint32> ramp;
 		int spread = 0;
 		double focus = 0;
 		Common::Array<uint32> row;	// The colors of the pixels which were needed
 		Common::Array<int> rowNumbers;
+	};
+
+	struct Group {
+		uint parent = 0;
+		int blendMode = kBlendNormal;
+		ColorTransform colors;
+	};
+
+	// The colors of a group which is not finished
+	struct Level {
+		uint group;
+		uint32 color;
 	};
 
 	static bool isLeft(const Edge &a, const Edge &b) { return a.x < b.x; }
@@ -206,6 +253,7 @@ private:
 	void strokeThin(const ShapeSegment &segment, int depth = 0);
 
 	uint addPaint(const Paint &paint);
+	void addArea(const Common::Rect32 &area, uint paint);	// In pixels
 	Transform getInverse(const Transform &toPicture, const Common::SWFMatrix &matrix, int steps) const;
 	Transform getExactInverse(const Transform &toPicture, const Transform &fill) const;
 	static uint32 getBitmapColor(const Paint &paint, const Common::Point32 &place);
@@ -213,6 +261,7 @@ private:
 	bool isMasked(const Paint &paint) const;
 	uint32 getColor(Paint &paint, int x, int y, int first) const;	// First is where this part of the row begins
 	static void getSides(const Paint &paint, const Common::Point32 &place, int &sideX, int &sideY);
+	void goToGroup(uint group, Common::Array<Level> &levels) const;
 	void addSpan(int left, int right, int y, Common::Array<uint32> &sums);
 	void addRow(int y, int width, Common::Array<uint32> &sums);
 
@@ -221,6 +270,8 @@ private:
 	Common::Array<Paint> _paints;
 	Common::Array<uint> _active;	// The paints at the current place, the top one first
 	uint _mask = 0;
+	uint _group = 0;			// 0 is the whole picture
+	Common::Array<Group> _groups = Common::Array<Group>(1);
 	uint32 _background = 0;		// Behind the picture, if it is opaque
 
 	Edge _lineEdge = Edge(0, 0, 1);

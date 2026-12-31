@@ -147,6 +147,7 @@ private:
 	Graphics::Surface *render(Flash::Player &player, const AssetXtra::ShapeView &view);
 
 	Common::SharedPtr<Flash::Movie> _movie{new Flash::Movie()};
+	bool _isMixReported = false;
 	uint _step = 0;		// Counts the steps of the playhead
 	bool _isInStep = false;
 };

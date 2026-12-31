@@ -62,6 +62,7 @@ MODULE_OBJS = \
 	deskacc/lesson.o \
 	flash/bitmap.o \
 	flash/edittext.o \
+	flash/filter.o \
 	flash/movie.o \
 	flash/player.o \
 	flash/raster.o \

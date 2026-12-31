@@ -27,6 +27,7 @@
 #include "common/ptr.h"
 #include "common/ustr.h"
 
+#include "director/flash/filter.h"
 #include "director/flash/raster.h"
 #include "director/flash/sound.h"
 
@@ -75,7 +76,15 @@ struct Placement {
 		kRatio = 1 << 4,
 		kName = 1 << 5,
 		kMask = 1 << 6,
-		kActions = 1 << 7
+		kActions = 1 << 7,
+		// Flash 8+
+		kFilters = 1 << 8,
+		kBlendMode = 1 << 9,
+		kCache = 1 << 10,
+		kClassName = 1 << 11,
+		kPicture = 1 << 12,
+		kVisible = 1 << 13,
+		kBackground = 1 << 14
 	};
 
 	int flags = 0;			// 0 removes it
@@ -87,6 +96,11 @@ struct Placement {
 	uint16 maskDepth = 0;	// Up to there it hides what is outside of it
 	Common::String name;
 	Common::Array<ClipAction> clipActions;
+	Common::Array<Filter> filters;
+	int blendMode = kBlendNormal;
+	bool isCached = false;
+	bool isVisible = true;
+	uint32 background = 0;	// Transparent if there is none
 };
 
 struct Frame {
@@ -160,7 +174,10 @@ enum ButtonStates {
 	kButtonUp = 1 << 0,
 	kButtonOver = 1 << 1,
 	kButtonDown = 1 << 2,
-	kButtonHitArea = 1 << 3
+	kButtonHitArea = 1 << 3,
+	// These tell what its record has
+	kButtonFilters = 1 << 4,
+	kButtonBlendMode = 1 << 5
 };
 
 // Bits in the conditions of the actions
@@ -256,6 +273,7 @@ public:
 private:
 	void readTimeline(Common::SWFReader &reader, Timeline &frames, int depth = 0);
 	void readPlacement(Common::SWFReader &reader, const Common::SWFTag &tag, Placement &placement);
+	void readFilters(Common::SWFReader &reader, Placement &placement);
 	void readButton(Common::SWFReader &reader, const Common::SWFTag &tag, Character &button);
 	void readClipActions(Common::SWFReader &reader, uint32 end, Placement &placement);
 	void readEditText(Common::SWFReader &reader, EditText &text);

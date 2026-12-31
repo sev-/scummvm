@@ -179,6 +179,21 @@ void Player::setButtonState(Clip &button, ButtonState state) {
 	}
 }
 
+static void setEffects(Clip &clip, const Placement &placement) {
+	if (clip.isScripted)
+		return;
+	if (placement.flags & Placement::kFilters)
+		clip.filters = placement.filters;
+	if (placement.flags & Placement::kBlendMode)
+		clip.blendMode = placement.blendMode;
+	if (placement.flags & Placement::kCache)
+		clip.isCached = placement.isCached;
+	if (placement.flags & Placement::kVisible)
+		clip.isVisible = placement.isVisible;
+	if (placement.flags & Placement::kBackground)
+		clip.background = placement.background;
+}
+
 Common::SharedPtr<Clip> Player::place(Clip &clip, const Placement &placement) {
 	const uint index = findChild(clip, placement.depth);
 	const bool isTaken = index < clip.children.size() && clip.children[index]->depth == placement.depth;
@@ -205,6 +220,7 @@ Common::SharedPtr<Clip> Player::place(Clip &clip, const Placement &placement) {
 		if (placement.flags & Placement::kRatio)
 			child.ratio = placement.ratio;
 
+		setEffects(child, placement);
 		return clip.children[index];
 	}
 	if (!placement.character)
@@ -220,6 +236,7 @@ Common::SharedPtr<Clip> Player::place(Clip &clip, const Placement &placement) {
 	child->matrix = placement.matrix;
 	child->colors = placement.colors;
 	child->name = placement.name;
+	setEffects(*child, placement);
 	clip.children.insert_at(index, child);
 
 	if (placement.character->type == Character::kSprite)
@@ -283,6 +300,10 @@ void Player::mergeChildren(Clip &clip, Common::Array<Common::SharedPtr<Clip> > &
 				if (!old->isScripted) {
 					old->move(child->matrix);
 					old->colors = child->colors;
+					old->filters = child->filters;
+					old->blendMode = child->blendMode;
+					old->isCached = child->isCached;
+					old->background = child->background;
 				}
 
 				remove(child);
@@ -1112,6 +1133,10 @@ Common::SharedPtr<Clip> Player::duplicate(const Common::SharedPtr<Clip> &clip, c
 
 	copy->move(clip->matrix);
 	copy->colors = clip->colors;
+	copy->filters = clip->filters;
+	copy->blendMode = clip->blendMode;
+	copy->isCached = clip->isCached;
+	copy->background = clip->background;
 	copy->ratio = clip->ratio;
 	copy->clipActions = clip->clipActions;
 	if (clip->drawing)
@@ -1590,14 +1615,40 @@ void Player::drawContent(Raster &raster, const Clip &clip, const Transform &tran
 		drawTextField(raster, *clip.text, &clip == _focus.get(), transform, colors, mask);
 }
 
+// The area of all pixels which a clip can touch, or a bit more
+Common::Rect Player::getPixelArea(const Clip &clip, const Transform &own, int scale, const Common::Rect &limits) const {
+	Bounds bounds;
+	bounds.add(clip, own);
+	const Common::Rect32 &rect = bounds.rect;
+	return Common::Rect(CLIP<int>(floor((double)rect.left / scale), limits.left, limits.right), CLIP<int>(floor((double)rect.top / scale), limits.top, limits.bottom),
+		CLIP<int>(floor((double)rect.right / scale) + 1, limits.left, limits.right), CLIP<int>(floor((double)rect.bottom / scale) + 1, limits.top, limits.bottom));
+}
+
 // With a mask it is no picture, but the place where the others are seen
 void Player::drawClip(Raster &raster, const Clip &clip, const Transform &transform, ColorTransform colors, uint mask) {
 	if (!mask && (!clip.isVisible || clip.isMask))
 		return;
 
+	colors.concat(clip.colors);
+	Transform own = clip.matrix;
+	own.concat(transform);
+	if (mask) {
+		drawContents(raster, clip, own, colors, mask);
+		return;
+	}
+
+	if ((clip.blendMode == kBlendAlpha || clip.blendMode == kBlendErase) && !raster.isInLayer())	// These need a layer around them
+		return;
+	if (clip.isCached || !clip.filters.empty())
+		drawLayer(raster, clip, own, colors, clip.blendMode);
+	else
+		drawPlainClip(raster, clip, own, colors, clip.blendMode, false);
+}
+
+void Player::drawPlainClip(Raster &raster, const Clip &clip, const Transform &own, const ColorTransform &colors, int blendMode, bool isLayer) {
 	const uint outerMask = raster.getMask();
 
-	if (!mask && clip.mask && !clip.mask->isRemoved && clip.mask->parent) {
+	if (clip.mask && !clip.mask->isRemoved && clip.mask->parent && !clip.background) {	// The original ignores it if there is a background
 		const uint ownMask = raster.addMask();
 		Transform toPicture = getGlobalTransform(*clip.mask->parent);
 		toPicture.concat(_view);
@@ -1605,9 +1656,20 @@ void Player::drawClip(Raster &raster, const Clip &clip, const Transform &transfo
 		raster.setMask(ownMask);
 	}
 
-	Transform own = clip.matrix;
-	own.concat(transform);
-	colors.concat(clip.colors);
+	const Common::Rect area = clip.background ? getPixelArea(clip, own, raster.getScale(), Common::Rect(raster.getWidth(), raster.getHeight())) : Common::Rect();
+	if (clip.background && !clip.mask && !own.xy && !own.yx)
+		addRect(raster, Common::Rect32(area.left, area.top, area.right, area.bottom), Transform(raster.getScale(), 0, 0, raster.getScale()), raster.addColor(clip.background), false);
+	const bool isBlended = !isLayer && blendMode > kBlendNormal, isGroup = isBlended && !clip.children.empty();
+	if (isBlended)
+		raster.beginGroup(blendMode, isGroup ? colors : ColorTransform());
+
+	drawContents(raster, clip, own, isGroup ? ColorTransform() : colors, 0);
+	if (isBlended)
+		raster.endGroup();
+	raster.setMask(outerMask);
+}
+
+void Player::drawContents(Raster &raster, const Clip &clip, const Transform &own, const ColorTransform &colors, uint mask) {
 	drawContent(raster, clip, own, colors, mask);
 
 	for (uint i = 0; i < clip.children.size();) {
@@ -1616,8 +1678,50 @@ void Player::drawClip(Raster &raster, const Clip &clip, const Transform &transfo
 		else
 			i = drawChild(raster, clip, i, own, colors);
 	}
+}
 
-	raster.setMask(outerMask);
+// Draws it as a picture of its own, changes that and puts it into the other one
+void Player::drawLayer(Raster &raster, const Clip &clip, const Transform &transform, const ColorTransform &colors, int blendMode) {
+	const int scale = raster.getScale();
+	const double toPixels = (double)kTwips / scale, scaleX = hypot(_view.xx, _view.yx) * toPixels, scaleY = hypot(_view.xy, _view.yy) * toPixels;
+	Common::Rect visible(raster.getWidth(), raster.getHeight());
+	for (auto &filter : clip.filters) {
+		// What is outside can have a shadow inside
+		const Common::Rect grown = growRect(filter, visible, scaleX, scaleY);
+		const int x = MAX(-grown.left, grown.right - visible.right), y = MAX(-grown.top, grown.bottom - visible.bottom);
+		visible.grow(MAX(MAX(x, y), 0));
+	}
+
+	Transform own = transform;
+	const Common::Rect area = getPixelArea(clip, own, scale, visible);
+	if (area.isEmpty())
+		return;
+
+	Raster layer(area.width(), area.height(), scale);
+	layer._isLayer = true;
+	layer._isFlash8 = raster._isFlash8;
+	const Transform view = _view;
+	_view.dx -= area.left * scale;
+	_view.dy -= area.top * scale;
+	own.dx -= area.left * scale;
+	own.dy -= area.top * scale;
+	drawPlainClip(layer, clip, own, ColorTransform(), kBlendNormal, true);
+	_view = view;
+
+	Common::SharedPtr<Bitmap> bitmap(new Bitmap());
+	layer.drawLayer(*bitmap);
+	Common::Point32 place(area.left, area.top);
+	const int kMaxSize = 2880;
+	for (auto &filter : clip.filters) {
+		const Common::Rect grown = growRect(filter, Common::Rect(bitmap->width, bitmap->height), scaleX, scaleY);
+		if (grown.width() > kMaxSize || grown.height() > kMaxSize)
+			continue;
+
+		applyFilter(filter, *bitmap, grown, *bitmap, scaleX, scaleY);
+		place += Common::Point32(grown.left, grown.top);
+	}
+
+	raster.addLayer(bitmap, place, colors, blendMode);
 }
 
 // Draws one child, together with those which it masks. Returns the next one

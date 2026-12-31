@@ -102,24 +102,18 @@ static void readBytes(Common::SWFReader &reader, uint32 end, Common::Array<byte>
 		value = reader.readByte();
 }
 
-// Returns the number of them
-static int skipFilters(Common::SWFReader &reader) {
-	const int count = reader.readByte();
-	for (int i = 0; i < count; i++) {
-		static const int kSizes[8] = { 23, 9, 15, 27, 0, 0, 80, 0 };	// Drop shadow, blur, glow, bevel, gradient glow, convolution, color matrix, gradient bevel
-		const byte type = reader.readByte();
-		int size = type < ARRAYSIZE(kSizes) ? kSizes[type] : 0;
-		if (type == 4 || type == 7) {
-			size = reader.readByte() * 5 + 19;
-		} else if (type == 5) {
-			size = reader.readByte();
-			size = size * reader.readByte() * 4 + 13;
+void Movie::readFilters(Common::SWFReader &reader, Placement &placement) {
+	placement.flags |= Placement::kFilters;
+
+	for (int count = reader.readByte(); count && !reader.err(); count--) {
+		Filter filter;
+		if (!filter.read(reader)) {
+			_missing += Common::String::format(" filter %d,", filter.type);
+			break;
 		}
 
-		reader.skip(size);
+		placement.filters.push_back(filter);
 	}
-
-	return count;
 }
 
 void Movie::readPlacement(Common::SWFReader &reader, const Common::SWFTag &tag, Placement &placement) {
@@ -136,10 +130,11 @@ void Movie::readPlacement(Common::SWFReader &reader, const Common::SWFTag &tag, 
 		}
 	} else {
 		placement.flags = reader.readByte();
+		if (tag.type == kTagPlaceObject3)
+			placement.flags |= reader.readByte() << 8;
 
-		const byte extras = tag.type == kTagPlaceObject3 ? reader.readByte() : 0;	// 1 filters, 2 blend mode, 4 cache, 8 class name, 16 picture
 		placement.depth = reader.readUint16LE();
-		if ((extras & 8) || ((extras & 16) && (placement.flags & Placement::kCharacter)))
+		if ((placement.flags & Placement::kClassName) || ((placement.flags & Placement::kPicture) && (placement.flags & Placement::kCharacter)))
 			reader.readString();
 		if (placement.flags & Placement::kCharacter)
 			id = reader.readUint16LE();
@@ -155,12 +150,16 @@ void Movie::readPlacement(Common::SWFReader &reader, const Common::SWFTag &tag, 
 			placement.maskDepth = reader.readUint16LE();
 
 		reader.align();
-		if ((extras & 1) && skipFilters(reader) && !_missing.contains(" filters,"))
-			_missing += " filters,";
-		if ((extras & 2) && reader.readByte() > 1 && !_missing.contains(" blend modes,"))
-			_missing += " blend modes,";
-		if (extras & 4)
-			reader.readByte();	// Drawn from a kept picture, which looks the same
+		if (placement.flags & Placement::kFilters)
+			readFilters(reader, placement);
+		if (placement.flags & Placement::kBlendMode)
+			placement.blendMode = reader.readByte();
+		if (placement.flags & Placement::kCache)
+			placement.isCached = reader.readByte();
+		if (placement.flags & Placement::kVisible)
+			placement.isVisible = reader.readByte();
+		if (placement.flags & Placement::kBackground)
+			placement.background = reader.readColor(true);
 		if (placement.flags & Placement::kActions)
 			readClipActions(reader, tag.offset + tag.size, placement);
 	}
@@ -203,6 +202,14 @@ void Movie::readButton(Common::SWFReader &reader, const Common::SWFTag &tag, Cha
 			part.placement.colors = readColors(reader, true);
 
 		reader.align();
+
+		if (isNew && (part.states & kButtonFilters))
+			readFilters(reader, part.placement);
+		if (isNew && (part.states & kButtonBlendMode)) {
+			part.placement.flags |= Placement::kBlendMode;
+			part.placement.blendMode = reader.readByte();
+		}
+
 		button.parts.push_back(part);
 	}
 
@@ -599,6 +606,9 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 		case kTagPlaceObject:
 		case kTagPlaceObject2:
 		case kTagPlaceObject3: {
+			if (tag.type == kTagPlaceObject3 && !hasFlash8)
+				break;
+
 			Placement placement;
 			readPlacement(reader, tag, placement);
 			if (placement.character || !(placement.flags & Placement::kCharacter))

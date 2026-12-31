@@ -81,6 +81,11 @@ struct Clip {
 	Common::SWFMatrix matrix;
 	ColorTransform colors;
 	Common::String name;
+	// Flash 8+
+	Common::Array<Filter> filters;
+	int blendMode = kBlendNormal;
+	bool isCached = false;		// Drawn as a picture of its own
+	uint32 background = 0;		// Of the whole area, if it is opaque
 
 	int frame = -1;		// Counted from 0, -1 as long as nothing was shown
 	bool isPlaying = true;
@@ -230,6 +235,11 @@ private:
 
 	void drawTextField(Raster &raster, TextField &field, bool hasFocus, const Transform &transform, const ColorTransform &colors, uint mask);
 	void drawContent(Raster &raster, const Clip &clip, const Transform &transform, const ColorTransform &colors, uint mask);
+	Common::Rect getPixelArea(const Clip &clip, const Transform &own, int scale, const Common::Rect &limits) const;
+	// From here on the transform includes the matrix of the clip
+	void drawLayer(Raster &raster, const Clip &clip, const Transform &transform, const ColorTransform &colors, int blendMode);
+	void drawPlainClip(Raster &raster, const Clip &clip, const Transform &own, const ColorTransform &colors, int blendMode, bool isLayer);
+	void drawContents(Raster &raster, const Clip &clip, const Transform &transform, const ColorTransform &colors, uint mask);
 	void drawClip(Raster &raster, const Clip &clip, const Transform &transform, ColorTransform colors, uint mask = 0);
 	uint drawChild(Raster &raster, const Clip &parent, uint index, const Transform &transform, const ColorTransform &colors);
 
