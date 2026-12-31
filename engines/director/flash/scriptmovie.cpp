@@ -468,7 +468,7 @@ bool setClipProperty(Script &script, const Common::SharedPtr<Clip> &clip, const 
 	case kAlpha:
 		if (!isNumber)
 			return true;
-		clip->colors.factors[0] = CLIP<double>(floor(number * 2.56 + 0.5), -32768, 32767);
+		clip->colors.factors[0] = CLIP<double>(trunc(number * 2.56), -32768, 32767);
 		break;
 
 	case kVisible:
