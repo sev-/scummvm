@@ -316,6 +316,7 @@ typedef struct {
 	uLong current_file_ok;			/* flag about the usability of the current file*/
 	unz_file_info cur_file_info;					/* public info about the current file in zip*/
 	unz_file_info_internal cur_file_info_internal;	/* private info about it*/
+	bool isDirectory;
 } cached_file_in_zip;
 
 typedef Common::HashMap<Common::Path, cached_file_in_zip, Common::Path::IgnoreCase_Hash,
@@ -586,6 +587,7 @@ unzFile unzOpen(Common::SeekableReadStream *stream, bool flattenTree) {
 					*p = '/';
 		}
 
+		fe.isDirectory = isDirectory;
 		us->_hash[Common::Path(name)] = fe;
 
 		// Move to the next file
@@ -1082,14 +1084,9 @@ bool ZipArchive::hasFile(const Path &path) const {
 }
 
 bool ZipArchive::isPathDirectory(const Path &path) const {
-	if (unzLocateFile(_zipFile, path, 2) != UNZ_OK)
-		return false;
-
-	unz_file_info fi;
-	if (unzGetCurrentFileInfo(_zipFile, &fi, nullptr, 0, nullptr, 0, nullptr, 0) != UNZ_OK)
-		return false;
-
-	return (fi.external_fa & 0x10) != 0;
+	const unz_s *const archive = (const unz_s *)_zipFile;
+	ZipHash::const_iterator file = archive->_hash.find(path);
+	return file != archive->_hash.end() && file->_value.isDirectory;
 }
 
 int ZipArchive::listMembers(ArchiveMemberList &list) const {
