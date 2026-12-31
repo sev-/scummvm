@@ -123,6 +123,8 @@ public:
 	void startPlay();
 	void step();
 	bool isWaitingForNextFrame();
+	bool isFrameTimeOver();
+	bool isIdleSkipped();
 	bool isJumping() const;
 	void stopPlay();
 	void setDelay(uint32 ticks);
@@ -338,6 +340,8 @@ public:
 	bool _exitFrameCalled;
 	bool _isTempoWait = false;	// A delay or a wait in the tempo channel of this frame
 	bool _enterFrameWaits = false;	// stepMovie and enterFrame come after it
+	bool _hasIdleJumped = false;
+	bool _isFrameLate = false;	// Entering it took all of its time
 	bool _stopPlayCalled;
 	Cursor _defaultCursor;
 	CursorRef _currentCursor;

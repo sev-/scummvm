@@ -422,8 +422,11 @@ void Score::step() {
 			// Otherwise a handler frozen by "go" (e.g. one called from idle itself)
 			// can be overtaken by a re-entrant idle before it resumes.
 			// Director 3 and 4 don't send it while the tempo channel waits.
-			if (!_enterFrameWaits && !_window->frozenLingoStateCount())
+			if (!_enterFrameWaits && !_window->frozenLingoStateCount() && !isIdleSkipped()) {
 				_movie->processEvent(kEventIdle);
+				_hasIdleJumped = _nextFrame != 0;
+			}
+
 			_movie->processRollovers();
 			_soundManager->processIdleSounds();
 
@@ -609,6 +612,18 @@ bool Score::isWaitingForNextFrame() {
 		debugC(8, kDebugEvents, "Score::isWaitingForNextFrame(): end of wait cycle");
 	}
 	return keepWaiting;
+}
+
+// Director counts in ticks. The waits of the tempo channel are something else.
+bool Score::isFrameTimeOver() {
+	return !_isTempoWait && (uint64)g_system->getMillis() * 60 / 1000 >= (uint64)_nextFrameTime * 60 / 1000;
+}
+
+// Idle is only sent while the frame has time left, so a movie gets on although each idle goes to the
+// same frame. Director 3 also leaves a frame of a single tick when the next tick begins.
+// Our steps are longer, so a frame which idle has not gone to gets one in any case.
+bool Score::isIdleSkipped() {
+	return _hasIdleJumped && (_isFrameLate || (g_director->getVersion() < 400 && _currentFrameRate >= 60 && isFrameTimeOver()));
 }
 
 // Does a script wait for the frame or the movie it has gone to?
@@ -804,6 +819,7 @@ void Score::updateNextFrameTime() {
 		main.tempo = 0;
 
 	_frameStartTime = g_system->getMillis();
+	_isFrameLate = false;
 
 	if (frameRate) {
 		_currentFrameRate = frameRate;
@@ -993,6 +1009,7 @@ void Score::update() {
 				return;
 
 			_exitFrameCalled = true;
+			_hasIdleJumped = false;
 		}
 	}
 
@@ -1275,6 +1292,9 @@ bool Score::sendEnterFrame(bool isInEvent) {
 
 		_frameEvent = frameEvent;
 	}
+
+	_isFrameLate = isFrameTimeOver();
+
 	return true;
 }
 
