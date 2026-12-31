@@ -1057,6 +1057,8 @@ static void m_setElementOf(int nargs) {
 	} else if (value.type == ARRAY && index >= 1 && index <= (int)value.u.farr->arr.size()) {
 		value.u.farr->arr[index - 1] = element;
 		me->setProp(name, value);
+	} else if (value.type == INT || value.type == FLOAT) {
+		me->setProp(name, element);	// Director ignores the index
 	} else {
 		fail("Index out of range");
 	}
