@@ -2706,6 +2706,20 @@ void LC::c_hilite() {
 		return;
 	}
 
+	if (g_director->getVersion() >= 700) {
+		CastMember *member = g_director->getCurrentMovie()->getCastMember(fieldId);
+		if (member && member->_type == kCastText) {
+			TextCastMember *field = static_cast<TextCastMember *>(member);
+			field->load();
+			const int size = field->getRawText().size();
+
+			// No such part of the text takes the old one away
+			field->setSelection(start < 0 ? size : start, start < 0 || end < 0 ? size : end, false);
+		}
+
+		return;
+	}
+
 	Score *score = g_director->getCurrentMovie()->getScore();
 
 	// Several sprites can show it, only one is edited
@@ -2725,13 +2739,6 @@ void LC::c_hilite() {
 		if (text == score->getEditedField()) {
 			text->setSelection(start, true);
 			text->setSelection(end, false);
-		} else if (g_director->getVersion() >= 700) {
-			// All its sprites show it until the text changes, and it is selected the next time it is edited
-			member->_selStart = start;
-			member->_selEnd = end;
-			member->_isHilited = start != end;
-			member->setModified(true);
-			g_lingo->redrawField(member);
 		} else {
 			// Only painted on the stage, it is gone when the sprite is drawn again
 			member->_selStart = member->_selEnd = 0;

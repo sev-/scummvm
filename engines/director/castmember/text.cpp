@@ -639,6 +639,57 @@ void TextCastMember::setRawText(const Common::String &text) {
 	setScroll(scroll);
 }
 
+// The widget of this field if it is edited, or nullptr
+static Graphics::MacText *getEditedWidget(const TextCastMember *member) {
+	Score *score = g_director->getCurrentMovie()->getScore();
+	Graphics::MacText *text = score->getEditedField();
+	return text && score->getChannelById(score->getSpriteIDOfActiveWidget())->_sprite->_cast == member ? text : nullptr;
+}
+
+// Everything but hilite leaves the text cursor at the end of the selection
+int TextCastMember::updateCaret(int start, int end) {
+	if (start != _caretStart || end != _caretEnd)
+		_caret = end;
+	_caretStart = start;
+	_caretEnd = end;
+	return _caret;
+}
+
+void TextCastMember::setSelection(int start, int end, bool movesCaret) {
+	const int size = getRawText().size();
+	start = CLIP(start, 0, size);
+	end = CLIP(end, 0, size);
+
+	Graphics::MacText *text = getEditedWidget(this);
+	if (text)
+		updateCaret(text->getSelectionIndex(true), text->getSelectionIndex(false));
+	else
+		updateCaret(MAX(_selStart, 0), MAX(_selEnd, 0));
+	if (movesCaret)
+		_caret = end;
+	_caretStart = start;
+	_caretEnd = end;
+
+	if (text) {
+		text->setSelection(start, true);
+		text->setSelection(end, false);
+
+		// The next updateStage shows it
+		Score *score = g_director->getCurrentMovie()->getScore();
+		Channel *channel = score->getChannelById(score->getSpriteIDOfActiveWidget());
+		channel->updateWidget();
+		channel->setNeedsDraw();
+		return;
+	}
+
+	// All its sprites show it if there is one now, and it is selected the next time it is edited
+	_selStart = start;
+	_selEnd = end;
+	_isHilited = start != end && g_director->getCurrentMovie()->getScore()->getSpriteIdByMemberId(CastMemberID(_castId, _cast->_castLibID));
+	setModified(true);
+	g_lingo->redrawField(this);
+}
+
 void TextCastMember::setScroll(int scroll) {
 	_scroll = scroll;
 	Graphics::MacText *target = getWidget();
@@ -1180,10 +1231,14 @@ void TextCastMember::setField(int field, const Datum &d) {
 		}
 		return;
 	case kTheText:
-		if (!d.isText())
+		if (!d.isText()) {
 			g_lingo->lingoError("String expected");
-		else
+		} else {
+			// Only `put` takes the hilite away
+			const bool wasHilited = _isHilited && g_director->getVersion() >= 700;
 			setRawText(d.asString());
+			_isHilited = wasHilited && _selStart != _selEnd;
+		}
 
 		return;
 	case kTheTextAlign:

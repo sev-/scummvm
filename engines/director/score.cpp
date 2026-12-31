@@ -2463,9 +2463,9 @@ void Score::storeFieldSelection() {
 	member->_selStart = text->getSelectionIndex(true);
 	member->_selEnd = text->getSelectionIndex(false);
 
-	// Since Director 7 only the text cursor stays, which is at the end when something is selected
-	if (_vm->getVersion() >= 700 && member->_selStart != member->_selEnd)
-		member->_selStart = member->_selEnd = member->getRawText().size();
+	// Since Director 7 only the text cursor stays
+	if (_vm->getVersion() >= 700)
+		member->_selStart = member->_selEnd = member->updateCaret(member->_selStart, member->_selEnd);
 }
 
 // Edits the field of a sprite, with everything or what was selected last
@@ -2496,6 +2496,13 @@ void Score::closeField(uint16 spriteId) {
 
 	storeFieldSelection();
 	_vm->_wm->setActiveWidget(nullptr);
+
+	if (_vm->getVersion() >= 700) {
+		// The next updateStage shows it without the selection
+		_channels[spriteId]->updateWidget();
+		_channels[spriteId]->setNeedsDraw();
+	}
+
 	if (_movie->_keyboardFocusSprite == spriteId)
 		_movie->_keyboardFocusSprite = -1;
 

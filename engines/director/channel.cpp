@@ -1529,6 +1529,16 @@ void Channel::replaceWidget(CastMemberID previousCastId, bool force) {
 	if (_widget) {
 		Graphics::MacText *text = dynamic_cast<Graphics::MacText *>(_widget);
 		wasEdited = text && _widget->_active && _widget->isEditable();
+
+		if (text && g_director->getVersion() >= 700 && (!_sprite || !_sprite->_cast || _sprite->_cast->_type != kCastText)) {
+			// A field loses its hilite in all sprites when one of them gets something else than a field
+			CastMember *previous = g_director->getCurrentMovie()->getCastMember(_widgetCastId);
+			if (previous && previous->_type == kCastText && static_cast<TextCastMember *>(previous)->_isHilited) {
+				static_cast<TextCastMember *>(previous)->_isHilited = false;
+				previous->setModified(true);
+			}
+		}
+
 		if (wasEdited)
 			oldText = text->getEditedString();
 

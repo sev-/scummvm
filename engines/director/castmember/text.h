@@ -135,6 +135,10 @@ public:
 	int _selStart = -1;	// Selection when it was edited last, or made by hilite since then
 	int _selEnd = -1;
 	bool _isHilited = false;	// A sprite shows this selection without being edited
+	// Director 7+: where the text cursor is while _caretStart to _caretEnd is selected, as hilite does not move it
+	int _caret = 0;
+	int _caretStart = -1;
+	int _caretEnd = -1;
 	int _lineSpacing;
 
 	Common::U32String _ftext;
@@ -146,6 +150,8 @@ public:
 	Common::U32String getText();
 	Common::String getRawText();
 	void setRawText(const Common::String &text);
+	void setSelection(int start, int end, bool movesCaret = true);	// Director 7+, also while it is not edited
+	int updateCaret(int start, int end);	// For what is selected in the edited field
 
 private:
 	bool hasFixedHeight() const;
