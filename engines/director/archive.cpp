@@ -1069,7 +1069,9 @@ Common::Array<uint32> RIFXArchive::getCastList(uint32 libResourceId) {
 			for (uint i = 0; i < casSize; i++) {
 				const uint32 castIndex = casStream->readUint32BE();
 				debugCN(2, kDebugLoading, "%d ", castIndex);
-				if (castIndex)
+
+				// An empty place is 0, but some movies have -1 there
+				if ((int32)castIndex > 0)
 					result[i] = castIndex;
 			}
 
