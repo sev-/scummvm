@@ -61,6 +61,7 @@ bool W3DRendererTinyGL::start(uint faces, int width, int height) {
 	// All the vertices of a frame are stored until it is finished
 	uint32 memory = MIN<uint32>(_faces, 200000) * 3 * 512 + 5 * 1024 * 1024;
 	_context = TinyGL::createContext(_contextWidth, _contextHeight, Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0), kTextureSize, false, false, memory);
+	TinyGL::setSharedEdges(true);
 	return true;
 }
 
@@ -113,7 +114,8 @@ void W3DRendererTinyGL::startCamera(const W3DNode &camera, const Common::Rect &v
 
 	// Nothing may be drawn outside of the screen
 	tglScissor(visible.left, _height - visible.bottom, visible.width(), visible.height());
-	if (visible == camera.rect && _width == _contextWidth && _height == _contextHeight)
+
+	if (visible == Common::Rect(_contextWidth, _contextHeight))
 		tglDisable(TGL_SCISSOR_TEST);
 	else
 		tglEnable(TGL_SCISSOR_TEST);
