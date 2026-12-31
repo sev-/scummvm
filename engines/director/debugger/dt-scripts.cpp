@@ -202,8 +202,7 @@ static void renderScriptContext(ScriptData &data, const Movie *movie) {
 
 	// VideoWorks: the original above its translation
 	if (context && !context->_sourceVW.empty()) {
-		Common::String source(context->_sourceVW);
-		Common::replace(source, "\r", "\n");
+		const Common::String source = replaceAll(context->_sourceVW, "\r", "\n");
 		ImGui::PushStyleColor(ImGuiCol_Text, _state->theme->comment_color);
 		ImGui::TextUnformatted(source.c_str());
 		ImGui::PopStyleColor();

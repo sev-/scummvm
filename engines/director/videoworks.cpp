@@ -649,10 +649,8 @@ Common::String VWTranslator::expression(const Common::String &text) {
 			if (end == Common::String::npos)
 				return "";
 
-			Common::String str = text.substr(pos + 1, end - pos - 1);
-			const bool hasQuotes = str.contains('"');
-			Common::replace(str, "\"", "\" & QUOTE & \"");
-			res += hasQuotes ? "(\"" + str + "\")" : "\"" + str + "\"";
+			const Common::String str = text.substr(pos + 1, end - pos - 1);
+			res += str.contains('"') ? "(\"" + replaceAll(str, "\"", "\" & QUOTE & \"") + "\")" : "\"" + str + "\"";
 			pos = end + 1;
 			continue;
 		}
