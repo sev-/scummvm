@@ -25,6 +25,7 @@
 #include "director/archive.h"
 #include "director/util.h"
 #include "director/lingo/lingo.h"
+#include "director/lingo/lingo-bytearray.h"
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-utils.h"
 #include "director/lingo/xtras/f/fileio.h"
@@ -67,6 +68,9 @@
 * postNetText * --
 * getStreamStatus * --
 * urlEncode * --
+* getNetByteArray * --
+* postNetByteArray * --
+* netByteArrayResult * --
 
 The table of the Xtra has no arguments. ID is the number of an operation, without it the last one is meant.
 - getNetText(url, [list], ["Mac" "Win" "Unix"], [character set]), postNetText(url, string or list, [line ends], [character
@@ -76,8 +80,8 @@ The table of the Xtra has no arguments. ID is the number of an operation, withou
 - netAbort(url or ID), getLatestNetID().
 - netDone([ID]): TRUE at the end, after an error and if there is no such operation.
 - netError([ID]): "" until the end, then "OK" or a number:
-  4, 5 and 6 network Xtras are missing, 6 also a bad URL or a missing file, 20 internal error, 900 not a stream,
-  905 bad URL, 2012 string expected, 2017 one argument expected,
+  1 wrong parameter, 4, 5 and 6 network Xtras are missing, 6 also a bad URL or a missing file, 20 internal error, 900 not a stream,
+  905 bad URL, 2012 string expected, 2017 one argument expected, 2018 two,
   4144 failed, 4146 no connection, 4149 data in a wrong format, 4150 connection closed, 4154 timeout, 4155 no memory,
   4156 the server reports an error, 4157 not authenticated, 4159 bad URL, 4164 no socket, 4165 not found, 4166 proxy failed,
   4167 interrupted, 4242 stopped by netAbort, 4836 stopped for other reasons.
@@ -87,6 +91,8 @@ The table of the Xtra has no arguments. ID is the number of an operation, withou
 - tellStreamStatus([boolean]), since D6: with TRUE this handler of a movie script is called while something loads, also
   for linked members and cast libraries: on streamStatus url, state, bytesSoFar, bytesTotal, error
 - urlEncode(string or list, [line ends], [character set]), since D8.
+- getNetByteArray(url, [list]), postNetByteArray(url, byte array or list): return the ID, netByteArrayResult([ID]): the bytes of
+  the file, empty until the end. Since D11.5.
 - netStatus(string), externalEvent(string): only for browsers. netPresent(): TRUE if there are network Xtras.
 - clearCache(), cacheSize([KB]), cacheDocVerify([#once or #always]).
 - proxyServer(#http or #ftp, address, port), proxyServer(#http or #ftp, #port): the port, proxyServer(#http or #ftp): the
@@ -135,6 +141,9 @@ const BuiltinProto NetLingoXtra::builtins[] = {
 	{ "postNetText",		NetLingoXtra::m_postNetText,		-1, 0,	700, HBLTIN },
 	{ "getStreamStatus",	NetLingoXtra::m_getStreamStatus,	-1, 0,	700, HBLTIN },
 	{ "urlEncode",			NetLingoXtra::m_urlEncode,			-1, 0,	800, HBLTIN },
+	{ "getNetByteArray",	NetLingoXtra::m_getNetByteArray,	-1, 0,	1150, HBLTIN },
+	{ "postNetByteArray",	NetLingoXtra::m_postNetByteArray,	-1, 0,	1150, HBLTIN },
+	{ "netByteArrayResult",	NetLingoXtra::m_netByteArrayResult,	-1, 0,	1150, HBLTIN },
 	{ nullptr, nullptr, 0, 0, 0, VOIDSYM }
 };
 
@@ -230,12 +239,6 @@ NetLingoXtraObject::Operation *NetLingoXtraObject::find(int id) {
 }
 
 int NetLingoXtraObject::add(NetLingoOperation type, const Common::String &url, int error) {
-	// Some completed ones are remembered
-	for (int i = (int)_operations.size() - 1; i >= 0; i--) {
-		if (_operations[i].isDone && _operations[i].counter-- <= 0)
-			_operations.remove_at(i);
-	}
-
 	Operation op;
 	op.id = ++_lastID;
 	op.type = type;
@@ -248,8 +251,22 @@ int NetLingoXtraObject::add(NetLingoOperation type, const Common::String &url, i
 	return op.id;
 }
 
+void NetLingoXtraObject::forgetCompleted() {
+	for (int i = (int)_operations.size() - 1; i >= 0; i--) {
+		if (_operations[i].isDone && _operations[i].counter-- <= 0)
+			_operations.remove_at(i);
+	}
+}
+
 // Local files are there at once
 void NetLingoXtraObject::start(int id, const Common::String &target) {
+	if ((find(id)->type == kNetText || find(id)->type == kNetByteArray) && !isRemote(find(id)->url)) {
+		// Only another file which is there counts
+		Common::ScopedPtr<Common::SeekableReadStream> file(NetLingoXtra::openURL(find(id)->url));
+		if (file)
+			forgetCompleted();
+	}
+
 	Operation &op = *find(id);
 	if (op.url.hasPrefixIgnoreCase("ftp:")) {
 		op.isDone = true;
@@ -293,6 +310,9 @@ void NetLingoXtraObject::start(int id, const Common::String &target) {
 
 		op.bytes = text.size();
 		op.text = g_director->getVersion() >= 1100 ? text : text.decode(g_director->getPlatformEncoding()).encode(Common::kUtf8);
+	} else if (op.type == kNetByteArray) {
+		op.data.resize(stream->size());
+		op.data.resize(stream->read(op.data.data(), op.data.size()));
 	} else if (op.type == kNetDownload) {
 		Common::Array<byte> data(stream->size());
 		if (!data.empty())
@@ -356,15 +376,16 @@ void NetLingoXtraObject::idle() {
 }
 
 // Before D11 a wrong call was no error of the script, but had this result
-static void failCall(int result, const char *message) {
+static int getFailure(const Common::Array<Datum> &args) {
+	return -2147483647 - 1 + (int)args.size();
+}
+
+static void failCall(const Common::Array<Datum> &args, const char *message) {
 	if (g_director->getVersion() >= 1100)
 		g_lingo->lingoError("%s", message);
 	else
-		g_lingo->push(result);
+		g_lingo->push(getFailure(args));
 }
-
-static const int kWrongCount = -2147483647 - 1;
-static const int kWrongType = -2147483647;
 
 static Common::Array<Datum> popArgs(int nargs) {
 	Common::Array<Datum> args(nargs);
@@ -396,13 +417,13 @@ static bool isForbidden() {
 static bool isStringArg(NetLingoOperation type, const Common::Array<Datum> &args) {
 	if (args.empty()) {
 		net->add(type, Common::String(), kNetOneArgExpected);
-		failCall(kWrongCount, "One parameter expected");
+		failCall(args, "One parameter expected");
 		return false;
 	}
 
 	if (args[0].type != STRING) {
 		net->add(type, Common::String(), kNetStringExpected);
-		failCall(kWrongType, "String expected");
+		failCall(args, "String expected");
 		return false;
 	}
 
@@ -460,13 +481,19 @@ static bool encodeData(const Common::Array<Datum> &args, uint index, Common::Str
 	return true;
 }
 
-void NetLingoXtra::m_getNetText(int nargs) {
+static void getFromNet(NetLingoOperation type, int nargs) {
 	const Common::Array<Datum> args = popArgs(nargs);
-	if (!isStringArg(kNetText, args))
+	if (!isStringArg(type, args))
 		return;
 
-	Common::String url = *args[0].u.s;
+	if (args.size() >= 2 && args[1].type != PARRAY && args[1].type != STRING) {
+		const bool isList = args[1].type == ARRAY;
+		net->add(type, Common::String(), isList ? kNetBadParameter : kNetStringExpected);
+		failCall(args, isList ? "Invalid parameter" : "String expected");
+		return;
+	}
 
+	Common::String url = *args[0].u.s;
 	// Another argument may be a list of values, or already the kind of the line ends
 	if (args.size() >= 2 && args[1].type == PARRAY) {
 		Common::String query;
@@ -474,9 +501,17 @@ void NetLingoXtra::m_getNetText(int nargs) {
 		url += "?" + query;
 	}
 
-	const int id = net->add(kNetText, url);
+	const int id = net->add(type, url);
 	net->start(id);
 	g_lingo->push(id);
+}
+
+void NetLingoXtra::m_getNetText(int nargs) {
+	getFromNet(kNetText, nargs);
+}
+
+void NetLingoXtra::m_getNetByteArray(int nargs) {
+	getFromNet(kNetByteArray, nargs);
 }
 
 void NetLingoXtra::m_postNetText(int nargs) {
@@ -487,9 +522,37 @@ void NetLingoXtra::m_postNetText(int nargs) {
 	const Common::String url = *args[0].u.s;
 
 	// Only servers take data
-	const int id = net->add(kNetText, url, isRemote(url) ? 0 : kNetNotSupported);
-	if (isRemote(url))
+	int error = isRemote(url) ? 0 : kNetNotSupported;
+	if (args.size() < 2)
+		error = kNetTwoArgsExpected;
+	else if (args[1].type != STRING && args[1].type != PARRAY)
+		error = kNetBadParameter;
+
+	const int id = net->add(kNetText, error ? Common::String() : url, error);
+	if (!error)
 		net->start(id);
+	g_lingo->push(id);
+}
+
+void NetLingoXtra::m_postNetByteArray(int nargs) {
+	const Common::Array<Datum> args = popArgs(nargs);
+	if (!isStringArg(kNetByteArray, args))
+		return;
+
+	const Common::String url = *args[0].u.s;
+	int id;
+	if (args.size() != 2) {
+		id = net->add(kNetByteArray, Common::String(), kNetTwoArgsExpected);
+	} else if (args[1].type != PARRAY && !LingoByteArray::toByteArray(args[1])) {
+		// Ends without an error
+		id = net->add(kNetNothing, Common::String());
+		net->find(id)->isDone = true;
+	} else {
+		id = isRemote(url) ? net->add(kNetByteArray, url) : net->add(kNetByteArray, Common::String(), kNetNotSupported);
+		if (isRemote(url))
+			net->start(id);
+	}
+
 	g_lingo->push(id);
 }
 
@@ -508,7 +571,7 @@ void NetLingoXtra::m_downloadNetThing(int nargs) {
 		return;
 
 	if (args.size() < 2) {
-		failCall(kWrongType, "Two parameters expected");
+		failCall(args, "Two parameters expected");
 		return;
 	}
 
@@ -517,7 +580,7 @@ void NetLingoXtra::m_downloadNetThing(int nargs) {
 
 	if (args[1].type != STRING) {
 		net->add(kNetDownload, Common::String(), kNetStringExpected);
-		failCall(kWrongType, "String expected");
+		failCall(args, "String expected");
 		return;
 	}
 
@@ -591,8 +654,20 @@ void NetLingoXtra::m_netError(int nargs) {
 }
 
 void NetLingoXtra::m_netTextResult(int nargs) {
-	const NetLingoXtraObject::Operation *op = popOperation(nargs);
+	NetLingoXtraObject::Operation *op = popOperation(nargs);
+	if (op && op->isDone && op->type != kNetByteArray)
+		op->counter = 0;
 	g_lingo->push(op && op->isDone ? op->text : Common::String());
+}
+
+void NetLingoXtra::m_netByteArrayResult(int nargs) {
+	NetLingoXtraObject::Operation *op = popOperation(nargs);
+	if (!op || !op->isDone) {
+		g_lingo->push(Datum(new ByteArrayObject()));
+		return;
+	}
+	op->counter = 0;
+	g_lingo->push(Datum(new ByteArrayObject(op->data.data(), op->data.size())));
 }
 
 void NetLingoXtra::m_netMime(int nargs) {
@@ -605,7 +680,7 @@ XOBJSTUB(NetLingoXtra::m_netLastModDate, Common::String())
 void NetLingoXtra::m_getStreamStatus(int nargs) {
 	const Common::Array<Datum> args = popArgs(nargs);
 	if (args.size() > 1) {
-		failCall(kWrongCount, "Wrong number of parameters");
+		failCall(args, "Wrong number of parameters");
 		return;
 	}
 
@@ -618,10 +693,12 @@ void NetLingoXtra::m_getStreamStatus(int nargs) {
 		state = "Error";
 		error = kNetNotStreaming;
 	} else if (const NetLingoXtraObject::Operation *op = net->find(args.empty() ? net->_lastID : args[0].asInt())) {
-		url = op->url;
-		state = !op->isDone ? "Connecting" : op->error ? "Error" : "Complete";
-		bytesSoFar = bytesTotal = op->bytes;
-		error = getErrorValue(op);
+		if (op->type != kNetNothing) {
+			url = op->url;
+			state = !op->isDone ? "Connecting" : op->error ? "Error" : "Complete";
+			bytesSoFar = bytesTotal = op->bytes;
+			error = getErrorValue(op);
+		}
 	}
 
 	Datum result = newPropList();
@@ -637,13 +714,13 @@ void NetLingoXtra::m_getStreamStatus(int nargs) {
 void NetLingoXtra::m_tellStreamStatus(int nargs) {
 	const Common::Array<Datum> args = popArgs(nargs);
 	if (args.size() > 1) {
-		failCall(kWrongCount, "One parameter expected");
+		failCall(args, "One parameter expected");
 		return;
 	}
 
 	if (!args.empty()) {
 		if (args[0].type != INT && args[0].type != FLOAT) {
-			failCall(kWrongType, "Integer expected");
+			failCall(args, "Integer expected");
 			return;
 		}
 
@@ -662,7 +739,7 @@ void NetLingoXtra::m_urlEncode(int nargs) {
 	const Common::Array<Datum> args = popArgs(nargs);
 	Common::String result;
 	if (!args.empty() && !encodeData(args, 0, result)) {
-		failCall(kWrongType, "Invalid parameter");
+		failCall(args, "Invalid parameter");
 		return;
 	}
 	g_lingo->push(result);
@@ -672,11 +749,11 @@ void NetLingoXtra::m_urlEncode(int nargs) {
 static void sendToBrowser(int nargs, bool isStatus) {
 	const Common::Array<Datum> args = popArgs(nargs);
 	if (args.empty())
-		failCall(kWrongCount, "One parameter expected");
+		failCall(args, "One parameter expected");
 	else if (args[0].type != STRING)
-		failCall(kWrongType, "String expected");
+		failCall(args, "String expected");
 	else if (isStatus && g_director->getVersion() < 1100)
-		g_lingo->push(kWrongType);
+		g_lingo->push(getFailure(args));
 	else
 		g_lingo->push(Datum());
 }
@@ -702,7 +779,7 @@ void NetLingoXtra::m_cacheSize(int nargs) {
 	const Common::Array<Datum> args = popArgs(nargs);
 	if (!args.empty()) {
 		if (args[0].type != INT && args[0].type != FLOAT) {
-			failCall(kWrongType, "Integer expected");
+			failCall(args, "Integer expected");
 			return;
 		}
 
@@ -738,7 +815,7 @@ void NetLingoXtra::m_proxyServer(int nargs) {
 		return;
 
 	if (args.empty()) {
-		failCall(kWrongCount, "Wrong number of parameters");
+		failCall(args, "Wrong number of parameters");
 		return;
 	}
 
@@ -746,7 +823,7 @@ void NetLingoXtra::m_proxyServer(int nargs) {
 	const bool isStop = protocol.equalsIgnoreCase("stop");
 	const bool isFtp = protocol.equalsIgnoreCase("ftp");
 	if (!isStop && !isFtp && !protocol.equalsIgnoreCase("http")) {
-		failCall(kWrongType, "Symbol expected");
+		failCall(args, "Symbol expected");
 		return;
 	}
 
@@ -761,11 +838,13 @@ void NetLingoXtra::m_proxyServer(int nargs) {
 		if (second.equalsIgnoreCase("port"))
 			g_lingo->push(proxy.port);
 		else
-			failCall(-2147483646, "Symbol expected");
+			failCall(args, "Symbol expected");
+	} else if (args.size() > 3) {
+		failCall(args, "Wrong number of parameters");
 	} else if (args[1].type != STRING) {
-		failCall(kWrongType, "String expected");
+		failCall(args, "String expected");
 	} else if (args[2].type != INT && args[2].type != FLOAT) {
-		failCall(kWrongType, "Integer expected");
+		failCall(args, "Integer expected");
 	} else {
 		proxy.address = *args[1].u.s;
 		proxy.port = args[2].asInt();
@@ -788,7 +867,7 @@ void NetLingoXtra::m_browserName(int nargs) {
 		net->_browserName = *args[0].u.s;
 		g_lingo->push(Datum());
 	} else {
-		failCall(kWrongType, "String expected");
+		failCall(args, "String expected");
 	}
 }
 

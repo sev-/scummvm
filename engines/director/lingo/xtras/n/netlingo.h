@@ -26,19 +26,23 @@ namespace Director {
 
 enum NetLingoOperation {
 	kNetText,
+	kNetByteArray,
 	kNetPreload,
 	kNetDownload,
-	kNetMovie
+	kNetMovie,
+	kNetNothing	// Data of a wrong type were to be sent
 };
 
 // Results of netError()
 enum NetLingoError {
+	kNetBadParameter = 1,
 	kNetFileNotFound = 6,
 	kNetCannotWrite = 7,
 	kNetMovieNotFound = 20,
 	kNetNotStreaming = 900,
 	kNetStringExpected = 2012,
 	kNetOneArgExpected = 2017,
+	kNetTwoArgsExpected = 2018,
 	kNetNoConnection = 4146,
 	kNetNotSupported = 4159	// FTP, and posting to a file
 };
@@ -57,10 +61,11 @@ public:
 		Common::String url;
 		Common::String label;
 		Common::String text;
+		Common::Array<byte> data;
 		Common::String mime;
 		int bytes = 0;
 		int error = 0;
-		int counter = 6;	// Completed operations are forgotten after some new ones
+		int counter = 6;	// Completed operations are forgotten after so many new ones, or the next one if the result was read
 		bool isDone = false;
 		Window *window = nullptr;	// Where it was started
 	};
@@ -77,6 +82,7 @@ public:
 
 	Operation *find(int id);
 	int add(NetLingoOperation type, const Common::String &url, int error = 0);
+	void forgetCompleted();
 	void start(int id, const Common::String &target = Common::String());
 	void service();
 	void report(const Common::String &url, const char *state, int error);
@@ -131,6 +137,9 @@ void m_tellStreamStatus(int nargs);
 void m_postNetText(int nargs);
 void m_getStreamStatus(int nargs);
 void m_urlEncode(int nargs);
+void m_getNetByteArray(int nargs);
+void m_postNetByteArray(int nargs);
+void m_netByteArrayResult(int nargs);
 
 } // End of namespace NetLingoXtra
 
