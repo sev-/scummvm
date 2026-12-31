@@ -298,6 +298,7 @@ struct LingoEvent {
 	int behaviorIndex;
 	AbstractObject *scriptInstance;
 	uint16 loopSpriteId = 0;	// The script is of this sprite in the film loop of the channel
+	bool isForPressed = false;	// Released before the scripts of mouseDown were done
 	uint16 key = 0;	// Of a key event, more keys can follow before it is processed
 	int keyCode = 0;
 	Common::KeyState keyState;

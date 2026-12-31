@@ -311,6 +311,7 @@ public:
 	void processFocusEvent(bool isActive);
 	int getMacTicks();
 	Common::Array<Common::Event> _injectedEvents;
+	uint32 _eventRound = 1;	// Counts the calls of processSysEvents() which have read all events
 
 	// game-quirks.cpp
 	bool lingoOpenWrapper(const char *target, Common::Platform platform, const Common::String &whichApplication, const Common::String &whichDocument);

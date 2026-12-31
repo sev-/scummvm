@@ -242,6 +242,11 @@ public:
 	int _consumedEventId = 0;	// The last one which a behavior did not pass on
 	int _jumpedEventId = 0;	// The same, but its handler jumped and can still pass it on
 	int _inputEventId = 0;	// The one which runs now or ran last
+	bool isPressOpen() const;
+	int _openPressId = 0;	// The last mouseDown, see isPressOpen()
+	uint32 _closedPressRound = 0;	// DirectorEngine::_eventRound when its script jumped
+	uint16 _openPressSpriteId = 0;
+	bool _isPressStopped = false;	// By the mouseDownScript, then only the frame gets the release
 	Common::Queue<LingoEvent> _inputEventQueue;
 
 

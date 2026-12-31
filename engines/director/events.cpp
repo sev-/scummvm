@@ -148,6 +148,8 @@ bool DirectorEngine::processSysEvents(bool captureClick, bool skipWindowManager)
 		}
 	}
 
+	_eventRound++;
+
 	return false;
 }
 
@@ -503,7 +505,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 
 			if (ev == kEventMouseUp && g_director->getVersion() >= 700)
 				TextXtra::handleMouse(_lastClickedSpriteId, pos, false);
-			if (g_director->getVersion() >= 600 && _lastClickedSpriteId && _lastClickedSpriteId != spriteId)
+			if (g_director->getVersion() >= 600 && _lastClickedSpriteId && _lastClickedSpriteId != spriteId && !_isPressStopped && !(isPressOpen() && ev == kEventMouseUp))
 				processInputEvent(kEventMouseUpOutSide, _lastClickedSpriteId, pos);
 			result = processInputEvent(ev, 0, pos);
 

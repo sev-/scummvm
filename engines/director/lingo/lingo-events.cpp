@@ -150,7 +150,9 @@ LoopSprite Movie::getEventLoopSprite(const LingoEvent &event) {
 		break;
 
 	default:
-		if (event.mousePos != Common::Point(-1, -1))
+		if (event.isForPressed)
+			found = _pressedLoopSprite;
+		else if (event.mousePos != Common::Point(-1, -1))
 			_score->getLoopSpriteFromPos(event.channelId, event.mousePos, false, found);
 		break;
 	}
@@ -180,13 +182,16 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 		if (g_director->getVersion() < 400)
 			spriteId = _score->getActiveSpriteIDFromPos(event.mousePos);
 		else
-			spriteId = _score->getMouseSpriteIDFromPos(event.mousePos);
+			spriteId = event.isForPressed ? event.channelId : _score->getMouseSpriteIDFromPos(event.mousePos);
 
 		debugC(3, kDebugEvents, "Movie::resolveScriptEvent(%s): id: %d sourceType: %s, handlerType: %s, pos: [%d, %d], spriteId: %d",
 			leventType2str(event.event), event.eventId, scriptType2str(event.scriptType),
 			eventHandlerSourceType2str(event.eventHandlerSourceType), event.mousePos.x, event.mousePos.y, spriteId);
 
-		if (event.event == kEventMouseDown || event.event == kEventRightMouseDown) {
+		if (event.eventHandlerSourceType == kPrimaryHandler && (event.event == kEventMouseDown || event.event == kEventRightMouseDown)) {
+			_isPressStopped = false;
+
+			// Only once, the first script can already move the sprites
 			_lastClickedSpriteId = _clickOn = _finalClickOn = spriteId; // the clickOn
 			_score->getLoopSpriteFromPos(spriteId, event.mousePos, false, _pressedLoopSprite);
 
@@ -201,7 +206,7 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			}
 		} else 	if (event.event == kEventMouseUp || event.event == kEventRightMouseUp) {
 			// Do not override when clicked on Score. It needs a pressed sprite since D4, since D7 it stays that one
-			if (spriteId && (_vm->getVersion() < 400 || (_vm->getVersion() < 700 && _currentMouseDownChannelId))) {
+			if (spriteId && (_vm->getVersion() < 400 || (_vm->getVersion() < 700 && _currentMouseDownChannelId && !_isPressStopped))) {
 				_lastClickedSpriteId = spriteId;
 				LoopSprite released;
 				_clickOn = _score->getLoopSpriteFromPos(spriteId, event.mousePos, false, released) ? released.channelId : spriteId;
@@ -209,6 +214,11 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 		}
 
 	}
+	// The mouseDownScript has waited for the release, and then stopped the press
+	if (event.isForPressed && _isPressStopped && (event.eventHandlerSourceType == kSpriteHandler ||
+			event.eventHandlerSourceType == kCastHandler || event.eventHandlerSourceType == kXtraHandler))
+		return;
+
 	// Very occasionally, we want to specify an event with a channel ID
 	// rather than infer it from the position. Allow it to override.
 	if (event.channelId == 0) {
@@ -249,10 +259,8 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 					_lastDragPos = Common::Point(-1, -1);
 				}
 
-				// In the case of clicking the mouse, it is possible for a mouseDown action to
-				// change the cast member underneath. on mouseUp should always load the cast
-				// script for the original cast member, not the new one.
 				_currentMouseDownChannelId = event.channelId;
+				_openPressSpriteId = event.channelId;
 				_currentMouseDownCastID = _score->_channels[event.channelId]->_sprite->_castId;
 				_currentMouseDownSpriteScriptID = _score->_channels[event.channelId]->_sprite->_scriptId;
 
@@ -266,6 +274,7 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				_draggingSpriteOffset = Common::Point(0, 0);
 				_currentDraggedChannel = nullptr;
 				_currentMouseDownChannelId = 0;
+				_openPressSpriteId = 0;
 
 				_currentMouseDownCastID = CastMemberID();
 				_currentMouseDownSpriteScriptID = CastMemberID();
@@ -443,35 +452,32 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			// Cast script
 			// A strange quirk; if we're in a mouseDown event, Director will test
 			// at runtime to find out whatever is under the mouse and use that.
-			// If we're in a mouseUp event, Director will use whatever was
-			// discovered -at the very beginning- of the mouseDown event chain.
-			// This means e.g. the cast member can be swapped out from underneath in
-			// the mouseDown sprite script and the event passed down, which
-			// will mean the old cast member cast script does not get a mouseDown
-			// call, but it -does- get a mouseUp call.
-			// A bit unhinged, but we have a test that proves Director does this,
-			// so we have to do it too.
+			// The same goes for mouseUp. But if the scripts of mouseDown have waited for it,
+			// Director 4 to 6 use the member which was pressed.
 			//
 			// mouseEnter and mouseLeave events should also defer to the value of channelId.
 			CastMemberID targetCast = _currentMouseDownCastID;
 
-			// Released on another sprite or none. If the script went to a frame without
-			// the pressed sprite, its cast member still gets the mouseUp before D6
-			bool isElsewhere = false;
-			if ((event.event == kEventMouseUp || event.event == kEventRightMouseUp) && _vm->getVersion() >= 400 && _currentMouseDownChannelId && event.channelId != _currentMouseDownChannelId) {
+			// If the script went to a frame without the pressed sprite, its cast member
+			// still gets the mouseUp before D6
+			bool isReleased = false;
+			if ((event.event == kEventMouseUp || event.event == kEventRightMouseUp) && _vm->getVersion() >= 400 && _currentMouseDownChannelId) {
 				const Sprite *pressed = _score->getSpriteById(_currentMouseDownChannelId);
-				isElsewhere = _vm->getVersion() >= 600 || (pressed && pressed->_castId.member);
+				if (event.channelId == _currentMouseDownChannelId)
+					isReleased = _vm->getVersion() >= 700 || !(event.isForPressed || _currentMouseDownSpriteImmediate);
+				else
+					isReleased = _vm->getVersion() >= 600 || (pressed && pressed->_castId.member);
 			}
 
 			const LoopSprite loopSprite = getEventLoopSprite(event);
 			if ((event.event == kEventMouseUp || event.event == kEventRightMouseUp) && loopSprite.channelId != _pressedLoopSprite.channelId)
-				isElsewhere = true;
+				isReleased = true;
 			if ((event.event == kEventKeyUp) || (event.event == kEventKeyDown))
 				targetCast = _currentKeyDownCastID;
 			if ((event.event == kEventMouseDown) || (event.event == kEventRightMouseDown) ||
 				(event.event == kEventMouseEnter) || (event.event == kEventMouseLeave) || (event.event == kEventMouseWithin) ||
 				(event.event == kEventEnterFrame) || (event.event == kEventExitFrame) ||
-				(event.event == kEventCuePassed) || (event.event == kEventMouseUpOutSide) || isElsewhere) {
+				(event.event == kEventCuePassed) || (event.event == kEventMouseUpOutSide) || isReleased) {
 				if (!event.channelId)
 					return;
 				Sprite *sprite = _score->getSpriteById(event.channelId);
@@ -584,7 +590,8 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 	uint16 channelId = 0;
 	uint16 pointedSpriteId = 0;
 	// Without a pressed sprite the release only reaches the frame
-	const bool isReleaseOnly = (event == kEventMouseUp || event == kEventRightMouseUp) && !_currentMouseDownChannelId && !isImmediate;
+	const uint16 pressedId = isPressOpen() ? _openPressSpriteId : _currentMouseDownChannelId;
+	const bool isReleaseOnly = (event == kEventMouseUp || event == kEventRightMouseUp) && (!pressedId || _isPressStopped) && !isImmediate;
 
 	// In D6+ there are multiple behavors per sprite, find the sprite.
 	// prepareFrame is broadcast per channel, so for it targetId 0 means
@@ -638,7 +645,8 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 			queue.push(LingoEvent(event, eventId, kPrimaryHandler, true, pos));
 
 			// Key up and key down events can be sent to the channel with an active widget
-			if ((event == kEventKeyUp) || (event == kEventKeyDown)) {
+			// The mouseUp for a certain sprite is for the one whose mouseDown is not over
+			if ((event == kEventKeyUp) || (event == kEventKeyDown) || (event == kEventMouseUp)) {
 				channelId = targetId;
 			}
 		}
@@ -883,14 +891,33 @@ bool Movie::flushInputEvents() {
 		default:
 			_inputEventQueue.push(event);
 		}
+
+		if (event.eventId == _openPressId)
+			_openPressId = 0;
 	}
 
 	return result;
 }
 
+// If the button is up before the scripts of mouseDown are done, the pressed sprite gets the release,
+// wherever it and the mouse are
+bool Movie::isPressOpen() const {
+	return _openPressId && (!_closedPressRound || _closedPressRound == _vm->_eventRound);
+}
+
 void Movie::queueInputEvent(LEvent event, int targetId, Common::Point pos) {
 	Common::Queue<LingoEvent> queue;
+	const bool isForPressed = event == kEventMouseUp && isPressOpen();
+	if (isForPressed)
+		targetId = _openPressSpriteId;
 	queueEvent(queue, event, targetId, pos);
+
+	if (event == kEventMouseDown && _vm->getVersion() >= 400) {
+		_openPressId = _nextEventId;
+		_closedPressRound = 0;
+		_openPressSpriteId = _score->getMouseSpriteIDFromPos(pos);
+	}
+
 	// The scripts decide about it when all their lines have run, also those after a "go"
 	if (event == kEventKeyDown)
 		queue.push(LingoEvent(event, _nextEventId, kFieldHandler, true, pos));
@@ -905,6 +932,10 @@ void Movie::queueInputEvent(LEvent event, int targetId, Common::Point pos) {
 		el.key = _vm->_pressedKey;
 		el.keyCode = _vm->_pressedKeyCode;
 		el.keyState = _vm->_pressedKeyState;
+		el.isForPressed = isForPressed;
+
+		if (isForPressed && !el.channelId)
+			el.channelId = targetId;
 		_inputEventQueue.push(el);
 	}
 }
@@ -1024,6 +1055,8 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 
 	while (!queue.empty()) {
 		LingoEvent el = queue.pop();
+		if (isInputEvent && el.eventId > movie->_openPressId)
+			movie->_openPressId = 0;
 
 		if (sc->_playState == kPlayStopped && el.event != kEventStopMovie)
 			continue;
@@ -1124,6 +1157,8 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		movie->_handlerLoopChannel = _vm->getVersion() >= 700 ? loopChannel : 0;
 		bool completed = processEvent(el.event, el.scriptType, el.scriptId, isBehavior && el.loopSpriteId ? el.loopSpriteId : el.channelId, el.scriptInstance, &el.args);
 		movie->_handlerLoopChannel = prevLoopChannel;
+		if (queuedEvent == kEventMouseDown && el.eventHandlerSourceType == kPrimaryHandler && _vm->getVersion() >= 400)
+			movie->_isPressStopped = !_passEvent;
 		movie->_lastEventId[queuedEvent] = el.eventId;
 
 		const int consumedEventId = movie->_consumedEventId;
@@ -1178,10 +1213,17 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 			if (state && !state->callstack.empty()) {
 				_currentInputEvent = state->callstack.front()->sp;
 			}
+
+			// The jump looks at the waiting events, then the script is done in the original
+			if (!movie->_closedPressRound)
+				movie->_closedPressRound = _vm->_eventRound;
 			break;
 		}
 
 	}
+
+	if (isInputEvent && queue.empty())
+		movie->_openPressId = 0;
 
 	if (isClickOver)
 		movie->_clickOn = movie->_finalClickOn;
