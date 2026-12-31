@@ -63,6 +63,7 @@ MODULE_OBJS = \
 	flash/bitmap.o \
 	flash/edittext.o \
 	flash/filter.o \
+	flash/letters.o \
 	flash/movie.o \
 	flash/player.o \
 	flash/raster.o \

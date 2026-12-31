@@ -49,8 +49,9 @@ void Transform::concat(Transform next) {
 	dy = addRounded(old.dx * next.yx, old.dy * next.yy, isFlash8) + next.dy;
 }
 
-Common::Point32 Transform::apply(const Common::Point32 &point, int limit) const {
-	return Common::Point32(limitPlace(addRounded(xx * point.x, xy * point.y, isFlash8) + dx, limit), limitPlace(addRounded(yx * point.x, yy * point.y, isFlash8) + dy, limit));
+Common::Point32 Transform::apply(const Common::Point32 &point, int limit, int unit) const {
+	const double x = (double)point.x / unit, y = (double)point.y / unit;
+	return Common::Point32(limitPlace(addRounded(xx * x, xy * y, isFlash8) + dx, limit), limitPlace(addRounded(yx * x, yy * y, isFlash8) + dy, limit));
 }
 
 int Transform::getThickness(int width) const {
@@ -579,6 +580,15 @@ void Raster::addLayer(const Common::SharedPtr<Bitmap> &layer, const Common::Poin
 	addArea(blendMode == kBlendAlpha ? Common::Rect32(0, 0, getWidth(), getHeight()) : Common::Rect32(place.x, place.y, place.x + layer->width, place.y + layer->height), number);
 }
 
+void Raster::addCover(const Common::SharedPtr<Bitmap> &cover, const Common::Point32 &place, uint32 color) {
+	Paint paint;
+	paint.type = Paint::kCover;
+	paint.layer = cover;
+	paint.layerPlace = place;
+	paint.color = color;
+	addArea(Common::Rect32(place.x, place.y, place.x + cover->width, place.y + cover->height), addPaint(paint));
+}
+
 void Raster::addArea(const Common::Rect32 &area, uint paint) {
 	const int top = area.top * _scale, bottom = area.bottom * _scale;
 	addEdge(makeSegment(Common::Point32(area.left * _scale, top), Common::Point32(), Common::Point32(area.left * _scale, bottom), true), paint);
@@ -692,7 +702,8 @@ void Raster::getSides(const Paint &paint, const Common::Point32 &place, int &sid
 uint32 Raster::getColor(Paint &paint, int x, int y, int first) const {
 	if (paint.type == Paint::kColor)
 		return paint.color;
-	if (paint.type == Paint::kLayer) {
+
+	if (paint.type == Paint::kLayer || paint.type == Paint::kCover) {
 		const Bitmap *layer = paint.layer.get();
 		const int layerX = x - paint.layerPlace.x, layerY = y - paint.layerPlace.y;
 		return layerX >= 0 && layerY >= 0 && layerX < layer->width && layerY < layer->height ? layer->pixels[layerY * layer->width + layerX] : 0;
@@ -771,6 +782,13 @@ uint32 Raster::getColor(Paint &paint, int x, int y, int first) const {
 	paint.rowNumbers[x] = y;
 
 	return paint.row[x] = paint.ramp[CLIP(index, 0, 256)];
+}
+
+uint32 Raster::mix(Paint &paint, int x, int y, int first, uint32 below) const {
+	const uint32 color = getColor(paint, x, y, first);
+	if (paint.type != Paint::kCover)
+		return blend(color, below);
+	return blend(premultiply((color * (paint.color >> 24) / 255) << 24 | (paint.color & 0xffffff)), below);
 }
 
 void Raster::togglePaint(uint index, int direction) {
@@ -854,7 +872,7 @@ void Raster::addSpan(int left, int right, int y, Common::Array<uint32> &sums) {
 
 				for (int i = (int)stack.size() - 1; i >= 0; i--) {
 					goToGroup(stack[i]->group, levels);
-					levels.back().color = blend(getColor(*stack[i], pixel, y, left / _scale), levels.back().color);
+					levels.back().color = mix(*stack[i], pixel, y, left / _scale, levels.back().color);
 				}
 
 				goToGroup(0, levels);
@@ -862,7 +880,7 @@ void Raster::addSpan(int left, int right, int y, Common::Array<uint32> &sums) {
 			} else {
 				color = _isFlash8 ? _background : 0;
 				for (int i = (int)stack.size() - 1; i >= 0; i--)
-					color = blend(getColor(*stack[i], pixel, y, left / _scale), color);
+					color = mix(*stack[i], pixel, y, left / _scale, color);
 			}
 
 			isKnown = true;

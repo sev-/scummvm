@@ -74,6 +74,7 @@ enum TagType {
 	kTagFileAttributes = 69,
 	kTagPlaceObject3 = 70,
 	kTagDefineFontAlignZones = 73,
+	kTagCSMTextSettings = 74,
 	kTagDefineFont3 = 75,
 	kTagMetadata = 77,
 	kTagDefineFontName = 88
@@ -252,7 +253,7 @@ void Movie::readFont(Common::SWFReader &reader, const Common::SWFTag &tag, Chara
 
 	const bool isWide = flags & kWideOffsets;
 	if (tag.type == kTagDefineFont3)
-		font.glyphHeight *= 20;
+		font.glyphHeight *= font.glyphUnit = 20;
 	const uint32 offsetsPos = reader.pos(), end = tag.offset + tag.size;
 	Common::Array<uint32> offsets;
 	for (uint i = 0; (i < count || (tag.type == kTagDefineFont && (!i || i < offsets[0] / 2))) && reader.pos() < end; i++)
@@ -784,7 +785,28 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 			break;
 		}
 
-		case kTagDefineFontAlignZones:
+		case kTagDefineFontAlignZones: {
+			// The zones in it have no effect that could be seen
+			const uint16 id = reader.readUint16LE();
+			if (_characters.contains(id))
+				_characters[id]->weight = reader.readByte() >> 6;
+			break;
+		}
+
+		case kTagCSMTextSettings: {
+			const uint16 id = reader.readUint16LE();
+			if (!_characters.contains(id))
+				break;
+
+			AntiAlias &style = _characters[id]->editText.antiAlias;
+			const byte flags = reader.readByte();
+			style.isSoft = flags >> 6 == 1;
+			style.fit = flags >> 3 & 7;
+			style.thickness = reader.readFloatLE();
+			style.sharpness = reader.readFloatLE();
+			break;
+		}
+
 		case kTagDefineFontName:
 		case kTagProtect:
 		case kTagFileAttributes:

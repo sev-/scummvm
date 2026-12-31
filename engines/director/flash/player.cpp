@@ -1501,15 +1501,20 @@ void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Comm
 	}
 }
 
-void Player::drawText(Raster &raster, const Common::Array<TextRun> &runs, const Transform &own, const ColorTransform &colors, uint mask) {
+void Player::drawText(Raster &raster, const Common::Array<TextRun> &runs, const AntiAlias &style, const Transform &own, const ColorTransform &colors, uint mask) {
+	const bool isSoft = style.isSoft && raster._isFlash8 && !mask;
 	uint paint = mask;
+	uint32 color = 0;
 	for (auto &run : runs) {
-		if (run.hasNewColor && !mask)
-			paint = raster.addColor(colors.apply(run.color));
+		if (run.hasNewColor && !mask) {
+			color = run.color;
+			paint = raster.addColor(colors.apply(color));
+		}
+
 		if (!run.font || !paint)
 			continue;
 
-		const double scale = (double)run.height / run.font->glyphHeight;
+		const double scale = (double)run.height * run.font->glyphUnit / run.font->glyphHeight;
 		Transform place(scale, 0, 0, scale);
 		place.dx = run.place.x;
 		place.dy = run.place.y;
@@ -1517,15 +1522,19 @@ void Player::drawText(Raster &raster, const Common::Array<TextRun> &runs, const 
 		for (auto &glyph : run.glyphs) {
 			Transform toPicture = place;
 			toPicture.concat(own);
+
+			const Common::Point32 letterPlace((int)place.dx, (int)place.dy);
 			place.dx += glyph.width;
 			if (glyph.index >= run.font->glyphs.size())
+				continue;
+			if (isSoft && raster.addSoftLetter(run.font->glyphs[glyph.index], run.font->glyphHeight, run.height, letterPlace, own, style, run.font->weight, colors.apply(color)))
 				continue;
 
 			for (auto &path : run.font->glyphs[glyph.index].layers[0].paths) {
 				Common::Point32 from = path.from;
 				for (auto &edge : path.edges) {
 					if ((path.fill0 != 0) != (path.fill1 != 0))
-						raster.addGlyphEdge(toPicture.apply(makeSegment(from, edge.control, edge.to, !edge.isCurve)), paint);
+						raster.addGlyphEdge(toPicture.apply(makeSegment(from, edge.control, edge.to, !edge.isCurve), run.font->glyphUnit), paint);
 					from = edge.to;
 				}
 			}
@@ -1537,7 +1546,7 @@ void Player::drawCharacter(Raster &raster, const Character &character, uint16 ra
 	if (character.type == Character::kText) {
 		Transform own = character.textMatrix;
 		own.concat(transform);
-		drawText(raster, character.runs, own, colors, mask);
+		drawText(raster, character.runs, character.editText.antiAlias, own, colors, mask);
 	} else if (character.canBeDrawn())
 		drawShape(raster, character.shape, character.type == Character::kMorphShape ? &character.endShape : nullptr, ratio, transform, colors, mask);
 }
@@ -1557,6 +1566,8 @@ static void addRect(Raster &raster, const Common::Rect32 &rect, const Transform 
 
 void Player::drawTextField(Raster &raster, TextField &field, bool hasFocus, const Transform &transform, const ColorTransform &colors, uint mask) {
 	const EditText &style = field._style;
+	AntiAlias antiAlias = style.antiAlias;
+	antiAlias.isSoft &= style.hasOutlines;
 	const Common::Rect32 bounds = field.getBounds();
 	if (style.hasBackground)
 		addRect(raster, bounds, transform, mask ? mask : raster.addColor(colors.apply(style.backgroundColor)), false);
@@ -1578,7 +1589,7 @@ void Player::drawTextField(Raster &raster, TextField &field, bool hasFocus, cons
 		raster.setMask(ownMask);
 	}
 
-	drawText(raster, field.getVisibleRuns(), own, colors, mask);
+	drawText(raster, field.getVisibleRuns(), antiAlias, own, colors, mask);
 	const Common::Array<Common::Rect32> areas = hasFocus && !mask ? field.getSelection() : Common::Array<Common::Rect32>();
 	if (field._anchor != field._caret && !areas.empty()) {
 		// White on black
@@ -1592,7 +1603,7 @@ void Player::drawTextField(Raster &raster, TextField &field, bool hasFocus, cons
 		for (auto &run : runs)
 			run.color = 0xffffffff;
 
-		drawText(raster, runs, own, ColorTransform(), 0);
+		drawText(raster, runs, antiAlias, own, ColorTransform(), 0);
 		raster.setMask(fieldMask);
 	} else if (!areas.empty() && style.isInput) {
 		// It blinks in the original, but without any rhythm

@@ -289,7 +289,8 @@ void TextField::measure(const TextFormat &format, int &ascent, int &descent) con
 	const Character *font = _movie.findFont(format, _style.hasOutlines);
 	if (!font)
 		return;
-	ascent = MAX(ascent, (int)round((double)font->ascent * format.height / font->glyphHeight));
+	const double exact = (double)font->ascent * format.height / font->glyphHeight;
+	ascent = MAX(ascent, (int)(_movie.isFlash8() ? floor(exact) : round(exact)));
 	descent = MAX(descent, (int)round((double)font->descent * format.height / font->glyphHeight));
 }
 

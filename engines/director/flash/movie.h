@@ -151,6 +151,19 @@ struct TextFormat {
 	Common::String url;
 };
 
+// Letters with soft edges, Flash 8+
+struct AntiAlias {
+	enum Fit {
+		kNoFit,
+		kPixelFit,
+		kSubpixelFit
+	};
+
+	bool isSoft = false;
+	int fit = kPixelFit;
+	float thickness = 0, sharpness = 0;
+};
+
 struct EditText {
 	enum AutoSize {
 		kNoAutoSize,
@@ -168,6 +181,7 @@ struct EditText {
 	bool isWrapped = false, isMultiline = false, isPassword = false, isInput = false, isSelectable = true, isHTML = false, hasOutlines = false;
 	bool hasBorder = false, hasBackground = false;
 	uint32 borderColor = 0xff000000, backgroundColor = 0xffffffff;
+	AntiAlias antiAlias;	// Also of other texts
 };
 
 enum ButtonStates {
@@ -232,9 +246,10 @@ struct Character {
 	Common::SWFMatrix textMatrix;
 	Common::Array<TextRun> runs;
 	Common::Array<Common::SWFShape> glyphs;
-	int glyphHeight = 1024;
+	int glyphHeight = 1024, glyphUnit = 1;	// The points of the letters can be in parts of a unit
 	Common::String fontName;
 	bool isBold = false, isItalic = false;
+	int weight = 0;		// From 0 for thin letters to 2
 	Common::Array<uint16> letters;	// Of each glyph
 	Common::Array<uint16> advances;
 	int ascent = 0, descent = 0;

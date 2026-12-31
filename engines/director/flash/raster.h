@@ -60,6 +60,7 @@ inline Common::Point32 average(const Common::Point32 &a, const Common::Point32 &
 	return Common::Point32((a.x + b.x) >> 1, (a.y + b.y) >> 1);
 }
 
+struct AntiAlias;
 struct ColorTransform;
 uint32 premultiply(uint32 color);
 uint32 blend(uint32 color, uint32 background);
@@ -98,8 +99,10 @@ struct Transform {
 	static double roundTo(double value, int parts = 65536) { return floor(value * parts + 0.5) / parts; }
 
 	void concat(Transform next);	// It follows after this one
-	Common::Point32 apply(const Common::Point32 &point, int limit = kMaxPlace) const;
-	ShapeSegment apply(const ShapeSegment &segment) const { return makeSegment(apply(segment.from), apply(segment.control), apply(segment.to), segment.isLine); }
+	Common::Point32 apply(const Common::Point32 &point, int limit = kMaxPlace, int unit = 1) const;	// The point is in parts of the unit
+	ShapeSegment apply(const ShapeSegment &segment, int unit = 1) const {
+		return makeSegment(apply(segment.from, kMaxPlace, unit), apply(segment.control, kMaxPlace, unit), apply(segment.to, kMaxPlace, unit), segment.isLine);
+	}
 	int getThickness(int width) const;
 	bool canInvert() const { return xx * yy != xy * yx; }
 	Transform getInverse() const;	// The identity if there is none
@@ -161,6 +164,9 @@ public:
 	uint addMask();
 	// A finished picture, one of its pixels for each of this one. It gets the colors
 	void addLayer(const Common::SharedPtr<Bitmap> &layer, const Common::Point32 &place, const ColorTransform &colors, int blendMode);
+	// A letter with soft edges, Flash 8+. The place is in the space of its text, the letter has this size for each
+	// em of the font. False if it is mirrored, then it looks as the others
+	bool addSoftLetter(const Common::SWFShape &letter, int emSize, double height, const Common::Point32 &place, const Transform &toPicture, const AntiAlias &style, int weight, uint32 color);
 
 	// What is added until its end is put together first, then it gets the colors and changes what is below
 	void beginGroup(int blendMode, const ColorTransform &colors = ColorTransform());
@@ -207,6 +213,7 @@ private:
 			kRadialGradient,
 			kBitmap,
 			kLayer,
+			kCover,		// Its layer tells how much of the color each pixel has
 			kMask
 		};
 
@@ -254,11 +261,13 @@ private:
 
 	uint addPaint(const Paint &paint);
 	void addArea(const Common::Rect32 &area, uint paint);	// In pixels
+	void addCover(const Common::SharedPtr<Bitmap> &cover, const Common::Point32 &place, uint32 color);
 	Transform getInverse(const Transform &toPicture, const Common::SWFMatrix &matrix, int steps) const;
 	Transform getExactInverse(const Transform &toPicture, const Transform &fill) const;
 	static uint32 getBitmapColor(const Paint &paint, const Common::Point32 &place);
 	void togglePaint(uint index, int direction);
 	bool isMasked(const Paint &paint) const;
+	uint32 mix(Paint &paint, int x, int y, int first, uint32 below) const;	// Puts it on this color
 	uint32 getColor(Paint &paint, int x, int y, int first) const;	// First is where this part of the row begins
 	static void getSides(const Paint &paint, const Common::Point32 &place, int &sideX, int &sideY);
 	void goToGroup(uint group, Common::Array<Level> &levels) const;

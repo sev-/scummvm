@@ -229,7 +229,7 @@ private:
 
 	bool hitClip(Raster &raster, const Common::SharedPtr<Clip> &clip, Transform transform, int x, int y, bool isButton, Common::SharedPtr<Clip> &hit);
 	void drawCharacter(Raster &raster, const Character &character, uint16 ratio, const Transform &transform, const ColorTransform &colors, uint mask);
-	void drawText(Raster &raster, const Common::Array<TextRun> &runs, const Transform &transform, const ColorTransform &colors, uint mask);
+	void drawText(Raster &raster, const Common::Array<TextRun> &runs, const AntiAlias &style, const Transform &transform, const ColorTransform &colors, uint mask);
 	void drawShape(Raster &raster, const Common::SWFShape &shape, const Common::SWFShape *endShape, uint16 ratio, const Transform &transform, const ColorTransform &colors, uint mask);
 	uint addFill(Raster &raster, const Common::SWFFillStyle &style, const Transform &transform, const ColorTransform &colors);
 
