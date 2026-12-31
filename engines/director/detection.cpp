@@ -112,6 +112,7 @@ public:
 		_flags = kADFlagMatchFullPaths | kADFlagCanPlayUnknownVariants | kADFlagUseExtraAsHint;
 
 		_fallback_blacklisted_names["Macromedia Projector"] = true;
+		_fallback_blacklisted_names["Adobe Projector"] = true;
 		_fallback_blacklisted_names["Projector Skeleton"] = true;
 		_fallback_blacklisted_names["Director Player"] = true;
 		_fallback_blacklisted_names["Projector"] = true;
@@ -158,8 +159,22 @@ static Director::DirectorGameDescription s_fallbackDesc = {
 };
 
 static char s_fallbacGameIdBuffer[256];
-static char s_fallbackFileNameBuffer[51];
+static char s_fallbackFileNameBuffer[256];
 static char s_fallbackExtraBuf[256];
+
+// Without extraInfo a title starts, it may have been added with its name or as "director"
+static void setFallbackName(Director::DirectorGameDescription *desc, ADDetectedGameExtraInfo **extraInfo, const Common::String &name) {
+	const Common::String gameId = AdvancedMetaEngineDetectionBase::sanitizeName(name.c_str(), name.size());
+	if (extraInfo != nullptr) {
+		*extraInfo = new ADDetectedGameExtraInfo;
+		(*extraInfo)->gameName = name;
+	} else if (!ConfMan.hasKey("gameid") || ConfMan.get("gameid") != gameId) {
+		return;
+	}
+
+	Common::strlcpy(s_fallbacGameIdBuffer, gameId.c_str(), sizeof(s_fallbacGameIdBuffer));
+	desc->desc.gameId = s_fallbacGameIdBuffer;
+}
 
 ADDetectedGame DirectorMetaEngineDetection::fallbackDetect(const FileMap &allFiles, const Common::FSList &fslist, ADDetectedGameExtraInfo **extraInfo) const {
 	// TODO: Handle Mac fallback
@@ -298,12 +313,10 @@ ADDetectedGame DirectorMetaEngineDetection::fallbackDetect(const FileMap &allFil
 			desc->version = 300;
 		}
 
-		strncpy(s_fallbackFileNameBuffer, fileName.c_str(), 50);
-		s_fallbackFileNameBuffer[50] = '\0';
+		Common::strlcpy(s_fallbackFileNameBuffer, fileName.c_str(), sizeof(s_fallbackFileNameBuffer));
 		desc->desc.filesDescriptions[0].fileName = s_fallbackFileNameBuffer;
 
 		Common::String extra;
-		Common::String sanitizedName;
 		Common::WinResources *exe = Common::WinResources::createFromEXE(&f);
 		if (exe) {
 			Common::WinResources::VersionInfo *versionInfo = exe->getVersionResource(1);
@@ -320,16 +333,8 @@ ADDetectedGame DirectorMetaEngineDetection::fallbackDetect(const FileMap &allFil
 					desc->version = versionInfo->fileVersion[0] * 100 + (versionInfo->fileVersion[1] >= 5 ? 50 : 0);
 
 				if (!_fallback_blacklisted_names.contains(fileDescription)) {
-					if (extraInfo != nullptr) {
-						*extraInfo = new ADDetectedGameExtraInfo;
-						(*extraInfo)->gameName = fileDescription;
-
-						sanitizedName = AdvancedMetaEngineDetectionBase::sanitizeName(fileDescription.c_str(), fileDescription.size());
-						Common::strlcpy(s_fallbacGameIdBuffer, sanitizedName.c_str(), sizeof(s_fallbacGameIdBuffer) - 1);
-						desc->desc.gameId = s_fallbacGameIdBuffer;
-
-						extra = Common::String::format("v%d.%d.%dr%d", versionInfo->fileVersion[0], versionInfo->fileVersion[1], versionInfo->fileVersion[2], versionInfo->fileVersion[3]);
-					}
+					setFallbackName(desc, extraInfo, fileDescription);
+					extra = Common::String::format("v%d.%d.%dr%d", versionInfo->fileVersion[0], versionInfo->fileVersion[1], versionInfo->fileVersion[2], versionInfo->fileVersion[3]);
 				}
 				delete versionInfo;
 			}
