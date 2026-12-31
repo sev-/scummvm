@@ -141,6 +141,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "cutemachine",		"The Cute machine" },
 	{ "cybergrannies",		"Cyber Grannies" },
 	{ "daedalus",			"The Daedalus Encounter" },
+	{ "darby",				"Darby My Dalmatian" },
 	{ "darkeye",			"The Dark Eye" },
 	{ "dazzeloids",			"Dazzeloids" },
 	{ "dcanyon",			"Devil's Canyon: A Dinamation Adventure" },
@@ -652,6 +653,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "bugbook",			"The Multimedia Bug Book" },
 	{ "calculusart3d",		"3-D Art for Calculus" },
 	{ "canelect",			"Exploring Canada's Electoral System" },
+	{ "canterbury",			"The Canterbury Tales (HCCS)" },
 	{ "cdphysics",			"CD Physics for Windows" },
 	{ "cell1",				"The Cell 1.0" },	// to accompany "The Cell: A Molecular Approach" by Geoffrey Cooper [ISBN 0-87893-115-5]
 	{ "cezanne",			"A is for ART, C is for Cezanne" },
@@ -672,6 +674,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "deltasbuilt",		"The House that Deltas Built" },
 	{ "digitalgriot",		"Digital Griot" }, // by Betye Saar [ISBN 1-58125-C29-0]
 	{ "dinos",				"Multimedia Dinosaurs" },
+	{ "dkladder12",			"DK Learning Ladder: Years 1 & 2" },
 	{ "dominionvol1",		"Dominion Tank Police - Volume 1: Acts I & II" },
 	{ "draculaterror",		"Dracula: Truth and Terror" },
 	{ "dynamichuman",		"The Dynamic Human: The 3D Guide to Anatomy and Physiology" },
@@ -681,6 +684,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "egypt",				"Egypt: Voyage to the Land of the Pharaohs" },
 	{ "einstein",			"The Ultimate Einstein" },
 	{ "elfascd",			"ELFAs CD - 1 september 1999" },
+	{ "emaths8",			"Heinemann Outcomes: eMaths 8 (CSF II)" },
 	{ "espanatomy",			"Anatomy & Physiology: The Unity of Form and Function" },
 	{ "explorers",			"Explorers of the New World" },
 	{ "explorespace1",		"Explore Space: The Solar System" },
@@ -777,7 +781,9 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "skieurope96",		"Ski Europe '96" },
 	{ "smithamerica",		"Smithsonian's America" },
 	{ "secretmind",			"Secrets of the Mind" },
+	{ "servingsentences",	"Serving Up Sentences" },
 	{ "siding",				"Sears Vinyl Siding Estimator" },
+	{ "skyworks",			"Skyworks" },
 	{ "sonysampler",		"Sony Music Sampler" },  // AKA "Sony CD Extra Sampler" (CPDP-000310)
 	{ "sourcesfaith",		"Sources of Faith: An Interactive Guide to Seven World Faiths" },
 	{ "steinwaytour",		"Steinway & Sons: An Interactive Factory Tour" },
@@ -1034,6 +1040,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "boulebill",			"Boule et Bill: Au Voleur!" },
 	{ "boitearire",			"La boîte à rire" },
 	{ "crusader2000",		"Croisades: Édition 2000" },
+	{ "enise",				"École Nationale d'Ingénieurs de Saint-Étienne" },
 	{ "fg25ans",			"25 Ans! Le CD-ROM de Fluide Glacial" },
 	{ "forestiajr",			"Forestia Révoltozoo" },
 	{ "guignols1",			"Les Guignols de l'Info ... LE JEU!" },
@@ -4087,6 +4094,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1("c64pack", "Demo", "C64DEMO.EXE", "0458e44d9ad4ae0d3a583ac4141d21ae", 1007517, 404),
 	WINDEMO1("c64pack", "Demo", "C64DEMO.EXE", "b8c1516451471394eb1c45839f9f15df", 699305, 404),
 
+	MACGAME1("canterbury", "", "CHAUCER/The Canterbury Tales", "67f572196550aedb1f9523d782022be0", 482582, 404),
+	MACGAME1("canterbury", "", "The Canterbury Tales", "67f572196550aedb1f9523d782022be0", 482582, 404),
+	WINGAME1t("canterbury", "", "CHAUCER/CHAUCER.EXE", "2b3b7f2c6c34bacef12371921358141a", 696979, 404),
+	WINGAME1t("canterbury", "", "CHAUCER.EXE", "2b3b7f2c6c34bacef12371921358141a", 696979, 404),
+
 	// Retail CD release from BeachWare, Inc.
 	// Windows version also has CASINO2.EXE (Casino! Basic) for low performance PCs
 	// Director-based AUTORUN.EXE launcher chooses between these options on Win9X
@@ -4283,6 +4295,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("dan", "", "xn--6ck8e", "ea646eccc9a53f44ce082459d4809a06", 484887, Common::JA_JPN, 404),
 	WINGAME2_l("dan", "", "DAN.EXE",  		 "1c0ff839ffc63cc21ce0017b5ad807ce", 740257,
 						  "WINMOV/OP01.DXR", "c654ab3dd5edbb0e9e4ac1a47d768e62", 1763612, Common::JA_JPN, 404),
+
+	WINGAME1t("darby", "", "DARBYPC/DARBY.EXE", "bd4c7c85d7cb2526f413a2585b82e80e", 694903, 404),
+	WINGAME1t("darby", "", "DARBY.EXE", "bd4c7c85d7cb2526f413a2585b82e80e", 694903, 404),
 
 	// From the Police Quest Collection
 	WINGAME1t("darylfgates", "", "INTERVEW.EXE", "8262bbad22daa2cdd9cf13ebba1b84ea", 1059729, 400),
@@ -6221,6 +6236,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("sensei", "", "Sensei", "r:6ab7bac3d8fe6bcf4da81750d7ca286c", 284374, 404),
 
+	MACGAME1("servingsentences", "", "ESL/Serving Up Sentences", "5d031a33c78f73c50c160cf80623e95b", 483490, 404),
+	MACGAME1("servingsentences", "", "Serving Up Sentences", "5d031a33c78f73c50c160cf80623e95b", 483490, 404),
+	WINGAME1t("servingsentences", "", "ESL/SRVGSNTS.EXE", "2b3b7f2c6c34bacef12371921358141a", 696959, 404),
+	WINGAME1t("servingsentences", "", "SRVGSNTS.EXE", "2b3b7f2c6c34bacef12371921358141a", 696959, 404),
+
 	// Found on "My Neighborhood"
 	MACGAME1("sfk", "D4", "Way Cool Demos!",	  "rt:c8b7fc42812480e31b6b8e7f0135ae1e", 483518, 404),
 	WINGAME1("sfk", "D4", "PCFILES/COOLDEMO.EXE", "t:01f547d454c961c17f0720f8f60c9ede",  719341, 404),
@@ -7298,6 +7318,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("delaware", "never mind the bollocks", "12never_mind_the_bollocks.exe", "bf6759ac50902409d53691d028705570", 2693444, 501),
 
 	WINDEMO1t("dimensionq", "Trailer", "DIMQ_31.EXE", "ec1a56c4d315fd851e248d9f92a92f71", 6502801, 500),
+
+	MACGAME1("dkladder12", "", "Learning Ladder Yrs 1&2 Folder/Learning Ladder Years 1 & 2", "4dda818cff850d7e14973a7f8b6ae477", 721197, 501),
+	MACGAME1("dkladder12", "", "Learning Ladder Years 1 & 2", "4dda818cff850d7e14973a7f8b6ae477", 721197, 501),
+	WINGAME1t("dkladder12", "", "DKSETUP/DKCODE/LLYR1&2.EXE", "95fdbd5bfbc94020ba54c365fe159b59", 2450149, 501),
+	WINGAME1t("dkladder12", "", "LLYR1&2.EXE", "95fdbd5bfbc94020ba54c365fe159b59", 2450149, 501),
 
 	WINGAME2t_l("docendoword", "", "START.EXE", "0fafa100061e60baf127c7b3be667b11", 3783947,
 							   "W4_2.APP", "996fd93d1afce53c2bca0664b64cead3", 932823, Common::SV_SWE, 500),
@@ -8453,6 +8478,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("jslearn", "1997 D5 Demo", "PREV16.EXE", "7856121c08f2ba652ab19dc9ed87a5fb", 948507, 500),
 	WINGAME1t("jslearn", "1997 D5 Demo", "PREV32.EXE", "2ff7112568f58659f263a49718214ca2", 1411369, 501),
 
+	WINGAME1t_l("maria", "Disc 2", "MARIA2.EXE", "7fd260f669d693075a8e9acae9a821da", 1721269, Common::JA_JPN, 500),
+
 	WINGAME1t("mmmath3", "", "INTRO163.EXE", "3fd59d80a406becf5cd9b6e3eceb8f03", 1039029, 501),
 
 	WINDEMO1t("musicbox", "v1.1 Demo", "MBOXDEMO.EXE", "fcad89ce7132cee0703d5c0cac68ef3b", 1091967, 500),
@@ -8482,6 +8509,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("sauniverse", "68K", "UNIV68K", "bceaaf57579547c4f103fb25b2d98429", 705357, 500),
 
 	WINGAME1t("secretsquirrel", "", "DECODER.EXE", "ac309b5f919c37a7d47c92678fa5d588", 1711547, 500),
+
+	MACGAME1("skyworks", "sPhere, Beta 0.5", "sPhere/sPhere Projector", "6b2562d6449cec08123046cf4d7fbb24", 721521, 500),
+	MACGAME1("skyworks", "sPhere, Beta 0.5", "sPhere Projector", "6b2562d6449cec08123046cf4d7fbb24", 721521, 500),
+	MACGAME1("skyworks", "sPhiral, Beta 0.5", "sPhiral/sPhiral Projector", "6b2562d6449cec08123046cf4d7fbb24", 721521, 500),
+	MACGAME1("skyworks", "sPhiral, Beta 0.5", "sPhiral Projector", "6b2562d6449cec08123046cf4d7fbb24", 721521, 500),
 
 	WINDEMO1t("slamdunktyping", "Demo", "SLAM16/SLAMDUNK.EXE", "e1b33e2542a98cc9a195e5f516c33b24", 2664907, 500),
 	WINDEMO1t("slamdunktyping", "Demo", "SLAMDUNK.EXE", "e1b33e2542a98cc9a195e5f516c33b24", 2664907, 500),
@@ -8924,6 +8956,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("egwendy", "", "wcsup.dll", "t:cf595fd98c2fd789217acbf97f03a724", 2037619, 600),
 
 	WINDEMO1_l("engl", "Demo", "ENGL.EXE", "t:ec6f8faa1f530a09e1b2fb79fcb4ae9a", 13304811, Common::RU_RUS, 600),
+
+	MACGAME1_l("enise", "", "ENISE MAC", "2d8ddea1ca2ffe36e4e4ad6d75139e23", 1031544, Common::FR_FRA, 650),
+	WINGAME1t_l("enise", "Windows 95", "ENISEW95.EXE", "a24310c23786f7c68ab5b69ebb2ebed3", 1917163, Common::FR_FRA, 650),
+	WINGAME1t_l("enise", "Windows 3.1", "ENISEW31.EXE", "02a75a261d698bb40c8aea24d89660e2", 1477089, Common::FR_FRA, 650),
 
 	// Essential Study Partner software
 	// Bundled with the textbook "Anatomy & Physiology: The Unity of Form and Function"
@@ -10000,6 +10036,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("electro", "", "Electro.exe", "t:df787ac8bdec095a5d45976ce1568d6d", 174066, 702),
 
 	WINGAME1t("elfascd", "", "Inledning.exe", "f8b837454677411e751f7a774f1bec14", 2427558, 700),
+
+	WINGAME1t("emaths8", "", "emaths8.exe", "470d88160452f2a22de1a6c04ce9dbf0", 7741236, 702),
 
 	// Shockwave movie found on the CD Especial from Pc Pro magazine Nº1 (2000) published by Larpress, Madrid
 	SHKGAME1_l("encartaatlas2000", "Demo", "PT_EWIA.dcr", "659daa595626c56635519af2c18e2ad1", 2612035, Common::ES_ESP, 700),
