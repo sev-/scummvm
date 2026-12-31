@@ -55,6 +55,11 @@ int getMacFont(const Common::String &name) {
 	return -1;
 }
 
+// Director 8 for Mac numbers all fonts from 0x8001 in its files
+static bool isJapaneseFont(uint16 id) {
+	return (id & 0x4000) || (id >= 0x4000 && g_director->getLanguage() == Common::JA_JPN);
+}
+
 void Cast::loadFontMap(Common::SeekableReadStreamEndian &stream) {
 	if (stream.size() == 0)
 		return;
@@ -81,7 +86,7 @@ void Cast::loadFontMap(Common::SeekableReadStreamEndian &stream) {
 		// Map cast font ID to window manager font ID
 		FontMapEntry *entry = new FontMapEntry;
 		Graphics::MacFontManager *fontMan = _vm->_wm->_fontMan;
-		if (_vm->getPlatform() == Common::kPlatformMacintosh && id < 0x4000 && !font.empty()) {
+		if (_vm->getPlatform() == Common::kPlatformMacintosh && !isJapaneseFont(id) && !font.empty()) {
 			const int macFont = getMacFont(font);
 			entry->toFont = macFont != -1 ? macFont : fontMan->registerMissingFont(font, Graphics::kMacFontGeneva);
 		} else {
@@ -150,7 +155,7 @@ uint16 Cast::getMappedFont(uint16 id) const {
 		return Graphics::kMacFontChicago;
 
 	// Earlier ones draw a font which does not exist with Geneva, but it has no name
-	if (_vm->getPlatform() == Common::kPlatformMacintosh && _vm->getVersion() < 700 && id > 1 && id < 0x4000
+	if (_vm->getPlatform() == Common::kPlatformMacintosh && _vm->getVersion() < 700 && id > 1 && !isJapaneseFont(id)
 			&& getMacFont(_vm->_wm->_fontMan->getFontName(id)) == -1)
 		return _vm->_wm->_fontMan->registerMissingFont("", Graphics::kMacFontGeneva);
 	return id;
@@ -205,13 +210,13 @@ void Cast::loadFontMapV4(Common::SeekableReadStreamEndian &stream) {
 				font = fontMan->registerWindowsFont("System");
 				entry->remapChars = true;
 				entry->sizeMap.clear();
-			} else if (id < 0x4000 || fontMan->hasFont(mapped, true)) {
+			} else if (!isJapaneseFont(id) || fontMan->hasFont(mapped, true)) {
 				// Windows replaces unknown fonts with Arial, but Monaco has a fixed width
 				font = fontMan->registerWindowsFont(mapped.equalsIgnoreCase("Monaco") ? "Courier" : mapped);
 			}
 		} else if (getMacFont(mapped) != -1) {
 			font = getMacFont(mapped);
-		} else if (id < 0x4000) {
+		} else if (!isJapaneseFont(id)) {
 			font = fontMan->registerMissingFont(mapped, _vm->getVersion() < 700 ? Graphics::kMacFontGeneva : Graphics::kMacFontChicago);
 		}
 
@@ -716,7 +721,7 @@ bool Cast::mapsFontLetters(uint16 id, uint16 toFont) const {
 	const FontMapEntry *entry = _fontMap.getValOrDefault(id);
 	if (!entry)
 		return !_vm->_wm->_fontMan->isWindowsSymbolFont(toFont);
-	return entry->remapChars && (id < 0x4000 || _vm->getPlatform() != Common::kPlatformWindows);
+	return entry->remapChars && (!(id & 0x4000) || _vm->getPlatform() != Common::kPlatformWindows);
 }
 
 uint16 Cast::getFileFont(uint16 toFont, uint16 &fontSize, int oldId) {
