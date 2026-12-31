@@ -98,6 +98,14 @@ static ColorTransform readColors(Common::SWFReader &reader, bool hasAlpha) {
 	return colors;
 }
 
+// The letters of texts are found by their Unicode numbers
+static uint32 readLetter(Common::SWFReader &reader, bool isWide) {
+	if (isWide)
+		return reader.readUint16LE();
+	const byte letter = reader.readByte();
+	return letter < 128 ? letter : Common::String((char)letter).decode(Common::kWindows1252)[0];
+}
+
 static void readBytes(Common::SWFReader &reader, uint32 end, Common::Array<byte> &bytes) {
 	bytes.resize(end > reader.pos() ? end - reader.pos() : 0);
 	for (byte &value : bytes)
@@ -273,7 +281,7 @@ void Movie::readFont(Common::SWFReader &reader, const Common::SWFTag &tag, Chara
 
 	reader.seek(lettersPos);
 	for (uint i = 0; i < offsets.size(); i++)
-		font.letters.push_back(flags & kWideLetters ? reader.readUint16LE() : reader.readByte());
+		font.letters.push_back(readLetter(reader, flags & kWideLetters));
 	if (!(flags & kLayout))
 		return;
 
@@ -782,7 +790,7 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 			if (tag.type == kTagDefineFontInfo2)
 				reader.readByte();	// The language
 			for (uint i = 0; i < font.glyphs.size() && reader.pos() < tag.offset + tag.size; i++)
-				font.letters.push_back(flags & kWideLetters ? reader.readUint16LE() : reader.readByte());
+				font.letters.push_back(readLetter(reader, flags & kWideLetters));
 			break;
 		}
 
