@@ -56,6 +56,7 @@ struct W3DMaterial {
 	Math::Vector4d ambient, diffuse, specular, emissive;
 	float reflectivity = 0;
 	float opacity = 1;
+	bool isOpaque = false;		// Its shader is not transparent
 };
 
 enum W3DTextureType {
@@ -886,15 +887,16 @@ private:
 	struct MeshState;
 	struct ModelState;
 
-	bool loadMaterial(CIFXBitStreamX &stream);
+	bool loadMaterial(CIFXBitStreamX &stream, bool isNew);
 	bool loadTexture(CIFXBitStreamX &stream, const byte *data, uint32 size);
-	bool loadShader(CIFXBitStreamX &stream, bool isOld);
+	bool loadShader(CIFXBitStreamX &stream, bool isOld, bool isNew);
 	bool loadLight(CIFXBitStreamX &stream);
-	bool loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView = false);
+	bool loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView, bool isNew);
 	bool loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &states);
 	bool loadLod(CIFXBitStreamX &stream);
 	bool loadBones(CIFXBitStreamX &stream);
 	bool loadSyncTable(CIFXBitStreamX &stream, Common::Array<ModelState> &states);
+	bool loadTexCoords(CIFXBitStreamX &stream, Common::Array<ModelState> &states);
 	bool loadGeometry(CIFXBitStreamX &stream, Common::Array<ModelState> &states);
 	bool loadGeometryChange(CIFXBitStreamX &stream, const ModelState &model, MeshState &state, W3DMesh &mesh);
 	bool loadMotion(CIFXBitStreamX &stream);

@@ -42,16 +42,19 @@ namespace Director {
 
 enum {
 	kW3DBlockMaterial = 0xFFFFFF10,
+	kW3DBlockMaterialNew = 0xFFFFFF11,
 	kW3DBlockTexture = 0xFFFFFF20,
 	kW3DBlockTextureContinuation = 0xFFFFFF21,
 	kW3DBlockShaderOld = 0xFFFFFF30,
 	kW3DBlockShaderLitTexture = 0xFFFFFF36,
+	kW3DBlockShaderNew = 0xFFFFFF38,
 	kW3DBlockSyncTableOld = 0xFFFFFF44,
 	kW3DBlockModel = 0xFFFFFF45,
 	kW3DBlockGeometryOld = 0xFFFFFF46,
 	kW3DBlockSyncTable = 0xFFFFFF47,
 	kW3DBlockGeometry = 0xFFFFFF49,
 	kW3DBlockBones = 0xFFFFFF4B,
+	kW3DBlockTexCoords = 0xFFFFFF4E,
 	kW3DBlockLight = 0xFFFFFF50,
 	kW3DBlockMotionOld = 0xFFFFFF65,
 	kW3DBlockMotion = 0xFFFFFF67,
@@ -60,6 +63,10 @@ enum {
 	kW3DBlockModelNode = 0xFFFFFF72,
 	kW3DBlockViewNodeOld = 0xFFFFFF73,
 	kW3DBlockViewNode = 0xFFFFFF74,
+	kW3DBlockViewNodeNew = 0xFFFFFF75,
+	kW3DBlockLightNodeNew = 0xFFFFFF76,
+	kW3DBlockGroupNodeNew = 0xFFFFFF77,
+	kW3DBlockModelNodeNew = 0xFFFFFF78,
 	kW3DBlockMotionPlayerOld = 0xFFFFFF92,
 	kW3DBlockLod = 0xFFFFFF94,
 	kW3DBlockMotionPlayer = 0xFFFFFF96
@@ -133,6 +140,7 @@ struct W3DWorld::MeshState {
 	uint32 change = 0;
 	uint32 updatesRead = 0;
 	Common::Array<W3DUpdate> pendingUpdates;
+	Common::Array<Common::Array<Math::Vector2d> > texCoords;	// The exact ones, if there are any
 };
 
 struct W3DWorld::ModelState {
@@ -223,7 +231,8 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 
 		switch (type) {
 		case kW3DBlockMaterial:
-			ok = loadMaterial(stream);
+		case kW3DBlockMaterialNew:
+			ok = loadMaterial(stream, type == kW3DBlockMaterialNew);
 			break;
 
 		case kW3DBlockTexture:
@@ -232,11 +241,9 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 			break;
 
 		case kW3DBlockShaderOld:
-			ok = loadShader(stream, true);
-			break;
-
 		case kW3DBlockShaderLitTexture:
-			ok = loadShader(stream, false);
+		case kW3DBlockShaderNew:
+			ok = loadShader(stream, type == kW3DBlockShaderOld, type == kW3DBlockShaderNew);
 			break;
 
 		case kW3DBlockLight:
@@ -244,23 +251,24 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 			break;
 
 		case kW3DBlockGroupNode:
-			ok = loadNode(stream, kW3DNodeGroup);
+		case kW3DBlockGroupNodeNew:
+			ok = loadNode(stream, kW3DNodeGroup, false, type == kW3DBlockGroupNodeNew);
 			break;
 
 		case kW3DBlockLightNode:
-			ok = loadNode(stream, kW3DNodeLight);
+		case kW3DBlockLightNodeNew:
+			ok = loadNode(stream, kW3DNodeLight, false, type == kW3DBlockLightNodeNew);
 			break;
 
 		case kW3DBlockModelNode:
-			ok = loadNode(stream, kW3DNodeModel);
+		case kW3DBlockModelNodeNew:
+			ok = loadNode(stream, kW3DNodeModel, false, type == kW3DBlockModelNodeNew);
 			break;
 
 		case kW3DBlockViewNodeOld:
-			ok = loadNode(stream, kW3DNodeView, true);
-			break;
-
 		case kW3DBlockViewNode:
-			ok = loadNode(stream, kW3DNodeView);
+		case kW3DBlockViewNodeNew:
+			ok = loadNode(stream, kW3DNodeView, type == kW3DBlockViewNodeOld, type == kW3DBlockViewNodeNew);
 			break;
 
 		case kW3DBlockModel:
@@ -283,6 +291,10 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 			// fallthrough
 		case kW3DBlockGeometry:
 			ok = loadGeometry(stream, states);
+			break;
+
+		case kW3DBlockTexCoords:
+			ok = loadTexCoords(stream, states);
 			break;
 
 		case kW3DBlockMotionOld:
@@ -318,6 +330,11 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 	if (!finishModels(states))
 		return false;
 
+	for (auto &shader : _shaders)
+		for (const auto &material : _materials)
+			if (material.isOpaque && material.name.equalsIgnoreCase(shader->material))
+				shader->transparent = false;
+
 	// The motions and bones may be stored after their players
 	for (auto &node : _nodes) {
 		for (W3DMotionPlayer *player : { &node->keyframePlayer, &node->bonesPlayer }) {
@@ -343,7 +360,7 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 	return true;
 }
 
-bool W3DWorld::loadMaterial(CIFXBitStreamX &stream) {
+bool W3DWorld::loadMaterial(CIFXBitStreamX &stream, bool isNew) {
 	W3DMaterial material;
 	material.name = stream.ReadIFXStringX();
 	uint32 attributes = stream.ReadU32X();
@@ -362,6 +379,7 @@ bool W3DWorld::loadMaterial(CIFXBitStreamX &stream) {
 		material.opacity = stream.ReadF32X();
 
 	// Density and elasticity follow, not used
+	material.isOpaque = isNew && (attributes & 0x100);
 
 	_materials.push_back(material);
 	return true;
@@ -404,7 +422,7 @@ bool W3DWorld::loadTexture(CIFXBitStreamX &stream, const byte *data, uint32 size
 	return true;
 }
 
-bool W3DWorld::loadShader(CIFXBitStreamX &stream, bool isOld) {
+bool W3DWorld::loadShader(CIFXBitStreamX &stream, bool isOld, bool isNew) {
 	W3DShader shader;
 	shader.name = stream.ReadIFXStringX();
 	uint32 channels = stream.ReadU32X();
@@ -434,6 +452,9 @@ bool W3DWorld::loadShader(CIFXBitStreamX &stream, bool isOld) {
 		layer.textureTransform = readMatrix(stream);
 		layer.wrapTransform = readMatrix(stream);
 		layer.repeatU = layer.repeatV = stream.ReadU8X() != 0;
+
+		if (isNew)
+			stream.ReadU8X();	// Whether its coordinates are calculated
 		shader.layers.push_back(layer);
 	}
 
@@ -462,13 +483,20 @@ bool W3DWorld::loadLight(CIFXBitStreamX &stream) {
 	return true;
 }
 
-bool W3DWorld::loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView) {
+bool W3DWorld::loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView, bool isNew) {
 	W3DNode node;
 	node.type = type;
 	node.name = stream.ReadIFXStringX();
 	node.parent = stream.ReadIFXStringX();
 	node.userData.text = stream.ReadIFXStringX();
 	node.transform = readMatrix(stream);
+
+	if (isNew) {
+		node.pointAtFront = readVector3(stream);
+		stream.ReadF32X();
+		node.pointAtUp = readVector3(stream);
+		stream.ReadF32X();
+	}
 
 	switch (type) {
 	case kW3DNodeGroup:
@@ -687,6 +715,35 @@ bool W3DWorld::loadGeometry(CIFXBitStreamX &stream, Common::Array<ModelState> &s
 
 		if (isDone)
 			break;
+	}
+	return true;
+}
+
+// The geometry has only rounded texture coordinates, these are the exact ones
+bool W3DWorld::loadTexCoords(CIFXBitStreamX &stream, Common::Array<ModelState> &states) {
+	int index = find(_modelResources, stream.ReadIFXStringX());
+	if (index == -1 || stream.ReadU32X() != states[index].meshes.size())
+		return false;
+
+	for (auto &mesh : states[index].meshes) {
+		const uint32 numLayers = stream.ReadU32X();
+		const uint32 numVertices = stream.ReadU32X();
+		if (numLayers > 15 || numVertices > kMaxCount)
+			return false;
+
+		mesh.texCoords.resize(numLayers);
+
+		for (auto &layer : mesh.texCoords) {
+			stream.ReadU8X();	// Whether they are calculated
+			layer.clear();
+			layer.reserve(numVertices);
+
+			for (uint32 i = 0; i < numVertices && !stream.err(); i++) {
+				const float u = stream.ReadF32X();
+				const float v = stream.ReadF32X();
+				layer.push_back(Math::Vector2d(u, v));
+			}
+		}
 	}
 	return true;
 }
@@ -934,6 +991,10 @@ bool W3DWorld::finishModels(Common::Array<ModelState> &states) {
 
 			for (const auto &update : state.pendingUpdates)
 				mesh.faces[update.face].vertices[update.corner] = update.vertex;
+
+			for (uint k = 0; k < MIN(state.texCoords.size(), mesh.texCoords.size()); k++)
+				for (uint l = 0; l < MIN(state.texCoords[k].size(), mesh.texCoords[k].size()); l++)
+					mesh.texCoords[k][l] = state.texCoords[k][l];
 
 			// The number of vertices in the header is only a limit
 			if (mesh.faces.size() != state.numFaces) {
