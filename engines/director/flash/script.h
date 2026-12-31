@@ -97,6 +97,13 @@ struct Property {
 	bool isDeleted = false;
 };
 
+// Hears of new values of a property before they are set, and can change them
+struct Watch {
+	Common::String name;
+	Value function, data;
+	int depth = 0;		// Of calls in its own calls
+};
+
 // They live until nothing leads to them any more, see Script::collect()
 struct Object {
 	enum Kind {
@@ -131,6 +138,7 @@ struct Object {
 	Common::Array<Property> properties;	// In the order they were made
 	Common::HashMap<Common::String, uint> index;	// By names in lower case, those with the same one follow each other
 	Common::Array<Object *> interfaces;
+	Common::Array<Watch> watches;
 	bool isReached = false;
 	uint deleted = 0;
 };
@@ -276,6 +284,7 @@ public:
 	Value get(Object *object, const Common::String &name, Object **owner = nullptr);
 	Value get(const Value &value, const Common::String &name) { return get(toObject(value), name); }
 	void set(Object *object, const Common::String &name, const Value &value);
+	Watch *findWatch(Object *object, const Common::String &name);	// Or null
 	bool has(Object *object, const Common::String &name);
 	bool remove(Object *object, const Common::String &name);
 	void listNames(Object *object, Common::StringArray &names);	// For "for in", the last one first

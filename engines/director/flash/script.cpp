@@ -529,6 +529,10 @@ void Script::collect() {
 
 		for (Object *it : object.interfaces)
 			reach(it);
+		for (auto &watch : object.watches) {
+			reach(watch.function);
+			reach(watch.data);
+		}
 
 		if (object.kind == Object::kArray) {
 			for (auto &item : static_cast<ArrayObject &>(object).items)
@@ -722,15 +726,41 @@ bool Script::has(Object *object, const Common::String &name) {
 	return false;
 }
 
-void Script::set(Object *object, const Common::String &name, const Value &value) {
+Watch *Script::findWatch(Object *object, const Common::String &name) {
+	for (auto &watch : object->watches)
+		if (compareNames(watch.name, name, isExact()))
+			return &watch;
+	return nullptr;
+}
+
+void Script::set(Object *object, const Common::String &name, const Value &newValue) {
 	if (object && object->kind == Object::kSuper)
 		object = static_cast<SuperObject *>(object)->self;
 	if (!object || name.empty())
 		return;
 
 	if (compareNames(name, "__proto__", isExact())) {
-		object->prototype = value.object;
+		object->prototype = newValue.object;
 		return;
+	}
+
+	Value value = newValue;
+	Watch *watch = findWatch(object, name);
+	if (watch && watch->depth < (isExact() ? 65 : 1)) {	// Its own changes call it again since version 7
+		const Value function = watch->function, data = watch->data;
+		const Property *old = object->find(name, isExact());
+		watch->depth++;
+
+		Values args;
+		args.push_back(old ? old->name : name);
+		args.push_back(get(object, name));
+		args.push_back(newValue);
+		args.push_back(data);
+		value = call(function, Value(object), args);
+		watch = findWatch(object, name);	// It may be gone
+
+		if (watch)
+			watch->depth--;
 	}
 
 	if (object->kind == Object::kArray) {

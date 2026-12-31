@@ -110,8 +110,34 @@ static Value objectRegisterClass(Script &script, const Value &self, const Values
 }
 
 static Value objectWatch(Script &script, const Value &self, const Values &args) {
-	warning("STUB: Flash::objectWatch(): %s", script.toString(args.get(0)).c_str());
-	return false;
+	const Value &function = args.get(1);
+	Value value;
+	if (!self.object || !function.object || function.object->kind != Object::kFunction)
+		return false;
+
+	const Common::String name = script.toString(args[0]);
+	// The own properties of a clip do not tell of a change
+	if (self.object->kind == Object::kClip && !self.object->find(name, script.isExact()) && getClipProperty(script, static_cast<ClipObject *>(self.object)->clip, name, value))
+		return true;
+
+	Watch *watch = script.findWatch(self.object, name);
+	if (!watch) {
+		self.object->watches.push_back(Watch());
+		watch = &self.object->watches.back();
+		watch->name = name;
+	}
+
+	watch->function = function;
+	watch->data = args.get(2);
+
+	return true;
+}
+
+static Value objectUnwatch(Script &script, const Value &self, const Values &args) {
+	Watch *watch = self.object && !args.empty() ? script.findWatch(self.object, script.toString(args[0])) : nullptr;
+	if (watch)
+		self.object->watches.erase(watch);
+	return watch != nullptr;
 }
 
 static Value functionCall(Script &script, const Value &self, const Values &args) {
@@ -986,7 +1012,7 @@ void addCoreClasses(Script &script) {
 		{ "isPrototypeOf", objectIsPrototypeOf },
 		{ "addProperty", objectAddProperty },
 		{ "watch", objectWatch },
-		{ "unwatch", objectWatch },
+		{ "unwatch", objectUnwatch },
 		{ nullptr, nullptr }
 	};
 

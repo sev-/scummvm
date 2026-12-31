@@ -602,6 +602,7 @@ void Player::setContents(const Common::SharedPtr<Clip> &clip, const Common::Shar
 		clip->object->index.clear();
 		clip->object->interfaces.clear();
 		clip->object->deleted = 0;
+		clip->object->watches.clear();
 		clip->object->prototype = _script->getPrototype("MovieClip");
 	}
 
