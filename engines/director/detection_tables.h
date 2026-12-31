@@ -648,6 +648,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "bowie",				"JUMP: The David Bowie Interactive CD-ROM" },
 	{ "browser",			"Browser: Artopolis 97" },
 	{ "bugbook",			"The Multimedia Bug Book" },
+	{ "calculusart3d",		"3-D Art for Calculus" },
 	{ "canelect",			"Exploring Canada's Electoral System" },
 	{ "cdphysics",			"CD Physics for Windows" },
 	{ "cell1",				"The Cell 1.0" },	// to accompany "The Cell: A Molecular Approach" by Geoffrey Cooper [ISBN 0-87893-115-5]
@@ -666,6 +667,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "dailymail100",		"Daily Mail Centenary: 100 Amazing Years" },
 	{ "dayaftertrinity",	"The Day After Trinity: J. Robert Oppenheimer and the Atomic Bomb" },
 	{ "delphi4tutor",		"Borland Delphi 4 Tutor" },
+	{ "deltasbuilt",		"The House that Deltas Built" },
 	{ "digitalgriot",		"Digital Griot" }, // by Betye Saar [ISBN 1-58125-C29-0]
 	{ "dinos",				"Multimedia Dinosaurs" },
 	{ "dominionvol1",		"Dominion Tank Police - Volume 1: Acts I & II" },
@@ -701,6 +703,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "hirezaudio",			"Hi Rez Audio" },
 	{ "hunchback",			"Interactive Storybook: The Secret of the Hunchback" },
 	{ "ibmcdextra",			"Sony Music CD Extra Sampler" },  // AKA "IBM CD-Extra" (CPDP-000350)
+	{ "interactivegems",	"Interactive Gems" },
 	{ "iptr",				"I Photograph to Remember" },
 	{ "isscommerce",		"International Space Station: Space Commercialization" },
 	{ "itc",				"Internet the City: A Guided Tour Through the Internet" },
@@ -709,6 +712,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "journey2source",		"Journey to the Source: An Expedition along the Yangtze River" },
 	{ "kingsice",			"Kings of the Ice: A History of World Hockey" },
 	{ "klondikegold",		"Klondike Gold - An Interactive History" },
+	{ "larsonmsmcms",		"Larson's Middle School Math: Classroom Management System" },
 	{ "learningcoreldraw3",	"Learning CorelDRAW 3" },
 	{ "laughingbird",		"The Laughing Bird Restaurant" },
 	{ "learninternet",		"Video Professor: Learn to Use the Internet" },
@@ -751,6 +755,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "planetearth",		"Planet Earth: The Story of Environmental Awareness" },
 	{ "planetstrass",		"Pl@net" },
 	{ "potala",             "1000 Years Potala" },
+	{ "powertochange",		"Power to Change" },
 	{ "princetonsat98",		"The Princeton Review: Inside the SAT '98" },
 	{ "renaissance",		"The Renaissance: Winds of Change" },
 	{ "revwar",				"Revolutionary War Picture CD" },
@@ -770,6 +775,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "skieurope96",		"Ski Europe '96" },
 	{ "smithamerica",		"Smithsonian's America" },
 	{ "secretmind",			"Secrets of the Mind" },
+	{ "siding",				"Sears Vinyl Siding Estimator" },
 	{ "sonysampler",		"Sony Music Sampler" },  // AKA "Sony CD Extra Sampler" (CPDP-000310)
 	{ "sourcesfaith",		"Sources of Faith: An Interactive Guide to Seven World Faiths" },
 	{ "supersonic",			"Supersonic: A Multimedia Guide to Modern Military Aircraft" },
@@ -945,6 +951,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "sscranberries",		"The Cranberries: When You're Gone • Free to Decide Screen Saver" },
 	{ "stressrelief2",		"Solitudes: Natural Stress Relief II" },
 	{ "tonetrakker",		"Tone Trakker" },
+	{ "vivaforever",		"Spice Girls: Viva Forever" },
 	{ "xenaonline", 		"Xena: Warrior Princess - On-Line Adventure" },
 	{ "yetigirlsquiz",		"Yeti Girls: Tier und Bier-Quiz" },	// Animal and Beer Quiz
 
@@ -1583,6 +1590,7 @@ static const PlainGameDescriptor directorGames[] = {
 	// Spanish titles
 	{ "123habloingles",		"1·2·3 Hablo Inglés" },
 	{ "abrapalabra",		"Abrapalabra: La Magicia de Aprender a Leer" },
+	{ "calesaortografia",	"Ortografía: Editorial La Calesa" },
 	{ "clasplusbee2",		"Classical Plus: Ludwig van Beethoven" },	// Planeta DeAgostini, a Spanish-Italian company based in Barcelona
 	{ "deportes",			"Deporte y Musculación" },
 	{ "eso",				"ESO Essentials: Student's Interactive CD-ROM" },
@@ -1952,6 +1960,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "barbssshoes",		"Barbie Screen Styler: Shoes" },
 	{ "billetrille1ss",		"Bille & Trille 1 Screen Saver" },
 	{ "cinemac",			"CineMac Screen Saver Factory" },
+	{ "curtainsyosemite",	"Curtains: The Yosemite Collection" },
 	{ "globiss",			"Globi's Bildschirmschoner" },
 	{ "lewisclarkss",		"Lewis and Clark Screen Saver" },
 	{ "nekojiruudonss",		"Nekojiru Udon Screen Saver" },
@@ -8273,6 +8282,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("halvanbrandbil", "Windows 95", "HALVAN95.EXE", "497b8586776629fd1b7827af63877bfb", 1412103, Common::SV_SWE, 501),
 	WINGAME1t_l("halvanbrandbil", "Windows 3.1", "HALVAN31.EXE", "542341ce6ed717a8741202cae7b1b883", 935229, Common::SV_SWE, 501),
 
+	MACGAME1("interactivegems", "", "Interactive Gems", "d0514d56eabc37b41a653ea7d2dc897a", 111177, 500),
+
 	WINDEMO1t("musicbox", "v1.1 Demo", "MBOXDEMO.EXE", "fcad89ce7132cee0703d5c0cac68ef3b", 1091967, 500),
 
 	WINDEMO2t_l("oscar1", "Demo", "START.EXE", "b9780e48dda448a8ddb96a298abb5798", 980607,
@@ -8588,6 +8599,13 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1_l("brspel", "", "START.EXE", "t:8d1bfc4ea72c1892412f2ecabb96c990", 3465523, Common::SV_SWE, 650),
 
+	MACGAME1("calculusart3d", "", "3-D Art for Calculus", "14ccf15fa5a46654565fc975676a8b42", 1032378, 602),
+	WINGAME1t("calculusart3d", "Windows 95", "3D_ART32.EXE", "d2bfae393adc3e54147e8cee8ec64d2f", 1514609, 602),
+	WINGAME1t("calculusart3d", "Windows 3.1", "3D_ART16.EXE", "38982eaccc398ad349cae4d8a665e164", 1291265, 602),
+
+	WINGAME1t_l("calesaortografia", "", "media/run.exe", "eb93b09164ce9970cf040751f1769c42", 1743456, Common::ES_ESP, 650),
+	WINGAME1t_l("calesaortografia", "", "run.exe", "eb93b09164ce9970cf040751f1769c42", 1743456, Common::ES_ESP, 650),
+
 	MACGAME1("carmenmath", "", "Carmen Math Detective", "65063397536553c4f6ff2a6c07194bf7", 1420730, 602),
 	WINGAME1t("carmenmath", "", "CMD32.EXE", "75c2569890b01e3d701b2784c25c2866", 1552305, 602),
 
@@ -8659,6 +8677,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("crusader2000", "", "Lancer Croisades",	   "rt:5e4afb72510fc45bc4afb1f6c5cbd78b", 1031489, Common::FR_FRA, 650),
 	WINGAME1_l("crusader2000", "", "INSTALL/Croisade.exe", "t:2f17937e885d22092ad49c0fe0f36743",  1546312, Common::FR_FRA, 650),
 
+	MACGAME1("curtainsyosemite", "", "Curtains/Curtains Controller", "fa259c68cd2594e863524ca7d18db67a", 113512, 602),
+	MACGAME1("curtainsyosemite", "", "Curtains Controller", "fa259c68cd2594e863524ca7d18db67a", 113512, 602),
+
 	// TRAC report #14548
 	WINGAME1("custardloverama", "", "CUSTARD.EXE", "t:89c0c1dc1cdd57e8d868e09f034f85ba", 1515663, 650),
 
@@ -8678,6 +8699,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("deedeedanger", "", "Dee Dee Danger", "f4e6bb84a18322cc5077c336eeec4549", 115739, 650),
 
 	WINGAME1("delphi4tutor", "", "Del4Tutor.exe", "ece1c7a090010965890840102978e693", 3125198, 601),
+
+	WINGAME1t("deltasbuilt", "", "Delta/DELTA.EXE", "c3da6b7e7a2b2f8da816f8025074fa67", 5379683, 650),
+	WINGAME1t("deltasbuilt", "", "DELTA.EXE", "c3da6b7e7a2b2f8da816f8025074fa67", 5379683, 650),
 
 	WINGAME1("dfireworks", "Ver.98", "Firewk32.exe", "t:6e995c019f9cacf76b28e429a766f79a", 1513130, 601),
 
@@ -8990,6 +9014,16 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("kultapossu", "", "POSSU_95.EXE", "t:d37aaaa849c30f511f9a80014764a94e", 1531081, Common::FI_FIN, 602),
 
 	WINDEMO1("landdesigner", "Demo", "CLD_DEMO.EXE", "t:67f373164279135f324159cef0dbe7ab", 22576635, 602),
+
+	MACGAME1("larsonmsmcms", "Course 1", "MSM CMS COURSE 1", "1d5dcfc080add51c584a7111cf80a404", 1030102, 650),
+	MACGAME1("larsonmsmcms", "Course 2", "MSM CMS COURSE 2", "1d5dcfc080add51c584a7111cf80a404", 1030102, 650),
+	MACGAME1("larsonmsmcms", "Course 3", "MSM CMS COURSE 3", "1d5dcfc080add51c584a7111cf80a404", 1030102, 650),
+	WINGAME1t("larsonmsmcms", "Course 1, Windows 95", "MSCMS132.EXE", "ed6938e84b638097623bcf1f5a9b1350", 1945736, 650),
+	WINGAME1t("larsonmsmcms", "Course 1, Windows 3.1", "MSCMS116.EXE", "a612ca3225cc3293ae10ee3e4f452008", 1855066, 650),
+	WINGAME1t("larsonmsmcms", "Course 2, Windows 95", "MSCMS232.EXE", "ed6938e84b638097623bcf1f5a9b1350", 1945736, 650),
+	WINGAME1t("larsonmsmcms", "Course 2, Windows 3.1", "MSCMS216.EXE", "a612ca3225cc3293ae10ee3e4f452008", 1855066, 650),
+	WINGAME1t("larsonmsmcms", "Course 3, Windows 95", "MSCMS332.EXE", "ed6938e84b638097623bcf1f5a9b1350", 1945736, 650),
+	WINGAME1t("larsonmsmcms", "Course 3, Windows 3.1", "MSCMS316.EXE", "a612ca3225cc3293ae10ee3e4f452008", 1855066, 650),
 
 	WINGAME1("learninternet", "Level 1", "VIDPROF.EXE", "t:35155cf771b63bfb14d3e735000e1b3b", 2674733, 600),
 	WINGAME1("learninternet", "Level 2", "VIDPROF.EXE", "t:445909596640143da4720c35581d950f", 3931425, 600),
@@ -9554,6 +9588,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("ukiukiitsudemo", "", "xn--nbkx10ghrq4vg9p1c", "a00a1a1ccf38e246513d66ce47c52bdb", 1033359, Common::JA_JPN, 601),
 	WINGAME1t_l("ukiukiitsudemo", "", "UMITURI.EXE", "732605d38e43561a547893ee6f857081", 1052363, Common::JA_JPN, 601),
 
+	MACGAME1("vivaforever", "", "double click me", "1e8ee2145d02b5184d52f37343cf97b9", 1027933, 600),
+	WINGAME2t("vivaforever", "", "START.EXE", "7ec4bf334bde31b06337717f619d75ea", 1777296,
+							   "PC_START.DIR", "5fb70f25993d4c795f1977c3aa410068", 125528, 600),
+
 	// Japanese texts with partial English dubbing
 	WINGAME2_l("void", "", "VOID.exe",	  "t:49ca40f52b2fb46ae11080d34d27301d", 1701070,
 						   "void/op.dxr", "f:3afa212a3281a1cd1db4e14145f72a16", 4266264, Common::JA_JPN, 602),
@@ -9992,6 +10030,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("poohac", "", "Pooh Activity Center", "0944b962ebb00f4b5d5149d220f8449b", 122576, 702),
 	WINGAME1("poohac", "", "PoohAC.exe", "e40161ef4d2dceb372ee7113adf821aa", 1818138, 702),
 
+	MACGAME1_l("powertochange", "", "Power to Change", "0944b962ebb00f4b5d5149d220f8449b", 115504, Common::AR_ARB, 702),
+	WINGAME1t_l("powertochange", "", "Power.exe", "65c0e537a79153c962ed79f22cc3fa92", 1632980, Common::AR_ARB, 700),
+
 	WINGAME1("princerave", "", "The_Artist.exe", "7c18c9a6af2694156bf09ed195c1ab09", 2596022, 702),
 
 	WINGAME2("princessfashion", "", "Disney.exe", "t:dc3ce7812712e8618814a0432b3e9f3f", 172782,
@@ -10025,6 +10066,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// original filename is a single space
 	MACGAME1("sentence", "", "xn-- -", "0944b962ebb00f4b5d5149d220f8449b", 113458, 702),
 	WINGAME1t("sentence", "", "_.exe", "85a448c736ada6c5d2c456b72cdd28b8", 2212402, 700),
+
+	MACGAME1("siding", "", "Sears Vinyl Siding Estimator", "fa52f0136cde568a46249ce74f01a324", 109106, 700),
+	WINGAME1t("siding", "", "Go_Sears.exe", "387f4ee7293da84c37ca3ef37801450e", 1681831, 700),
 
 	MACGAME1("smartsteps3rd", "", "Smart Steps 3rd Grade", "0944b962ebb00f4b5d5149d220f8449b", 116042, 702),
 	WINGAME1("smartsteps3rd", "", "Smart Steps 3rd Grade.exe", "7c18c9a6af2694156bf09ed195c1ab09", 1820192, 702),
