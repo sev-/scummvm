@@ -3392,6 +3392,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1_l("directorshokai", "", "Director Movie", "276bee761e48a6fd709df77d5c2f60dd", 395882, Common::JA_JPN, 313),
 
+	WINDEMO2("gustown", "Demo", "GUSDEMO.EXE", "t:90c976c999b3b5185d2b030100298c96", 370015,
+							   "MMVLOGO.DXR", "d:8971eb558c342d539aef41bf0b6e1268", 81586, 310),
+
 	WINGAME1t("lzone", "", "L_ZONE.EXE", "079429bfc54a1df8e7b4d379aefa0b59", 370009, 300),
 
 	// Original filename is Station-四季を旅する
@@ -4701,6 +4704,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 				"TITLE.DIR", "t:572cfd8f36dbf42fe13d5f9f4bf59f73", 195306, Common::NL_NLD, 404),
 	MACDEMO1("guscarn", "Demo", "Carnival Demo 4 you", "r:67f572196550aedb1f9523d782022be0", 481226, 404),
 	WINGAME1t("guscarn", "Golden Master", "CARNIVAL.EXE", "e7a2d17289988b1badbf637bb06185f2", 703749, 404),
+	MACGAME1("guscarn", "Golden Master", "Kooky Carnival for PowerMacs", "db9b7f11aea52a294d2986a94a184000", 63304, 404),
 
 	MACGAME2("gusmuse", "", "Gus Goes to the Museum", "r:ccfbfc1a0ac231db40a250babaa6ad7c", 285282,
 			"Content/Intro.dir", "t:2b6830757b15dc6546a492df2c3fd032", 115390, 404),
@@ -4715,9 +4719,16 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2("gusolis", "",		"CYBEROP.EXE",              "t:f5d3263ba73e2d069de2bc50e56f8f99", 686707,
 								"MMVLOGO.DXR",				"d:8971eb558c342d539aef41bf0b6e1268", 81586, 404),
 
+	WINDEMO1t("gusolis", "Demo", "CYBERDEM/OPOLIS.EXE", "cc5363fc5589a97181384f8596637d17", 688953, 404),
+	WINDEMO1t("gusolis", "Demo", "OPOLIS.EXE", "cc5363fc5589a97181384f8596637d17", 688953, 404),
+
 	MACGAME1("guspaint", "",	"Sing, Play & Paint (16Mb)", "r:ef792a31f891e75f30cdad3784af8a90", 486740, 404),
 	MACGAME1("guspaint", "",	"Sing, Play & Paint (8Mb)",	 "r:ef792a31f891e75f30cdad3784af8a90", 486740, 404),
 	WINGAME1("guspaint", "",	"SPP.EXE",					 "t:e4a96bebd906cf58b2c3551713fc11cb", 688875, 404),
+	MACDEMO2("guspaint", "Demo", "Sing, Play and Paint DEMO", "r:1726cd7bfe0529bc6202be85425088dc", 291960,
+							   "MMVLogo.Dxr", "d:8971eb558c342d539aef41bf0b6e1268", 81586, 404),
+	WINDEMO2("guspaint", "Demo", "SPPDEMO.EXE", "t:91bff0abccbcd3a0b03f0343e42553db", 2040631,
+							   "MMVLOGO.DXR", "d:8971eb558c342d539aef41bf0b6e1268", 81586, 404),
 
 	MACGAME1("guspark", "",		"Gus goes to CyberStone Park", "r:ccfbfc1a0ac231db40a250babaa6ad7c", 285282, 404),
 	MACGAME1("guspark", "",		"Gus goes to CyberStone Park", "tr:6cb8084d74e94d6f04f619ee9b423a06", 288490, 404),
@@ -4733,6 +4744,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 								  "STRAAT.DIR",	  "3f8a0dbad3f6af64d23bf2fc257bdd3d", 3286688, Common::NL_NLD, 404),
 
 	WINGAME1t_l("gustown", "Retail", "GUUS.EXE", "0334eb4d4e54a7585838520019fa1f9d", 684211, Common::NL_NLD, 404),
+	WINDEMO1t("gustown", "Demo", "GUSDEMO/GUSDEMO.EXE", "07247b6cfc9210fc2dedbb8bdb8e0107", 706497, 404),
+	WINDEMO1t("gustown", "Demo", "GUSDEMO.EXE", "07247b6cfc9210fc2dedbb8bdb8e0107", 706497, 404),
 
 	// Disc 1 is called Haight, Disc 2 is called Ashbury. You can start either one.
 	// Mac partition contains three mini-games that can be launched directly from Finder
@@ -8354,6 +8367,17 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1("girltechhomepage", "",	"MYHOMEPG.EXE", "t:1d74092e20738ed5661ea5d68c0c0c36", 1410487, 501),
 	MACGAME1("girltechhomepage", "",	"My Home Page", "r:6b82167b30f99bdfa6ee64fbde0b83fd", 718097, 501),
+
+	MACGAME2("gusbuds", "Demos", "MMVDemos", "r:e87cd5797c8d538c57a566ccc2f24def", 705329,
+							   "MainMenu.DIR", "d:9a4551a60f683646c167460af27dbf9d", 2135060, 501),
+	MACGAME2("gusbuds", "Demos", "MMV Demos", "r:e87cd5797c8d538c57a566ccc2f24def", 705329,
+							   "Content/Intro.dir", "t:2b6830757b15dc6546a492df2c3fd032", 115390, 501),
+	MACGAME1("gusbuds", "Demos", "MMVDemos", "9fbd2e99a6a23933083ba0934e4a7d01", 705417, 501),
+	MACGAME2("gusbuds", "Demos", "MMVDemos", "r:9fbd2e99a6a23933083ba0934e4a7d01", 705417,
+							   "Title.dir", "d:e94c56526343fcd34cc5624ad012df14", 252062, 501),
+	WINGAME1t("gusbuds", "Demos", "MMVDEMOS.EXE", "2200d601802836c768a26e84af66c18b", 1020513, 501),
+	WINGAME1t("gusbuds", "Demos", "MMVDEMOS.EXE", "5511eb096675be7f466b76a0a04c0803", 1511857, 501),
+	WINGAME1t("gusbuds", "Demos", "MMVDEMOS.EXE", "f7e28b549c8824923923d9717bce6d20", 1035487, 501),
 
 	WINGAME1t_l("halvanbrandbil", "Windows 95", "HALVAN95.EXE", "497b8586776629fd1b7827af63877bfb", 1412103, Common::SV_SWE, 501),
 	WINGAME1t_l("halvanbrandbil", "Windows 3.1", "HALVAN31.EXE", "542341ce6ed717a8741202cae7b1b883", 935229, Common::SV_SWE, 501),
