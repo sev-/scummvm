@@ -783,6 +783,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "trekomni",			"Star Trek Omnipedia" },
 	{ "trekpedia98",		"Star Trek Encyclopedia 1998" },
 	{ "trekship",			"Star Trek: Starship Creator"},
+	{ "trekship2",			"Star Trek: Starship Creator Warp II" },
 	{ "trekshipaddon",		"Star Trek: Starship Creator Add-on Pack"},
 	{ "trektech",			"Star Trek: The Next Generation Interactive Technical Manual" },
 	{ "truthsfictions",		"Truths & Fictions: A Journey from Documentary to Digital Photography" },
@@ -9944,6 +9945,12 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1_l("tomlisaindiens", "", "Tom en Lisa", "19f92df0c7cb7a17b02ed5c73b1ee4c1", 33105, Common::NL_NLD, 702),
 	WINGAME1_l("tomlisaindiens", "", "TOM ET LISA.EXE", "7c18c9a6af2694156bf09ed195c1ab09", 783498, Common::NL_NLD, 702),
+
+	WINGAME1t("trekship2", "", "Warp2.exe", "d855dcd24913d6db75ad38410c247ab8", 3878902, 702),
+	WINGAME1t("trekship2", "Mission Creator", "Mission Creator.exe", "82bd56e0c294377b3665c3ce4197ae8a", 2987480, 702),
+
+	WINGAME1t("trektech", "v2.0", "ITMprogram/NCC1701D.exe", "1fae5d1c10e9ab7eb4b134d8ad09390c", 1928608, 702),
+	MACGAME1("trektech", "v2.0", "NCC1701D", "0944b962ebb00f4b5d5149d220f8449b", 140595, 702),
 
 	// Full game was never released
 	WINDEMO2("veniceglass", "Preview", "Start.exe",	  "c1a2e8b7e41fa204009324a9c7db1030", 2615108,
