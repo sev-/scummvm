@@ -49,8 +49,9 @@ FunctionObject *addClass(Script &script, const char *name, Native constructor, c
 	return function;
 }
 
-void addAccessor(Script &script, Object *object, const char *name, Native getter, Native setter) {
+void addAccessor(Script &script, Object *object, const char *name, Native getter, Native setter, int flags) {
 	Property &property = object->make(name, false);
+	property.flags = flags;
 	property.getter = script.createFunction(getter);
 	property.setter = setter ? script.createFunction(setter) : nullptr;
 }

@@ -1829,15 +1829,15 @@ static void addFlash8(Script &script) {
 	Object *clip = script.getPrototype("MovieClip"), *button = script.getPrototype("Button");
 	Object *owners[] = { clip, button };
 	for (Object *owner : owners) {
-		addAccessor(script, owner, "blendMode", clipGetBlendMode, clipSetBlendMode);
-		addAccessor(script, owner, "cacheAsBitmap", clipGetCacheAsBitmap, clipSetCacheAsBitmap);
-		addAccessor(script, owner, "filters", clipGetFilters, clipSetFilters);
-		addAccessor(script, owner, "scale9Grid", clipGetScale9Grid, clipSetScale9Grid);
+		addAccessor(script, owner, "blendMode", clipGetBlendMode, clipSetBlendMode, Property::kHidden);
+		addAccessor(script, owner, "cacheAsBitmap", clipGetCacheAsBitmap, clipSetCacheAsBitmap, Property::kHidden);
+		addAccessor(script, owner, "filters", clipGetFilters, clipSetFilters, Property::kHidden);
+		addAccessor(script, owner, "scale9Grid", clipGetScale9Grid, clipSetScale9Grid, Property::kHidden);
 	}
 
-	addAccessor(script, clip, "opaqueBackground", clipGetOpaqueBackground, clipSetOpaqueBackground);
-	addAccessor(script, clip, "scrollRect", clipGetScrollRect, clipSetScrollRect);
-	addAccessor(script, clip, "transform", clipGetTransform, clipSetTransform);
+	addAccessor(script, clip, "opaqueBackground", clipGetOpaqueBackground, clipSetOpaqueBackground, Property::kHidden);
+	addAccessor(script, clip, "scrollRect", clipGetScrollRect, clipSetScrollRect, Property::kHidden);
+	addAccessor(script, clip, "transform", clipGetTransform, clipSetTransform, Property::kHidden);
 
 	Object *text = script.getPrototype("TextField");
 	addAccessor(script, text, "filters", clipGetFilters, clipSetFilters);
@@ -1859,6 +1859,10 @@ static Object *addObject(Script &script, const char *name, const NativeMethod *m
 		object->set(methods->name, Value(script.createFunction(methods->native)));
 	script._global->set(name, Value(object));
 	return object;
+}
+
+void addVersion(Script &script, const Common::SharedPtr<Clip> &level) {
+	script.getClipObject(level)->set("$version", getVersionText(script, Value(), Values()), 0);
 }
 
 void addMovieClasses(Script &script) {
@@ -1942,7 +1946,8 @@ void addMovieClasses(Script &script) {
 	FunctionObject *text = addClass(script, "TextField", makeNothing, textMethods);
 	addBroadcaster(script, script.getPrototype("TextField"));
 	script.getPrototype("TextField")->set("restrict", Value(static_cast<Object *>(nullptr)));
-	text->set("StyleSheet", Value(addClass(script, "$StyleSheet", makeNothing, nullptr)));
+	if (script._version >= 7)
+		text->set("StyleSheet", Value(addClass(script, "$StyleSheet", makeNothing, nullptr)));
 	static const NativeMethod formatMethods[] = { { "getTextExtent", formatGetTextExtent }, { nullptr, nullptr } };
 	addClass(script, "TextFormat", makeTextFormat, formatMethods);
 
@@ -2038,7 +2043,7 @@ void addMovieClasses(Script &script) {
 	abilities->set("screenResolutionY", g_system->getHeight());
 
 	system->set("capabilities", Value(abilities));
-	script.getClipObject(script._player.getMain())->set("$version", getVersionText(script, Value(), Values()));
+	addVersion(script, script._player.getMain());
 	system->set("useCodepage", false);
 
 	static const NativeMethod functions[] = {
@@ -2056,7 +2061,10 @@ void addMovieClasses(Script &script) {
 		addClass(script, name, makeNothing, loaderMethods, loaderMethods);
 
 	static const NativeMethod clipLoaderMethods[] = { { "loadClip", loaderLoad }, { "unloadClip", loaderUnload }, { "getProgress", loaderGetProgress }, { nullptr, nullptr } };
-	addClass(script, "MovieClipLoader", makeLoader, clipLoaderMethods);
+	if (script._version >= 7)
+		addClass(script, "MovieClipLoader", makeLoader, clipLoaderMethods);
+	else
+		addClass(script, "MovieClipLoader", makeNothing, nullptr);
 	if (isFlash8(script))
 		addFlash8(script);
 }

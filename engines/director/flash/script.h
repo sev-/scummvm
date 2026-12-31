@@ -402,6 +402,7 @@ extern const char *const clipProperties[22];	// As numbered in the actions
 
 void addCoreClasses(Script &script);
 void addMovieClasses(Script &script);
+void addVersion(Script &script, const Common::SharedPtr<Clip> &level);
 void addSharedClass(Script &script);
 void addXMLClasses(Script &script);
 Common::SeekableReadStream *openFile(const Common::String &url);	// Next to the movie, or null. Not from the network
@@ -412,7 +413,7 @@ Common::String escapeText(const Common::String &text);		// For addresses
 Common::String unescapeText(const Common::String &text);
 void addBroadcaster(Script &script, Object *object);	// It can have listeners
 FunctionObject *addClass(Script &script, const char *name, Native constructor, const NativeMethod *methods, const NativeMethod *statics = nullptr, Object *package = nullptr);	// The global object without a package
-void addAccessor(Script &script, Object *object, const char *name, Native getter, Native setter = nullptr);
+void addAccessor(Script &script, Object *object, const char *name, Native getter, Native setter = nullptr, int flags = 0);
 
 // The package flash of version 8
 void addGeometry(Script &script, Object *package);

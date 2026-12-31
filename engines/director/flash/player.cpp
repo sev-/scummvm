@@ -622,6 +622,8 @@ void Player::setContents(const Common::SharedPtr<Clip> &clip, const Common::Shar
 	clip->initFrame = 0;
 	clip->frame = -1;
 	clip->isPlaying = clip->loading == Clip::kLoaded || clip->loading == Clip::kFailed;
+	if (_script && !clip->parent && clip->loading == Clip::kLoaded)
+		addVersion(*_script, clip);
 	_changes++;
 }
 
