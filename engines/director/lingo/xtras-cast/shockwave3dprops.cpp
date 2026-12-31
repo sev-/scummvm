@@ -21,6 +21,7 @@
 #include "common/memstream.h"
 
 #include "director/director.h"
+#include "director/cast.h"
 #include "director/movie.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
 #include "director/lingo/xtras-cast/shockwave3dxtra.h"
@@ -464,6 +465,16 @@ bool Shockwave3DXtraCastMember::hasProp(const Common::String &propName) {
 		if (propName.equalsIgnoreCase(name))
 			return true;
 	return isPublic(propName) || CastMember::hasProp(propName);
+}
+
+// A part of it can be set, as in member.bgColor.red = 5
+Datum Shockwave3DXtraCastMember::getPropRef(const Common::String &propName) {
+	Datum d = getProp(propName);
+	if (ColorObject *color = LingoValues::toColor(d))
+		color->setOwner(Datum(CastMemberID(_castId, _cast->_castLibID)), propName);
+	if (VectorObject *vector = LingoValues::toVector(d))
+		vector->setOwner(Datum(CastMemberID(_castId, _cast->_castLibID)), propName);
+	return d;
 }
 
 Datum Shockwave3DXtraCastMember::getProp(const Common::String &propName) {

@@ -53,8 +53,11 @@ public:
 
 protected:
 	void changed() {
+		Datum value(this);
 		if (_owner.type == OBJECT)
-			_owner.u.obj->setProp(_ownerProp, Datum(this));
+			_owner.u.obj->setProp(_ownerProp, value);
+		else if (_owner.type == CASTREF)
+			g_lingo->setObjectProp(_owner, _ownerProp, value);
 	}
 
 	Datum _owner;

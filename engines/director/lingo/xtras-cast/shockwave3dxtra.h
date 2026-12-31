@@ -86,6 +86,7 @@ public:
 	static bool isWorldProp(const Common::String &propName);
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
+	Datum getPropRef(const Common::String &propName) override;
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 	Datum getField(int field) override;
 	Symbol getMethod(const Common::String &methodName) override;

@@ -3912,7 +3912,7 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 		}
 
 		if (member->hasProp(propName)) {
-			d = member->getProp(propName);
+			d = asRef ? member->getPropRef(propName) : member->getProp(propName);
 		} else if (_vm->getVersion() >= 1000 && propName.equalsIgnoreCase("preload")) {
 			d = Datum(0);	// Really a function, does nothing here
 		} else if (_vm->getVersion() >= 1000 && propName.equalsIgnoreCase("unload")) {

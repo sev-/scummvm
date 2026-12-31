@@ -31,6 +31,7 @@
 #include "director/window.h"
 #include "director/castmember/bitmap.h"
 #include "director/lingo/lingo-bytearray.h"
+#include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-filter.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
@@ -1379,6 +1380,21 @@ static void m_transformGetAt(int nargs) {
 	g_lingo->push(getIndex(d, 16, index) ? Datum((double)getMe<TransformObject>()->matrix()(index % 4, index / 4)) : Datum());
 }
 
+// setProp(#position, vector), setProp(#position, 1, 5)
+static void m_transformSetProp(int nargs) {
+	if (nargs == 2) {
+		m_setProp(nargs);
+		return;
+	}
+
+	const Datum value = g_lingo->pop(), index = g_lingo->pop(), prop = g_lingo->pop();
+	g_lingo->push(getMe<TransformObject>()->getPropRef(prop.asString()));
+	g_lingo->push(index);
+	g_lingo->push(value);
+	LC::call("setAt", 3, false);
+	g_lingo->pushVoid();
+}
+
 static void m_transformSetAt(int nargs) {
 	Datum value = g_lingo->pop();
 	Datum d = g_lingo->pop();
@@ -2039,7 +2055,7 @@ static const MethodProto transformMethods[] = {
 	{ "scale",				m_transformApply<getScale>,				1, 3, 850 },
 	{ "setAt",				m_transformSetAt,						2, 2, 850 },
 	{ "setaProp",			m_setProp,								2, 2, 850 },
-	{ "setProp",			m_setProp,								2, 2, 850 },
+	{ "setProp",			m_transformSetProp,						2, 3, 850 },
 	{ "translate",			m_transformApply<getTranslation>,		1, 3, 850 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };

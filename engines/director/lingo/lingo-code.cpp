@@ -2076,11 +2076,11 @@ static bool callListProp(const Common::String &name, int nargs, bool allowRetVal
 		args.insert_at(0, g_lingo->pop());
 	g_lingo->dropStack(2);
 
+	const bool isSet = args.size() == 2;
 	Common::String propName = *prop.u.s;
-	g_lingo->getObjectProp(source, propName);
+	g_lingo->getObjectProp(source, propName, isSet);
 	for (auto &arg : args)
 		g_lingo->push(arg);
-	const bool isSet = args.size() == 2;
 	LC::call(method, args.size() + 1, allowRetVal && !isSet);
 	if (allowRetVal && isSet)	// D7 compiles the assignment as a function
 		g_lingo->pushVoid();

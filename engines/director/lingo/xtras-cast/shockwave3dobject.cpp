@@ -22,6 +22,7 @@
 #include "director/director.h"
 #include "director/movie.h"
 #include "director/castmember/bitmap.h"
+#include "director/lingo/lingo-code.h"
 #include "director/lingo/xtras-cast/shockwave3devents.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
 #include "director/lingo/xtras-cast/shockwave3dxtra.h"
@@ -717,6 +718,12 @@ static Datum getRenderedImage(W3DTexture &texture) {
 	return texture.lingoImage ? *texture.lingoImage : Datum();
 }
 
+// The transforms of texture layers only change the shader when they are not kept in a variable
+static Datum copyTransform(const Datum &d) {
+	const TransformObject *transform = LingoValues::toTransform(d);
+	return transform ? Datum(new TransformObject(*transform)) : d;
+}
+
 Datum Shockwave3DObject::getProp(const Common::String &propName) {
 	if (_type == kModelResource) {
 		const W3DModelResource &resource = static_cast<const W3DModelResource &>(*_item);
@@ -749,7 +756,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		if (propName.equalsIgnoreCase(proto->name))
 			return getLayerProp(proto->prop, 0);
 		for (uint i = 0; i < kTextureLayers; i++)
-			list.u.farr->arr.push_back(getLayerProp(proto->prop, i));
+			list.u.farr->arr.push_back(copyTransform(getLayerProp(proto->prop, i)));
 		return list;
 	}
 
@@ -2061,6 +2068,12 @@ bool Shockwave3DObject::getListElement(const Common::String &propName, const Dat
 		return true;
 	}
 
+	const int i = toIndex(index);
+	if (proto && proto->isLayer && !propName.equalsIgnoreCase(proto->name) && i >= 0 && i < (int)kTextureLayers) {
+		result = getLayerProp(proto->prop, i);
+		return true;
+	}
+
 	if (!proto || proto->prop < kVertexList || proto->prop > kDeformedMesh)
 		return false;
 
@@ -2169,13 +2182,13 @@ Datum Shockwave3DObject::getPropRef(const Common::String &propName) {
 	}
 
 	Datum d = getProp(propName);
-	if (const PropProto *proto = findProp(propName))
-		if (proto->types & (TYPE(kParticle) | TYPE(kEmitter)))
-			if (VectorObject *vector = LingoValues::toVector(d))
-				vector->setOwner(Datum(this), propName);
 
-	// Director does not do it for the other colors
-	if ((_type == kLight || _type == kColorRange) && LingoValues::toColor(d))
+	// A part of it can be set, as in model.worldPosition.z = 5
+	if (VectorObject *vector = LingoValues::toVector(d))
+		vector->setOwner(Datum(this), propName);
+
+	// Not those of shaders and outlines
+	if (_type != kShader && _type != kInker && LingoValues::toColor(d))
 		LingoValues::toColor(d)->setOwner(Datum(this), propName);
 
 	return d;
@@ -2377,19 +2390,26 @@ void Shockwave3DObject::setPropElement(const Common::String &propName, const Dat
 			g_lingo->lingoError("Wrong type");
 		else if (i >= 0 && i < (int)node().shaders.size())	// Otherwise it is ignored
 			node().shaders[i] = shader->_item->name;
-	} else if (proto && (proto->types & (TYPE(kParticle) | TYPE(kEmitter)))) {
-		Datum list = getPropRef(propName);
-		float number;
-		if (VectorObject *vector = LingoValues::toVector(list)) {
-			if (i >= 0 && i < 3 && getFloat(value, number))
-				vector->set(i, number);
-		} else if (list.type == ARRAY && i >= 0 && i < (int)list.u.farr->arr.size()) {
-			list.u.farr->arr[i] = value;
-			setProp(propName, list);
-		} else {
-			g_lingo->lingoError("Value out of range");
-		}
 	} else {
+		Datum list = proto ? getPropRef(propName) : Datum();
+		if (LingoValues::toVector(list) || LingoValues::toTransform(list)) {
+			g_lingo->push(list);
+			g_lingo->push(index);
+			g_lingo->push(value);
+			LC::call("setAt", 3, false);
+			return;
+		}
+
+		if (proto && (proto->types & (TYPE(kParticle) | TYPE(kEmitter)))) {
+			if (list.type == ARRAY && i >= 0 && i < (int)list.u.farr->arr.size()) {
+				list.u.farr->arr[i] = value;
+				setProp(propName, list);
+			} else {
+				g_lingo->lingoError("Value out of range");
+			}
+
+			return;
+		}
 		g_lingo->lingoError("%s: '%s' is not a list which can be changed", asString().c_str(), propName.c_str());
 	}
 }
@@ -3497,6 +3517,8 @@ static void m_getProp(int nargs) {
 	Datum result;
 	if (!getMe()->getListElement(prop.asString(), index, result))
 		result = Shockwave3DObject::getElement(getMe()->getProp(prop.asString()), index);
+	if (!isRef)
+		result = copyTransform(result);
 
 	// The value of a face is the list of its vertices
 	const Shockwave3DObject *face = toObject(result);
