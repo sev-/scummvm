@@ -155,6 +155,7 @@ MODULE_OBJS = \
 	lingo/xlibs/f/flushxobj.o \
 	lingo/xlibs/f/fplayxobj.o \
 	lingo/xlibs/f/fsutil.o \
+	lingo/xlibs/f/fuji.o \
 	lingo/xlibs/g/genutils.o \
 	lingo/xlibs/g/getpath.o \
 	lingo/xlibs/g/getpreffolderpath.o \
@@ -239,6 +240,7 @@ MODULE_OBJS = \
 	lingo/xlibs/w/widget.o \
 	lingo/xlibs/w/window.o \
 	lingo/xlibs/w/wininfo.o \
+	lingo/xlibs/w/winlib.o \
 	lingo/xlibs/w/winxobj.o \
 	lingo/xlibs/x/xblankxfcn.o \
 	lingo/xlibs/x/xcmdglue.o \

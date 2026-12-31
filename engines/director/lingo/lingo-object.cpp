@@ -96,6 +96,7 @@
 #include "director/lingo/xlibs/f/fplayxobj.h"
 #include "director/lingo/xlibs/f/fsutil.h"
 #include "director/lingo/xlibs/f/flushmousexfcn.h"
+#include "director/lingo/xlibs/f/fuji.h"
 #include "director/lingo/xlibs/g/genutils.h"
 #include "director/lingo/xlibs/g/getpath.h"
 #include "director/lingo/xlibs/g/getpreffolderpath.h"
@@ -180,6 +181,7 @@
 #include "director/lingo/xlibs/w/widget.h"
 #include "director/lingo/xlibs/w/window.h"
 #include "director/lingo/xlibs/w/wininfo.h"
+#include "director/lingo/xlibs/w/winlib.h"
 #include "director/lingo/xlibs/w/winxobj.h"
 #include "director/lingo/xlibs/x/xblankxfcn.h"
 #include "director/lingo/xlibs/x/xcmdglue.h"
@@ -493,6 +495,7 @@ static const struct XLibProto {
 	XLIBDEF(FlushXObj,			kXObj,			300),	// D3
 	XLIBDEF(FPlayXObj,			kXObj,			200),	// D2
 	XLIBDEF(FreeRegEditXtra,			kXtraObj,					500),	// D5
+	XLIBDEF(FujiXObj,			kXObj,			500),	// D5
 	XLIBDEF(FunColorBucketXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(GLU32Xtra,			kXtraObj,					500),	// D5
 	XLIBDEF(GenUtilsXObj,		kXObj,			400),	// D4
@@ -621,6 +624,7 @@ static const struct XLibProto {
 	XLIBDEF(VoyagerXSoundXObj,	kXObj,			400),	// D4
 	XLIBDEF(WidgetXObj,			kXObj,					300),	// D3
 	XLIBDEF(WinInfoXObj,		kXObj,			400),	// D4
+	XLIBDEF(WinLibXObj,			kXObj,			500),	// D5
 	XLIBDEF(WindowXObj,			kXObj,			200),	// D2
 	XLIBDEF(XBlankXFCN,			kXObj,			400),	// D4
 	XLIBDEF(XCMDGlueXObj,		kXObj,			200),	// D2
