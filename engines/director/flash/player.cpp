@@ -1205,11 +1205,11 @@ struct Bounds {
 		}
 
 		if (clip.character && clip.character->canBeDrawn())
-			add(clip.character->shape.bounds, transform);
+			add(hasLines || clip.character->shape.edgeBounds.isEmpty() ? clip.character->shape.bounds : clip.character->shape.edgeBounds, transform);
 		if (clip.text)
 			add(clip.text->getBounds(), transform);
 		if (clip.drawing && clip.drawing->hasBounds)
-			add(clip.drawing->shape.bounds, transform);
+			add(hasLines ? clip.drawing->shape.bounds : clip.drawing->edgeBounds, transform);
 
 		for (auto &child : clip.children) {
 			Transform own = child->matrix;
@@ -1220,6 +1220,7 @@ struct Bounds {
 
 	Common::Rect32 rect;
 	bool hasPoints = false;
+	bool hasLines = true;
 	bool hasScrolling = false;	// Only what is shown
 };
 
@@ -1243,8 +1244,9 @@ int Player::getTabWeight(const Clip &clip) const {
 	return bounds.rect.left / 3 + bounds.rect.top * 2;
 }
 
-Common::Rect32 Player::getClipBounds(const Clip &clip, const Transform &transform) const {
+Common::Rect32 Player::getClipBounds(const Clip &clip, const Transform &transform, bool hasLines) const {
 	Bounds bounds;
+	bounds.hasLines = hasLines;
 	Transform place = transform;
 	place.isFlash8 = _movie->isFlash8();
 	bounds.add(clip, place);
@@ -1436,9 +1438,15 @@ static Common::SWFFillStyle mixFills(const Common::SWFFillStyle &from, const Com
 	return style;
 }
 
-uint Player::addFill(Raster &raster, const Common::SWFFillStyle &style, const Transform &transform, const ColorTransform &colors) {
+uint Player::addFill(Raster &raster, const Common::SWFFillStyle &style, const Transform &transform, const ColorTransform &colors, const Drawing *drawing) {
 	if (style.isGradient())
 		return raster.addGradient(style, transform, colors);
+
+	if (style.isBitmap() && drawing) {
+		const Bitmap &source = *drawing->bitmaps[style.bitmapId];
+		return source.width ? raster.addBitmap(source, style, transform, colors, true) : raster.addColor(0);
+	}
+
 	const Bitmap *bitmap = style.isBitmap() ? _movie->findBitmap(style.bitmapId) : nullptr;
 	if (bitmap)
 		return raster.addBitmap(*bitmap, style, transform, colors, _movie->_frames.size() == 1 || raster._isFlash8);	// Others have no time for it
@@ -1478,7 +1486,7 @@ ShapeSegment ScalingGrid::apply(const ShapeSegment &segment) const {
 	return toClip.getInverse().apply(moved);
 }
 
-void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Common::SWFShape *endShape, uint16 ratio, const Transform &transform, const ColorTransform &colors, uint mask) {
+void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Common::SWFShape *endShape, uint16 ratio, const Transform &transform, const ColorTransform &colors, uint mask, const Drawing *drawing) {
 	Common::Array<ShapeSegment> ends;
 	for (uint i = 0; endShape && i < endShape->layers[0].paths.size(); i++) {
 		const Common::SWFPath &path = endShape->layers[0].paths[i];
@@ -1502,7 +1510,7 @@ void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Comm
 		Common::Array<uint> fills(1), lines(1);
 		Common::Array<int> widths(1);
 		for (uint i = 0; i < layer.fills.size(); i++)
-			fills.push_back(mask ? mask : addFill(raster, endShape ? mixFills(layer.fills[i], endShape->layers[0].fills[i], ratio) : layer.fills[i], transform, colors));
+			fills.push_back(mask ? mask : addFill(raster, endShape ? mixFills(layer.fills[i], endShape->layers[0].fills[i], ratio) : layer.fills[i], transform, colors, drawing));
 
 		for (uint i = 0; i < layer.lines.size(); i++) {
 			const Common::SWFLineStyle &from = layer.lines[i], &to = endShape ? endShape->layers[0].lines[i] : from;
@@ -1669,7 +1677,7 @@ void Player::drawContent(Raster &raster, const Clip &clip, const Transform &tran
 	if (clip.character)
 		drawCharacter(raster, *clip.character, clip.ratio, transform, colors, mask);
 	if (clip.drawing)
-		drawShape(raster, clip.drawing->shape, nullptr, 0, transform, colors, mask);
+		drawShape(raster, clip.drawing->shape, nullptr, 0, transform, colors, mask, clip.drawing.get());
 	if (clip.text)
 		drawTextField(raster, *clip.text, &clip == _focus.get(), transform, colors, mask);
 }
@@ -1699,6 +1707,16 @@ void Player::drawClip(Raster &raster, const Clip &clip, const Transform &transfo
 
 	if ((clip.blendMode == kBlendAlpha || clip.blendMode == kBlendErase) && !raster.isInLayer())	// These need a layer around them
 		return;
+
+	if (clip.drawing && clip.drawing->snapping) {
+		const int scale = raster.getScale();
+		const double size = (double)scale / kTwips;
+		if (clip.drawing->snapping == Drawing::kAlwaysSnap || (fabs(own.xx - size) < size / 1000 && fabs(own.yy - size) < size / 1000 && !own.xy && !own.yx)) {
+			own.dx = floor(own.dx / scale + 0.5) * scale;
+			own.dy = floor(own.dy / scale + 0.5) * scale;
+		}
+	}
+
 	if (clip.isCached || !clip.filters.empty())
 		drawLayer(raster, clip, own, colors, clip.blendMode);
 	else

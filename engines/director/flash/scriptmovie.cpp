@@ -656,12 +656,62 @@ static Common::SharedPtr<Clip> getOther(Script &script, const Common::SharedPtr<
 	return value.type == Value::kString ? script._player.findClip(clip, value.string) : value.type == Value::kObject ? script.toClip(value) : Common::SharedPtr<Clip>();
 }
 
+// Bitmaps know pixels, their matrix here twips
+static Common::SWFMatrix scaleToTwips(Common::SWFMatrix matrix) {
+	matrix.scaleX *= kTwips;
+	matrix.skewX *= kTwips;
+	matrix.skewY *= kTwips;
+	matrix.scaleY *= kTwips;
+	return matrix;
+}
+
 static int findName(Script &script, const Value &value, const char *const *names, int count, int other = 0) {
 	const Common::String name = script.toString(value);
 	for (int i = 0; i < count; i++)
 		if (name == names[i])
 			return i;
 	return other;
+}
+
+static Value clipAttachBitmap(Script &script, const Value &self, const Values &args) {
+	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	const BitmapObject *object = getBitmap(args.get(0));
+	if (!clip || !object || args.size() < 2)
+		return Value();
+
+	static const Character nothing;
+	const Common::SharedPtr<Clip> child = script._player.attach(clip, nothing, "", script.toInt(args[1]), Value());
+	if (!child)
+		return Value();
+
+	Drawing *drawing = new Drawing();
+	child->drawing.reset(drawing);
+	drawing->bitmaps.push_back(object->bitmap);
+	drawing->hasBounds = true;
+	drawing->shape.bounds = drawing->edgeBounds = Common::Rect32(object->bitmap->width * kTwips, object->bitmap->height * kTwips);
+
+	static const char *const snappings[] = { "never", "auto", "always" };
+	drawing->snapping = (Drawing::Snapping)findName(script, args.get(2), snappings, ARRAYSIZE(snappings), Drawing::kSnapUnscaled);
+	Common::SWFFillStyle style;
+	style.type = script.toBoolean(args.get(3)) ? Common::SWFFillStyle::kClippedBitmap : Common::SWFFillStyle::kClippedHardBitmap;
+	style.matrix = scaleToTwips(style.matrix);
+
+	Common::SWFPath path;
+	path.fill1 = 1;
+	const Common::Rect32 &bounds = drawing->shape.bounds;
+	const Common::Point32 corners[] = { Common::Point32(bounds.right, 0), Common::Point32(bounds.right, bounds.bottom), Common::Point32(0, bounds.bottom), Common::Point32() };
+	for (auto &corner : corners) {
+		Common::SWFEdge edge;
+		edge.to = corner;
+		path.edges.push_back(edge);
+	}
+
+	Common::SWFShapeLayer layer;
+	layer.fills.push_back(style);
+	layer.paths.push_back(path);
+	drawing->shape.layers.push_back(layer);
+
+	return Value();
 }
 
 static Value clipSwapDepths(Script &script, const Value &self, const Values &args) {
@@ -702,6 +752,7 @@ static Value makeRectObject(Script &script, const Common::Rect32 &rect) {
 	return Value(object);
 }
 
+template<bool hasLines>
 static Value clipGetBounds(Script &script, const Value &self, const Values &args) {
 	const Common::SharedPtr<Clip> clip = getSelf(script, self), space = args.empty() ? clip : script.toClip(args[0]);
 	if (!clip || !space)
@@ -709,9 +760,9 @@ static Value clipGetBounds(Script &script, const Value &self, const Values &args
 
 	Transform transform = script._player.getGlobalTransform(*clip);
 	transform.concat(script._player.getGlobalTransform(*space).getInverse());
-	const Common::Rect32 bounds = script._player.getClipBounds(*clip, clip == space ? Transform() : transform);
+	const Common::Rect32 bounds = script._player.getClipBounds(*clip, clip == space ? Transform() : transform, hasLines);
 	const int nothing = 0x7ffffff;
-	return makeRectObject(script, bounds.isEmpty() ? Common::Rect32(nothing, nothing, nothing, nothing) : bounds);
+	return makeRectObject(script, (isFlash8(script) ? bounds == Common::Rect32() : bounds.isEmpty()) ? Common::Rect32(nothing, nothing, nothing, nothing) : bounds);
 }
 
 static void convertPoint(Script &script, const Value &self, const Value &point, bool isToGlobal) {
@@ -793,6 +844,7 @@ static Common::SWFShape *getDrawing(Script &script, const Value &self) {
 
 	if (!clip->drawing) {
 		clip->drawing.reset(new Drawing());
+		clip->drawing->isFlash8 = isFlash8(script);
 		clip->drawing->shape.layers.push_back(Common::SWFShapeLayer());
 	}
 
@@ -813,6 +865,16 @@ static void addPath(Drawing &drawing) {
 	drawing.shape.layers.back().paths.push_back(path);
 }
 
+static void growBounds(Common::Rect32 &bounds, const Common::Rect32 &area, bool isFirst) {
+	bounds = isFirst ? area : Common::Rect32(MIN(bounds.left, area.left), MIN(bounds.top, area.top), MAX(bounds.right, area.right), MAX(bounds.bottom, area.bottom));
+}
+
+// Where a curve turns in one direction, or its end
+static int getTurn(int from, int control, int to) {
+	const int64 before = (int64)from - control, after = (int64)to - control;
+	return before * after > 0 ? control + before * after / (before + after) : to;
+}
+
 static void addEdge(Drawing &drawing, const Common::SWFEdge &edge) {
 	Common::SWFShapeLayer &layer = drawing.shape.layers.back();
 	if (layer.paths.empty() || drawing.isMoved)
@@ -820,14 +882,15 @@ static void addEdge(Drawing &drawing, const Common::SWFEdge &edge) {
 
 	drawing.isMoved = false;
 	layer.paths.back().edges.push_back(edge);
-	const int width = drawing.line ? layer.lines[drawing.line - 1].width : 0;
-	const Common::Point32 points[] = { drawing.place, edge.to, edge.isCurve ? edge.control : edge.to };
+	const int width = (drawing.line ? layer.lines[drawing.line - 1].width : 0) / (drawing.isFlash8 ? 2 : 1);
+	Common::Point32 control = edge.isCurve ? edge.control : edge.to;
+	if (drawing.isFlash8)
+		control = Common::Point32(getTurn(drawing.place.x, control.x, edge.to.x), getTurn(drawing.place.y, control.y, edge.to.y));
+
+	const Common::Point32 points[] = { drawing.place, edge.to, control };
 	for (auto &point : points) {
-		const Common::Rect32 area(point.x - width, point.y - width, point.x + width, point.y + width);
-		Common::Rect32 &bounds = drawing.shape.bounds;
-		if (!drawing.hasBounds)
-			bounds = area;
-		bounds = Common::Rect32(MIN(bounds.left, area.left), MIN(bounds.top, area.top), MAX(bounds.right, area.right), MAX(bounds.bottom, area.bottom));
+		growBounds(drawing.shape.bounds, Common::Rect32(point.x - width, point.y - width, point.x + width, point.y + width), !drawing.hasBounds);
+		growBounds(drawing.edgeBounds, Common::Rect32(point.x, point.y, point.x, point.y), !drawing.hasBounds);
 		drawing.hasBounds = true;
 	}
 
@@ -877,10 +940,13 @@ static Value clipBeginFill(Script &script, const Value &self, const Values &args
 	return Value();
 }
 
-static Value clipBeginGradientFill(Script &script, const Value &self, const Values &args) {
+static Common::SWFFillStyle readGradient(Script &script, const Values &args) {
 	Common::SWFFillStyle style;
 	style.type = script.toString(args.get(0)).equalsIgnoreCase("radial") ? Common::SWFFillStyle::kRadialGradient : Common::SWFFillStyle::kLinearGradient;
-	const int count = CLIP<int>(script.toInt(script.get(args.get(1), "length")), 0, 15);
+	int count = CLIP<int>(script.toInt(script.get(args.get(1), "length")), 0, isFlash8(script) ? 256 : 15);
+	if (isFlash8(script) && (count != script.toInt(script.get(args.get(2), "length")) || count != script.toInt(script.get(args.get(3), "length"))))
+		count = 0;
+
 	for (int i = 0; i < count; i++) {
 		const Common::String index = Common::String::format("%d", i);
 		Common::SWFGradientStop stop;
@@ -899,7 +965,7 @@ static Value clipBeginGradientFill(Script &script, const Value &self, const Valu
 		style.matrix.scaleY = cos(angle) * height;
 		style.matrix.x = toTwips(number("x") + number("w") / 2);
 		style.matrix.y = toTwips(number("y") + number("h") / 2);
-	} else {
+	} else if (!isFlash8(script) || !readMatrix(script, matrix, style.matrix)) {
 		style.matrix.scaleX = number("a") / 32768 * kTwips;
 		style.matrix.skewX = number("b") / 32768 * kTwips;
 		style.matrix.skewY = number("d") / 32768 * kTwips;
@@ -908,7 +974,65 @@ static Value clipBeginGradientFill(Script &script, const Value &self, const Valu
 		style.matrix.y = toTwips(number("h"));
 	}
 
+	if (isFlash8(script)) {
+		static const char *const spreads[] = { "pad", "reflect", "repeat" };
+		style.spread = findName(script, args.get(5), spreads, ARRAYSIZE(spreads));
+		style.isLinearRGB = script.toString(args.get(6)) == "linearRGB";
+
+		if (args.size() > 7 && style.type == Common::SWFFillStyle::kRadialGradient) {
+			style.type = Common::SWFFillStyle::kFocalGradient;
+			style.focus = script.toNumber(args[7]);
+		}
+	}
+
+	return style;
+}
+
+static Value clipBeginGradientFill(Script &script, const Value &self, const Values &args) {
+	const Common::SWFFillStyle style = readGradient(script, args);
+	if (!isFlash8(script) || !style.stops.empty())
+		beginFill(script, self, style);
+	else if (getDrawing(script, self))
+		closeFill(*getSelf(script, self)->drawing);
+	return Value();
+}
+
+static Value clipBeginBitmapFill(Script &script, const Value &self, const Values &args) {
+	const BitmapObject *object = getBitmap(args.get(0));
+	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	if (!object || !getDrawing(script, self))
+		return Value();
+
+	Common::SWFFillStyle style;
+	Common::SWFMatrix matrix;
+	readMatrix(script, args.get(1), matrix);
+	style.matrix = scaleToTwips(matrix);
+
+	const bool isClipped = args.size() > 2 && !script.toBoolean(args[2]), isSmooth = script.toBoolean(args.get(3));
+	style.type = isSmooth ? (isClipped ? Common::SWFFillStyle::kClippedBitmap : Common::SWFFillStyle::kRepeatedBitmap) : isClipped ? Common::SWFFillStyle::kClippedHardBitmap : Common::SWFFillStyle::kRepeatedHardBitmap;
+	style.bitmapId = clip->drawing->bitmaps.size();
+	clip->drawing->bitmaps.push_back(object->bitmap);
 	beginFill(script, self, style);
+
+	return Value();
+}
+
+// The last line style gets the gradient instead of its color
+static Value clipLineGradientStyle(Script &script, const Value &self, const Values &args) {
+	if (!getDrawing(script, self))
+		return Value();
+
+	Drawing &drawing = *getSelf(script, self)->drawing;
+	if (!drawing.line)
+		return Value();
+
+	Common::SWFShapeLayer &layer = drawing.shape.layers.back();
+	Common::SWFLineStyle style = layer.lines[drawing.line - 1];
+	style.hasFill = true;
+	style.fill = readGradient(script, args);
+	layer.lines.push_back(style);
+	drawing.line = layer.lines.size();
+	drawing.isMoved = true;
 
 	return Value();
 }
@@ -927,12 +1051,25 @@ static Value clipLineStyle(Script &script, const Value &self, const Values &args
 	Drawing &drawing = *getSelf(script, self)->drawing;
 	drawing.isMoved = true;
 	drawing.line = 0;
-	if (!args.get(0).type)
+	const bool hasWidth = args.get(0).type != Value::kUndefined;
+	if (!hasWidth && (args.size() < 2 || !isFlash8(script)))
 		return Value();
 
 	Common::SWFLineStyle style;
-	style.width = CLIP<double>(script.toNumber(args[0]), 0, 255) * kTwips;
+	style.width = hasWidth ? CLIP<double>(script.toNumber(args[0]), 0, 255) * kTwips : kTwips;
 	style.color = getColor(script, args.get(1), args.get(2));
+
+	if (isFlash8(script)) {
+		static const char *const scales[] = { "normal", "none", "vertical", "horizontal" };
+		static const char *const caps[] = { "round", "none", "square" };
+		static const char *const joins[] = { "round", "bevel", "miter" };
+		static const int scaleFlags[] = { 0, Common::SWFLineStyle::kNoVerticalScale | Common::SWFLineStyle::kNoHorizontalScale, Common::SWFLineStyle::kNoVerticalScale, Common::SWFLineStyle::kNoHorizontalScale };
+		style.flags = scaleFlags[findName(script, args.get(4), scales, ARRAYSIZE(scales))] | (script.toBoolean(args.get(3)) ? Common::SWFLineStyle::kPixelHinting : 0);
+		style.startCap = style.endCap = findName(script, args.get(5), caps, ARRAYSIZE(caps));
+		style.join = findName(script, args.get(6), joins, ARRAYSIZE(joins));
+		style.miterLimit = args.size() > 7 ? CLIP(script.toNumber(args[7]), 1.0, 255.0) : 3;
+	}
+
 	Common::SWFShapeLayer &layer = shape->layers.back();
 	layer.lines.push_back(style);
 	drawing.line = layer.lines.size();
@@ -1641,8 +1778,8 @@ void addMovieClasses(Script &script) {
 		{ "getInstanceAtDepth", clipGetInstanceAtDepth },
 		{ "swapDepths", clipSwapDepths },
 		{ "setMask", clipSetMask },
-		{ "getBounds", clipGetBounds },
-		{ "getRect", clipGetBounds },
+		{ "getBounds", clipGetBounds<true> },
+		{ "getRect", clipGetBounds<false> },
 		{ "localToGlobal", clipLocalToGlobal },
 		{ "globalToLocal", clipGlobalToLocal },
 		{ "hitTest", clipHitTest },
@@ -1655,9 +1792,11 @@ void addMovieClasses(Script &script) {
 		{ "loadVariables", clipLoadVariables },
 		{ "unloadMovie", clipUnload },
 		{ "attachAudio", missing },
-		{ "attachBitmap", missing },
+		{ "attachBitmap", clipAttachBitmap },
 		{ "beginFill", clipBeginFill },
+		{ "beginBitmapFill", clipBeginBitmapFill },
 		{ "beginGradientFill", clipBeginGradientFill },
+		{ "lineGradientStyle", clipLineGradientStyle },
 		{ "endFill", clipEndFill },
 		{ "lineStyle", clipLineStyle },
 		{ "moveTo", clipMoveTo },
@@ -1676,6 +1815,12 @@ void addMovieClasses(Script &script) {
 	for (uint i = 0; i < ARRAYSIZE(laterMethods); i++)
 		if (script._version < (i < 11 ? 6 : 7))
 			script.remove(script.get(movieClip, "prototype").object, laterMethods[i]);
+
+	static const char *const newMethods[] = { "attachBitmap", "beginBitmapFill", "getRect", "lineGradientStyle" };
+	for (const char *name : newMethods)
+		if (!isFlash8(script))
+			script.remove(script.get(movieClip, "prototype").object, name);
+
 	static const NativeMethod buttonMethods[] = { { "getDepth", clipGetDepth }, { nullptr, nullptr } };
 	addClass(script, "Button", makeNothing, buttonMethods);
 

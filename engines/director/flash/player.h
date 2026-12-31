@@ -68,6 +68,10 @@ struct Drawing {
 	uint fill = 0, line = 0;
 	bool isMoved = true;	// The next line begins a new path
 	bool hasBounds = false;
+	bool isFlash8 = false;	// The bounds are exact
+	Common::Rect32 edgeBounds;	// Without the width of the lines
+	Common::Array<Common::SharedPtr<Bitmap> > bitmaps;	// The fills know them by their number
+	enum Snapping { kNoSnapping, kSnapUnscaled, kAlwaysSnap } snapping = kNoSnapping;	// Of an attached bitmap to whole pixels
 };
 
 // A character in the picture. The movie itself and its sprites have a timeline of their own
@@ -178,7 +182,7 @@ public:
 	void changeDepth(const Common::SharedPtr<Clip> &clip, int depth);
 	Transform getGlobalTransform(const Clip &clip) const;	// To the space of the movie
 	Transform getPixelTransform(const Clip &clip) const;	// To the pixels of the picture
-	Common::Rect32 getClipBounds(const Clip &clip, const Transform &transform) const;	// The transform includes its matrix
+	Common::Rect32 getClipBounds(const Clip &clip, const Transform &transform, bool hasLines = true) const;	// The transform includes its matrix
 	// Draws a clip or the other bitmap into this one, without what belongs to the place of the clip. The area can be null
 	void drawInto(Bitmap &bitmap, const Clip *clip, const Bitmap *other, const Common::SWFMatrix &matrix, const ColorTransform &colors, int blendMode, const Common::Rect32 *area, bool isSmooth);
 	bool isClipAt(const Common::SharedPtr<Clip> &clip, const Common::Point32 &place);	// In the space of the movie
@@ -246,8 +250,8 @@ private:
 	bool hitClip(Raster &raster, const Common::SharedPtr<Clip> &clip, Transform transform, int x, int y, bool isButton, Common::SharedPtr<Clip> &hit);
 	void drawCharacter(Raster &raster, const Character &character, uint16 ratio, const Transform &transform, const ColorTransform &colors, uint mask);
 	void drawText(Raster &raster, const Common::Array<TextRun> &runs, const AntiAlias &style, const Transform &transform, const ColorTransform &colors, uint mask);
-	void drawShape(Raster &raster, const Common::SWFShape &shape, const Common::SWFShape *endShape, uint16 ratio, const Transform &transform, const ColorTransform &colors, uint mask);
-	uint addFill(Raster &raster, const Common::SWFFillStyle &style, const Transform &transform, const ColorTransform &colors);
+	void drawShape(Raster &raster, const Common::SWFShape &shape, const Common::SWFShape *endShape, uint16 ratio, const Transform &transform, const ColorTransform &colors, uint mask, const Drawing *drawing = nullptr);
+	uint addFill(Raster &raster, const Common::SWFFillStyle &style, const Transform &transform, const ColorTransform &colors, const Drawing *drawing = nullptr);
 
 	void drawTextField(Raster &raster, TextField &field, bool hasFocus, const Transform &transform, const ColorTransform &colors, uint mask);
 	void drawContent(Raster &raster, const Clip &clip, const Transform &transform, const ColorTransform &colors, uint mask);
