@@ -5032,6 +5032,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACDEMO1("jewels1", "Preview",				 "Jewels (Millions of colors)", "dc5a87dda7a0daf46604515f7d2cca66", 291988, 400),
 	MACDEMO1("jewels1", "Preview, Puzzles only", "Jewels (Puzzles Only)", "dc5a87dda7a0daf46604515f7d2cca66", 291988, 400),
 	MACDEMO1("jewels1", "Preview, Tour",		 "Jewels Tour", "dc5a87dda7a0daf46604515f7d2cca66", 291988, 400),
+	MACDEMO1("jewels1", "Preview", "Jewels Preview", "1682231de376e5465240f6e4a7952072", 291988, 404),
 
 	// Original filename is '人格図鑑'
 	MACGAME1_l("jinkakuzukan", "", "xn--gmq53rj3o0s5b", "bcd3c718db258701496b3c5bcb827ef2", 484095, Common::JA_JPN, 404),
@@ -5321,6 +5322,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACDEMO1_l("max1", "Demo", "Max en de geheime... DEMO", "r:a2f5930615493c2358b2ad07e731c475", 502534, Common::NL_NLD, 404),
 	WINDEMO1_l("max1", "Demo", "MAX1DEMO.EXE",				"t:6805c5c8e800dd10648494421506b2f7", 700829, Common::DE_DEU, 404),
 	WINDEMO1_l("max1", "Demo", "MAX1DMA.EXE",				"d:b35d311e2982849c08379f2d74519d58", 752991, Common::NL_NLD, 404),
+	// Contains German, English and French
+	WINDEMO2t_l("max1", "Demo", "START.EXE", "aafca4b6124e027f71b32019ca7bf480", 699609,
+							   "DTITEL.DXR", "6524051ee0a1dec705fa2202930feafa", 693088, Common::DE_DEU, 404),
 
 	// German demo from CD ROM Hits 1995-10
 	// Dutch demo from Max en het gele-sokjes-spook (Max 3 Dutch)
@@ -5540,6 +5544,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Demo for a game that is detected in mTropolis engine
 	WINDEMO1("mti", "Demo", "MUPPETS/MUPPETS.EXE", "4a8fd0d74faef305bc935e1aac94d3e8", 712817, 400),
+	WINDEMO1t("mti", "Demo", "MUPPETS.EXE", "0f492b1b4d9598bd0ac19ea35f89dd3a", 712817, 404),
 
 	MACDEMO1("multimediastudio", "Demo", "Cartoon Studio", "9414302660bf6b78d3866199d3476128", 288891, 403),
 
@@ -8256,8 +8261,14 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("girltechhomepage", "",	"MYHOMEPG.EXE", "t:1d74092e20738ed5661ea5d68c0c0c36", 1410487, 501),
 	MACGAME1("girltechhomepage", "",	"My Home Page", "r:6b82167b30f99bdfa6ee64fbde0b83fd", 718097, 501),
 
+	WINDEMO2t_l("oscar1", "Demo", "START.EXE", "b9780e48dda448a8ddb96a298abb5798", 980607,
+							   "MAIN.DXR", "41199295ce08eb5ff040620afbd77d10", 1091932, Common::DE_DEU, 501),
+
 	WINGAME1t("parliament", "", "GUIDE.EXE", "6ada9911cbb5aaa010fa4f4115603ce9", 918871, 500),
 	WINGAME1t("parliament", "16 bit", "GUIDE16.EXE", "5619ab262c003e8571288c350d1d588c", 1395239, 500),
+
+	WINDEMO2t_l("pettson1", "Demo", "DEMO.EXE", "0027b2547ab59aec3309cc011b281701", 3626007,
+							   "FILEIO.DLL", "dedd9461680203b848d85a8714bed814", 12832, Common::SV_SWE, 500),
 
 	WINDEMO1t("printartist4", "Demo, Windows 3.1", "PA11W31A.EXE", "6098232466a13df841009a9eb2cadebb", 923977, 500),
 	WINDEMO1t("printartist4", "Demo, Windows 95", "PA11W95A.EXE", "10fd2ee7da83e6d0a703aca0533e5ee9", 1400347, 500),
@@ -8311,6 +8322,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINDEMO2_l("ukiuki3", "Demo", "S.EXE",	  "f7bf3d09655f30ba327810f010150004", 1035432,
 								  "LOGO.DIR", "7cd32d690ffaaf21c75ccfb9507a712d", 1052642, Common::JA_JPN, 501),
+
+	WINDEMO1t_l("ukiuki3", "Demo", "S.EXE", "02e24cf64248e0253b6d1c491eb1914c", 1035432, Common::JA_JPN, 501),
+
 	{
 		{
 			"ukiuki3", "CD Demo",
@@ -8416,6 +8430,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("ybr3", "", "YBRH/YBRH.exe", "t:04e96218e52dee5b75e07968f4651f02", 1410805, Common::JA_JPN, 500),
 	MACGAME1_l("ybr3", "Single", "xn--tckvc7a9c",		   "r:4ab012350c6e1c39eda772e33df30cea",  723647, Common::JA_JPN, 500),
 	WINGAME1_l("ybr3", "Single", "YBRSingle/YBRSingl.exe", "t:c60d51e4e2081e92cabdc6179f3f3a11", 1410799, Common::JA_JPN, 500),
+	WINDEMO1t_l("ybr3", "Demo", "harapeco.exe", "6758f438ea26b6db31b86427715f6735", 1693107, Common::JA_JPN, 501),
+	MACDEMO1_l("ybr3", "Demo", "harapeco", "4ab012350c6e1c39eda772e33df30cea", 723647, Common::JA_JPN, 501),
 
 	// Developed by Kodansha Co. of Bunkyo, Tokyo
 	// Original Mac filename is 妖怪図鑑1
@@ -9313,6 +9329,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("rymdjakten", "Romjakten", "ROMJAKT.EXE", "c4259b2ecfd421bd28f29b8a6ddf42f3", 1522656, Common::NB_NOR, 602),
 	MACGAME1t_l("rymdjakten", "Romjakten", "Romjakten", "960f8041921e1ca6c0781cb0f17abc25", 1032378, Common::NB_NOR, 602),
 	WINGAME1t_l("rymdjakten", "Rymdjakten", "RYMDJAKT.EXE", "t:1e615177d45ff193f2b0f452daced90f", 1517271, Common::SV_SWE, 602),
+	WINDEMO1t_l("rymdjakten", "Demo", "Rymdjakt._PCHemma.exe", "745461564dc81fd822642651d3eb42e6", 1547028, Common::SV_SWE, 602),
 
 	// Found on Let's Play with "Sakura"
 	// This directly runs the screen savers available on the CD
