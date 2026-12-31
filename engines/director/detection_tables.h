@@ -9747,6 +9747,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 							   "P2MEDIA/START.DXR",		   "t:9bbe6783add080ec1815324643e4ad9e",   37384, Common::SV_SWE, 602),
 	WINGAME2_l("pettson2", "", "START32.EXE",			   "t:28eec06adcc3671e6bc67c27c58976d1", 2986791,
 	        				   "P2MEDIA/Pinnspel.dxr",	   "t:c1e66de74590ba3ad88ea1650b8cfd80", 5085428, Common::DE_DEU, 602),
+	MACGAME1_l("pettson2", "PPC", "FINDUS2(PPC)", "a37dbec9be7989aed94fcacdad3747ea", 116836, Common::DE_DEU, 602),
+	MACGAME1_l("pettson2", "68K", "FINDUS2(68k)", "3aaab7a6b2cbcc767f839bd6d8d3dd26", 1033378, Common::DE_DEU, 602),
 
 	// German version is D7
 	// Viiru ja Pesosen: Joulukalenteri (Fin)
@@ -11204,6 +11206,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("pettson3", "", "Gubben3", "4ea5fc09f79eee6dded94dc40f303779", 211585, Common::NB_NOR, 800),
 
 	WINGAME1t_l("pettson4", "", "Findus4.exe", "34a951dd3b5e4e9aad58798d3eee8a69", 2253756, Common::DE_DEU, 800),
+	MACGAME1_l("pettson4", "", "Findus4", "4ea5fc09f79eee6dded94dc40f303779", 211585, Common::DE_DEU, 800),
 
 	WINDEMO1("phonicsquest", "Demo", "Phonics Quest Demo.exe", "0c81c84ca4966313ad27d47daba44537", 2202074, 851),
 
