@@ -921,6 +921,8 @@ bool BitmapCastMember::loadJPEG() {
 		// The lines have an even length
 		const int pitch = (surface.w + 1) & ~1;
 		Common::Array<byte> levels(pitch * surface.h, 255);
+
+		alpha->seek(0);	// Both can be parts of the same file
 		Common::PackBitsReadStream(*alpha).read(levels.data(), levels.size());
 
 		for (int y = 0; y < surface.h; y++) {
