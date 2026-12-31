@@ -699,29 +699,60 @@ void PhysicsShape::setBox(const Vec &low, const Vec &high) {
 
 namespace {
 
+// The points on a fine grid. With whole numbers there is no doubt which sides a point sees,
+// rounded ones can add the same point to a thin triangle for ever
+struct HullGrid {
+	enum { kSteps = 0x7ffff };	// The products of three fit into 64 bits
+
+	struct Place {
+		int64 x, y, z;
+	};
+
+	HullGrid(const Common::Array<Vec> &points, const Vec &low, const Vec &size) {
+		scale = MAX(MAX(size.x(), size.y()), size.z()) / kSteps;
+		for (auto &point : points) {
+			const Vec place = (point - low) * (1 / scale);
+			const Place rounded = { (int64)(place.x() + 0.5f), (int64)(place.y() + 0.5f), (int64)(place.z() + 0.5f) };
+			places.push_back(rounded);
+		}
+	}
+
+	Common::Array<Place> places;
+	float scale;
+};
+
 struct HullTriangle {
 	uint vertices[3];
 	Vec normal;
-	float distance;
+	int64 x, y, z, distance;	// The plane on the grid
+	double unit;
 	uint farthest = 0;	// The point which is most above it
 	float height = 0;
 	int face = -1;
 
-	HullTriangle(const Common::Array<Vec> &points, uint a, uint b, uint c) {
+	HullTriangle(const HullGrid &grid, uint a, uint b, uint c) {
 		vertices[0] = a;
 		vertices[1] = b;
 		vertices[2] = c;
-		normal = normalized(cross(points[b] - points[a], points[c] - points[a]));
-		distance = dot(normal, points[a]);
 
-		for (uint i = 0; i < points.size(); i++) {
-			if (getHeight(points[i]) > height) {
-				height = getHeight(points[i]);
+		const HullGrid::Place &p = grid.places[a], &q = grid.places[b], &r = grid.places[c];
+		x = (q.y - p.y) * (r.z - p.z) - (q.z - p.z) * (r.y - p.y);
+		y = (q.z - p.z) * (r.x - p.x) - (q.x - p.x) * (r.z - p.z);
+		z = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+		distance = x * p.x + y * p.y + z * p.z;
+		const double length = sqrt((double)x * x + (double)y * y + (double)z * z);
+		normal = length > 0 ? Vec(x / length, y / length, z / length) : Vec();
+		unit = length > 0 ? grid.scale / length : 0;
+
+		for (uint i = 0; i < grid.places.size(); i++) {
+			if (getHeight(grid, i) > height) {
+				height = getHeight(grid, i);
 				farthest = i;
 			}
 		}
 	}
-	float getHeight(const Vec &point) const { return dot(normal, point) - distance; }
+	int64 getSide(const HullGrid &grid, uint point) const { return x * grid.places[point].x + y * grid.places[point].y + z * grid.places[point].z - distance; }
+	float getHeight(const HullGrid &grid, uint point) const { return getSide(grid, point) * unit; }
 	bool hasEdge(uint from, uint to) const {
 		for (int i = 0; i < 3; i++)
 			if (vertices[i] == from && vertices[(i + 1) % 3] == to)
@@ -754,12 +785,13 @@ bool PhysicsShape::setHull(const Common::Array<Vec> &points, float precision) {
 	if (fabsf(dot(points[d] - points[a], side)) <= tolerance)
 		return false;
 
+	const HullGrid grid(points, center - size * 0.5f, size);
 	Common::Array<HullTriangle> hull;
 	const uint start[4] = { a, b, c, d };
-	const bool isAbove = dot(points[d] - points[a], side) > 0;
+	const bool isAbove = HullTriangle(grid, a, b, c).getSide(grid, d) > 0;
 	static const byte sides[4][3] = { { 0, 2, 1 }, { 0, 1, 3 }, { 1, 2, 3 }, { 2, 0, 3 } };
 	for (auto &it : sides)
-		hull.push_back(HullTriangle(points, start[it[0]], start[it[isAbove ? 1 : 2]], start[it[isAbove ? 2 : 1]]));
+		hull.push_back(HullTriangle(grid, start[it[0]], start[it[isAbove ? 1 : 2]], start[it[isAbove ? 2 : 1]]));
 
 	while (true) {
 		uint best = 0;
@@ -773,7 +805,7 @@ bool PhysicsShape::setHull(const Common::Array<Vec> &points, float precision) {
 		const uint point = hull[best].farthest;
 		Common::Array<HullTriangle> next, removed;
 		for (auto &it : hull)
-			(it.getHeight(points[point]) > tolerance * 0.001f ? removed : next).push_back(it);
+			(it.getSide(grid, point) > 0 ? removed : next).push_back(it);
 
 		for (auto &it : removed) {
 			for (int i = 0; i < 3; i++) {
@@ -782,7 +814,7 @@ bool PhysicsShape::setHull(const Common::Array<Vec> &points, float precision) {
 				for (auto &other : removed)
 					isInside |= other.hasEdge(to, from);
 				if (!isInside)
-					next.push_back(HullTriangle(points, from, to, point));
+					next.push_back(HullTriangle(grid, from, to, point));
 			}
 		}
 
@@ -807,7 +839,7 @@ bool PhysicsShape::setHull(const Common::Array<Vec> &points, float precision) {
 
 				bool isSame = other.normal.length() < 0.5f || dot(other.normal, hull[i].normal) > 0.9999f;
 				for (uint vertex : other.vertices)
-					isSame = isSame && fabsf(hull[i].getHeight(points[vertex])) <= tolerance;
+					isSame = isSame && fabsf(hull[i].getHeight(grid, vertex)) <= tolerance;
 				if (!isSame)
 					continue;
 
