@@ -553,6 +553,9 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			// FIXME: shared cast movie scripts could come before main movie ones
 			// Movie scripts are fixed, so it's fine to look them up in advance.
 			for (auto &cast : _casts) {
+				if (event.scriptId.castLib && event.scriptId.castLib != cast._key)
+					continue;
+
 				LingoArchive *archive = cast._value->_lingoArchive;
 				for (auto &it : archive->scriptContexts[kMovieScript]) {
 					if (it._value->_eventHandlers.contains(event.event)) {
@@ -849,7 +852,20 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 		case kEventOpenWindow:  		// D5
 		case kEventCloseWindow:  		// D5
 		case kEventZoomWindow:  		// D5
-			queue.push(LingoEvent(event, eventId, kMovieHandler, false, pos, channelId));
+			if (_vm->getVersion() < 500) {
+				queue.push(LingoEvent(event, eventId, kMovieHandler, false, pos, channelId));
+			} else {
+				// After "pass" the movie scripts of the next cast get it
+				Common::Array<int> libs;
+				for (auto &it : _casts)
+					libs.push_back(it._key);
+
+				Common::sort(libs.begin(), libs.end());
+				for (int lib : libs) {
+					queue.push(LingoEvent(event, eventId, kMovieHandler, false, pos, channelId));
+					queue.back().scriptId.castLib = lib;
+				}
+			}
 			break;
 
 		default:
