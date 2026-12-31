@@ -36,6 +36,7 @@
 #include "director/util.h"
 #include "director/window.h"
 #include "director/lingo/xlibs/q/qtcatmovieplayerxobj.h"
+#include "director/lingo/xlibs/q/qtmovie.h"
 
 /**************************************************
  *
@@ -110,20 +111,6 @@ void QTCatMoviePlayerXObj::m_new(int nargs) {
 void QTCatMoviePlayerXObj::m_dispose(int nargs) {
 }
 
-static void showFrame(Video::QuickTimeDecoder &video, Window *window, const Common::Point &pos) {
-	const Graphics::Surface *frame = video.decodeNextFrame();
-	if (!frame)
-		return;
-
-	Graphics::Surface *converted = frame->convertTo(g_director->_pixelformat, video.getPalette());
-	Common::Rect rect(pos.x, pos.y, pos.x + frame->w, pos.y + frame->h);
-	window->getSurface()->simpleBlitFrom(*converted, pos);
-	converted->free();
-	delete converted;
-	window->getMacWindow()->addDirtyRect(rect);
-	window->getMacWindow()->setContentDirty(true);
-}
-
 // The offsets inside of a movie count from the begin of the file. The times are in ticks.
 // Also in the original, everyFrame has no effect on the Mac
 void QTCatMoviePlayerXObj::m_play(int nargs) {
@@ -160,6 +147,7 @@ void QTCatMoviePlayerXObj::m_play(int nargs) {
 
 	debugC(3, kDebugXObj, "QTCatMoviePlayerXObj::m_play(): movie at %d, %d ms, in '%s'", offset, video.getDuration().msecs(), window->getName().c_str());
 
+	const Common::Rect rect(pos, video.getWidth(), video.getHeight());
 	const Audio::Timestamp startTime(start * 1000 / 60, 600);
 	if (start > 0)
 		video.seek(startTime);
@@ -180,7 +168,7 @@ void QTCatMoviePlayerXObj::m_play(int nargs) {
 				// The last picture stays
 				const Audio::Timestamp end = duration >= 0 ? startTime.addMsecs(duration * 1000 / 60) : video.getDuration();
 				video.seek(end.addFrames(-1));
-				showFrame(video, window, pos);
+				QTMovie::showFrame(video, window, rect);
 				isDone = true;
 			}
 
@@ -188,7 +176,8 @@ void QTCatMoviePlayerXObj::m_play(int nargs) {
 		}
 
 		if (!isDone && video.needsUpdate())
-			showFrame(video, window, pos);
+			QTMovie::showFrame(video, window, rect);
+
 		g_director->draw();
 		g_director->delayMillis(10);
 	}

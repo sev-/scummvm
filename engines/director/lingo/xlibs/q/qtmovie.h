@@ -22,7 +22,13 @@
 #ifndef DIRECTOR_LINGO_XLIBS_QTMOVIE_H
 #define DIRECTOR_LINGO_XLIBS_QTMOVIE_H
 
+namespace Video {
+class VideoDecoder;
+}
+
 namespace Director {
+
+class Window;
 
 namespace QTMovie {
 
@@ -31,6 +37,9 @@ extern const XlibFileDesc fileNames[];
 
 void open(ObjectType type, const Common::Path &path);
 void close(ObjectType type);
+
+// The next frame directly on the stage or in another window
+void showFrame(Video::VideoDecoder &video, Window *window, const Common::Rect &rect, const Common::Rect &clip = Common::Rect());
 
 void m_qtmovie(int nargs);
 
