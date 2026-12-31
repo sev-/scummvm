@@ -292,6 +292,10 @@ static void quirkReportWholeScreen() {
 	g_director->_reportsWholeScreen = true;
 }
 
+static void quirkDiscInDriveD() {
+	g_director->_isDiscInDriveD = true;
+}
+
 static void quirkLzone() {
 	SearchMan.addSubDirectoryMatching(g_director->_gameDataDir, "win_data", 0, 2);
 
@@ -424,6 +428,9 @@ const struct Quirk {
 
 	{ "mcluhan", Common::kPlatformWindows, &quirkMcLuhanWin },
 	{ "mcluhan", Common::kPlatformMacintosh, &quirkMcLuhanMac },
+
+	// Looks for its disc on all drives, and starts the installer when the projector is there too
+	{ "mmmath3", Common::kPlatformWindows, &quirkDiscInDriveD },
 
 	// Its LINGO.INI wants a screen of 800x600 before the first movie with such a stage is loaded
 	{ "pokerommew", Common::kPlatformUnknown, &quirkReportWholeScreen },

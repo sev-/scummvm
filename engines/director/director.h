@@ -374,6 +374,7 @@ public:
 	bool _hasItalianDate; // The date and the time are those of an Italian system
 	uint32 _loadSlowdownFactor;
 	uint32 _loadSlowdownCooldownTime;
+	bool _isDiscInDriveD = false; // The files of the game are not in the folders of other drives
 	bool _reportsWholeScreen = false; // The deskTopRectList is a usual screen and not only the stage
 	bool _isUpdateStageSlow = false; // It takes as long as on a PC of 1995
 	int _fileIOType;

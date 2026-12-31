@@ -1059,6 +1059,8 @@ bool isGameFolder(const Common::String &folder) {
 Common::StringArray listFolder(const Common::String &folder, Common::FSNode::ListMode mode) {
 	Common::Path path = findAbsolutePath(folder, true);
 	bool isMissing = path.empty() && !isGameFolder(folder);
+	if (g_director->_isDiscInDriveD && folder.size() > 1 && folder[1] == ':' && toupper(folder[0]) != 'D')
+		isMissing = true;
 
 	// On a Mac a path is absolute without a colon in front, and starts with the name of a volume.
 	// FindFolder etc. return an empty path for the folders of the system
