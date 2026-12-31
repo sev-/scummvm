@@ -115,7 +115,8 @@ struct Object {
 		kColorTransform,	// These are of Flash 8
 		kTransform,
 		kFilter,
-		kBitmap
+		kBitmap,
+		kForeign
 	};
 
 	Object(Kind kind_ = kPlain) : kind(kind_) {}
@@ -231,6 +232,12 @@ struct Reference {
 	Object *object;
 };
 
+// An object of another movie. This one can keep it and give it back, but does not see what is in it
+struct ForeignObject : public Object {
+	ForeignObject(const Reference &source_) : Object(kForeign), source(source_) {}
+	const Reference source;
+};
+
 // Can answer the calls of functions instead of the movie
 struct Host {
 	virtual ~Host() {}
@@ -285,6 +292,7 @@ public:
 	Object *createObject(const char *className = "Object");	// Plain, with the prototype of the class
 	ArrayObject *createArray();
 	FunctionObject *createFunction(Native native);
+	Object *getForeignObject(const Reference &source);	// Always the same one
 	ClipObject *getClipObject(const Common::SharedPtr<Clip> &clip);
 	Object *getPrototype(const Common::String &className);
 	Common::SharedPtr<Clip> toClip(const Value &value);	// Also a path, or null

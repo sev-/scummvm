@@ -405,8 +405,11 @@ bool Script::isEqual(const Value &a, const Value &b, bool isStrict) {
 
 	if (isStrict)
 		return false;
-	if (a.isUndefined() || b.isUndefined())
-		return a.isUndefined() && b.isUndefined();
+
+	if (a.isUndefined() || b.isUndefined()) {
+		const Value &other = a.isUndefined() ? b : a;	// An object of another movie looks like nothing
+		return other.isUndefined() || (other.type == Value::kObject && other.object->kind == Object::kForeign);
+	}
 
 	if (a.type == Value::kObject || b.type == Value::kObject) {
 		const Value &object = a.type == Value::kObject ? a : b, &other = a.type == Value::kObject ? b : a;
@@ -588,6 +591,13 @@ FunctionObject *Script::createFunction(Native native) {
 	function->prototype = _functionPrototype;
 	function->native = native;
 	return function;
+}
+
+Object *Script::getForeignObject(const Reference &source) {
+	for (Object *object : _objects)
+		if (object->kind == Object::kForeign && static_cast<ForeignObject *>(object)->source.object == source.object)
+			return object;
+	return add(new ForeignObject(source));
 }
 
 ClipObject *Script::getClipObject(const Common::SharedPtr<Clip> &clip) {

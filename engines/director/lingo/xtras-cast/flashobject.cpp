@@ -44,8 +44,16 @@ static FlashObject *getFlashObject(const Datum &value) {
 	return value.type == OBJECT ? dynamic_cast<FlashObject *>(value.u.obj) : nullptr;
 }
 
+// Also if it comes back from another movie
+static const Flash::Reference &getSource(const Flash::Reference &object) {
+	if (!object.object || object.object->kind != Flash::Object::kForeign)
+		return object;
+	const Flash::Reference &source = static_cast<Flash::ForeignObject *>(object.object)->source;
+	return source.script ? source : object;
+}
+
 // What it is for a property. As an argument, everything unknown is 0
-static Flash::Value toValue(const Flash::Script &script, const Datum &value, bool isArgument) {
+static Flash::Value toValue(Flash::Script &script, const Datum &value, bool isArgument) {
 	switch (value.type) {
 	case INT:
 		return Flash::Value(value.u.i);
@@ -65,11 +73,9 @@ static Flash::Value toValue(const Flash::Script &script, const Datum &value, boo
 		FlashObject *object = getFlashObject(value);
 		if (!object || !object->script)
 			break;
-		if (object->script == &script)
-			return Flash::Value(object->object);
 
-		warning("STUB: A Flash movie cannot use the object of another one, it gets undefined");
-		return Flash::Value();
+		const Flash::Reference &source = getSource(*object);
+		return Flash::Value(source.script == &script ? source.object : script.getForeignObject(source));
 	}
 
 	default:
@@ -353,6 +359,12 @@ Datum FlashObject::getProp(const Common::String &propName) {
 void FlashObject::setProp(const Common::String &propName, const Datum &value, bool force) {
 	if (!script) {
 		g_lingo->lingoError("Property cannot be set, the Flash movie is gone: %s", propName.c_str());
+		return;
+	}
+
+	const Flash::Reference &source = getSource(*this);
+	if (&source != this) {
+		FlashObject(*source.script, source.object).setProp(propName, value, force);
 		return;
 	}
 
