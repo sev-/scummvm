@@ -7294,6 +7294,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1tf("gothos", "", "gothos.exe", "6199bb7cabc7f636394cacffd6a71fa9", 1788333, 501, GF_TRUECOLOR),
 	MACGAME1tf("gothos", "", "MACINST/GOTHOS", "1d08e56a4c7ba60a67417c7988cd3ffe", 718097, 501, GF_TRUECOLOR),
+	MACGAME1tf("gothos", "", "MACINST/GOTHOS", "4be0330f0e6c7102f3e3a34d80cd5402", 718097, 501, GF_TRUECOLOR),
 
 	// Green Eggs and Hamulator mini-game
 	// Demo for a Living Books game that is supported in MOHAWK engine
@@ -11283,6 +11284,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 //
 //////////////////////////////////////////////////
 
+	MACGAME1("arteroids", "2017", "arteroids2017Mac.app/Contents/MacOS/arteroids2017Mac", "t:e1fdb9fca3b87fc76585cc220b8887ed", 15095641, 1150),
+
 	WINGAME1t("burninrubber", "", "BurninRubber.exe", "3d785cc996d6b139af0dc457f19d8010", 12017454, 1150),
 
 	SHKGAME1("clubmarian", "", "ClubMarian.DCR", "a253237f014644682e24a9ae3c5f52a3", 2911609, 1200),
@@ -11323,6 +11326,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 										  "ME/MAA.cxt",						"26f7dcd7a5690910f2116205f54cb44b", 759494, 1100),
 
 	WINGAME1t("thefool", "v3", "The Fool and his Money.exe", "9e0e7c8f4c4983f5d3d1590e17511236", 143447859, 1100),
+	MACGAME1("thefool", "v3", "The Fool and his Money.app/Contents/MacOS/The Fool and his Money", "t:50614edaa4fb570240381f6fcf5c214f", 139127300, 1100),
 
 	{ AD_TABLE_END_MARKER, GID_GENERIC, 0 }
 
