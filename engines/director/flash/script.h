@@ -298,7 +298,7 @@ public:
 	uint _timerCount = 0;
 	Common::Array<Load> _loads;
 	Common::Array<TargetObject *> _playingSounds;	// They want to know when it ends
-	Common::HashMap<Common::String, Object *> _classes;	// By the names of the characters which get them
+	Common::HashMap<Common::String, Object *, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _classes;	// By the names of the characters which get them
 	Common::RandomSource _random{"director_flash"};
 	Common::SharedPtr<Host> _host;	// Or null
 	Common::Array<Reference *> _references;
