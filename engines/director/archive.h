@@ -298,6 +298,7 @@ public:
 private:
 	Common::SeekableReadStream *createBufferedReadStream();
 	bool loadArchive(Common::SeekableReadStream *stream);
+	bool hasPlayEveryMovieResource() const;
 
 	struct Entry {
 		uint32 offset;

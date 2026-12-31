@@ -765,6 +765,16 @@ ProjectorArchive::~ProjectorArchive() {
 	_files.clear();
 }
 
+// The settings of the Mac projectors before version 7: in the background is byte 2, every movie byte 3
+bool ProjectorArchive::hasPlayEveryMovieResource() const {
+	Common::MacResManager resFork;
+	if (!resFork.open(_path))
+		return false;
+
+	Common::ScopedPtr<Common::SeekableReadStream> settings(resFork.getResource(MKTAG('P', 'J', 's', 't'), 0));
+	return settings && settings->size() > 3 && settings->seek(3) && settings->readByte() != 0;
+}
+
 bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 	bool bigEndian = false, found = false;
 	uint32 off = 0;
@@ -790,14 +800,19 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 			_isProjector = stream->readUint32BE() == MKTAG('A', 'P', 'P', 'L');
 		}
 
-		debugC(5, kDebugLoading, "ProjectorArchive::loadArchive(): Projector Tag not found");
-		return false;
+		if (!_isProjector) {
+			debugC(5, kDebugLoading, "ProjectorArchive::loadArchive(): Projector Tag not found");
+			return false;
+		}
 	}
 
-	uint32 rifxOffset = stream->readUint32LE();
+	const bool isContainer = _isProjector;
+	uint32 rifxOffset = isContainer ? 0 : stream->readUint32LE();
 
 	// if value is bigger than the stream size this is most likely a endianness issue.
-	if (isMachO || rifxOffset > stream->size()) {
+	if (isContainer) {
+		bigEndian = true;
+	} else if (isMachO || rifxOffset > stream->size()) {
 		bigEndian = true;
 		rifxOffset = SWAP_BYTES_32(rifxOffset);
 	}
@@ -808,8 +823,8 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 	const uint32 flags = bigEndian ? stream->readUint32BE() : stream->readUint32LE();
 
 	// The Mac projectors before version 7 have the flags in a resource, their header has 0 here
-	const bool isOldMac = off == 0 && (isDirector4 || tag == MKTAG('P', 'J', '9', '5'));
-	const bool playsEveryMovie = !isOldMac && (flags & 1);
+	const bool isOldMac = isContainer || (off == 0 && (isDirector4 || tag == MKTAG('P', 'J', '9', '5')));
+	const bool playsEveryMovie = isOldMac ? hasPlayEveryMovieResource() : (flags & 1);
 
 	stream->seek(rifxOffset);
 	tag = stream->readUint32BE();
@@ -942,8 +957,6 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 		if (type == MKTAG('M', 'V', '9', '3') || type == MKTAG('3', '9', 'V', 'M') || type == MKTAG('F', 'G', 'D', 'M') || type == MKTAG('M', 'D', 'G', 'F')) {
 			if (_playList.empty() || playsEveryMovie)
 				_playList.push_back(path.toString(g_director->_dirSeparator));
-			else if (isOldMac && _playList.size() == 1)
-				warning("STUB: ProjectorArchive::loadArchive(): The option to play every movie is in the resource 'PJst'");
 		}
 
 		// The map has the place of the next one, and the last one can be without its padding
