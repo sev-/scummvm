@@ -378,6 +378,7 @@ huft_build (unsigned *b,	/* code lengths in bits (all assumed <= BMAX) */
   unsigned *xp;			/* pointer into x */
   int y;			/* number of dummy codes added */
   unsigned z;			/* number of entries in current table */
+  struct huft **result = t;	/* t moves on to the links */
 
   /* Generate counts for each bit length */
   memset ((char *) c, 0, sizeof (c));
@@ -484,6 +485,7 @@ huft_build (unsigned *b,	/* code lengths in bits (all assumed <= BMAX) */
 		{
 		  if (h)
 		    huft_free (u[0]);
+		  *result = (struct huft *) NULL;
 		  return 3;
 		}
 
@@ -522,6 +524,7 @@ huft_build (unsigned *b,	/* code lengths in bits (all assumed <= BMAX) */
 	    {
 	      if (h >= 0)
 		huft_free (u[0]);
+	      *result = (struct huft *) NULL;
 	      return 2;
 	    }
 
