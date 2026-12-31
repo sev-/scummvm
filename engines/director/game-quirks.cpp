@@ -326,7 +326,6 @@ static void quirkMcLuhanMac() {
 	fontMan->loadFonts(&font);
 
 	delete archive;
-	delete installer;
 }
 
 const struct Quirk {

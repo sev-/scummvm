@@ -25,6 +25,7 @@
 /**
  * @file
  * Installer VISE decompressor used in engines:
+ * - director
  * - mtropolis
  */
 
@@ -32,8 +33,11 @@
 
 namespace Common {
 
-// Loads a Macintosh Installer VISE archive from a stream
+// Loads a Macintosh Installer VISE archive from a stream, which belongs to the archive then
 Common::Archive *createMacVISEArchive(Common::SeekableReadStream *stream);
+
+// The same for an archive of several files, in their order. Missing ones are nullptr
+Common::Archive *createMacVISEArchive(const Common::Array<Common::SeekableReadStream *> &parts);
 
 } // End of namespace Common
 

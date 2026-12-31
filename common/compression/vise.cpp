@@ -23,6 +23,7 @@
 
 #include "common/macresman.h"
 #include "common/memstream.h"
+#include "common/ptr.h"
 #include "common/compression/deflate.h"
 
 // Installer VISE archive loader.
@@ -30,8 +31,8 @@
 // Supported versions:
 //
 // Macintosh:
-//     Installer VISE 3.5 Lite
-//     Installer VISE 3.6 Lite
+//     Installer VISE 2.0.1, 2.0.2 (3.5 Lite)
+//     Installer VISE 3.0.0 (3.6 Lite), 3.0.1, 3.0.7, 3.0.8
 //
 // Windows:
 //     None
@@ -52,6 +53,12 @@ private:
 		uint32 positionInArchive;
 
 		uint16 containingDirectory;
+		uint16 part;
+
+		// Small files are compressed together
+		bool isInGroup;
+		uint32 dataOffset;
+		uint32 resOffset;
 
 		Common::String name;
 		Common::Path fullPath;
@@ -66,7 +73,7 @@ private:
 
 	class ArchiveMember : public Common::ArchiveMember {
 	public:
-		ArchiveMember(Common::SeekableReadStream *archiveStream, const FileDesc *fileDesc);
+		ArchiveMember(const MacVISEArchive *archive, const FileDesc *fileDesc);
 
 		Common::SeekableReadStream *createReadStream() const override;
 		Common::SeekableReadStream *createReadStreamForAltStream(Common::AltStreamType altStreamType) const override;
@@ -78,12 +85,13 @@ private:
 	private:
 		Common::SeekableReadStream *createReadStreamForDataStream(bool isResFork) const;
 
-		Common::SeekableReadStream *_archiveStream;
+		const MacVISEArchive *_archive;
 		const FileDesc *_fileDesc;
 	};
 
 public:
-	explicit MacVISEArchive(Common::SeekableReadStream *archiveStream);
+	explicit MacVISEArchive(const Common::Array<Common::SeekableReadStream *> &parts);
+	~MacVISEArchive() override;
 
 	bool loadCatalog();
 
@@ -98,14 +106,16 @@ public:
 
 private:
 	bool getFileDescIndex(const Common::Path &path, uint &outIndex) const;
+	bool readCompressedData(uint part, uint32 position, byte *data, uint32 size) const;
 
-	Common::SeekableReadStream *_archiveStream;
+	Common::Array<Common::SeekableReadStream *> _parts;
+	uint32 _catalogPosition;
 	Common::Array<FileDesc> _fileDescs;
 	Common::Array<DirectoryDesc> _directoryDescs;
 };
 
-MacVISEArchive::ArchiveMember::ArchiveMember(Common::SeekableReadStream *archiveStream, const FileDesc *fileDesc)
-	: _archiveStream(archiveStream), _fileDesc(fileDesc) {
+MacVISEArchive::ArchiveMember::ArchiveMember(const MacVISEArchive *archive, const FileDesc *fileDesc)
+	: _archive(archive), _fileDesc(fileDesc) {
 }
 
 Common::SeekableReadStream *MacVISEArchive::ArchiveMember::createReadStream() const {
@@ -134,6 +144,11 @@ Common::SeekableReadStream *MacVISEArchive::ArchiveMember::createReadStreamForAl
 	return nullptr;
 }
 
+static void swapBytes(Common::Array<byte> &data) {
+	for (uint i = 1; i < data.size(); i += 2)
+		SWAP(data[i - 1], data[i]);
+}
+
 Common::SeekableReadStream *MacVISEArchive::ArchiveMember::createReadStreamForDataStream(bool isResFork) const {
 	static const uint8 vl3DeobfuscationTable[] = {
 		0x6a, 0xb7, 0x36, 0xec, 0x15, 0xd9, 0xc8, 0x73, 0xe8, 0x38, 0x9a, 0xdf, 0x21, 0x25, 0xd0, 0xcc,
@@ -156,6 +171,8 @@ Common::SeekableReadStream *MacVISEArchive::ArchiveMember::createReadStreamForDa
 
 	uint32 uncompressedSize = isResFork ? _fileDesc->uncompressedResSize : _fileDesc->uncompressedDataSize;
 	uint32 compressedSize = isResFork ? _fileDesc->compressedResSize : _fileDesc->compressedDataSize;
+	uint32 streamSize = uncompressedSize;
+	uint32 streamOffset = 0;
 	uint32 filePosition = _fileDesc->positionInArchive;
 
 	if (uncompressedSize == 0 && !isResFork) {
@@ -163,47 +180,50 @@ Common::SeekableReadStream *MacVISEArchive::ArchiveMember::createReadStreamForDa
 		return new Common::MemoryReadStream(nullptr, 0, DisposeAfterUse::NO);
 	}
 
-	if (isResFork)
-		filePosition += _fileDesc->compressedDataSize;
-
 	if (uncompressedSize == 0)
+		return nullptr;
+
+	if (_fileDesc->isInGroup) {
+		// The sizes are those of the whole group
+		compressedSize = _fileDesc->compressedDataSize;
+		streamSize = _fileDesc->compressedResSize;
+		streamOffset = isResFork ? _fileDesc->resOffset : _fileDesc->dataOffset;
+		if (streamOffset > streamSize || uncompressedSize > streamSize - streamOffset)
+			return nullptr;
+	} else if (isResFork) {
+		filePosition += _fileDesc->compressedDataSize;
+	}
+
+	if (compressedSize == 0)
 		return nullptr;
 
 	Common::Array<byte> compressedData;
 	compressedData.resize(compressedSize);
 
-	_archiveStream->seek(filePosition, SEEK_SET);
-	if (_archiveStream->read(&compressedData[0], compressedSize) != compressedSize)
+	if (!_archive->readCompressedData(_fileDesc->part, filePosition, &compressedData[0], compressedSize)) {
+		warning("Cannot read the %s fork of file %s", isResFork ? "resource" : "data", _fileDesc->fullPath.toString().c_str());
 		return nullptr;
-
-	// Undo byte swapping
-	for (uint i = 1; i < compressedSize; i += 2) {
-		byte temp = compressedData[i];
-		compressedData[i] = compressedData[i - 1];
-		compressedData[i - 1] = temp;
 	}
+
+	swapBytes(compressedData);
 
 	// Undo obfuscation
 	for (byte &b : compressedData)
 		b = vl3DeobfuscationTable[b];
 
-	byte *decompressedData = static_cast<byte *>(malloc(uncompressedSize));
+	byte *decompressedData = static_cast<byte *>(malloc(streamSize));
 	if (!decompressedData)
 		return nullptr;
 
-
-	// WARNING/TODO: Based on reverse engineering of the "Dcmp" resource from the installer, which contains the decompression code,
-	// the bitstream format is usually just deflate, however there is one difference: Stored blocks are flushed to a 2-byte boundary
-	// instead of 1-byte boundary, because the decompressor reads 2 bytes at a time.  This doesn't usually matter because stored
-	// blocks are very rare in practice on compressible data, and small files with only 1 compressible block are already 2-byte
-	// aligned on the first block.
-	//
-	// If this turns out to be significant, then this will need to be updated to pass information to the deflate decompressor to
-	// handle the non-standard behavior.
-	if (!Common::inflateZlibHeaderless(decompressedData, uncompressedSize, &compressedData[0], compressedSize)) {
+	uint decompressedSize = streamSize;
+	if (!Common::inflateVISE(decompressedData, &decompressedSize, &compressedData[0], compressedSize) || decompressedSize != streamSize) {
+		warning("Cannot decompress the %s fork of file %s", isResFork ? "resource" : "data", _fileDesc->fullPath.toString().c_str());
 		free(decompressedData);
 		return nullptr;
 	}
+
+	if (streamOffset)
+		memmove(decompressedData, decompressedData + streamOffset, uncompressedSize);
 
 	return new Common::MemoryReadStream(decompressedData, uncompressedSize, DisposeAfterUse::YES);
 }
@@ -224,109 +244,165 @@ bool MacVISEArchive::ArchiveMember::isInMacArchive() const {
 	return true;
 }
 
-MacVISEArchive::FileDesc::FileDesc() : type(0), creator(0), compressedDataSize(0), uncompressedDataSize(0), compressedResSize(0), uncompressedResSize(0), positionInArchive(0) {
+MacVISEArchive::FileDesc::FileDesc() : type(0), creator(0), compressedDataSize(0), uncompressedDataSize(0), compressedResSize(0), uncompressedResSize(0), positionInArchive(0),
+	containingDirectory(0), part(0), isInGroup(false), dataOffset(0), resOffset(0) {
 }
 
-MacVISEArchive::MacVISEArchive(Common::SeekableReadStream *archiveStream) : _archiveStream(archiveStream) {
+MacVISEArchive::MacVISEArchive(const Common::Array<Common::SeekableReadStream *> &parts) : _parts(parts), _catalogPosition(0) {
+}
+
+MacVISEArchive::~MacVISEArchive() {
+	for (Common::SeekableReadStream *part : _parts)
+		delete part;
+}
+
+// Newer versions have more data at the ends of the entries: go to the next one, and return its first letter
+static byte findCatalogEntry(Common::SeekableReadStream &stream) {
+	uint32 magic = stream.readUint32BE();
+	while (!stream.eos()) {
+		if (magic == MKTAG('D', 'V', 'C', 'T') || magic == MKTAG('F', 'V', 'C', 'T'))
+			return magic >> 24;
+		magic = (magic << 8) | stream.readByte();
+	}
+	return 0;
+}
+
+// The size is only known after it is unpacked
+static Common::SeekableReadStream *unpackCatalog(Common::SeekableReadStream &stream, uint32 packedSize) {
+	const uint32 kBlockTableSize = 80, kMaxSize = 64 * 1024 * 1024;
+
+	stream.skip(kBlockTableSize);
+	if (!packedSize || packedSize > stream.size() - stream.pos())
+		return nullptr;
+
+	Common::Array<byte> packed(packedSize);
+	if (stream.read(packed.data(), packedSize) != packedSize)
+		return nullptr;
+	swapBytes(packed);
+
+	for (uint32 maxSize = 256 * 1024; maxSize <= kMaxSize; maxSize *= 4) {
+		byte *data = static_cast<byte *>(malloc(maxSize));
+		uint size = maxSize;
+		if (data && Common::inflateVISE(data, &size, packed.data(), packedSize) && size < maxSize)
+			return new Common::MemoryReadStream(data, size, DisposeAfterUse::YES);
+
+		free(data);
+	}
+
+	return nullptr;
 }
 
 bool MacVISEArchive::loadCatalog() {
+	Common::SeekableReadStream &stream = *_parts[0];
+
 	uint8 vl3Header[44];
-	if (_archiveStream->read(vl3Header, 44) != 44 || memcmp(vl3Header, "SVCT", 4)) {
+	if (stream.read(vl3Header, 44) != 44 || memcmp(vl3Header, "SVCT", 4)) {
 		debug(1, "Failed to read VISE header");
 		return false;
 	}
 
-	uint32 catalogPosition = READ_BE_UINT32(vl3Header + 36);
-
+	_catalogPosition = READ_BE_UINT32(vl3Header + 36);
 	uint32 archiveVersion = READ_BE_UINT32(vl3Header + 16);
 
-	if (archiveVersion == 0x80010202)
-		debug(3, "Detected VISE archive as 3.5 Lite");
-	else if (archiveVersion == 0x80010300)
-		debug(3, "Detected VISE archive as 3.6 Lite");
-	else {
-		debug(1, "Unrecognized VISE archive version");
+	// The positions of the names in the entries of directories and files
+	uint directorySize, fileSize;
+	switch (archiveVersion) {
+	case 0x80010201:
+	case 0x80010202:	// 3.5 Lite
+		directorySize = 78;
+		fileSize = 120;
+		break;
+
+	case 0x80010300:	// 3.6 Lite
+	case 0x80010301:
+		directorySize = 84;
+		fileSize = 120;
+		break;
+
+	case 0x80010304:
+		directorySize = 100;
+		fileSize = 136;
+		break;
+
+	case 0x80010307:
+		directorySize = 144;
+		fileSize = 182;
+		break;
+
+	case 0x80010308:
+	case 0x8001030b:
+		directorySize = 148;
+		fileSize = 186;
+		break;
+
+	default:
+		warning("Unsupported version %08x of a VISE archive", archiveVersion);
 		return false;
 	}
-
-	if (!_archiveStream->seek(catalogPosition))
-		error("Failed to seek to VISE catalog");
 
 	uint8 vl3Catalog[20];
-	if (_archiveStream->read(vl3Catalog, 20) != 20 || memcmp(vl3Catalog, "CVCT", 4)) {
-		debug(1, "Failed to read VISE catalog");
+	if (!stream.seek(_catalogPosition) || stream.read(vl3Catalog, 20) != 20 || memcmp(vl3Catalog, "CVCT", 4)) {
+		warning("Failed to read VISE catalog");
 		return false;
 	}
+
+	Common::ScopedPtr<Common::SeekableReadStream> unpackedCatalog;
+	if (READ_BE_UINT32(vl3Catalog + 8) == 1) {
+		unpackedCatalog.reset(unpackCatalog(stream, READ_BE_UINT32(vl3Catalog + 4)));
+		if (!unpackedCatalog) {
+			warning("Failed to unpack VISE catalog");
+			return false;
+		}
+	}
+
+	Common::SeekableReadStream &catalog = unpackedCatalog ? *unpackedCatalog : stream;
 
 	uint16 numEntries = READ_BE_UINT16(vl3Catalog + 16);
 
 	for (uint16 i = 0; i < numEntries; i++) {
-		uint8 entryMagic[4];
-		if (_archiveStream->read(entryMagic, 4) != 4 || memcmp(entryMagic + 1, "VCT", 3)) {
-			debug(1, "Failed to read VISE catalog item");
+		const byte entryType = findCatalogEntry(catalog);
+		const uint size = entryType == 'D' ? directorySize : fileSize;
+		uint8 data[186];
+		if (!entryType || catalog.read(data, size) != size) {
+			warning("Failed to read VISE catalog item");
 			return false;
 		}
 
-		if (entryMagic[0] == 'D') {
-			uint8 directoryData[78];
-			if (_archiveStream->read(directoryData, 78) != 78) {
-				debug(1, "Failed to read VISE directory");
-				return false;
-			}
+		const uint8 nameLength = data[entryType == 'D' ? 76 : 118];
+		char nameChars[256];
+		if (catalog.read(nameChars, nameLength) != nameLength) {
+			warning("Failed to read the name of a VISE catalog item");
+			return false;
+		}
 
-			// 3.6 Lite archives have an additional 6 bytes before the name in directory entries
-			if (archiveVersion == 0x80010300)
-				_archiveStream->seek(6, SEEK_CUR);
+		const Common::String name(nameChars, nameLength);
 
+		if (entryType == 'D') {
 			DirectoryDesc desc;
-			desc.containingDirectory = READ_BE_UINT16(directoryData + 68);
-
-			uint8 nameLength = directoryData[76];
-
-			if (nameLength > 0) {
-				char fileNameChars[256];
-				if (_archiveStream->read(fileNameChars, nameLength) != nameLength) {
-					debug(1, "Failed to read VISE directory name");
-					return false;
-				}
-				desc.name = Common::String(fileNameChars, nameLength);
-			}
-
+			desc.containingDirectory = READ_BE_UINT16(data + 68);
+			desc.name = name;
 			_directoryDescs.push_back(desc);
-		} else if (entryMagic[0] == 'F') {
-			uint8 fileData[120];
-			if (_archiveStream->read(fileData, 120) != 120) {
-				debug(1, "Failed to read VISE file");
-				return false;
-			}
-
-			FileDesc desc;
-			desc.type = READ_BE_UINT32(fileData + 40);
-			desc.creator = READ_BE_UINT32(fileData + 44);
-			desc.compressedDataSize = READ_BE_UINT32(fileData + 64);
-			desc.uncompressedDataSize = READ_BE_UINT32(fileData + 68);
-			desc.compressedResSize = READ_BE_UINT32(fileData + 72);
-			desc.uncompressedResSize = READ_BE_UINT32(fileData + 76);
-			desc.containingDirectory = READ_BE_UINT16(fileData + 92);
-			desc.positionInArchive = READ_BE_UINT32(fileData + 96);
-
-			uint8 nameLength = fileData[118];
-
-			if (nameLength > 0) {
-				char fileNameChars[256];
-				if (_archiveStream->read(fileNameChars, nameLength) != nameLength) {
-					debug(1, "Failed to read VISE file name");
-					return false;
-				}
-				desc.name = Common::String(fileNameChars, nameLength);
-			}
-
-			_fileDescs.push_back(desc);
-		} else {
-			debug(1, "Unknown VISE catalog entry item type");
-			return false;
+			continue;
 		}
+
+		FileDesc desc;
+		desc.type = READ_BE_UINT32(data + 40);
+		desc.creator = READ_BE_UINT32(data + 44);
+		desc.compressedDataSize = READ_BE_UINT32(data + 64);
+		desc.uncompressedDataSize = READ_BE_UINT32(data + 68);
+		desc.compressedResSize = READ_BE_UINT32(data + 72);
+		desc.uncompressedResSize = READ_BE_UINT32(data + 76);
+		desc.containingDirectory = READ_BE_UINT16(data + 92);
+		desc.part = READ_BE_UINT16(data + 94);
+		desc.positionInArchive = READ_BE_UINT32(data + 96);
+		desc.isInGroup = data[8] & 0x10;
+		desc.dataOffset = READ_BE_UINT32(data + 100);
+		desc.resOffset = READ_BE_UINT32(data + 104);
+		desc.name = name;
+
+		// Others are actions like making an alias, or files which are next to the installer
+		if (!(data[8] & 0x08) && desc.part != 0)
+			_fileDescs.push_back(desc);
 	}
 
 	// Generate full paths
@@ -334,8 +410,10 @@ bool MacVISEArchive::loadCatalog() {
 		if (dirDesc.containingDirectory == 0)
 			dirDesc.fullPath = dirDesc.name;
 		else {
-			if (dirDesc.containingDirectory > _directoryDescs.size())
-				error("VISE 3 containing directory index was invalid");
+			if (dirDesc.containingDirectory > _directoryDescs.size()) {
+				warning("VISE 3 containing directory index was invalid");
+				return false;
+			}
 
 			dirDesc.fullPath = _directoryDescs[dirDesc.containingDirectory - 1].fullPath.appendComponent(dirDesc.name);
 		}
@@ -345,8 +423,10 @@ bool MacVISEArchive::loadCatalog() {
 		if (fileDesc.containingDirectory == 0)
 			fileDesc.fullPath = fileDesc.name;
 		else {
-			if (fileDesc.containingDirectory > _directoryDescs.size())
-				error("VISE 3 containing directory index was invalid");
+			if (fileDesc.containingDirectory > _directoryDescs.size()) {
+				warning("VISE 3 containing directory index was invalid");
+				return false;
+			}
 
 			fileDesc.fullPath = _directoryDescs[fileDesc.containingDirectory - 1].fullPath.appendComponent(fileDesc.name);
 		}
@@ -369,12 +449,38 @@ bool MacVISEArchive::hasFile(const Common::Path &path) const {
 	return getFileDescIndex(path, index);
 }
 
+// The data can go on in the next part, after its header
+bool MacVISEArchive::readCompressedData(uint part, uint32 position, byte *data, uint32 size) const {
+	const uint32 kHeaderSize = 44;
+
+	for (; part <= _parts.size() && _parts[part - 1]; part++) {
+		Common::SeekableReadStream &stream = *_parts[part - 1];
+		const uint32 end = (part == 1 && _parts.size() > 1) ? _catalogPosition : stream.size();
+		if (position < end) {
+			const uint32 count = MIN<uint32>(size, end - position);
+			if (!stream.seek(position) || stream.read(data, count) != count)
+				return false;
+
+			data += count;
+			size -= count;
+			if (!size)
+				return true;
+
+			position = end;
+		}
+
+		position = position - end + kHeaderSize;
+	}
+
+	return false;
+}
+
 int MacVISEArchive::listMembers(Common::ArchiveMemberList &list) const {
 	int numMembers = 0;
 	for (uint fileIndex = 0; fileIndex < _fileDescs.size(); fileIndex++) {
 		const FileDesc &desc = _fileDescs[fileIndex];
 
-		list.push_back(Common::ArchiveMemberPtr(new ArchiveMember(_archiveStream, &desc)));
+		list.push_back(Common::ArchiveMemberPtr(new ArchiveMember(this, &desc)));
 		numMembers++;
 	}
 	return numMembers;
@@ -385,7 +491,7 @@ const Common::ArchiveMemberPtr MacVISEArchive::getMember(const Common::Path &pat
 	if (!getFileDescIndex(path, descIndex))
 		return nullptr;
 
-	return Common::ArchiveMemberPtr(new ArchiveMember(_archiveStream, &_fileDescs[descIndex]));
+	return Common::ArchiveMemberPtr(new ArchiveMember(this, &_fileDescs[descIndex]));
 }
 
 Common::SeekableReadStream *MacVISEArchive::createReadStreamForMember(const Common::Path &path) const {
@@ -422,7 +528,11 @@ bool MacVISEArchive::getFileDescIndex(const Common::Path &path, uint &outIndex) 
 }
 
 Common::Archive *createMacVISEArchive(Common::SeekableReadStream *stream) {
-	MacVISEArchive *archive = new MacVISEArchive(stream);
+	return createMacVISEArchive(Common::Array<Common::SeekableReadStream *>(1, stream));
+}
+
+Common::Archive *createMacVISEArchive(const Common::Array<Common::SeekableReadStream *> &parts) {
+	MacVISEArchive *archive = new MacVISEArchive(parts);
 	if (!archive->loadCatalog()) {
 		delete archive;
 		return nullptr;
