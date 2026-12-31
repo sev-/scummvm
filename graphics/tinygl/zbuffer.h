@@ -649,6 +649,14 @@ public:
 		_stencilWriteMask = stencilWriteMask;
 	}
 
+	void setSharedEdges(bool enable) {
+		_hasSharedEdges = enable;
+	}
+
+	bool hasSharedEdges() const {
+		return _hasSharedEdges;
+	}
+
 	void enablePolygonStipple(bool enable) {
 		_polygonStippleEnabled = enable;
 	}
@@ -857,6 +865,7 @@ private:
 	int _stencilDppass;
 
 	bool _polygonStippleEnabled;
+	bool _hasSharedEdges = false;
 	bool _twoColorStippleEnabled;
 	uint32 _stippleColor;
 	const byte *_polygonStipplePattern;

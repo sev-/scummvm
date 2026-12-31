@@ -40,6 +40,10 @@ void setContext(ContextHandle *handle);
 void presentBuffer();
 void presentBuffer(Common::List<Common::Rect> &dirtyAreas);
 void getSurfaceRef(Graphics::Surface &surface);
+// Draws triangles as other renderers do: without their right column and last line, so that a pixel
+// between two of them belongs to only one, and with the viewport ending behind its last pixel.
+// By default both triangles draw it, which can be seen in blended objects.
+void setSharedEdges(bool enable);
 Graphics::Surface *copyFromFrameBuffer(const Graphics::PixelFormat &dstFormat);
 
 } // end of namespace TinyGL

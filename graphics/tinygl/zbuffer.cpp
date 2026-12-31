@@ -273,6 +273,12 @@ void getSurfaceRef(Graphics::Surface &surface) {
 	c->fb->getSurfaceRef(surface);
 }
 
+void setSharedEdges(bool enable) {
+	GLContext *c = gl_get_context();
+	c->fb->setSharedEdges(enable);
+	c->viewport.updated = 1;
+}
+
 Graphics::Surface *copyFromFrameBuffer(const Graphics::PixelFormat &dstFormat) {
 	GLContext *c = gl_get_context();
 	assert(c->fb);

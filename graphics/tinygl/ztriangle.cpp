@@ -403,7 +403,8 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 				l1 = p1;
 				l2 = p2;
 			}
-			nb_lines = p2->y - p1->y + 1;
+
+			nb_lines = p2->y - p1->y + (_hasSharedEdges ? 0 : 1);
 		}
 
 		// compute the values for the left edge
@@ -489,12 +490,16 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 		// we draw all the scan line of the part
 		while (nb_lines > 0) {
 			int x = x1;
+
+			// The left edge is rounded up, so only an edge right on a pixel would be drawn twice
+			const int lastX = (_hasSharedEdges ? x2 - 1 : x2) >> 16;
 			if (colorMode == ColorMode::NoInterpolation) {
 				int n;
 				uint *pz = nullptr;
 				byte *ps = nullptr;
 				uint z = 0;
-				n = (x2 >> 16) - x1;
+				n = lastX - x1;
+
 				if (kInterpZ) {
 					pz = pz1 + x1;
 					z = z1;
@@ -533,7 +538,8 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 				int pp;
 				uint z = 0;
 				int r, g, b, a, fog;
-				int n = (x2 >> 16) - x1;
+				int n = lastX - x1;
+
 				pp = pp1 + x1;
 				r = r1;
 				g = g1;
@@ -591,7 +597,7 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 				float sz, tz, fz, zinv;
 				int dsdx, dtdx;
 
-				n = (x2 >> 16) - x1;
+				n = lastX - x1;
 				fz = (float)z1;
 				zinv = (float)(1.0 / fz);
 
