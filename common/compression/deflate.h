@@ -133,6 +133,19 @@ static inline bool inflateClickteam(byte *dst, uint  dstLen, const byte *src, ui
 }
 
 /**
+ * Decompress the data of an Installer VISE archive: deflate without a header,
+ * where the uncompressed blocks start at even positions.
+ *
+ * @param dst       the buffer to store into.
+ * @param dstLen    the size of the destination buffer, afterwards the size of the data.
+ * @param src       the data to be decompressed.
+ * @param srcLen    the size of the compressed data.
+ *
+ * @return true on success, false otherwise.
+ */
+bool inflateVISE(byte *dst, uint *dstLen, const byte *src, uint srcLen);
+
+/**
  * Take an arbitrary SeekableReadStream and wrap it in a custom stream which
  * provides transparent on-the-fly decompression. Assumes the data it
  * retrieves from the wrapped stream to be either uncompressed or in gzip

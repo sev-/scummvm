@@ -216,7 +216,7 @@ static const ush mask_bits[] =
 class GzioReadStream : public Common::SeekableReadStream
 {
 public:
-	enum class Mode { ZLIB, CLICKTEAM } _mode;
+	enum class Mode { ZLIB, CLICKTEAM, VISE } _mode;
 
 	GzioReadStream(Common::SeekableReadStream *parent, DisposeAfterUse::Flag disposeParent, uint64 uncompressedSize, Mode mode, const byte *dict = nullptr, uint32 dict_size = 0) :
 		_dataOffset(parent->pos()), _blockType(0), _blockLen(0),
@@ -737,6 +737,12 @@ GzioReadStream::init_stored_block ()
 
   /* go to byte boundary */
   DUMPBITS (k & 7);
+
+  /* Installer VISE reads two bytes at a time, and starts these blocks there */
+  if (_mode == GzioReadStream::Mode::VISE && ((_input->pos() - _dataOffset - (_inbufSize - _inbufD) - k / 8) & 1)) {
+    NEEDBITS (8);
+    DUMPBITS (8);
+  }
 
   /* get the length and its complement */
   NEEDBITS (16);
@@ -1434,6 +1440,13 @@ bool inflateClickteam(byte *dst, uint *dstLen, const byte *src, uint srcLen) {
 
 	*dstLen = gzio->read(dst, *dstLen);
 	return !gzio->err();
+}
+
+bool inflateVISE(byte *dst, uint *dstLen, const byte *src, uint srcLen) {
+	GzioReadStream gzio(new Common::MemoryReadStream(src, srcLen, DisposeAfterUse::NO), DisposeAfterUse::YES, 0, GzioReadStream::Mode::VISE);
+	gzio.initialize_tables();
+	*dstLen = gzio.read(dst, *dstLen);
+	return !gzio.err();
 }
 
 }
