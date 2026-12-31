@@ -2595,6 +2595,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("beyondthewall", "",  "Desktop Folder/bstars", "rt:449d133e14d82d6fc87d76fd048c588d", 465267, 300),
 	WINGAME2t("beyondthewall", "", "PCMMMFIL/WALL.EXE",	"t:36a8d553a58437752e12b250389a4629", 225253,
 								   "PCMMMFIL/TITLE.MMM",	"d:9e77d5f51082677628f62112f79f2eeb", 661220, 300),
+	WINGAME2t("beyondthewall", "", "WALL.EXE",	"t:36a8d553a58437752e12b250389a4629", 225253,
+								   "TITLE.MMM",	"d:9e77d5f51082677628f62112f79f2eeb", 661220, 300),
 
 	MACDEMO1_l("bigtimemovie", "Demo", "BIG TIME MOVIE-Studios", "f5277c53bacd27936158dd3867e587e2", 392265, Common::JA_JPN, 311),
 
@@ -3349,6 +3351,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1_l("directorshokai", "", "Director Movie", "276bee761e48a6fd709df77d5c2f60dd", 395882, Common::JA_JPN, 313),
 
+	WINGAME1t("lzone", "", "L_ZONE.EXE", "079429bfc54a1df8e7b4d379aefa0b59", 370009, 300),
+
 	// Original filename is Station-四季を旅する
 	MACGAME1_l("shikiotabisuru", "", "xn--Station--883ghrnc9646d4kmin9a", "rt:5ee55eaa551cd866da692454e0691f1d", 398904, Common::JA_JPN, 311),
 
@@ -3386,6 +3390,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("snh", "Hybrid release",  "Silly Noisy House Folder/A Silly Noisy House", "r:9f0bb7ec7720e4f680ee3aa3d22c1c9d", 356886, 300),
 	WINGAME1("snh", "Hybrid release",  "SNH.EXE",									   "t:6b1c74a8dbe1f083ee942859016d3345", 378901, 310),
 	MACDEMO1("snh", "Sampler",		   "Silly Noisy House Sampler",					   "r:2064fd9b1871f02d216d20e92019a7ac", 1592078, 311),
+	MACGAME1("snh", "Hybrid release", "A Silly Noisy House", "9f0bb7ec7720e4f680ee3aa3d22c1c9d", 356886, 300),
 
 	// Game is HyperCard based. Movies will play with --start-movie from console.
 	MACGAME1("spelunx", "v2.01 Color", "Spelunx", "8c4ac0488e92704a257698ee45affea5", 1208328, 313),
@@ -3606,13 +3611,19 @@ static const DirectorGameDescription gameDescriptions[] = {
 						   "DATA-Mac/START","19000b57887e228ec0cbffd500ee5faa",	2412880, 310),
 	WINGAME2("ybr1", "",   "YBR/YBR.EXE",	"2cc9e2dacb90fb130f6ee9519b66c5a8", 369007,
 						   "DATA/START.MMM","69012b34b3f0e6f1886133b807db4476", 2566872, 310),
+	WINGAME2("ybr1", "",   "YBR.EXE",	"2cc9e2dacb90fb130f6ee9519b66c5a8", 369007,
+						   "DATA/START.MMM","69012b34b3f0e6f1886133b807db4476", 2566872, 310),
 	MACGAME2_l("ybr1", "", "xn-- YBR -",	"f5277c53bacd27936158dd3867e587e2", 414242,
 						   "DATA-Mac/START","ca4a6650d8f8ce04b26bcbc941bf0a86", 2416986, Common::JA_JPN, 310),
 	PIPGAME2_l("ybr1", "", "YBR",			"f5277c53bacd27936158dd3867e587e2", 414242,
 						   "START",			"9fad29c4cf9f7791e5dda075259e2fdd", 2418439, Common::JA_JPN, 300),
 	WINGAME2_l("ybr1", "", "YBR/YBR.EXE",	"2cc9e2dacb90fb130f6ee9519b66c5a8", 369007,
 						   "DATA/START.MMM","9e02f41270708101b1d5d04cb822a784", 2563274, Common::JA_JPN, 310),
+	WINGAME2_l("ybr1", "", "YBR.EXE",	"2cc9e2dacb90fb130f6ee9519b66c5a8", 369007,
+						   "DATA/START.MMM","9e02f41270708101b1d5d04cb822a784", 2563274, Common::JA_JPN, 310),
 	WINGAME2_l("ybr1", "IBM release", "YBR/YBR.EXE",	"2cc9e2dacb90fb130f6ee9519b66c5a8", 369007,
+						   "DATA/START.MMM",	"6b913b1747abc48c230523e916e5e60a", 2554968, Common::JA_JPN, 310),
+	WINGAME2_l("ybr1", "IBM release", "YBR.EXE",	"2cc9e2dacb90fb130f6ee9519b66c5a8", 369007,
 						   "DATA/START.MMM",	"6b913b1747abc48c230523e916e5e60a", 2554968, Common::JA_JPN, 310),
 
 	// Original filename is 財閥銀行
@@ -8239,10 +8250,16 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("girltechhomepage", "",	"MYHOMEPG.EXE", "t:1d74092e20738ed5661ea5d68c0c0c36", 1410487, 501),
 	MACGAME1("girltechhomepage", "",	"My Home Page", "r:6b82167b30f99bdfa6ee64fbde0b83fd", 718097, 501),
 
+	WINGAME1t("parliament", "", "GUIDE.EXE", "6ada9911cbb5aaa010fa4f4115603ce9", 918871, 500),
+	WINGAME1t("parliament", "16 bit", "GUIDE16.EXE", "5619ab262c003e8571288c350d1d588c", 1395239, 500),
+
 	WINDEMO1t("printartist4", "Demo, Windows 3.1", "PA11W31A.EXE", "6098232466a13df841009a9eb2cadebb", 923977, 500),
 	WINDEMO1t("printartist4", "Demo, Windows 95", "PA11W95A.EXE", "10fd2ee7da83e6d0a703aca0533e5ee9", 1400347, 500),
 
 	MACGAME1("qt20anniversary", "", "QuickTime Showcase", "0311ac1abcced42ea1487f584cc98d6b", 719033, 501),
+
+	MACGAME1("sauniverse", "", "UNIVPPC", "f488a0465587e739b67e53d224449b9a", 94073, 500),
+	MACGAME1("sauniverse", "68K", "UNIV68K", "bceaaf57579547c4f103fb25b2d98429", 705357, 500),
 
 	WINGAME1t("secretsquirrel", "", "DECODER.EXE", "ac309b5f919c37a7d47c92678fa5d588", 1711547, 500),
 
