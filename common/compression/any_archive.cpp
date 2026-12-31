@@ -102,6 +102,11 @@ static Archive *openMacVISE(const FSNode &node, const Path &name) {
 	return createMacVISEArchive(parts);
 }
 
+static Archive *openWindowsVISE(const FSNode &node, const Path &) {
+	SeekableReadStream *stream = node.createReadStream();
+	return stream ? createWindowsVISEArchive(stream) : nullptr;
+}
+
 static Archive *openClickteam(const FSNode &node, const Path &) {
 	return ClickteamInstaller::open(node);
 }
@@ -181,6 +186,7 @@ Archive *openAnyArchive(const FSNode &node, String &type) {
 		{ "InstallShield cabinet", openInstallShieldCabinet },
 		{ "StuffIt", openStuffIt },
 		{ "Installer VISE", openMacVISE },
+		{ "Installer VISE for Windows", openWindowsVISE },
 		{ "Clickteam", openClickteam },
 		{ "ZIP", openZip },
 		{ "Gentee", openGentee },

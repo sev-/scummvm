@@ -39,6 +39,9 @@ Common::Archive *createMacVISEArchive(Common::SeekableReadStream *stream);
 // The same for an archive of several files, in their order. Missing ones are nullptr
 Common::Archive *createMacVISEArchive(const Common::Array<Common::SeekableReadStream *> &parts);
 
+// Loads an Installer VISE archive from a setup program for Windows, which belongs to the archive then
+Common::Archive *createWindowsVISEArchive(Common::SeekableReadStream *stream);
+
 } // End of namespace Common
 
 #endif // COMPRESSION_VISE_H

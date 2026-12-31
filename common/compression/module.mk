@@ -14,7 +14,8 @@ MODULE_OBJS := \
 	stuffit.o \
 	unarj.o \
 	unzip.o \
-	vise.o
+	vise.o \
+	vise_windows.o
 
 ifdef USE_UNP64
 MODULE_OBJS += \
