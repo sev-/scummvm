@@ -237,6 +237,7 @@ unparsedstmt [^\r\n]*
 <JAPANESE>[#]{japanesename}	|
 <ACCENTS>[#]{accentname}	|
 [#]{identifier}	{ CUT_AT_DOT(); count(); yylval.s = new Common::String(yytext + 1); return tSYMBOL; }	// D3, skip '#'
+[#]{spc}*/[0-9]	{ count(); }	// #5 is the number 5
 
 abbreviated	{ count(); return tABBREVIATED; }
 abbrev		{ count(); return tABBREV; }
