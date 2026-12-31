@@ -180,6 +180,7 @@
 #include "director/lingo/xlibs/w/window.h"
 #include "director/lingo/xlibs/w/wininfo.h"
 #include "director/lingo/xlibs/w/winxobj.h"
+#include "director/lingo/xlibs/x/xblankxfcn.h"
 #include "director/lingo/xlibs/x/xcmdglue.h"
 #include "director/lingo/xlibs/x/xio.h"
 #include "director/lingo/xlibs/x/xplayanim.h"
@@ -619,6 +620,7 @@ static const struct XLibProto {
 	XLIBDEF(WidgetXObj,			kXObj,					300),	// D3
 	XLIBDEF(WinInfoXObj,		kXObj,			400),	// D4
 	XLIBDEF(WindowXObj,			kXObj,			200),	// D2
+	XLIBDEF(XBlankXFCN,			kXObj,			400),	// D4
 	XLIBDEF(XCMDGlueXObj,		kXObj,			200),	// D2
 	XLIBDEF(XPlayPACoXFCN,		kXObj,			300),	// D3
 	XLIBDEF(XSoundXFCN,			kXObj,			400),	// D4

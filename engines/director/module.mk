@@ -239,6 +239,7 @@ MODULE_OBJS = \
 	lingo/xlibs/w/window.o \
 	lingo/xlibs/w/wininfo.o \
 	lingo/xlibs/w/winxobj.o \
+	lingo/xlibs/x/xblankxfcn.o \
 	lingo/xlibs/x/xcmdglue.o \
 	lingo/xlibs/x/xio.o \
 	lingo/xlibs/x/xplayanim.o \
