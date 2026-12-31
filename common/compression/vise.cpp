@@ -313,6 +313,8 @@ bool MacVISEArchive::loadCatalog() {
 
 	case 0x80010300:	// 3.6 Lite
 	case 0x80010301:
+	case 0x80010302:
+	case 0x80010303:
 		directorySize = 84;
 		fileSize = 120;
 		break;
