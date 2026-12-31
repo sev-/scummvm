@@ -1154,6 +1154,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "tivolaspielebox",	"Die tolle Spiele-Box" },
 	{ "tkkgkit",			"TKKG: Identikit" },
 	{ "vorsichthund",		"Vorsicht, bissiger Hund!" },
+	{ "warnemuende",		"Hansestadt Rostock: Seebad Warnemünde" },
 	{ "www",				"Wellen, Wracks und Wassermänner" },
 	{ "wdw",				"Welt der Wunder: Eine Insel in Gefahr" },
 	{ "wdw2",				"Welt der Wunder 2: Eine Stadt spielt verrückt" },
@@ -10621,6 +10622,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("vjg", "Gold screensaver", "Data/scrnsave/pc/Gold.exe", "63ab65806ca8ee2c45826a8cb386dadc", 2676467, 700),
 	MACGAME1("vjg", "Quarters screensaver", "Data/scrnsave/mac/Quarters (800x600)", "0944b962ebb00f4b5d5149d220f8449b", 228719, 700),
 	WINGAME1t("vjg", "Quarters screensaver", "Data/scrnsave/pc/Quarters.exe", "fb759c6bf4b009ddf9f7fe74c2dbdac4", 2696814, 700),
+
+
+	WINGAME2f_l("warnemuende", "", "Start.exe", "t:cd6eb0835e9a71e943d7e657998a8a01", 3379264,
+							   "Media/c_hro.cxt", "t:4b811f7f5457a60bff718ab73d013dc5", 928744, Common::DE_DEU, 702, GF_TRUECOLOR),
 
 	// FIXME: Missing release, language and region information
 	WINGAME2("webmaster", "", "Webmaster.exe",  "t:b757ff13f0f10c94b1b9fc5f2ceac6ec", 1820594,
