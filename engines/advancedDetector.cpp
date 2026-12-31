@@ -985,6 +985,8 @@ static const char *const grayList[] = {
 	"shared.dir",
 	"shared.dxr",
 	"SHARDCST.MMM",
+	"L",
+	"umbrella",
 	0
 };
 
