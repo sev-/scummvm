@@ -16,7 +16,8 @@ MODULE_OBJS := \
 	unarj.o \
 	unzip.o \
 	vise.o \
-	vise_windows.o
+	vise_windows.o \
+	wise.o
 
 ifdef USE_UNP64
 MODULE_OBJS += \

@@ -36,6 +36,7 @@
 #include "common/compression/unarj.h"
 #include "common/compression/unzip.h"
 #include "common/compression/vise.h"
+#include "common/compression/wise.h"
 
 namespace Common {
 
@@ -111,6 +112,11 @@ static Archive *openWindowsVISE(const FSNode &node, const Path &) {
 static Archive *openPCInstall(const FSNode &node, const Path &) {
 	SeekableReadStream *stream = node.createReadStream();
 	return stream ? createPCInstallArchive(stream) : nullptr;
+}
+
+static Archive *openWise(const FSNode &node, const Path &) {
+	SeekableReadStream *stream = node.createReadStream();
+	return stream ? createWiseArchive(stream) : nullptr;
 }
 
 static Archive *openClickteam(const FSNode &node, const Path &) {
@@ -196,6 +202,7 @@ Archive *openAnyArchive(const FSNode &node, String &type) {
 		{ "PC-Install", openPCInstall },
 		{ "Clickteam", openClickteam },
 		{ "ZIP", openZip },
+		{ "Wise", openWise },
 		{ "Gentee", openGentee },
 		{ "ARJ", openArj }
 	};
