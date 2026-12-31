@@ -885,7 +885,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "prangers1",			"PowerRangers Part 1" },
 	{ "prangers2",			"PowerRangers Part 2" },
 	{ "psych",				"Psych: An Interactive Stress Buster!" },
-	{ "raccoonus",			"Thevius Raccoonus" },
+	{ "raccoonus",			"Thievius Raccoonus" },
 	{ "revdemo",			"Macromedia Director 4.0 Revolution" },  // from CD-ROM Now issue #7 '94
 	{ "ronnieresort",		"Ronnie Resort" },
 	{ "rooked",				"Rooked" },
@@ -3866,6 +3866,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// BackPacker (Windows, Swedish)
 	// Reported via TRAC #14819
 	WINGAME1_l("backpacker", "", "BACKPACK.EXE", "t:8e6fb18a41a9baff740aecd4ce68e100", 698999, Common::SV_SWE, 404),
+	// Contains English, Swedish and Danish
 	WINDEMO1t("backpacker", "Demo", "BP_DEMO.EXE", "438cd4d2e69ec06020d553f8eb301197", 697183, 404),
 
 	// Both Mac and Win english versions require installation to extract executable
