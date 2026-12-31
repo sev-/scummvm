@@ -608,6 +608,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "y2lsnoopy",			"Yearn2Learn: Snoopy" },
 	{ "y2lspelling",		"Yearn2Learn: Master Snoopy's Spelling" },
 	{ "ybr1",				"Yellow Brick Road" },
+	{ "yohoahoy",			"Yoho Ahoy" },
 	{ "zerocritical",		"Zero Critical" },
 	{ "zerozero",			"Zero Zero" },
 
@@ -951,6 +952,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "listen7up",			"Listen 7UP! Music Mix CD: Volume 1" },
 	{ "nyack",				"Nyack 11-Track Player" },
 	{ "princerave",			"Prince: Rave Un2 the Joy Fantastic" },
+	{ "realslimshady",		"The Real Slim Shady (enhanced CD)" },
 	{ "rednex",				"Inbred With REDNEX" },
 	{ "relaxation",			"Solitudes: Natural Relaxation" },
 	{ "relaxplayer",		"Solitudes: Natural Relaxation Audio Player" },
@@ -1007,6 +1009,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "pixelineskolevik",	"Pixeline Skolehjælp: Lær om Vikingerne - Kongekampen" },
 	{ "snipsnap1",			"Snip Snap Snude 1" },
 
+	{ "anatomania",			"Anatomania" },
 	// Dutch titles
 	{ "beestenboel",		"Beestenboel Zoölogic" },
 	{ "boeboekshaboe",		"Boeboeks: Hop hop haboe!" },
@@ -1567,6 +1570,7 @@ static const PlainGameDescriptor directorGames[] = {
 
 	// Norwegian titles
 	{ "cyberfalsk", 		"Cyberfalsk" },
+	{ "dyphavsjakten",		"Dyphavsjakten" },
 	{ "kapteinsabel",		"Kaptein Sabeltann" },
 	{ "norgesjakten",		"Norgesjakten" },
 
@@ -1643,6 +1647,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "historia",			"Svensk historia: från asatro till frihetskrig år 800-1500" },
 	{ "jonssonligan1",		"Jönssonligan: Jakten på Mjölner" },
 	{ "jonssonligan2",		"Jönssonligan går på djupet" },
+	{ "journalist",			"Journalist" },
 	{ "karusellerna",		"När karusellerna sover" },
 	{ "konrad",				"Konrad & Nobelmysteriet" },
 	{ "kosmopolska",		"Kosmopolska" },
@@ -1656,6 +1661,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "pettsonjs",			"Pettsons julspel" },
 	{ "pettson3",			"Pettson o Findus och mucklornas värld" },
 	{ "pettson4",			"Pettson & Findus Spökskrämmarmaskinen" },
+	{ "pippikommer",		"Här kommer Pippi Långstrump" },
 	{ "polis1",				"Polis" },
 	{ "polis2",				"Polis 2: Någon ljuger" },
 	{ "polis3",				"Polis 3: Vargspår" },
@@ -1780,6 +1786,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "dkmm2",				"Dorling Kindersley Multimedia Sampler Disc 2" },
 	{ "edmark",				"Edmark Demo" },
 	{ "emme",				"E.M.M.E. Interactive: The Keys to Knowledge" },
+	{ "engagegames",		"Engage Games Online" },
 	{ "eureka",				"Eureka Multimedia Promo" },
 	{ "eyeinthesky",		"Joint STARS: Eye in the Sky" },
 	{ "fppuddlebooks",		"Fisher-Price Read & Play: Puddle Books Demos" },
@@ -1807,11 +1814,13 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "jslearn",			"JumpStart Learning System" },
 	{ "jthomson",			"J. Thomson Colour Printers: From Disk to Delivery" },
 	{ "kidtools",			"Kid Tools Series Demo" },
+	{ "kieffernature",		"Kieffer Nature Stock: Large Format Photography Volume 1" },
 	{ "learningsystem",		"The Learning System" },
 	{ "lessonslead",		"Lessons in Leadership" },
 	{ "maxissampler",		"Maxis CD-ROM Sampler" },
 	{ "mcdonaldland",		"Mission to McDonaldland" },    // Promo game distributed by McDonald's fastfood chain (AU/NZ only)
 	{ "meccsampler",		"MECC Sampler" },
+	{ "millsjames",			"Mills James Productions: Renaissance 1999" },
 	{ "msgfromapple",		"Message from Apple" },
 	{ "navyintern",			"Navy Strategic Systems Programs: Engineering Intern Program" },
 	{ "newton",				"World of Newton" },
@@ -1836,6 +1845,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "tivolasummer2000",	"Tivola Demo - Sommer 2000" },
 	{ "tivolafall2004",		"Tivola Demo - Herbst 2004" },
 	{ "tlc",				"The Learning Company Sampler" },
+	{ "trimbleguide",		"Trimble Product Guide" },
 	{ "tysonrecruit",		"Tyson Foods Recruitment CD-ROM" },
 	{ "ubt",				"Under the Big Top" },
 	{ "vygrpresents",		"Voyager Presents" },
@@ -7116,6 +7126,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("blinkyballoon", "", "Balloon",	 "r:0c0109b03fd29253e5d74c314911fa7f",  719005, 501),
 	WINGAME1("blinkyballoon", "", "BALLN95.EXE", "t:7a6e8152e71b82816b8742cc8e1cb453", 1427375, 501),
+	WINGAME1t("blinkyballoon", "Transposia", "Blinky2.exe", "e54858f6f31f8b223ae450c5a57f8788", 1429257, 501),
 
 	// Designed by Arc Media Works
 	MACGAME1("blockhead", "", "BLOCK/Interactive Puzzle Blockhead", "tr:e835f5af0cc44a8bdedd79124a0b89b0", 719005, 500),
@@ -7382,6 +7393,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Original Mac filename is 江口寿史
 	MACGAME1_l("eguchi", "", "xn--6or4a778bbur", "552992fb31c736ca67ffd403096596d6", 719653, Common::JA_JPN, 501),
 	WINGAME1_l("eguchi", "", "EGU32.EXE", "38b75ecdedf662326fe4931a68ae60cd", 1410078, Common::JA_JPN, 501),
+
+	WINGAME1t("engagegames", "", "Engage/engage.exe", "edcadcb023192b0a902d980fef7cc771", 1420437, 501),
+	WINGAME1t("engagegames", "", "engage.exe", "edcadcb023192b0a902d980fef7cc771", 1420437, 501),
 
 	MACGAME1_l("epson96", "", "EPSON'96", "c7de2891be2a39e6552807db386faae6", 703181, Common::JA_JPN, 500),
 	WINGAME1t_l("epson96", "", "EPSON96.EXE", "f535d4df97b64fcefa85667ce59012de", 2264365, Common::JA_JPN, 500),
@@ -8503,6 +8517,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("interactivegems", "", "Interactive Gems", "d0514d56eabc37b41a653ea7d2dc897a", 111177, 500),
 
+	WINGAME1t("kieffernature", "", "CATALOG.EXE", "dd16a4507fc54a189234c030285465bf", 1535259, 500),
+	MACGAME1("kieffernature", "68K", "KNS Catalog", "fa2cd7750408a72b11c589429b931fed", 718125, 501),
+	MACGAME1("kieffernature", "PowerPC", "KNS - PowerMac", "a12a2e14c497fc6dd90f8cc11b19a8ff", 106955, 501),
+
 	WINDEMO1t("musicbox", "v1.1 Demo", "MBOXDEMO.EXE", "fcad89ce7132cee0703d5c0cac68ef3b", 1091967, 500),
 
 	WINGAME1t("navyintern", "v1.0", "SSP/SSP.exe", "ac544fbffd2956382e8fe183eeb6e0d3", 1424633, 501),
@@ -8774,6 +8792,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1t("amgpremiere", "Director's Guide", "DIRGD16.EXE", "de21f1a6d8bbabf4d87addaf6a00633f", 1692434, 600),
 	WINDEMO1t("amgpremiere", "Beginning Tutorial", "BEGTUT16.EXE", "e27409109b90ab2cf81c0d2e34c59017", 1699989, 600),
 	WINDEMO1t("amgpremiere", "Advanced Tutorial", "ADVTUT16.EXE", "78e0e6289c3f8dd7fd223735c29ef5a7", 2641307, 600),
+
+	WINDEMO1t_l("anatomania", "Demo", "start.exe", "7411b9c15704327230df91c75973b2db", 1518957, Common::NL_NLD, 602),
 
 	// Requires installation
 	MACGAME2("animaniacsgp", "", "Animaniacs Game Pack", "r:8efda43c2eac46f285b30638b366de4a",  114476,
@@ -9393,6 +9413,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Mac version requires installation, Install Microshaft, Vise 3.6 installer
 	WINGAME1t("microshaft", "", "MICRO32.EXE", "ae4c5d1b7e9c84a22cc32893a74469f6", 2121827, 600),
 	MACGAME1("microshaft", "", " Microshaft Launcher", "089658f6d7d68f07eece8a68e5fdc35e", 115391, 600),
+
+	MACGAME1("millsjames", "", "Renaissance", "d0f90b9fffbb7e40ffc04c8654ddfd91", 113567, 650),
+	WINGAME1t("millsjames", "", "Renaissance.exe", "682cda0eef01212598400775bd072bdf", 19702681, 650),
 
 	MACGAME1_l("morisawa", "", "xn--o9jt62g2uibikdr4d", "6c317cf4d0d541b8f70626502d31fde9", 1035144, Common::JA_JPN, 602),
 	WINGAME1t_l("morisawa", "", "MORISAWA.EXE", "40ec21a9805accd535cb6d03f26a3e56", 1516350, Common::JA_JPN, 602),
@@ -10057,6 +10080,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1("dragonlord", "", "DrgnLord.exe", "t:aa9adca26f18e27d2a6e89fa14eeb6e1", 173352, 700),
 
+	WINGAME1t_l("dyphavsjakten", "", "DATA/Dyphavsjakten.exe", "ecd08094368a0085ac41be32adcb605d", 2596034, Common::NB_NOR, 702),
+	WINGAME1t_l("dyphavsjakten", "", "Dyphavsjakten.exe", "ecd08094368a0085ac41be32adcb605d", 2596034, Common::NB_NOR, 702),
+
 	WINGAME2("easports2000", "", "PC.EXE",	  "c1a2e8b7e41fa204009324a9c7db1030", 2212134,
 								 "INTRO.DXR", "209cd844f714140413eb58c3a69db454", 5179191, 700),
 
@@ -10364,6 +10390,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1t_l("ravecard2001", "", "RAVECARD2001.exe", "1f74104a44a6d8b1decfdc8f16c22639", 3010820, Common::DE_DEU, 702),
 
+	MACGAME1("realslimshady", "", "Enhanced", "0944b962ebb00f4b5d5149d220f8449b", 112502, 702),
+	WINGAME1t("realslimshady", "", "START.EXE", "b2f67f7846cb64fb348b2007293600b0", 1815176, 702),
+
 	WINGAME1("relaxation", "ECD",  "solitude.exe", "7a4164849d026c0f2aa8ea4c7d5447ba", 1807680, 702),
 	MACGAME1("relaxplayer", "ECD", "Relax",		   "0944b962ebb00f4b5d5149d220f8449b", 112482, 702),
 
@@ -10447,6 +10476,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("trektech", "v2.0", "ITMprogram/NCC1701D.exe", "1fae5d1c10e9ab7eb4b134d8ad09390c", 1928608, 702),
 	MACGAME1("trektech", "v2.0", "NCC1701D", "0944b962ebb00f4b5d5149d220f8449b", 140595, 702),
 
+	WINGAME1t("trimbleguide", "", "Media/Start.exe", "2583c9ae8af79318382d84176d81880a", 1481152, 700),
+	WINGAME1t("trimbleguide", "", "Start.exe", "2583c9ae8af79318382d84176d81880a", 1481152, 700),
+
 	// Full game was never released
 	WINDEMO2("veniceglass", "Preview", "Start.exe",	  "c1a2e8b7e41fa204009324a9c7db1030", 2615108,
 									  "Mission1.dxr", "ddf7a5d922d1d99c9debc72f7ab3f247", 1979501, 700),
@@ -10510,6 +10542,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("xtown2", "", "xn--CROSSTOWN NGELN-n5a/xn--ngeln-xla", "0944b962ebb00f4b5d5149d220f8449b", 116140, Common::SV_SWE, 702),
 	WINGAME2t_l("xtown2", "", "ANGEL.EXE", 		  "ea43a06fe305ceaa2ca2ba16feaee320", 2212330,
 							  "DATA_S/START.DXR", "9e83bf4d2b1606bd0d26ea8949f0e21e", 72799, Common::SV_SWE, 700),
+
+	WINGAME1t("yohoahoy", "", "YohoAhoy.exe", "477dd1bd86244b8c2122b14da6170a1c", 2252188, 702),
 
 	// Found on アクティブマスコット・ハイジ (Heidi Desktop Mascot)
 	// Create cards using ZUIYO's new characters Popee and Beast
@@ -10972,6 +11006,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("janoschpanama", "", "Setup/WinRoot/JanoschPanama/panama.exe", "25d1a9fb6c8067953888719e07dc29bd", 2384444, Common::DE_DEU, 800),
 	WINGAME1t_l("janoschverkehr", "", "Setup/WinRoot/JanoschVerkehr/verkehr.exe", "fa749c7798f69f4aa615d35b2b991348", 2294886, Common::DE_DEU, 851),
 
+	WINDEMO1t_l("journalist", "Demo", "Journalist.exe", "c8bd7e966859e9b4c5b56bf4f34b9e9f", 2998000, Common::SV_SWE, 800),
+
 	WINGAME1t("jsexplorers", "v1.0.1c", "Explorer/JSExplorers.exe", "211109b84746b3fd9b3d648800dee82a", 3187560, 800),
 
 	MACGAME1_l("kookkeuken", "", "KOK", "4ea5fc09f79eee6dded94dc40f303779", 194607, Common::NL_NLD, 800),
@@ -11017,6 +11053,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME2_l("piposhdream", "", "dream.exe",	   "t:786558a29a117ff446a2419df3fa6756", 5120988,
 								  "COMEIN.dxr",	   "f:cd6f2b3a7768a6c8052b2ed1868f8c48", 3298134, Common::HE_ISR, 850),
+
+	// Refuses to run in 8-bit color
+	WINGAME1tf_l("pippikommer", "", "Pippi.exe", "2d6d8134a1276110a8db0af95e54d75a", 255534, Common::SV_SWE, 800, GF_TRUECOLOR),
+	WINGAME1tf_l("pippikommer", "Installed", "Pippi.exe", "09c309a5df2a5d4a872382a331ec3304", 2388992, Common::SV_SWE, 800, GF_TRUECOLOR),
 
 	// Original name is "Syng, lær og leg"
 	MACGAME1_l("pixeline1", "", "xn--syng, lr og leg-3lb",		"a44511b8ff0e46b4f9c85dd1cb58d458", 157815, Common::DA_DNK, 851),
