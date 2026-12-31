@@ -5858,7 +5858,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1("openingnight", "Demo", "MECCDEMO/OPN.EXE",		 "t:2b31be5e4d57745e1c6859cfff485209", 14762491, 404),
 
 	MACGAME2("operafatal", "",	 "OPERA FATAL",		 "r:f5033f237ad1b1639fc46d01a82ac380", 285310,
-								 "Opera/SPRINT.Dxr", "d:3e86f01eeac5fa3349c5177378997a7f", 694912, 400),
+								 "Opera/SPRINT.Dxr", "d:9415903c9259c67731d24a70d9d9e1e0", 694758, 400),
 	WINGAME2("operafatal", "",	 "OPERA.EXE",		 "t:1708e82d4b297a1e74fe683f86521dc4", 697739,
 								 "OPERA/SPRINT.DXR", "d:9415903c9259c67731d24a70d9d9e1e0", 694758, 400),
 	MACGAME2_l("operafatal", "", "OPERA FATAL",		 "r:f5033f237ad1b1639fc46d01a82ac380", 285310,
