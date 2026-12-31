@@ -631,6 +631,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "aruba",				"Aruba Interactive" },
 	{ "arubavr",			"Aruba: A Virtual Tour" },
 	{ "athletics",			"International Athletics" },
+	{ "atomicage",			"The Atomic Age" },
 	{ "babylon5int",		"Babylon 5 Interactive" },
 	{ "babylon5guide",		"The Official Guide to Babylon 5" },
 	{ "battles",			"Battles of the World" },
@@ -686,6 +687,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "einstein",			"The Ultimate Einstein" },
 	{ "elfascd",			"ELFAs CD - 1 september 1999" },
 	{ "emaths8",			"Heinemann Outcomes: eMaths 8 (CSF II)" },
+	{ "emmeplaylearn",		"Play & Learn (EMME)" },
 	{ "espanatomy",			"Anatomy & Physiology: The Unity of Form and Function" },
 	{ "explorers",			"Explorers of the New World" },
 	{ "explorespace1",		"Explore Space: The Solar System" },
@@ -719,6 +721,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "journey2source",		"Journey to the Source: An Expedition along the Yangtze River" },
 	{ "kingsice",			"Kings of the Ice: A History of World Hockey" },
 	{ "klondikegold",		"Klondike Gold - An Interactive History" },
+	{ "lakepowell",			"Lake Powell: A CD-ROM Guide to Glen Canyon National Recreation Area" },
 	{ "larsonmsmcms",		"Larson's Middle School Math: Classroom Management System" },
 	{ "learningcoreldraw3",	"Learning CorelDRAW 3" },
 	{ "laughingbird",		"The Laughing Bird Restaurant" },
@@ -762,6 +765,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "pixar",				"Pixar Projector" },
 	{ "planetearth",		"Planet Earth: The Story of Environmental Awareness" },
 	{ "planetstrass",		"Pl@net" },
+	{ "pocahontasmystery",	"Pocahontas: Mystery of the Ancients" },
 	{ "potala",             "1000 Years Potala" },
 	{ "powertochange",		"Power to Change" },
 	{ "princetonsat98",		"The Princeton Review: Inside the SAT '98" },
@@ -1770,6 +1774,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "bestservice",		"Best Service Soundware Company Presentation" },  // from CD-ROM Now issue #7 '94
 	{ "blaster",			"Blaster Series Demo" },
 	{ "bpmc",				"Byron Preiss Multimedia Catalog" },
+	{ "businessedge",		"Computer Insights: The Business Edge" },
 	{ "catmawps",			"Caterpillar Mechanically Attached Wear Plate System" },
 	{ "cmc",				"Creative Multimedia Catalog" },
 	{ "compuserve",			"CompuServe Demo" },
@@ -1817,6 +1822,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "kieffernature",		"Kieffer Nature Stock: Large Format Photography Volume 1" },
 	{ "learningsystem",		"The Learning System" },
 	{ "lessonslead",		"Lessons in Leadership" },
+	{ "malofiej94",			"2nd Annual Malofiej Awards" },
 	{ "maxissampler",		"Maxis CD-ROM Sampler" },
 	{ "mcdonaldland",		"Mission to McDonaldland" },    // Promo game distributed by McDonald's fastfood chain (AU/NZ only)
 	{ "meccsampler",		"MECC Sampler" },
@@ -1849,6 +1855,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "tysonrecruit",		"Tyson Foods Recruitment CD-ROM" },
 	{ "ubt",				"Under the Big Top" },
 	{ "vygrpresents",		"Voyager Presents" },
+	{ "wellconnect",		"ING WellConnect: The Integrated Solution" },
 	{ "wti",				"Workstation Technologies Inc: The Digital Video Company" },
 
 	// Promos for Non-Director titles
@@ -3957,6 +3964,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// L sets gextendmemoryflg to 1; S sets it to 0
 	PIPGAME1_l("atmarktown", "", "L", "f48b3fd88055f0700ceb2b378d25b079", 57774, Common::JA_JPN, 404),
 
+	WINGAME1t("atomicage", "", "ATOMAGE.EXE", "89dc9d2ae3f1ffbb2664aae73bbfeda0", 908467, 404),
+	WINGAME1t("atomicage", "Installed", "ATOMAGE.EXE", "64604be0c16f94aae1c5ae1c0938a495", 1093213, 404),
+	MACGAME1("atomicage", "", "Atomic Age", "c7d8d0dd43b5d744bf5167e57bc1eeb6", 295170, 403),
+
 	// Original filename is 'オウム報道全記録Demo'
 	MACDEMO1_l("aumhodozenkiroku", "Demo", "xn--Demo-4k4cxa39ay43tw0mbx1jiloc9h", "7fd44b6dffa0ea0402eaed4c3769b39b", 304674, Common::JA_JPN, 404),
 
@@ -5405,6 +5416,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2("makers", "", "MAKERS.EXE",	  "t:8656e4487e3e237bd847d0d8108b03be",  690883,
 						   "MAKERS/MAIN.DIR", "f:05c3dff851aecbfeb1d3818404f3140c", 3391418, 404),
 
+	MACGAME1("malofiej94", "", "MALOFIEJ94", "77f4098988d5386794d1530065f514cd", 303025, 400),
+	WINGAME1t("malofiej94", "", "MALOFIEJ/MALOFIEJ.EXE", "574ba0b5fff82537cf9305579bb50929", 1131031, 404),
+	WINGAME1t("malofiej94", "", "MALOFIEJ.EXE", "574ba0b5fff82537cf9305579bb50929", 1131031, 404),
+
 	// Original filename is 'ママ　うたおう！'
 	MACGAME1f_l("mamauta1", "", "xn--p6jvhap8h77aa78233b", "8b138db44d4421cc7294a9dc792ccf1b", 308012, Common::JA_JPN, 402, GF_DESKTOP|GF_640x480),
 	WINGAME1tf_l("mamauta1", "", "MAMAUTA.EXE", "89106ff6f97699c9c6237bc65df3d042", 760057, Common::JA_JPN, 404, GF_DESKTOP|GF_640x480),
@@ -6098,6 +6113,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME2("plbible", "", "PLAY&LRN.EXE",		 "t:e32ea13972b689e2bc707304ae329553",  741444,
 							"MAIN/BIBLESTO.DIR", "f:084b2bce5c70e6ecbf82046f8dfb9869", 2583492, 404),
+
+	WINGAME1t("pocahontasmystery", "Game", "GAME.EXE", "cb6a78ef35f856ed74884aeb5052383f", 41378391, 404),
+	WINGAME1t("pocahontasmystery", "Book", "BOOK.EXE", "4d67eaf3b1622392b9b08a35ade2979c", 1366063, 404),
 
 	// Distributed with Vote America demo
 	WINGAME1t("poliq", "", "POLIQ.EXE", "08ea6f2f9af69af4d70967870fd92f81", 1376591, 404),
@@ -7394,6 +7412,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("eguchi", "", "xn--6or4a778bbur", "552992fb31c736ca67ffd403096596d6", 719653, Common::JA_JPN, 501),
 	WINGAME1_l("eguchi", "", "EGU32.EXE", "38b75ecdedf662326fe4931a68ae60cd", 1410078, Common::JA_JPN, 501),
 
+	WINGAME1t("emmeplaylearn", "", "SOC31.EXE", "df87510f187194b5a26a55abe4373b47", 1342306, 501),
+
 	WINGAME1t("engagegames", "", "Engage/engage.exe", "edcadcb023192b0a902d980fef7cc771", 1420437, 501),
 	WINGAME1t("engagegames", "", "engage.exe", "edcadcb023192b0a902d980fef7cc771", 1420437, 501),
 
@@ -8686,6 +8706,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1_l("wbz", "", "WBZ.EXE", "38b75ecdedf662326fe4931a68ae60cd", 1410284, Common::JA_JPN, 501),
 
+	WINGAME1t("wellconnect", "v1.40, Windows 95", "PROGRAM/MMVIEW32.EXE", "223ab60ac5903cdbcfd811e2616dfd98", 3570379, 500),
+	WINGAME1t("wellconnect", "v1.40, Windows 3.1", "PROGRAM/MMVIEW16.EXE", "94ee23478593d230e8a642d6391bd943", 3032405, 500),
+	WINGAME1t("wellconnect", "v1.40, Windows 95", "MMVIEW32.EXE", "223ab60ac5903cdbcfd811e2616dfd98", 3570379, 500),
+	WINGAME1t("wellconnect", "v1.40, Windows 3.1", "MMVIEW16.EXE", "94ee23478593d230e8a642d6391bd943", 3032405, 500),
+
 	// Original filename is 'カードバトル'
 	MACGAME1_l("wrestlelife", "", "xn--lckycc2a0k0d",	 "r:c08abfb9c78cf67386f12b92a7481422", 718728, Common::JA_JPN, 501),
 	// Decomposed variant of above filename
@@ -8859,6 +8884,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("boitearire", "", "ZLURP.EXE", "cf81c34b261e9bc9e4af4dffa9298b5f", 1710871, Common::JA_JPN, 600),
 
 	WINGAME1_l("brspel", "", "START.EXE", "t:8d1bfc4ea72c1892412f2ecabb96c990", 3465523, Common::SV_SWE, 650),
+
+	WINGAME1t("businessedge", "", "Ci/Projector.exe", "e0725269311eb2935e4dbfbf29aae25e", 3814355, 650),
+	WINGAME1t("businessedge", "", "Projector.exe", "e0725269311eb2935e4dbfbf29aae25e", 3814355, 650),
 
 	MACGAME1("calculusart3d", "", "3-D Art for Calculus", "14ccf15fa5a46654565fc975676a8b42", 1032378, 602),
 	WINGAME1t("calculusart3d", "Windows 95", "3D_ART32.EXE", "d2bfae393adc3e54147e8cee8ec64d2f", 1514609, 602),
@@ -9323,6 +9351,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("ktaralarkam", "", "123.exe", "a593079aecf5bd938ce75264cac24b2d", 2748951, Common::AR_ARB, 600),
 
 	WINGAME1_l("kultapossu", "", "POSSU_95.EXE", "t:d37aaaa849c30f511f9a80014764a94e", 1531081, Common::FI_FIN, 602),
+
+	WINGAME1t("lakepowell", "v1.0, Windows 95", "START32.EXE", "f1f122044996fd57ced78d88a72e136f", 1796743, 600),
+	WINGAME1t("lakepowell", "v1.0, Windows 3.1", "START16.EXE", "b9d2cc12aa3770b5c36d121535daecaa", 1384745, 600),
+	MACGAME1("lakepowell", "v1.0", "xn--Lake PowellGlen Canyon-8a81i", "38dc8633ed56723ee1837d643a3f1b7c", 1026673, 600),
 
 	WINDEMO1("landdesigner", "Demo", "CLD_DEMO.EXE", "t:67f373164279135f324159cef0dbe7ab", 22576635, 602),
 
