@@ -4612,6 +4612,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("freakshow", "D4", "FreakShow Projector", "dc5a87dda7a0daf46604515f7d2cca66", 300388, 404),
 	WINGAME1("freakshow", "", "INSTALL/FREAKS.EXE", "t:e36cf1ec95f220eb165f38b0e7b572a5", 695893, 400),
 	MACDEMO1("freakshow", "Demo", "Freak Show", "77f4098988d5386794d1530065f514cd", 301669, 400),
+	WINGAME1t("freakshow", "", "FREAKS.EXE", "e36cf1ec95f220eb165f38b0e7b572a5", 695893, 400),
 
 	// http://discogs.com/release/2052805
 	// Remastered album released by Euro Ralph, Hamburg (1994)
@@ -5037,6 +5038,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 								  "INTRO.DIR",				 "d:37f2d3c0b6f805e7a0f3a3ea62f8297c", 44532, 404),
 	WINGAME2("improv", "Dolan",   "IMPROV/IMPROV.EXE",		 "d:097276acd3caee9bc79b85af79278643", 730079,
 								  "INTRO.DIR",				 "d:075c3c7bd7c059280ca86c6b906bf97b", 46366, 404),
+
+	WINGAME2t("improv", "Shirley", "IMPROV.EXE", "3d356c8f259501c330580dc718383780", 730079,
+							   "INTRO.DIR", "9a7152171bec9e319a731f4592746e9e", 44532, 404),
 
 	// Non-interactive preview of Dark Eye and Smart Patrol from the Bad Day CD
 	MACGAME1("incoming", "Preview 1", "iNCOMING",			 "r:1c2e5371b835680e7c1ca8bcea008bef", 483490, 404),
@@ -8528,6 +8532,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("qt20anniversary", "", "QuickTime Showcase", "0311ac1abcced42ea1487f584cc98d6b", 719033, 501),
 
+	WINGAME1t("saillusion", "", "ILLUSION.EXE", "cd3b808a6cbe6dc1c7ca54f28a61daf6", 1411175, 501),
+	WINGAME1t_l("saillusion", "", "Illusion.exe", "321c5c392ee891d101135179fa0eeba4", 1412949, Common::DE_DEU, 501),
+
 	MACGAME1("sauniverse", "", "UNIVPPC", "f488a0465587e739b67e53d224449b9a", 94073, 500),
 	MACGAME1("sauniverse", "68K", "UNIV68K", "bceaaf57579547c4f103fb25b2d98429", 705357, 500),
 
@@ -8681,6 +8688,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1_l("wbz", "", "WBZ.EXE", "38b75ecdedf662326fe4931a68ae60cd", 1410284, Common::JA_JPN, 501),
 
+	WINGAME1t("wishbone", "v1.0c, Windows 3.1", "odyssey.exe", "397b2bb225a88faf4e6fc0425b0b708c", 1026617, 500),
+
 	// Original filename is 'カードバトル'
 	MACGAME1_l("wrestlelife", "", "xn--lckycc2a0k0d",	 "r:c08abfb9c78cf67386f12b92a7481422", 718728, Common::JA_JPN, 501),
 	// Decomposed variant of above filename
@@ -8700,6 +8709,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("ybr3", "Single", "YBRSingle/YBRSingl.exe", "t:c60d51e4e2081e92cabdc6179f3f3a11", 1410799, Common::JA_JPN, 500),
 	WINDEMO1t_l("ybr3", "Demo", "harapeco.exe", "6758f438ea26b6db31b86427715f6735", 1693107, Common::JA_JPN, 501),
 	MACDEMO1_l("ybr3", "Demo", "harapeco", "4ab012350c6e1c39eda772e33df30cea", 723647, Common::JA_JPN, 501),
+	WINGAME1t_l("ybr3", "Single", "YBRSingl.exe", "c60d51e4e2081e92cabdc6179f3f3a11", 1410799, Common::JA_JPN, 500),
+	MACGAME1_l("ybr3", "Single", "YBR_Single", "6e7e31d05709e1d38d63f4df6a59eec0", 722291, Common::JA_JPN, 501),
 
 	// Developed by Kodansha Co. of Bunkyo, Tokyo
 	// Original Mac filename is 妖怪図鑑1
@@ -8791,6 +8802,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 								 "files/baintro.dxr",	 "d:5405488cd743d4095cda80c22907cb0d",   19766, 601),
 	WINGAME2("animaniacsgp", "", "wacky.exe",			 "t:1f250b20a44eda893e41e74058ef31b0", 1562433,
 								 "FILES/BAINTRO.DXR",	 "f:5405488cd743d4095cda80c22907cb0d",   19766, 601),
+
+	MACGAME1_l("ankh3", "68K, 16 MB", "ANKH3/ANKH3_68k16M", "6c317cf4d0d541b8f70626502d31fde9", 1034547, Common::JA_JPN, 601),
+	MACGAME1_l("ankh3", "68K, 8 MB", "ANKH3/ANKH3_68k8M", "6c317cf4d0d541b8f70626502d31fde9", 1034547, Common::JA_JPN, 601),
+	MACGAME1_l("ankh3", "PowerPC, 16 MB", "ANKH3/ANKH3_ppc16M", "ecc816dec71eed1ecdc34890ba0dee87", 119019, Common::JA_JPN, 601),
+	MACGAME1_l("ankh3", "PowerPC, 8 MB", "ANKH3/ANKH3_ppc8M", "ecc816dec71eed1ecdc34890ba0dee87", 119019, Common::JA_JPN, 601),
 
 	MACGAME1_l("anony", "", "Anony", "65063397536553c4f6ff2a6c07194bf7", 1845815, Common::JA_JPN, 602),
 	WINGAME1t_l("anony", "", "ANONY.EXE", "83a8b0577877f3ca90ef2df6e6e287ae", 2029722, Common::JA_JPN, 602),
