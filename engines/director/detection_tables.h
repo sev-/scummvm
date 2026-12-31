@@ -6023,7 +6023,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Found on MacEasy issue 15
 	MACGAME1("rooked", "v1.1P", "ROOKED v1.1P", "r:58b4e23f8260c100f84232e7b62b74f8", 504455, 404),
 
-	WINGAME1t("roomfulblues", "", "START.EXE", "fe7ad080c99ad54ce9568a6d6092813a", 696857, 404),
+	WINGAME2t("roomfulblues", "", "START.EXE", "fe7ad080c99ad54ce9568a6d6092813a", 696857,
+							   "RMFL.DXR", "05ccc63a9f83f87340dd0cbeb1a2bb58", 2112480, 404),
 
 	WINGAME2_l("rosaboken", "", "ROZA.EXE",	   "t:77d284794cb44421cb6e27e23b29988d", 1373353,
 								"ROZA_MN.DXR", "t:7dea46f5097703e241ddc07d403ee904", 1836896, Common::JA_JPN, 404),
@@ -7126,7 +7127,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("delaware", "the thinker", "11the_thinker.exe", "b12c52cb1ed6bf9658ee0f0d44ce9f6b", 8498468, 501),
 	WINGAME1t("delaware", "never mind the bollocks", "12never_mind_the_bollocks.exe", "bf6759ac50902409d53691d028705570", 2693444, 501),
 
-	WINGAME1t_l("docendoword", "", "START.EXE", "0fafa100061e60baf127c7b3be667b11", 3783947, Common::SV_SWE, 500),
+	WINGAME2t_l("docendoword", "", "START.EXE", "0fafa100061e60baf127c7b3be667b11", 3783947,
+							   "W4_2.APP", "996fd93d1afce53c2bca0664b64cead3", 932823, Common::SV_SWE, 500),
 
 	// Splash screen, launches Dracula/Secret.PPC which is D4
 	MACGAME2_l("draculassecret", "Launcher", "Dracula.PPC",		  "r:65f0701cced8f5c64813e1e0353f0510", 107863,
