@@ -57,6 +57,7 @@ MAX_RECORDS_PER_CHUNK = 10000
 KEY_NAMES = {
 	"backspace": 8, "tab": 9, "return": 13, "enter": 13, "escape": 27, "esc": 27,
 	"space": 32, "delete": 127, "lshift": 304, "lctrl": 306, "lalt": 308, "up": 273, "down": 274, "right": 275, "left": 276,
+	"insert": 277, "home": 278, "end": 279, "pageup": 280, "pagedown": 281, "kp_enter": 271,
 }
 MODIFIERS = {"ctrl": 1, "alt": 2, "shift": 4, "meta": 8}   # Common::KBD_*
 for _i in range(1, 13):
