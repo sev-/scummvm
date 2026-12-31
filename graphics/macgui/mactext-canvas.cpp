@@ -57,6 +57,8 @@ static int getOverhang(MacFontRun &run) {
 
 // Adds the lines to the ones which are there already
 static void wrapRun(MacFontRun &run, const Common::U32String &str, int maxWidth, Common::Array<Common::U32String> &lines, Common::Array<bool> &lineContinuations, int initWidth, uint32 mode) {
+	maxWidth--;	// A line cannot be filled completely
+
 	// The fonts are indexed by the bytes of the encoded text
 	Common::String encoded;
 	if (run.plainByteMode())
@@ -1691,7 +1693,7 @@ void MacTextCanvas::processTable(int line, int maxWidth) {
 		int c = 0;
 		rowH[r] = 0;
 		for (auto &cell : row.cells) {
-			cell.setMaxWidth(colW[c], _defaultFormatting);
+			cell.setMaxWidth(colW[c] + 1, _defaultFormatting);	// See wrapRun()
 
 			cell.recalcDims();
 			cell.reallocSurface();

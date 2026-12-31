@@ -153,7 +153,7 @@ void PanelXObject::draw(Graphics::ManagedSurface *surface, bool pressed) {
 	const Graphics::Font *font = wm->_fontMan->getFont(Graphics::MacFont(_kind == kStaticText ? Graphics::kMacFontGeneva : Graphics::kMacFontSystem, 12));
 	if (_kind == kStaticText) {
 		Common::Array<Common::String> lines;
-		font->wordWrapText(_title, _rect.width() - 2, lines);
+		font->wordWrapText(_title, _rect.width() - 3, lines);
 		for (uint i = 0; i < lines.size() && (int)(i + 1) * font->getFontHeight() <= _rect.height(); i++)
 			font->drawString(surface, lines[i], _rect.left + 1, _rect.top + i * font->getFontHeight(), _rect.width() - 1, black);
 		return;

@@ -101,7 +101,7 @@ AlertDialog::AlertDialog(const Common::U32String &text, Graphics::MacDialogButto
 	if (_windows)
 		_textFont = _old ? windowsFont("System", 12, Graphics::kMacFontRegular) : windowsFont("MS Sans Serif", 9, Graphics::kMacFontRegular);
 	// The Mac fonts have their characters at the places of Mac Roman
-	_textFont->wordWrapText(_windows ? text : Common::U32String(text.encode(Common::kMacRoman), Common::kISO8859_1), _layout->width - _layout->textX - kAlertMargin, _lines);
+	_textFont->wordWrapText(_windows ? text : Common::U32String(text.encode(Common::kMacRoman), Common::kISO8859_1), _layout->width - _layout->textX - kAlertMargin - 1, _lines);
 
 	// The box grows with the text, but Director 4 and 7 have a fixed one that we only enlarge when needed
 	const int textSpace = _layout == &alertMac8 ? _textFont->getFontHeight() : _old || _isMacOS9 ? _layout->buttonY - _layout->textY - 4 : kAlertIconSize;

@@ -1020,7 +1020,7 @@ void DigitalVideoCastMember::drawTextTracks(Graphics::ManagedSurface *surface) {
 		const Graphics::MacFont macFont(desc->fontId == 1 ? (int)Graphics::kMacFontGeneva : desc->fontId, desc->fontSize, desc->fontStyle);
 		const Graphics::Font *font = wm->_fontMan->getFont(macFont);
 		Common::Array<Common::String> lines;
-		font->wordWrapText(text, textBox.width(), lines);
+		font->wordWrapText(text, textBox.width() - 1, lines);
 
 		const Graphics::TextAlign align = desc->justification == 1 ? Graphics::kTextAlignCenter :
 			desc->justification == -1 ? Graphics::kTextAlignRight : Graphics::kTextAlignLeft;
