@@ -172,7 +172,7 @@ bool XmlNode::isWhitespace() const {
 // Reads a document without checking it against a DTD
 class XmlReader {
 public:
-	XmlReader(const Common::String &data, bool ignoreWhitespace, bool isText) : _data(data), _ignoreWhitespace(ignoreWhitespace), _isText(isText) {}
+	XmlReader(const Common::String &data, bool ignoreWhitespace, bool isText, bool isComplete) : _data(data), _ignoreWhitespace(ignoreWhitespace), _isText(isText), _isComplete(isComplete) {}
 
 	XmlNodePtr read();
 
@@ -191,6 +191,7 @@ private:
 	typedef const byte *Pos;
 
 	bool fail(int error, Pos pos);
+	bool failOutside(Pos p, int error);
 	bool at(Pos p, const char *text) const { return _end - p >= (int)strlen(text) && !memcmp(p, text, strlen(text)); }
 	Pos find(Pos p, const char *text) const;
 	Pos skipSpace(Pos p) const;
@@ -209,6 +210,7 @@ private:
 	bool readValue(Pos start, Pos end, Common::String &result);
 	bool readContent(Pos p, XmlNodePtr parent, bool inEntity, bool isEmpty = false);
 	void addText(XmlNode &parent, const Common::String &text) const;
+	Pos getTextEnd(Pos start) const;
 
 	Common::String _data;	// UTF-8
 	XmlNodePtr _root;
@@ -219,12 +221,19 @@ private:
 	uint _entityText = 0;	// The length of all replaced entities
 	bool _ignoreWhitespace;
 	bool _isText;	// Of Lingo, no bytes
+	bool _isComplete;	// Else more may follow, and the end is no error
+	bool _isUnfinished = false;
 	bool _hasExternalSubset = false;
 	Common::Array<Entity> _entities;
 	Common::Array<Default> _defaults;
 };
 
 bool XmlReader::fail(int error, Pos pos) {
+	if (!_isComplete && !_entityRef && (error == kXmlNoElement || error == kXmlUnclosedToken || error == kXmlPartialChar || error == kXmlUnclosedCData)) {
+		_isUnfinished = true;
+		return false;
+	}
+
 	if (_entityRef)
 		pos = _entityRef;
 	const Pos start = (Pos)_data.c_str();
@@ -813,6 +822,25 @@ void XmlReader::addText(XmlNode &parent, const Common::String &text) const {
 }
 
 // The content of the parent up to its end tag, or all of an entity
+// The end of the last text of an unfinished file, without the beginnings of a character, a line end or "]]>"
+XmlReader::Pos XmlReader::getTextEnd(Pos start) const {
+	Pos p = start;
+	while (p < _end) {
+		const int size = *p >= 0xF0 ? 4 : *p >= 0xE0 ? 3 : *p >= 0xC0 ? 2 : 1;
+		if (_end - p < size)
+			return p;
+
+		p += size;
+	}
+
+	if (p > start && p[-1] == '\r')
+		return p - 1;
+	for (int i = 0; i < 2 && p > start && p[-1] == ']'; i++)
+		p--;
+
+	return p;
+}
+
 bool XmlReader::readContent(Pos p, XmlNodePtr parent, bool inEntity, bool isEmpty) {
 	Common::Array<XmlNodePtr> open;
 	if (!isEmpty)
@@ -891,6 +919,9 @@ bool XmlReader::readContent(Pos p, XmlNodePtr parent, bool inEntity, bool isEmpt
 				p++;
 			}
 
+			const bool isUnfinished = p >= _end && !_isComplete && !inEntity;
+			if (isUnfinished)
+				p = getTextEnd(start);
 			if (!checkChars(start, p))
 				return false;
 
@@ -903,6 +934,9 @@ bool XmlReader::readContent(Pos p, XmlNodePtr parent, bool inEntity, bool isEmpt
 			}
 
 			addText(current, decode(start, p));
+
+			if (isUnfinished)
+				return fail(kXmlNoElement, p);
 		} else if (at(p, "</")) {
 			const Pos name = p + 2;
 			const Pos nameEnd = skipName(name);
@@ -926,12 +960,18 @@ bool XmlReader::readContent(Pos p, XmlNodePtr parent, bool inEntity, bool isEmpt
 			p = close + 3;
 		} else if (at(p, "<![CDATA[")) {
 			const Pos close = find(p + 9, "]]>");
-			if (close >= _end)
+			const bool isUnfinished = close >= _end;
+			if (isUnfinished && (_isComplete || inEntity))
 				return fail(kXmlUnclosedCData, _end);
-			if (!checkChars(p + 9, close))
+
+			const Pos textEnd = isUnfinished ? getTextEnd(p + 9) : close;
+			if (!checkChars(p + 9, textEnd))
 				return false;
 
-			addText(current, decode(p + 9, close));
+			addText(current, decode(p + 9, textEnd));
+			if (isUnfinished)
+				return fail(kXmlUnclosedCData, _end);
+
 			p = close + 3;
 		} else if (at(p, "<?")) {
 			if (!readProcInst(p, current))
@@ -983,29 +1023,118 @@ bool XmlReader::readContent(Pos p, XmlNodePtr parent, bool inEntity, bool isEmpt
 		} else if (at(p, "<?")) {
 			if (!readProcInst(p, *_root))
 				return false;
-		} else if (*p < ' ') {
-			return fail(kXmlInvalidToken, p);
-		} else if (*p >= 0xC0 && _end - p <= (*p >= 0xF0 ? 3 : *p >= 0xE0 ? 2 : 1)) {
-			return fail(kXmlUnclosedToken, p);
 		} else {
-			return fail(kXmlJunkAfterDocument, p);
+			return failOutside(p, kXmlJunkAfterDocument);
 		}
 	}
 }
 
+// In front of the root element and after it the parser looks for the parts of a DTD
+bool XmlReader::failOutside(Pos p, int error) {
+	const Pos start = p++;
+	const char *next = " \t\r\n";	// May follow the token
+	if (*start >= 0xC0 && _end - start <= (*start >= 0xF0 ? 3 : *start >= 0xE0 ? 2 : 1))
+		return fail(kXmlUnclosedToken, start);
+
+	switch (*start) {
+	case ',':
+	case '[':
+	case '(':
+	case '|':
+	case '>':
+		return fail(error, start);
+
+	case '"':
+	case '\'':
+		p = skipLiteral(start);
+		if (p == start)
+			return fail(kXmlUnclosedToken, start);
+
+		next = " \t\r\n>%[";
+		break;
+
+	case ']':
+		if (p < _end && (*p != ']' || p + 1 < _end))
+			return fail(error, start);
+
+		return fail(kXmlUnclosedToken, start);
+
+	case ')':
+		next = " \t\r\n>,|)*+?";
+		break;
+
+	case '#':
+	case '%':
+		if (p < _end && *start == '%' && (isXmlSpace(*p) || *p == '%'))
+			return fail(error, start);
+		if (p < _end && !isNameStart(*p))
+			return fail(kXmlInvalidToken, p);
+
+		p = skipName(p);
+		next = *start == '%' ? ";" : " \t\r\n>%|)";
+		break;
+
+	case '<':
+		if (p < _end && isNameStart(*p))
+			return fail(error, start);
+		if (p < _end && *p != '!')
+			return fail(kXmlInvalidToken, p);
+		if (p + 1 >= _end)
+			return fail(kXmlUnclosedToken, start);
+
+		p++;
+		if (*p == '[')
+			return fail(error, start);
+
+		if (*p == '-') {	// No comment
+			p++;
+			next = "";
+		} else if (!Common::isAlpha(*p) && *p != '_') {
+			return fail(kXmlInvalidToken, p);
+		} else {
+			while (p < _end && (Common::isAlpha(*p) || *p == '_'))
+				p++;
+			next = " \t\r\n%";
+		}
+		break;
+
+	default:
+		if (!isNameChar(*start))
+			return fail(kXmlInvalidToken, start);
+		while (p < _end && isNameChar(*p))
+			p++;
+		next = isNameStart(*start) ? " \t\r\n>,|)[%*+?" : " \t\r\n>,|)[%";
+		break;
+	}
+
+	if (p >= _end)
+		return fail(kXmlUnclosedToken, start);
+
+	return *p && strchr(next, *p) ? fail(error, start) : fail(kXmlInvalidToken, p);
+}
+
 XmlNodePtr XmlReader::read() {
-	if (!_isText && (_data.hasPrefix("\xFF\xFE") || _data.hasPrefix("\xFE\xFF"))) {
-		const bool isLittle = (byte)_data[0] == 0xFF;
+	// UTF-16, with a byte order mark or without
+	const uint16 first = !_isText && _data.size() >= 2 ? (byte)_data[0] << 8 | (byte)_data[1] : 0;
+	if (first == 0xFFFE || first == 0xFEFF || first == 0x3C00 || first == 0x003C) {
+		const bool isLittle = first == 0xFFFE || first == 0x3C00;
 		Common::U32String text;
-		for (uint i = 2; i + 1 < _data.size(); i += 2)
+		for (uint i = first >= 0xFE00 ? 2 : 0; i + 1 < _data.size(); i += 2)
 			text += (byte)_data[i + !isLittle] | (uint32)(byte)_data[i + isLittle] << 8;
 		_data = text.encode(Common::kUtf8);
 	}
 
 	_end = (Pos)_data.c_str() + _data.size();
 	Pos p = (Pos)_data.c_str();
-	if (at(p, "\xEF\xBB\xBF"))
+	if (at(p, "\xEF\xBB\xBF")) {
+		if (g_director->getVersion() < 1100) {
+			fail(kXmlInvalidToken, p);
+			return XmlNodePtr();
+		}
+
 		p += 3;
+	}
+
 	_root = XmlNodePtr(new XmlNode);
 	_root->name = "ROOT OF XML DOCUMENT";
 	if (at(p, "<?xml") && p + 5 < _end && isXmlSpace(p[5]) && !readDeclaration(p))
@@ -1045,17 +1174,13 @@ XmlNodePtr XmlReader::read() {
 				break;
 
 			return _root;
-		} else if (isNameStart(*p)) {
-			const Pos nameEnd = skipName(p);
-			fail(nameEnd >= _end ? kXmlUnclosedToken : kXmlSyntax, p);
-			break;
 		} else {
-			fail(kXmlInvalidToken, *p == '<' ? p + 1 : p);
+			failOutside(p, kXmlSyntax);
 			break;
 		}
 	}
 
-	return XmlNodePtr();
+	return _isUnfinished ? _root : XmlNodePtr();
 }
 
 XmlParserXtraObject::XmlParserXtraObject(ObjectType ObjectType) :Object<XmlParserXtraObject>("XmlParser") {
@@ -1081,8 +1206,8 @@ Datum XmlParserXtraObject::getProp(const Common::String &propName) {
 	return _node->type == kXmlElement ? Datum() : Datum(_node->text);
 }
 
-void XmlParserXtraObject::parse(const Common::String &data, bool isText) {
-	XmlReader reader(data, _ignoreWhitespace, isText);
+void XmlParserXtraObject::parse(const Common::String &data, bool isText, bool isComplete) {
+	XmlReader reader(data, _ignoreWhitespace, isText, isComplete);
 	_node = reader.read();
 	_error = reader._error;
 }
@@ -1097,7 +1222,7 @@ void XmlParserXtraObject::idle() {
 	const bool ignoreWhitespace = _ignoreWhitespace;
 	_ignoreWhitespace = true;
 
-	parse(_loaded, false);
+	parse(_loaded, false, false);	// Files are never seen as complete
 	_ignoreWhitespace = ignoreWhitespace;
 	_loaded.clear();
 
@@ -1235,7 +1360,10 @@ void XmlParserXtra::m_parseURL(int nargs) {
 		return;
 	}
 
-	me->_loaded = stream->readString(0, stream->size());
+	Common::Array<char> data(stream->size());
+	const uint32 size = data.empty() ? 0 : stream->read(data.data(), data.size());
+	me->_loaded = size ? Common::String(data.data(), size) : Common::String();
+
 	delete stream;
 	me->_handler = handler;
 	me->_handlerArg = arg;

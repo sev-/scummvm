@@ -53,7 +53,7 @@ public:
 	Datum getProp(const Common::String &propName) override;
 	void idle() override;
 
-	void parse(const Common::String &data, bool isText);
+	void parse(const Common::String &data, bool isText, bool isComplete = true);
 
 	XmlNodePtr _node;
 	Common::String _error;
