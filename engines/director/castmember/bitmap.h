@@ -57,7 +57,7 @@ public:
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 	void setImageQuality(bool isCompression, const Datum &value);
 	// The part without the white border, empty if all of it is white
-	static Common::Rect getNonWhiteRect(const Graphics::Surface &surface);
+	static Common::Rect getNonWhiteRect(const Graphics::Surface &surface, const byte *palette = nullptr);
 	bool hasField(int field) override;
 	Datum getField(int field) override;
 	void setField(int field, const Datum &value) override;

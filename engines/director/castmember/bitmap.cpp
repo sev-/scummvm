@@ -1184,12 +1184,21 @@ PictureReference *BitmapCastMember::getPicture() {
 	return picture;
 }
 
-Common::Rect BitmapCastMember::getNonWhiteRect(const Graphics::Surface &surface) {
+Common::Rect BitmapCastMember::getNonWhiteRect(const Graphics::Surface &surface, const byte *palette) {
+	// Files made for Windows often have it at the end
+	uint32 white = 0;
+	for (uint i = 0; palette && i < 256; i++) {
+		if (palette[i * 3] == 0xff && palette[i * 3 + 1] == 0xff && palette[i * 3 + 2] == 0xff) {
+			white = i;
+			break;
+		}
+	}
+
 	int left = surface.w, top = surface.h, right = 0, bottom = 0;
 	for (int y = 0; y < surface.h; y++) {
 		for (int x = 0; x < surface.w; x++) {
 			const uint32 color = surface.getPixel(x, y);
-			bool isWhite = color == 0;
+			bool isWhite = color == white;
 			if (surface.format.bytesPerPixel > 1) {
 				byte r, g, b;
 				surface.format.colorToRGB(color, r, g, b);
@@ -1307,7 +1316,7 @@ void BitmapCastMember::convertToStage(bool isDithered) {
 // Director cuts off the white border of assigned and imported pictures
 // The size of the member may be without the white border of the file
 void BitmapCastMember::trimToMember() {
-	const Common::Rect trimmed = getNonWhiteRect(_picture->_surface);
+	const Common::Rect trimmed = getNonWhiteRect(_picture->_surface, _picture->_paletteColors == 256 ? _picture->_palette : nullptr);
 	if (trimmed.width() == _initialRect.width() && trimmed.height() == _initialRect.height())
 		trimPicture(trimmed);
 }
@@ -1319,7 +1328,7 @@ bool BitmapCastMember::keepsBorder(const Graphics::Surface &surface, uint32 file
 }
 
 void BitmapCastMember::trimPicture() {
-	trimPicture(getNonWhiteRect(_picture->_surface));
+	trimPicture(getNonWhiteRect(_picture->_surface, _picture->_paletteColors == 256 ? _picture->_palette : nullptr));
 }
 
 void BitmapCastMember::trimPicture(const Common::Rect &rect) {
