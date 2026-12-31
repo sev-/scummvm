@@ -2488,6 +2488,10 @@ void Score::closeField(uint16 spriteId) {
 	_vm->_wm->setActiveWidget(nullptr);
 	if (_movie->_keyboardFocusSprite == spriteId)
 		_movie->_keyboardFocusSprite = -1;
+
+	// Director 5 and 6 don't go back to a field which was hidden meanwhile
+	if (_vm->getVersion() >= 500 && _vm->getVersion() < 700 && !_channels[spriteId]->_visible)
+		_lastEditedSprite = 0;
 }
 
 // Before Director 7 a field which a script puts into a sprite cannot be edited until it is drawn
@@ -2506,9 +2510,13 @@ void Score::setFieldEditable(uint16 spriteId, bool isEditable) {
 		return;
 	}
 
-	if (canEditField(spriteId)) {
+	const Channel *channel = _channels[spriteId];
+	const CastMember *member = channel->_sprite->_cast;
+	const bool isDrawn = canEditField(spriteId);
+	if ((!member || member->_type == kCastText) && isDrawn && channel->_visible) {
 		editField(spriteId, true);
-	} else if (_vm->getVersion() >= 500) {
+	} else if (_vm->getVersion() >= 500 && _vm->getVersion() < 700 && (isDrawn || channel->_visible)) {
+		// Hidden fields and other kinds of sprites take the focus from a field as well, but cannot use it
 		closeField(getSpriteIDOfActiveWidget());
 		_lastEditedSprite = spriteId;
 	}
@@ -2529,20 +2537,30 @@ void Score::openEditableField() {
 	if (isNoted && _notedFrame != _curFrameNumber)
 		noteEditableFields();
 
+	// Since Director 5 a sprite without a field counts as well when it is marked as editable, and then no field gets the keys
+	const bool isAnySprite = _vm->getVersion() >= 500;
 	uint16 spriteId = 0;
 
 	for (uint i = 1; i < _channels.size(); i++) {
 		const Channel *channel = _channels[i];
 		const Sprite *sprite = channel->_sprite;
-		if (!channel->_widget || !sprite->_cast || sprite->_cast->_type != kCastText)
+		const bool isField = channel->_widget && sprite->_cast && sprite->_cast->_type == kCastText;
+		if (!sprite->_cast || (!isField && !(isAnySprite && sprite->_editable)))
 			continue;
 
-		const bool isEditable = isNoted ? channel->_wasVisible && (sprite->_editable || channel->_wasMemberEditable) : channel->_visible && channel->_sprite->getEditable();
+		bool isEditable = sprite->_editable || (isField && (isNoted ? channel->_wasMemberEditable : channel->_sprite->getEditable()));
+
+		// Hidden sprites count in Director 5 and 6
+		if (isNoted)
+			isEditable = isEditable && channel->_wasVisible;
+		else if (!isAnySprite)
+			isEditable = isEditable && channel->_visible;
 		if (isEditable && (!spriteId || i == _lastEditedSprite))
 			spriteId = i;
 	}
 
-	if (!spriteId || !canEditField(spriteId) || !_channels[spriteId]->_sprite->getEditable())
+	if (!spriteId || !canEditField(spriteId) || !_channels[spriteId]->_visible || !_channels[spriteId]->_widget
+			|| _channels[spriteId]->_sprite->_cast->_type != kCastText || !_channels[spriteId]->_sprite->getEditable())
 		return;
 
 	const Sprite *sprite = _channels[spriteId]->_sprite;
