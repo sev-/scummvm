@@ -3090,16 +3090,14 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		break;
 
 	case kTheStartTime:
-		channel->_startTime = d.asInt();
 		if (DigitalVideoCastMember *video = channel->getVideo())
-			video->seekMovie(channel->_startTime);
+			video->setStartTime(d.asInt());
 		else
 			warning("Setting startTime for non-digital video");
 		break;
 	case kTheStopTime:
-		channel->_stopTime = d.asInt();
 		if (DigitalVideoCastMember *video = channel->getVideo())
-			video->setStopTime(channel->_stopTime);
+			video->setStopTime(d.asInt());
 		else
 			warning("Setting stopTime for non-digital video");
 		break;

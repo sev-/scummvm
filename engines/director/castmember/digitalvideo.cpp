@@ -1254,11 +1254,25 @@ void DigitalVideoCastMember::seekMovie(int stamp) {
 }
 
 void DigitalVideoCastMember::setStartTime(int stamp) {
-	if (!_playback->video)
+	if (!_playback->channel)
 		return;
 
-	_playback->channel->_startTime = stamp;
-	seekMovie(stamp);
+	if (!_playback->video || !_playback->video->isVideoLoaded()) {
+		if (!loadVideoFromCast())
+			return;
+	}
+
+	const int total = getMovieTotalTime();
+	if (_isXtra) {
+		// It keeps any value, but plays from the start then
+		seekMovie(stamp > total ? 0 : MAX(stamp, 0));
+		_playback->channel->_startTime = stamp;
+		return;
+	}
+
+	seekMovie(CLIP(stamp, 0, total));
+	if (_playback->channel->_stopTime > 0 && _playback->channel->_stopTime < _playback->channel->_startTime)
+		setStopTime(_playback->channel->_startTime);
 }
 
 void DigitalVideoCastMember::setStopTime(int stamp) {
@@ -1270,11 +1284,21 @@ void DigitalVideoCastMember::setStopTime(int stamp) {
 			return;
 	}
 
+	const int total = getMovieTotalTime();
+	if (stamp <= 0) {
+		// Until the end. The Xtra keeps the start
+		if (!_isXtra)
+			_playback->channel->_startTime = 0;
+		stamp = total;
+	} else if (!_isXtra) {
+		stamp = CLIP(stamp, _playback->channel->_startTime, MAX(total, _playback->channel->_startTime));
+	}
+
 	_playback->channel->_stopTime = stamp;
 
 	Audio::Timestamp dur = _playback->video->getDuration();
 
-	_playback->video->setEndTime(Audio::Timestamp(_playback->channel->_stopTime * 1000 / getTimeScale(), dur.framerate()));
+	_playback->video->setEndTime(stamp < total ? Audio::Timestamp(stamp * 1000 / getTimeScale(), dur.framerate()) : dur);
 }
 
 void DigitalVideoCastMember::setMovieTime(int units) {
