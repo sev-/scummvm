@@ -177,9 +177,15 @@ bool StuffItArchive::open(Common::SeekableReadStream *stream, bool flattenTree) 
 		byte fileNameLength = headStream.readByte();
 		Common::String name;
 
-		if (fileNameLength > kMaxFileLength)
-			error("File name length too long in stuffit archive: %d at 0x%x", fileNameLength, (int) (_stream->pos() - 3));
-
+		// The ends of folders have leftovers there
+		const bool isFolderEnd = (dataForkCompression & 0x6f) == 33;
+		if (isFolderEnd) {
+			fileNameLength = 0;
+		} else if (fileNameLength > kMaxFileLength) {
+			warning("File name length too long in stuffit archive: %d at 0x%x", fileNameLength, (int) (_stream->pos() - 3));
+			close();
+			return false;
+		}
 
 		for (byte i = 0; i < fileNameLength; i++)
 			name += (char)headStream.readByte();
@@ -205,8 +211,11 @@ bool StuffItArchive::open(Common::SeekableReadStream *stream, bool flattenTree) 
 
 		uint16 actualHeaderCRC = crc.crcFast(header, sizeof(header) - 2);
 
-		if (actualHeaderCRC != headerCRC)
-			error ("StuffItArchive::open(): Header CRC mismatch: %04x vs %04x", actualHeaderCRC, headerCRC);
+		if (actualHeaderCRC != headerCRC) {
+			warning("StuffItArchive::open(): Header CRC mismatch: %04x vs %04x", actualHeaderCRC, headerCRC);
+			close();
+			return false;
+		}
 
 		byte dirCheckMethod = (dataForkCompression & 0x6f);	// Strip 0x80 (encrypted) and 0x10 (folder contents encrypted) flags
 		if (dirCheckMethod == 32) {
@@ -216,7 +225,7 @@ bool StuffItArchive::open(Common::SeekableReadStream *stream, bool flattenTree) 
 			continue;
 		}
 
-		if (dirCheckMethod == 33) {
+		if (isFolderEnd) {
 			// End of folder
 			if (!flattenTree && dirPrefix.size() > 0) {
 				size_t secondLastDelimiter = Common::String::npos;
@@ -332,8 +341,10 @@ Common::SharedArchiveContents StuffItArchive::readContentsForPathFork(const Comm
 			return Common::SharedArchiveContents(nullptr, 0);	// Treat no data fork as an empty stream
 	}
 
-	if (entryFork.compression & 0xF0)
-		error("Unhandled StuffIt encryption");
+	if (entryFork.compression & 0xF0) {
+		warning("Unhandled StuffIt encryption of file %s", path.toString().c_str());
+		return Common::SharedArchiveContents();
+	}
 
 	Common::SeekableSubReadStream subStream(_stream, entryFork.offset, entryFork.offset + entryFork.compressedSize);
 
@@ -345,21 +356,27 @@ Common::SharedArchiveContents StuffItArchive::readContentsForPathFork(const Comm
 		subStream.read(uncompressedBlock, entryFork.uncompressedSize);
 		break;
 	case 13: // TableHuff
-		if (!decompress13(&subStream, uncompressedBlock, entryFork.uncompressedSize))
-			error("SIT-13 decompression failed");
+		if (!decompress13(&subStream, uncompressedBlock, entryFork.uncompressedSize)) {
+			warning("SIT-13 decompression failed for file %s", path.toString().c_str());
+			delete[] uncompressedBlock;
+			return Common::SharedArchiveContents();
+		}
 		break;
 	case 14: // Installer
 		decompress14(&subStream, uncompressedBlock, entryFork.uncompressedSize);
 		break;
 	default:
-		error("Unhandled StuffIt compression %d", entryFork.compression);
+		warning("Unhandled StuffIt compression %d of file %s", entryFork.compression, path.toString().c_str());
+		delete[] uncompressedBlock;
 		return Common::SharedArchiveContents();
 	}
 
 	uint16 actualCRC = Common::CRC16().crcFast(uncompressedBlock, entryFork.uncompressedSize);
 
 	if (actualCRC != entryFork.crc) {
-		error("StuffItArchive::readContentsForPath(): CRC mismatch: %04x vs %04x for file %s %s fork", actualCRC, entryFork.crc, path.toString().c_str(), (isResFork ? "res" : "data"));
+		warning("StuffItArchive::readContentsForPath(): CRC mismatch: %04x vs %04x for file %s %s fork", actualCRC, entryFork.crc, path.toString().c_str(), (isResFork ? "res" : "data"));
+		delete[] uncompressedBlock;
+		return Common::SharedArchiveContents();
 	}
 
 	return Common::SharedArchiveContents(uncompressedBlock, entryFork.uncompressedSize);
