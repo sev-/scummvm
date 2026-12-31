@@ -617,6 +617,11 @@ static const Common::SharedPtr<Flash::Clip> &getTarget(FlashSpriteState &state) 
 	return state.target && !state.target->isRemoved ? state.target : state.player.getMain();
 }
 
+// Before Unicode the bytes of Lingo's texts were exchanged as they are
+static bool hasRawTexts(const Flash::Script &script) {
+	return script._version < 6 && g_director->getVersion() < 1100;
+}
+
 Common::String FlashCastMember::getVariable(Channel *channel, const Common::String &path) {
 	Flash::Player &player = update(channel).player;
 	if (!player.hasStarted())
@@ -627,7 +632,11 @@ Common::String FlashCastMember::getVariable(Channel *channel, const Common::Stri
 	script._isLingo = true;
 	script.getVariable(player.getMain(), path, value);
 	script._isLingo = false;
-	return value.isUndefined() ? "" : script.toString(value);
+	if (value.isUndefined())
+		return "";
+
+	const Common::String text = script.toString(value);
+	return hasRawTexts(script) ? text.decode(g_director->getPlatformEncoding()).encode() : text;
 }
 
 void FlashCastMember::setVariable(Channel *channel, const Common::String &path, const Common::String &value) {
@@ -637,7 +646,7 @@ void FlashCastMember::setVariable(Channel *channel, const Common::String &path, 
 
 	Flash::Script &script = player.getScript();
 	script._isLingo = true;
-	script.setVariable(player.getMain(), path, Flash::Value(value));
+	script.setVariable(player.getMain(), path, Flash::Value(hasRawTexts(script) ? value.decode().encode(g_director->getPlatformEncoding()) : value));
 	script._isLingo = false;
 	player.runActions();
 }
