@@ -643,9 +643,11 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "blam2",				"BLAM! 2" },
 	{ "blam3",				"BLAM! 3" },
 	{ "blindrom",			"BlindRom 0.9: The Prototype" },
+	{ "bodyandobject",		"the body and the object: Ann Hamilton 1984-1996" },
 	{ "bondultimate",		"The Ultimate James Bond: An Interactive Dossier" },
 	{ "bookofnotes",		"A Book of Notes" },
 	{ "bowie",				"JUMP: The David Bowie Interactive CD-ROM" },
+	{ "boxbasement",		"Pictures from The Box in the Basement" },
 	{ "browser",			"Browser: Artopolis 97" },
 	{ "bugbook",			"The Multimedia Bug Book" },
 	{ "calculusart3d",		"3-D Art for Calculus" },
@@ -778,6 +780,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "siding",				"Sears Vinyl Siding Estimator" },
 	{ "sonysampler",		"Sony Music Sampler" },  // AKA "Sony CD Extra Sampler" (CPDP-000310)
 	{ "sourcesfaith",		"Sources of Faith: An Interactive Guide to Seven World Faiths" },
+	{ "steinwaytour",		"Steinway & Sons: An Interactive Factory Tour" },
 	{ "supersonic",			"Supersonic: A Multimedia Guide to Modern Military Aircraft" },
 	{ "survive",			"How Would You Survive?" },
 	{ "take5",				"Take Five: Relaxation at Your Finger Tips" },
@@ -789,6 +792,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "toyota95",			"1995 Toyota Interactive" },
 	{ "treasuresamnh",		"Treasures of the American Museum of Natural History" },
 	{ "trekchair",			"Star Trek: Captain's Chair"},
+	{ "trekgiants",			"Trek Among the Giants" },
 	{ "trekguideds9",		"Star Trek: Deep Space Nine Episode Guide" },
 	{ "trekguidetng",		"Star Trek: The Next Generation Episode Guide" },
 	{ "trekomni",			"Star Trek Omnipedia" },
@@ -818,6 +822,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "withopeneyes",		"With Open Eyes: Images from The Art Institute of Chicago" },
 	{ "womanengineer",		"You Can Be a Woman Engineer" },
 	{ "woodstock25",		"Woodstock: 25th Anniversary CD-ROM: 3 Days of Peace & Music" },
+	{ "wordroot",			"WordRoot: Hidden Meanings in the Heart of Language" },
 	{ "worldnet",			"AT&T WorldNet Service E-Guide" },
 	{ "wwanimals",			"Wide World of Animals" },
 	{ "xfua",				"The X-Files Unrestricted Access" },
@@ -1075,6 +1080,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "globiabc",			"Mit Globi von A-Z: Mit Globi dem ABC auf der Spur" }, // aka Globi's ABC
 	{ "hansekapitan",		"Hanse Kapitän 1385" },
 	{ "hase",				"Mein Freund, der Hase" },
+	{ "hausundholz",		"Haus & Holz 1998" },
 	{ "ichsehewas",			"Ich sehe was..." },
 	{ "informaticus",		"Informaticus" },
 	{ "janoschpanama",		"JANOSCH: Oh, wie schön ist Panama" },
@@ -1410,6 +1416,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "heidislide",			"Heidi スライドショー" },                           // Slideshow
 	{ "hibino",				"Katsuhiko Hibino Interactive Exhibition" },
 	{ "humanbody",			"The Human Body" },
+	{ "hyperkyoto",			"Hyper Kyoto Guide" },
 	{ "illustratorsamerica","Illustrators in America" },
 	{ "inuchanvalentine",	"いぬちゃんバレンタイン" }, // Inuchan Valentine
 	{ "inuchanfighter",		"いぬちゃんファイタ−" }, // Inuchan Fighter
@@ -4030,6 +4037,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO2t_l("blownaway", "Demo", "DEMO.EXE", "db13582be83388b285f634b4165068ce", 745999,
 									 "DEMO2.DXR", "39242284ad536ac5285fc6dfd239138f", 1694128, Common::DE_DEU, 404),
 
+	MACGAME1("bodyandobject", "", "the body and the object", "337c94c66b435e075a2d7f94b3cffc49", 486726, 404),
+	WINGAME1t("bodyandobject", "", "BODY&OBJ.EXE", "628abea88a1343103aa6bcc993342cbb", 67948377, 404),
+
 	WINGAME1("bodyfun", "", "BODYFUN.EXE", "t:481f7df6bf4e2834497346fc3c2d2dfa", 731387, 404),
 	MACGAME1("bodyfun", "", "Dr. Health'nstein's Body Fun", "r:8b138db44d4421cc7294a9dc792ccf1b", 310303, 404),
 
@@ -4874,6 +4884,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("hunchback", "", "Hunchback",			   "r:17efee018a660458fae80de4364021ac", 481226, 404),
 	WINGAME2("hunchback", "", "HUNCH.EXE",			   "t:27d1a388006a4b2d63b1810248a55b14", 25837061,
 							  "QTMOVIES/HUNCHIN3.MOV", "t:f3ce12ed7e2cd0a52a957388c074e916", 384506, 404),
+
+	WINGAME1t_l("hyperkyoto", "Disc 2", "HKG2_XXX.EXE", "331ef255af728aced1292a3daf2664fc", 741015, Common::JA_JPN, 404),
 
 	WINGAME2("id4p1", "", "SUPREME.EXE", "t:c162bb07e8b76d4d4cd5f99d4b5fb6e7", 1664965,
 						  "ALIEN.ICO",	 "f:fcd97560b8b3f7404f9119bc06bbd5b5", 766, 404),
@@ -6240,6 +6252,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1("starlords", "", "STARLORD/STARLORD.EXE", "t:a4c2b5b570652f0de2551d8f5727b404", 1043585, 404),
 
+	MACGAME1("steinwaytour", "", "Steinway Tour", "a965e5f236f698f02faae4d1bd7a2273", 502744, 404),
+	WINGAME1t("steinwaytour", "", "STEINWAY.EXE", "4c4d381ae26b2a12f7f2da95adc641cf", 41569595, 404),
+
 	MACGAME1("stream", "Volume 1", "Stream_1",	   "r:cdb27c916044ae4dceb4b7326063fa03", 303961, 404),
 	WINGAME1("stream", "Volume 1", "STREAM_1.EXE", "t:bbbbd05e6d13e1fb4ba7c5d70f399919", 690979, 404),
 
@@ -6396,6 +6411,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("thetreasurehunt", "", "TREASURE",			  "rt:b40afb197950d229f41fedfdecae64c3", 304392, 404),
 	WINGAME2("thetreasurehunt", "", "TREASURE.EXE",		  "t:76921cff9ad20b9e4bf63ca9aad9ca15",  691027,
 									"TH_PC/THATITLE.DXR", "f:ce5d1141e696080a80a627759132bbaf", 1761874, 400),
+
+	MACGAME2("trekgiants", "", "START", "r:bcd068aaac1177eab7125ea39f66e86f", 481226,
+							   "MOVIES/BSOP01.DIR", "d:a6d8b53b827f159057d96db6c847de54", 51712, 404),
+	WINGAME2t("trekgiants", "", "START.EXE", "ada312d6242ca830cf7f72767d77c583", 34106973,
+							   "MOVIES/BSOP01.DIR", "992877e293721a2d4583c70018071f1d", 51712, 404),
 
 	MACGAME1("trekguideds9", "v1.0", "DS9 Episodes Guide/Omnipedia DS9 Episodes", "r:1c2e5371b835680e7c1ca8bcea008bef", 505061, 404),
 	WINGAME1("trekguideds9", "v1.0", "DS9/OMNI_DS9.EXE",						  "t:f391197d5c7aea46892b5335097996ea", 805517, 404),
@@ -6668,6 +6688,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("wolfgang", "v2.0", "TOSYS/WOLF95.EXE",   "t:f6b43329b6ad968eb4fb15436549ef85", 1305318, Common::IT_ITA, 404),
 
 	MACDEMO1_l("wonderomcw", "Demo", "WONDEROM_CW", "r:549afa25835bcd35daff0f399e54149e", 290470, Common::JA_JPN, 402),
+
+	MACGAME1("wordroot", "", "WordRoot/WordRoot", "840e419fda2f07e6cf3c9c26b18e15a5", 304830, 404),
+	MACGAME1("wordroot", "", "WordRoot", "840e419fda2f07e6cf3c9c26b18e15a5", 304830, 404),
+	WINGAME1t("wordroot", "", "WORDROOT.EXE", "728af7d6758a3900ad2d02a7d4c16640", 4157093, 404),
 
 	WINDEMO2("worldatlas", "Sampler", "ATLAS.EXE",		   "t:73fd017684b6fd92d0b8a743994705ab", 696807,
 									  "DATA/CONTENTM.DIR", "f:f4c9435dac6653651bf7c86480c3333b", 681228, 404),
@@ -6970,6 +6994,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINDEMO1t("bondultimate", "Demo, Windows 3.1", "BOND16.EXE", "7c4e6b30211c5020c4a020852e8c9d0b", 932335, 501),
 	WINDEMO1t("bondultimate", "Demo, Windows 95", "BOND32.EXE", "8d853b7144a86ee572269f612aba92f7", 1410497, 501),
+
+	MACGAME1("boxbasement", "", "The Box in the Basement", "231d3041df162be4a0ddd36a74eb03b6", 718097, 501),
+	WINGAME1t("boxbasement", "Windows 95", "THEBOX.EXE", "58ed681ade1dc7ecc83b3dd3ced12715", 4083413, 501),
+	WINGAME1t("boxbasement", "Windows 3.1", "THEBOX31.EXE", "59fd595d6c032cb84bab17b4fe5f2e2c", 3605263, 501),
 
 	// Published by DeAgostini
 	WINGAME1_l("brillo", "", "brillo95.exe", "t:b070e0d39b528b75426d73a3b80020f0", 1393959, Common::IT_ITA, 500),
@@ -8949,6 +8977,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Published by BMM GmbH. German only
 	WINGAME2_l("hansekapitan", "", "start95.exe", "t:fb330c038f0a0ffc6e38002575df57c4", 1725515,
 								   "kogge.dxr",	  "f:282fb842090dfb84b3c99d192e1cdd22", 3739060, Common::DE_DEU, 600),
+
+	WINGAME1t_l("hausundholz", "Windows 95", "Movies/start95.exe", "a4d6bfe5b2edc25c01e1d4731c8ece2d", 1515082, Common::DE_DEU, 601),
+	WINGAME1t_l("hausundholz", "Windows 3.1", "Movies/start31.exe", "35cdfa04d9a3dbac4cc0b555d39d0a22", 1054104, Common::DE_DEU, 601),
+	WINGAME1t_l("hausundholz", "Windows 95", "start95.exe", "a4d6bfe5b2edc25c01e1d4731c8ece2d", 1515082, Common::DE_DEU, 601),
+	WINGAME1t_l("hausundholz", "Windows 3.1", "start31.exe", "35cdfa04d9a3dbac4cc0b555d39d0a22", 1054104, Common::DE_DEU, 601),
 
 	WINGAME1t_l("historia", "", "HISTORIA.EXE", "1c213a176ea0441a145ebf6f1f5b9f66", 1508366, Common::SV_SWE, 600),
 
