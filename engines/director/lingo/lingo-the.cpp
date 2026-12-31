@@ -709,7 +709,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		if (entity == kTheApplicationName)
 			d = name.substr(length);
 		else
-			d = _vm->getRootPrefix() + convertPath(name.substr(0, length));
+			d = _vm->getRootPrefix() + decodePath(convertPath(name.substr(0, length)));
 		break;
 	}
 
@@ -3328,7 +3328,7 @@ Datum Lingo::getTheCastLib(Datum &id1, int field) {
 		if (!cast->_fileName.empty())
 			d = cast->_fileName;
 		else if (cast->getArchive())
-			d = _vm->getRootPrefix() + cast->getArchive()->getPathName().toString(g_director->_dirSeparator);
+			d = _vm->getRootPrefix() + cast->getArchive()->getPathName().punycodeDecode().toString(g_director->_dirSeparator);
 		else
 			d = Common::String();
 		break;

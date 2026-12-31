@@ -688,18 +688,23 @@ Common::Path toSafePath(const Common::String &path) {
 	// This needs special care, as Mac filenames allow using '/' in them!
 	// - Scrub the pathname to be relative with the correct dir separator
 	// - Split it into tokens
-	// - Encode each token with punycode_encodefilename
+	// - Encode each token with punycode_encodefilename, unless it is encoded already
 	// - Join the tokens back together with the default dir separator
 	Common::StringTokenizer pathList(convertPath(path), Common::String(g_director->_dirSeparator));
 	Common::Path result;
 	while (!pathList.empty()) {
 		Common::String token = pathList.nextToken();
-		token = Common::punycode_encodefilename(token);
+		token = Common::punycode_encodefilename(Common::punycode_decodefilename(token));
 		if (!result.empty())
 			result.appendInPlace(Common::String(g_director->_dirSeparator), g_director->_dirSeparator);
 		result.appendInPlace(token);
 	}
 	return result;
+}
+
+// Folders with special characters are encoded on disk, scripts get their real names
+Common::String decodePath(const Common::String &path) {
+	return Common::Path(path, g_director->_dirSeparator).punycodeDecode().toString(g_director->_dirSeparator);
 }
 
 Common::String convertPath(const Common::String &path) {
@@ -1106,7 +1111,7 @@ Common::StringArray listFolder(const Common::String &folder, Common::FSNode::Lis
 
 		Common::StringArray savedNames;
 		for (auto &fi : files) {
-			const Common::String name = Common::lastPathComponent(fi->getName(), '/');
+			const Common::String name = decodePath(Common::lastPathComponent(fi->getName(), '/'));
 			if (name != kSavedPaths)
 				savedNames.push_back(name);
 		}

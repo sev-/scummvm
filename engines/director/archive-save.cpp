@@ -259,7 +259,7 @@ static Common::OutSaveFile *openSaveFile(const Common::String &filename, const C
 	// the save is stored under matches the one used when the movie is later loaded by fileName.
 	// Otherwise e.g. saving "C:\SCORES.DXR" and loading it back (which resolves
 	// to "SCORES.DXR") would not find the saved file.
-	Common::Path path(convertPath(filename), g_director->_dirSeparator);
+	Common::Path path = toSafePath(filename);
 	if (!filename.contains(g_director->_dirSeparator) && !filename.contains(':'))
 		path = archivePath.getParent().join(path);
 	saveFileName = g_director->getTargetName() + "-" + replaceAll(path.toString('/'), "/", kFolderMark);
@@ -1110,7 +1110,7 @@ Common::String SavedArchive::getOriginalName(const Common::String &fileName) con
 	// This one was added for the file dialogs
 	if (name.hasSuffixIgnoreCase(".txt") && hasExtension(name.substr(0, name.size() - 4)))
 		name.erase(name.size() - 4);
-	return Common::Path(convertPath(name), g_director->_dirSeparator).toString();
+	return toSafePath(name).toString();
 }
 
 bool SavedArchive::_addFile(const Common::String &fileName) {

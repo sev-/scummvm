@@ -40,6 +40,7 @@ char *numToCastNum(int num);
 bool isAbsolutePath(const Common::String &path);
 
 Common::Path toSafePath(const Common::String &path);
+Common::String decodePath(const Common::String &path);
 Common::String convertPath(const Common::String &path);
 
 Common::String unixToMacPath(const Common::String &path);

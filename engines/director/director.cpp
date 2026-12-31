@@ -200,7 +200,7 @@ Common::String DirectorEngine::getRootPrefix() const {
 
 Common::String DirectorEngine::getCurrentAbsolutePath() {
 	Common::String currentPath = getCurrentPath();
-	return getRootPrefix() + convertPath(currentPath);
+	return getRootPrefix() + decodePath(convertPath(currentPath));
 }
 
 static bool buildbotErrorHandler(const char *msg) { return true; }
