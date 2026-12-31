@@ -23,6 +23,7 @@
  *
  * USED IN:
  * Yearn2Learn: The Flintstones Coloring Book
+ * Larson's Leapfrog Math (FolderPath)
  *
  *************************************/
 
@@ -93,11 +94,13 @@ namespace Director {
 const char *const FindFolder::xlibName = "FindFolder";
 const XlibFileDesc FindFolder::fileNames[] = {
 	{ "FindFolder",	nullptr },
+	{ "FolderPath",	nullptr },
 	{ nullptr,		nullptr },
 };
 
 static const BuiltinProto builtins[] = {
 	{ "FindFolder", FindFolder::m_findfolder, 0, 2, 300, HBLTIN },
+	{ "FolderPath", FindFolder::m_findfolder, 0, 2, 400, HBLTIN },	// The same by another author, "Preferences", "System" and so on
 	{ nullptr, nullptr, 0, 0, 0, VOIDSYM }
 };
 
@@ -110,6 +113,7 @@ void FindFolder::close(ObjectType type) {
 }
 
 void FindFolder::m_findfolder(int nargs) {
+	// There is no system folder, and files without a path are found again
 	g_lingo->dropStack(nargs);
 	g_lingo->push(Datum(""));
 }
