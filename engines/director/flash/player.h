@@ -87,6 +87,7 @@ struct Clip {
 	bool isCached = false;		// Drawn as a picture of its own
 	uint32 background = 0;		// Of the whole area, if it is opaque
 	Common::SharedPtr<Common::Rect32> scale9Grid;	// The part which changes its size
+	Common::SharedPtr<Common::Rect32> scrollRect;	// Shows only this part, which moves to the place of the clip
 
 	int frame = -1;		// Counted from 0, -1 as long as nothing was shown
 	bool isPlaying = true;
@@ -178,6 +179,8 @@ public:
 	Transform getGlobalTransform(const Clip &clip) const;	// To the space of the movie
 	Transform getPixelTransform(const Clip &clip) const;	// To the pixels of the picture
 	Common::Rect32 getClipBounds(const Clip &clip, const Transform &transform) const;	// The transform includes its matrix
+	// Draws a clip or the other bitmap into this one, without what belongs to the place of the clip. The area can be null
+	void drawInto(Bitmap &bitmap, const Clip *clip, const Bitmap *other, const Common::SWFMatrix &matrix, const ColorTransform &colors, int blendMode, const Common::Rect32 *area, bool isSmooth);
 	bool isClipAt(const Common::SharedPtr<Clip> &clip, const Common::Point32 &place);	// In the space of the movie
 	void bindText(const Common::SharedPtr<Clip> &clip, bool isNew = true);	// To its variable
 	void changeVariable(const Common::SharedPtr<Clip> &clip, const Common::String &name);	// Shows it in the texts
@@ -251,7 +254,7 @@ private:
 	Common::Rect getPixelArea(const Clip &clip, const Transform &own, int scale, const Common::Rect &limits) const;
 	// From here on the transform includes the matrix of the clip
 	void drawLayer(Raster &raster, const Clip &clip, const Transform &transform, const ColorTransform &colors, int blendMode);
-	void drawPlainClip(Raster &raster, const Clip &clip, const Transform &own, const ColorTransform &colors, int blendMode, bool isLayer);
+	void drawPlainClip(Raster &raster, const Clip &clip, Transform own, const ColorTransform &colors, int blendMode, bool isLayer);
 	void drawContents(Raster &raster, const Clip &clip, const Transform &transform, const ColorTransform &colors, uint mask);
 	void drawClip(Raster &raster, const Clip &clip, const Transform &transform, ColorTransform colors, uint mask = 0);
 	uint drawChild(Raster &raster, const Clip &parent, uint index, const Transform &transform, const ColorTransform &colors);

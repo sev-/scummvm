@@ -98,6 +98,9 @@ void loadMenuIcon(Graphics::MacMenuItem *item);
 
 uint32 macTimeSeed();
 
+// Shift registers with this number of bits go through all numbers with it
+uint32 getShuffleMask(int bits);
+
 class RandomState {
 public:
 	uint32 _seed;

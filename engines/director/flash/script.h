@@ -30,6 +30,7 @@
 #include "common/str.h"
 #include "common/str-array.h"
 #include "common/ustr.h"
+#include "director/flash/filter.h"
 
 namespace Director {
 
@@ -111,7 +112,9 @@ struct Object {
 		kShared,
 		kXML,
 		kColorTransform,	// These are of Flash 8
-		kTransform
+		kTransform,
+		kFilter,
+		kBitmap
 	};
 
 	Object(Kind kind_ = kPlain) : kind(kind_) {}
@@ -165,6 +168,17 @@ struct SharedObject : public Object {
 	SharedObject() : Object(kShared) {}
 	Common::String name, fileName;
 	Common::Array<byte> saved;	// What the file has, empty without one
+};
+
+struct FilterObject : public Object {
+	FilterObject(const Filter &filter_) : Object(kFilter), filter(filter_) {}
+	Filter filter;
+};
+
+// Sprites can show it as well, and see its changes
+struct BitmapObject : public Object {
+	BitmapObject(const Common::SharedPtr<Bitmap> &bitmap_) : Object(kBitmap), bitmap(bitmap_) {}
+	Common::SharedPtr<Bitmap> bitmap;	// Null as soon as it is disposed
 };
 
 typedef Common::Array<byte> Code;
@@ -389,12 +403,23 @@ void addAccessor(Script &script, Object *object, const char *name, Native getter
 
 // The package flash of version 8
 void addGeometry(Script &script, Object *package);
+void addFilters(Script &script, Object *package);
+void addBitmapData(Script &script, Object *package);
 Value createFlash(Script &script, const char *package, const char *name, const Values &args);	// An object of such a class
 Value createRectangle(Script &script, double x, double y, double width, double height);
 Value createTransform(Script &script, const Common::SharedPtr<Clip> &clip);
 void copyTransform(Script &script, Clip &clip, const Value &source);
 bool readMatrix(Script &script, const Value &value, Common::SWFMatrix &matrix);		// These are false if it is something else
+bool readRectangle(Script &script, const Value &value, Common::Rect32 &rect);
 bool readColors(Script &script, const Value &value, ColorTransform &colors);
+void getItems(Script &script, const Value &array, Values &items);
+void readFilters(Script &script, const Value &array, Common::Array<Filter> &filters);
+Value createFilters(Script &script, const Common::Array<Filter> &filters);
+BitmapObject *getBitmap(const Value &value);		// Null if it is disposed
+uint32 multiplyColor(uint32 color);		// By its alpha, as the bitmaps of scripts are kept
+uint32 unmultiply(uint32 color);
+int getBlendMode(Script &script, const Value &value);	// 0 if there is none with this name
+extern const char *const blendModes[14];
 
 } // End of namespace Flash
 

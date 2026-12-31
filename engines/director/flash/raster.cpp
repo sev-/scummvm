@@ -608,7 +608,7 @@ Transform Raster::getInverse(const Transform &toPicture, const Common::SWFMatrix
 }
 
 // The same for gradients, without rounding
-Transform Raster::getExactInverse(const Transform &toPicture, const Transform &fill) const {
+Transform Raster::getExactInverse(const Transform &toPicture, const Transform &fill, bool isGradient) const {
 	const Transform &outer = toPicture;
 	const double part = 1.0 / _scale;
 	const double xx = (fill.xx * outer.xx + fill.yx * outer.xy) * part, xy = (fill.xy * outer.xx + fill.yy * outer.xy) * part;
@@ -619,6 +619,8 @@ Transform Raster::getExactInverse(const Transform &toPicture, const Transform &f
 		return Transform();
 
 	Transform result(yy / size, -yx / size, -xy / size, xx / size);
+	if (_isForScript && isGradient)
+		result = Transform(Transform::roundTo(result.xx), Transform::roundTo(result.yx), Transform::roundTo(result.xy), Transform::roundTo(result.yy));
 	result.dx = -(result.xx * dx + result.xy * dy);
 	result.dy = -(result.yx * dx + result.yy * dy);
 
@@ -648,7 +650,7 @@ uint Raster::addGradient(const Common::SWFFillStyle &style, const Transform &toP
 	paint.type = style.type == Common::SWFFillStyle::kLinearGradient ? Paint::kLinearGradient : Paint::kRadialGradient;
 	paint.spread = style.spread;
 	paint.focus = style.type == Common::SWFFillStyle::kFocalGradient ? CLIP(style.focus, -0.98, 0.98) : 0;
-	paint.toPaint = _isFlash8 ? getExactInverse(toPicture, style.matrix) : getInverse(toPicture, style.matrix, 256);
+	paint.toPaint = _isFlash8 ? getExactInverse(toPicture, style.matrix, true) : getInverse(toPicture, style.matrix, 256);
 
 	paint.isOpaque = true;
 	uint next = 1;
@@ -719,12 +721,12 @@ uint32 Raster::getColor(Paint &paint, int x, int y, int first) const {
 
 	if (_isFlash8 && paint.type != Paint::kBitmap) {
 		// The original is a bit ahead when the colors go on outside
-		const bool isAhead = paint.spread;
-		const double pointX = x + (isAhead ? 0.1175 : 0), pointY = y + (isAhead ? 0.089 : 0);
-		const double gradientX = paint.toPaint.xx * pointX + paint.toPaint.xy * pointY + paint.toPaint.dx + 1, gradientY = paint.toPaint.yx * pointX + paint.toPaint.yy * pointY + paint.toPaint.dy + 1;
+		const bool isAhead = paint.spread && !_isForScript;
+		const double pointX = x + (isAhead ? 0.1175 : 0), pointY = y + (isAhead ? 0.089 : 0), corner = _isForScript ? 0 : 1;
+		const double gradientX = paint.toPaint.xx * pointX + paint.toPaint.xy * pointY + paint.toPaint.dx + corner, gradientY = paint.toPaint.yx * pointX + paint.toPaint.yy * pointY + paint.toPaint.dy + corner;
 		double place;
 		if (paint.type == Paint::kLinearGradient) {
-			place = gradientX / 128 + 128;
+			place = gradientX / 128 + 128 + (paint.spread && _isForScript ? 0.7 : 0);
 		} else if (!paint.focus) {
 			place = hypot(gradientX, gradientY) / 64;
 		} else {

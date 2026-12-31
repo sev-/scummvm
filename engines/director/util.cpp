@@ -1559,6 +1559,10 @@ static const uint32 masks[31] = {
 	0x03880000, 0x07200000, 0x09000000, 0x14000000, 0x32800000, 0x48000000, 0xa3000000
 };
 
+uint32 getShuffleMask(int bits) {
+	return masks[bits - 2];
+}
+
 void RandomState::init(int len) {
 	if (len < 2 || len > 32) {
 		len = 32;

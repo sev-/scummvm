@@ -1199,6 +1199,11 @@ struct Bounds {
 	}
 
 	void add(const Clip &clip, const Transform &transform) {
+		if (hasScrolling && clip.scrollRect) {
+			add(Common::Rect32(clip.scrollRect->width(), clip.scrollRect->height()), transform);
+			return;
+		}
+
 		if (clip.character && clip.character->canBeDrawn())
 			add(clip.character->shape.bounds, transform);
 		if (clip.text)
@@ -1215,6 +1220,7 @@ struct Bounds {
 
 	Common::Rect32 rect;
 	bool hasPoints = false;
+	bool hasScrolling = false;	// Only what is shown
 };
 
 // The tab key goes to the lowest one first, mostly from the top to the bottom
@@ -1671,6 +1677,7 @@ void Player::drawContent(Raster &raster, const Clip &clip, const Transform &tran
 // The area of all pixels which a clip can touch, or a bit more
 Common::Rect Player::getPixelArea(const Clip &clip, const Transform &own, int scale, const Common::Rect &limits) const {
 	Bounds bounds;
+	bounds.hasScrolling = true;
 	bounds.add(clip, own);
 	const Common::Rect32 &rect = bounds.rect;
 	return Common::Rect(CLIP<int>(floor((double)rect.left / scale), limits.left, limits.right), CLIP<int>(floor((double)rect.top / scale), limits.top, limits.bottom),
@@ -1698,7 +1705,7 @@ void Player::drawClip(Raster &raster, const Clip &clip, const Transform &transfo
 		drawPlainClip(raster, clip, own, colors, clip.blendMode, false);
 }
 
-void Player::drawPlainClip(Raster &raster, const Clip &clip, const Transform &own, const ColorTransform &colors, int blendMode, bool isLayer) {
+void Player::drawPlainClip(Raster &raster, const Clip &clip, Transform own, const ColorTransform &colors, int blendMode, bool isLayer) {
 	const uint outerMask = raster.getMask();
 
 	if (clip.mask && !clip.mask->isRemoved && clip.mask->parent && !clip.background) {	// The original ignores it if there is a background
@@ -1710,6 +1717,21 @@ void Player::drawPlainClip(Raster &raster, const Clip &clip, const Transform &ow
 	}
 
 	const Common::Rect area = clip.background ? getPixelArea(clip, own, raster.getScale(), Common::Rect(raster.getWidth(), raster.getHeight())) : Common::Rect();
+	if (clip.scrollRect) {
+		const Common::Rect32 &rect = *clip.scrollRect;
+		if (!isLayer) {		// That ends where the area does
+			const uint ownMask = raster.addMask();
+			addRect(raster, Common::Rect32(rect.width(), rect.height()), own, ownMask, false);
+			raster.setMask(ownMask);
+		}
+
+		Transform moved;
+		moved.dx = -rect.left;
+		moved.dy = -rect.top;
+		moved.concat(own);
+		own = moved;
+	}
+
 	if (clip.background && !clip.mask && !own.xy && !own.yx)
 		addRect(raster, Common::Rect32(area.left, area.top, area.right, area.bottom), Transform(raster.getScale(), 0, 0, raster.getScale()), raster.addColor(clip.background), false);
 	const bool isBlended = !isLayer && blendMode > kBlendNormal, isGroup = isBlended && !clip.children.empty();
@@ -1787,6 +1809,8 @@ void Player::drawLayer(Raster &raster, const Clip &clip, const Transform &transf
 	Raster layer(area.width(), area.height(), scale);
 	layer._isLayer = true;
 	layer._isFlash8 = raster._isFlash8;
+	layer._isForScript = raster._isForScript;
+
 	const Transform view = _view;
 	_view.dx -= area.left * scale;
 	_view.dy -= area.top * scale;
@@ -1907,6 +1931,54 @@ bool Player::isHit(Raster &raster, const Transform &transform, int x, int y) {
 	_view = transform;
 	hitClip(raster, _main, transform, x, y, false, hit);
 	return hit;
+}
+
+void Player::drawInto(Bitmap &bitmap, const Clip *clip, const Bitmap *other, const Common::SWFMatrix &matrix, const ColorTransform &colors, int blendMode, const Common::Rect32 *area, bool isSmooth) {
+	if (other && (blendMode == kBlendAlpha || blendMode == kBlendErase))	// The original only does that with clips
+		return;
+
+	const int kScale = 4;
+	Raster raster(bitmap.width, bitmap.height, kScale);
+	raster._isFlash8 = raster._isForScript = true;
+	const Common::SharedPtr<Bitmap> below(new Bitmap(bitmap)), source(other ? new Bitmap(*other) : nullptr);
+	raster.addLayer(below, Common::Point32(), ColorTransform(), kBlendNormal);
+
+	Transform toPoints((double)kScale / kTwips, 0, 0, (double)kScale / kTwips);
+	toPoints.isFlash8 = true;
+	const Transform view = _view;
+
+	if (area) {
+		const uint mask = raster.addMask();
+		addRect(raster, Common::Rect32(area->left * kTwips, area->top * kTwips, area->right * kTwips, area->bottom * kTwips), toPoints, mask, false);
+		raster.setMask(mask);
+	}
+
+	Transform own = matrix;
+	own.concat(toPoints);
+	own.dx = floor(matrix.x * toPoints.xx + 0.001);
+	own.dy = floor(matrix.y * toPoints.yy + 0.001);
+	_view = toPoints;
+	const bool isBlended = blendMode > kBlendNormal;
+	if (isBlended)
+		raster.beginGroup(blendMode);
+
+	if (source) {
+		Common::SWFFillStyle style;
+		style.type = isSmooth ? Common::SWFFillStyle::kClippedBitmap : Common::SWFFillStyle::kClippedHardBitmap;
+		style.matrix.scaleX = style.matrix.scaleY = kTwips;
+		addRect(raster, Common::Rect32(source->width * kTwips, source->height * kTwips), own, raster.addBitmap(*source, style, own, colors, isSmooth), false);
+	} else if (clip->isCached || !clip->filters.empty()) {
+		drawLayer(raster, *clip, own, colors, kBlendNormal);
+	} else {
+		drawPlainClip(raster, *clip, own, colors, kBlendNormal, false);
+	}
+
+	if (isBlended)
+		raster.endGroup();
+	_view = view;
+	const bool hasAlpha = bitmap.hasAlpha;
+	raster.drawLayer(bitmap);
+	bitmap.hasAlpha = hasAlpha;
 }
 
 void Player::draw(Raster &raster, const Transform &transform, const ColorTransform &colors) {

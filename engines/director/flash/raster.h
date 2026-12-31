@@ -196,6 +196,7 @@ public:
 
 	bool _isFlash8 = false;	// Rounds some colors in another way
 	bool _isLayer = false;	// Colors below can be changed or erased
+	bool _isForScript = false;	// Drawn into a bitmap by a script, there gradients begin a bit elsewhere
 
 private:
 	struct Edge {
@@ -263,7 +264,7 @@ private:
 	void addArea(const Common::Rect32 &area, uint paint);	// In pixels
 	void addCover(const Common::SharedPtr<Bitmap> &cover, const Common::Point32 &place, uint32 color);
 	Transform getInverse(const Transform &toPicture, const Common::SWFMatrix &matrix, int steps) const;
-	Transform getExactInverse(const Transform &toPicture, const Transform &fill) const;
+	Transform getExactInverse(const Transform &toPicture, const Transform &fill, bool isGradient = false) const;
 	static uint32 getBitmapColor(const Paint &paint, const Common::Point32 &place);
 	void togglePaint(uint index, int direction);
 	bool isMasked(const Paint &paint) const;

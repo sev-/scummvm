@@ -656,6 +656,14 @@ static Common::SharedPtr<Clip> getOther(Script &script, const Common::SharedPtr<
 	return value.type == Value::kString ? script._player.findClip(clip, value.string) : value.type == Value::kObject ? script.toClip(value) : Common::SharedPtr<Clip>();
 }
 
+static int findName(Script &script, const Value &value, const char *const *names, int count, int other = 0) {
+	const Common::String name = script.toString(value);
+	for (int i = 0; i < count; i++)
+		if (name == names[i])
+			return i;
+	return other;
+}
+
 static Value clipSwapDepths(Script &script, const Value &self, const Values &args) {
 	const Common::SharedPtr<Clip> clip = getSelf(script, self);
 	if (!clip || args.empty())
@@ -1414,6 +1422,92 @@ static Value clipStopSounds(Script &script, const Value &self, const Values &arg
 
 // What changes the picture of a sprite, Flash 8+
 
+static Value clipGetFilters(Script &script, const Value &self, const Values &args) {
+	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	return clip ? createFilters(script, clip->filters) : Value();
+}
+
+static Value clipSetFilters(Script &script, const Value &self, const Values &args) {
+	if (const Common::SharedPtr<Clip> clip = getSelf(script, self)) {
+		readFilters(script, args.get(0), clip->filters);
+		script._player._changes++;
+	}
+	return Value();
+}
+
+static Value clipGetBlendMode(Script &script, const Value &self, const Values &args) {
+	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	return clip && clip->blendMode > 0 && clip->blendMode <= ARRAYSIZE(blendModes) ? Value(blendModes[clip->blendMode - 1]) : Value();
+}
+
+static Value clipSetBlendMode(Script &script, const Value &self, const Values &args) {
+	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	const int mode = args.get(0).isUndefined() ? (int)kBlendNormal : getBlendMode(script, args[0]);
+	if (clip && (mode || args[0].type == Value::kNumber)) {
+		clip->blendMode = mode;
+		script._player._changes++;
+	}
+	return Value();
+}
+
+static Value clipGetCacheAsBitmap(Script &script, const Value &self, const Values &args) {
+	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	return clip ? Value(clip->isCached || !clip->filters.empty()) : Value();
+}
+
+static Value clipSetCacheAsBitmap(Script &script, const Value &self, const Values &args) {
+	if (const Common::SharedPtr<Clip> clip = getSelf(script, self)) {
+		clip->isCached = script.toBoolean(args.get(0));
+		script._player._changes++;
+	}
+	return Value();
+}
+
+static Value clipGetOpaqueBackground(Script &script, const Value &self, const Values &args) {
+	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	return clip && clip->background ? Value(clip->background & 0xffffff) : Value();
+}
+
+static Value clipSetOpaqueBackground(Script &script, const Value &self, const Values &args) {
+	if (const Common::SharedPtr<Clip> clip = getSelf(script, self)) {
+		clip->background = args.get(0).type == Value::kNumber ? 0xff000000 | (script.toInt(args[0]) & 0xffffff) : 0;
+		script._player._changes++;
+	}
+	return Value();
+}
+
+static Value getRectProperty(Script &script, const Common::SharedPtr<Common::Rect32> &rect) {
+	return rect ? createRectangle(script, rect->left / kTwips, rect->top / kTwips, rect->width() / kTwips, rect->height() / kTwips) : Value();
+}
+
+static void setRectProperty(Script &script, Common::SharedPtr<Common::Rect32> &rect, const Value &value) {
+	Common::Rect32 area;
+	rect.reset(readRectangle(script, value, area) ? new Common::Rect32(area.left * kTwips, area.top * kTwips, area.right * kTwips, area.bottom * kTwips) : nullptr);
+	script._player._changes++;
+}
+
+static Value clipGetScrollRect(Script &script, const Value &self, const Values &args) {
+	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	return clip ? getRectProperty(script, clip->scrollRect) : Value();
+}
+
+static Value clipSetScrollRect(Script &script, const Value &self, const Values &args) {
+	if (const Common::SharedPtr<Clip> clip = getSelf(script, self))
+		setRectProperty(script, clip->scrollRect, args.get(0));
+	return Value();
+}
+
+static Value clipGetScale9Grid(Script &script, const Value &self, const Values &args) {
+	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	return clip ? getRectProperty(script, clip->scale9Grid) : Value();
+}
+
+static Value clipSetScale9Grid(Script &script, const Value &self, const Values &args) {
+	if (const Common::SharedPtr<Clip> clip = getSelf(script, self))
+		setRectProperty(script, clip->scale9Grid, args.get(0));
+	return Value();
+}
+
 static Value clipGetTransform(Script &script, const Value &self, const Values &args) {
 	const Common::SharedPtr<Clip> clip = getSelf(script, self);
 	return clip ? createTransform(script, clip) : Value();
@@ -1425,21 +1519,94 @@ static Value clipSetTransform(Script &script, const Value &self, const Values &a
 	return Value();
 }
 
+static const char *const antiAliasTypes[] = { "normal", "advanced" }, *const gridFitTypes[] = { "none", "pixel", "subpixel" };
+
+static Value textGetAntiAliasType(Script &script, const Value &self, const Values &args) {
+	const TextField *field = getField(script, self);
+	return field ? Value(antiAliasTypes[field->_style.antiAlias.isSoft]) : Value();
+}
+
+static Value textSetAntiAliasType(Script &script, const Value &self, const Values &args) {
+	if (TextField *field = getField(script, self)) {
+		bool &isSoft = field->_style.antiAlias.isSoft;
+		isSoft = findName(script, args.get(0), antiAliasTypes, ARRAYSIZE(antiAliasTypes), isSoft) != 0;
+		script._player._changes++;
+	}
+	return Value();
+}
+
+static Value textGetGridFitType(Script &script, const Value &self, const Values &args) {
+	const TextField *field = getField(script, self);
+	return field && field->_style.antiAlias.fit < ARRAYSIZE(gridFitTypes) ? Value(gridFitTypes[field->_style.antiAlias.fit]) : Value();
+}
+
+static Value textSetGridFitType(Script &script, const Value &self, const Values &args) {
+	if (TextField *field = getField(script, self)) {
+		int &fit = field->_style.antiAlias.fit;
+		fit = findName(script, args.get(0), gridFitTypes, ARRAYSIZE(gridFitTypes), fit);
+		script._player._changes++;
+	}
+	return Value();
+}
+
+static Value textGetSharpness(Script &script, const Value &self, const Values &args) {
+	const TextField *field = getField(script, self);
+	return field ? Value((double)field->_style.antiAlias.sharpness) : Value();
+}
+
+static Value textSetSharpness(Script &script, const Value &self, const Values &args) {
+	if (TextField *field = getField(script, self)) {
+		field->_style.antiAlias.sharpness = (float)script.toNumber(args.get(0));
+		script._player._changes++;
+	}
+	return Value();
+}
+
+static Value textGetThickness(Script &script, const Value &self, const Values &args) {
+	const TextField *field = getField(script, self);
+	return field ? Value((double)field->_style.antiAlias.thickness) : Value();
+}
+
+static Value textSetThickness(Script &script, const Value &self, const Values &args) {
+	if (TextField *field = getField(script, self)) {
+		field->_style.antiAlias.thickness = (float)script.toNumber(args.get(0));
+		script._player._changes++;
+	}
+	return Value();
+}
+
 static void addFlash8(Script &script) {
 	Object *flash = script.createObject();
 	script._global->set("flash", Value(flash));
 	static const struct {
 		const char *name;
 		void (*add)(Script &script, Object *package);
-	} packages[] = { { "geom", addGeometry } };
+	} packages[] = { { "display", addBitmapData }, { "geom", addGeometry }, { "filters", addFilters } };
 	for (auto &it : packages) {
 		Object *package = script.createObject();
 		it.add(script, package);
 		flash->set(it.name, Value(package), 0);
 	}
 
-	Object *clip = script.getPrototype("MovieClip");
+	Object *clip = script.getPrototype("MovieClip"), *button = script.getPrototype("Button");
+	Object *owners[] = { clip, button };
+	for (Object *owner : owners) {
+		addAccessor(script, owner, "blendMode", clipGetBlendMode, clipSetBlendMode);
+		addAccessor(script, owner, "cacheAsBitmap", clipGetCacheAsBitmap, clipSetCacheAsBitmap);
+		addAccessor(script, owner, "filters", clipGetFilters, clipSetFilters);
+		addAccessor(script, owner, "scale9Grid", clipGetScale9Grid, clipSetScale9Grid);
+	}
+
+	addAccessor(script, clip, "opaqueBackground", clipGetOpaqueBackground, clipSetOpaqueBackground);
+	addAccessor(script, clip, "scrollRect", clipGetScrollRect, clipSetScrollRect);
 	addAccessor(script, clip, "transform", clipGetTransform, clipSetTransform);
+
+	Object *text = script.getPrototype("TextField");
+	addAccessor(script, text, "filters", clipGetFilters, clipSetFilters);
+	addAccessor(script, text, "sharpness", textGetSharpness, textSetSharpness);
+	addAccessor(script, text, "thickness", textGetThickness, textSetThickness);
+	addAccessor(script, text, "antiAliasType", textGetAntiAliasType, textSetAntiAliasType);
+	addAccessor(script, text, "gridFitType", textGetGridFitType, textSetGridFitType);
 }
 
 static void objectProperty(Script &script, Object *object, const char *name, Native getter) {
