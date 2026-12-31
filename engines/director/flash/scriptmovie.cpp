@@ -761,6 +761,12 @@ static Value clipGetBytes(Script &script, const Value &self, const Values &args)
 	return script._player.getMovie()._size;
 }
 
+static Value clipLoadVariables(Script &script, const Value &self, const Values &args) {
+	if (self.object && self.object->kind == Object::kClip)
+		script.startLoading(self, script.toString(args.get(0)));
+	return Value();
+}
+
 static Value missing(Script &script, const Value &self, const Values &args) {
 	warning("STUB: Flash::missing(): A method for files, the clipboard or the network does nothing");
 	return Value();
@@ -1386,7 +1392,7 @@ void addMovieClasses(Script &script) {
 		{ "getBytesLoaded", clipGetBytes },
 		{ "getBytesTotal", clipGetBytes },
 		{ "loadMovie", missing },
-		{ "loadVariables", missing },
+		{ "loadVariables", clipLoadVariables },
 		{ "unloadMovie", clipUnload },
 		{ "attachAudio", missing },
 		{ "attachBitmap", missing },
@@ -1535,10 +1541,10 @@ void addMovieClasses(Script &script) {
 
 	for (const NativeMethod *it = functions; it->name; it++)
 		script._global->set(it->name, Value(script.createFunction(it->native)));
-	static const NativeMethod loaderMethods[] = { { "load", missing }, { "send", missing }, { "sendAndLoad", missing }, { "loadClip", missing }, { nullptr, nullptr } };
-	static const char *const loaderNames[] = { "XML", "LoadVars", "MovieClipLoader", "NetConnection", "NetStream", "LocalConnection" };
+	static const NativeMethod loaderMethods[] = { { "load", missing }, { "send", missing }, { "sendAndLoad", missing }, { "loadClip", missing }, { "connect", missing }, { "start", missing }, { "get", missing }, { nullptr, nullptr } };
+	static const char *const loaderNames[] = { "MovieClipLoader", "NetConnection", "NetStream", "LocalConnection", "XMLSocket", "ContextMenu", "ContextMenuItem", "PrintJob", "Camera", "Microphone" };
 	for (const char *name : loaderNames)
-		addClass(script, name, makeNothing, loaderMethods);
+		addClass(script, name, makeNothing, loaderMethods, loaderMethods);
 }
 
 } // End of namespace Flash

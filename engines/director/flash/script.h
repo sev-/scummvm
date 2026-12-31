@@ -107,7 +107,8 @@ struct Object {
 		kColor,
 		kSound,
 		kTextFormat,
-		kShared
+		kShared,
+		kXML
 	};
 
 	Object(Kind kind_ = kPlain) : kind(kind_) {}
@@ -283,11 +284,19 @@ public:
 		bool isOnce;
 	};
 
+	struct Load {
+		Value target;		// A clip, XML or LoadVars
+		Common::String url;
+	};
+	void startLoading(const Value &target, const Common::String &url);
+	void finishLoading();
+
 	Player &_player;
 	const int _version;			// Of the movie, many rules depend on it
 	Object *_global = nullptr;
 	Common::Array<Timer> _timers;
 	uint _timerCount = 0;
+	Common::Array<Load> _loads;
 	Common::Array<TargetObject *> _playingSounds;	// They want to know when it ends
 	Common::HashMap<Common::String, Object *> _classes;	// By the names of the characters which get them
 	Common::RandomSource _random{"director_flash"};
@@ -365,6 +374,12 @@ extern const char *const clipProperties[22];	// As numbered in the actions
 void addCoreClasses(Script &script);
 void addMovieClasses(Script &script);
 void addSharedClass(Script &script);
+void addXMLClasses(Script &script);
+void reachNode(const Object &object, Common::Array<Object *> &found);	// All it leads to, also null
+Object *createXML(Script &script, const Common::String &text);
+Common::String getXMLText(Script &script, Object &object);
+Common::String escapeText(const Common::String &text);		// For addresses
+Common::String unescapeText(const Common::String &text);
 void addBroadcaster(Script &script, Object *object);	// It can have listeners
 FunctionObject *addClass(Script &script, const char *name, Native constructor, const NativeMethod *methods, const NativeMethod *statics = nullptr);
 

@@ -783,17 +783,15 @@ static Value isFiniteNumber(Script &script, const Value &self, const Values &arg
 	return value == value && fabs(value) != INFINITY;
 }
 
-static Value escapeText(Script &script, const Value &self, const Values &args) {
+Common::String escapeText(const Common::String &text) {
 	Common::String result;
-	const Common::String text = script.toString(args.get(0));
 	for (byte c : text)
 		result += Common::isAlnum(c) ? Common::String((char)c) : Common::String::format("%%%02X", c);
 	return result;
 }
 
-static Value unescapeText(Script &script, const Value &self, const Values &args) {
+Common::String unescapeText(const Common::String &text) {
 	Common::String result;
-	const Common::String text = script.toString(args.get(0));
 	for (uint i = 0; i < text.size(); i++) {
 		if (text[i] == '%') {
 			// What is no number is skipped up to the wrong character
@@ -811,6 +809,24 @@ static Value unescapeText(Script &script, const Value &self, const Values &args)
 	}
 
 	return result;
+}
+
+static Value escapeValue(Script &script, const Value &self, const Values &args) {
+	return escapeText(script.toString(args.get(0)));
+}
+
+static Value unescapeValue(Script &script, const Value &self, const Values &args) {
+	return unescapeText(script.toString(args.get(0)));
+}
+
+static Value makeError(Script &script, const Value &self, const Values &args) {
+	if (self.object && args.size())
+		self.object->set("message", Value(script.toString(args[0])), 0);
+	return self;
+}
+
+static Value errorToString(Script &script, const Value &self, const Values &args) {
+	return script.get(self, "message");
 }
 
 static Value traceText(Script &script, const Value &self, const Values &args) {
@@ -1112,8 +1128,8 @@ void addCoreClasses(Script &script) {
 		{ "parseFloat", parseFloatNumber },
 		{ "isNaN", isNotANumber },
 		{ "isFinite", isFiniteNumber },
-		{ "escape", escapeText },
-		{ "unescape", unescapeText },
+		{ "escape", escapeValue },
+		{ "unescape", unescapeValue },
 		{ "trace", traceText },
 		{ "setInterval", setIntervalTimer },
 		{ "setTimeout", setTimeoutTimer },
@@ -1129,6 +1145,10 @@ void addCoreClasses(Script &script) {
 	script._global->set("Infinity", INFINITY);
 
 	static const NativeMethod broadcasterStatics[] = { { "initialize", initializeBroadcaster }, { nullptr, nullptr } };
+	static const NativeMethod errorMethods[] = { { "toString", errorToString }, { nullptr, nullptr } };
+	addClass(script, "Error", makeError, errorMethods);
+	script.getPrototype("Error")->set("message", Value("Error"));
+	script.getPrototype("Error")->set("name", Value("Error"));
 	addClass(script, "AsBroadcaster", makeNothing, nullptr, broadcasterStatics);
 }
 

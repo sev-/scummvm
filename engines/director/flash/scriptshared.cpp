@@ -153,6 +153,14 @@ private:
 			return;
 		}
 
+		if (object->kind == Object::kXML) {
+			const Common::String text = getXMLText(_script, *object);
+			stream.writeByte(kSharedXML);
+			stream.writeUint32BE(text.size());
+			stream.write(text.c_str(), text.size());
+			return;
+		}
+
 		if ((object->kind != Object::kPlain && object->kind != Object::kArray) || _depth >= kMaxSharedDepth) {
 			stream.writeByte(kSharedUnsupported);
 			return;
@@ -260,8 +268,11 @@ private:
 			return Value(readName());
 
 		case kSharedLongString:
-		case kSharedXML:
 			return Value(readText(_stream.readUint32BE()));
+
+		case kSharedXML:
+			return Value(createXML(_script, readText(_stream.readUint32BE())));
+
 		case kSharedObject:
 			return readObject(_script.createObject());
 

@@ -21,6 +21,8 @@
 
 #include "common/system.h"
 
+#include "common/system.h"
+
 #include "director/director.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-builtins.h"
@@ -111,6 +113,16 @@ void ActionScriptObjectsXtra::close(ObjectType type) {
 	g_lingo->_globalvars[xlibName] = Datum();
 }
 
+// Files which its objects load
+void ActionScriptObjectsXtraObject::idle() {
+	const Common::SharedPtr<Stage> stage = _stage;
+	if (!stage)
+		return;
+	stage->player.getScript().step(g_system->getMillis());
+	stage->player.runActions();
+	g_lingo->callIdle(this);
+}
+
 ActionScriptObjectsXtraObject::Stage::Stage() {
 	movie._version = 7;
 	movie._frames.resize(1);
@@ -128,8 +140,12 @@ static Common::SharedPtr<ActionScriptObjectsXtraObject::Stage> getStage() {
 	ActionScriptObjectsXtraObject *xtra = getXtra();
 	if (!xtra)
 		return Common::SharedPtr<ActionScriptObjectsXtraObject::Stage>();
-	if (!xtra->_stage)
+
+	if (!xtra->_stage) {
 		xtra->_stage.reset(new ActionScriptObjectsXtraObject::Stage());
+		g_lingo->callIdle(xtra);
+	}
+
 	return xtra->_stage;
 }
 

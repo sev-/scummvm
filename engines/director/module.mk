@@ -68,6 +68,7 @@ MODULE_OBJS = \
 	flash/scriptcore.o \
 	flash/scriptmovie.o \
 	flash/scriptshared.o \
+	flash/scriptxml.o \
 	flash/sound.o \
 	lingo/lingo.o \
 	lingo/lingo-audiofilter.o \

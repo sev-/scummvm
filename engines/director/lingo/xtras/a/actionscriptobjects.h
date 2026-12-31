@@ -32,6 +32,7 @@ public:
 
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
+	void idle() override;
 
 	// Has no movie, all sprites and the objects without a sprite are strangers to it
 	struct Stage {

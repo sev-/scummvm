@@ -439,6 +439,7 @@ Script::Script(Player &player, int version) : _player(player), _version(version)
 	addCoreClasses(*this);
 	addMovieClasses(*this);
 	addSharedClass(*this);
+	addXMLClasses(*this);
 }
 
 Reference::Reference(Script &script_, Object *object_) : script(&script_), object(object_) {
@@ -509,6 +510,9 @@ void Script::collect() {
 		reach(reference->object);
 	for (Object *shared : _sharedObjects)
 		reach(shared);
+	for (auto &load : _loads)
+		reach(load.target);
+
 	while (!_reached.empty()) {
 		Object &object = *_reached.back();
 		_reached.pop_back();
@@ -533,6 +537,11 @@ void Script::collect() {
 		} else if (object.kind == Object::kSuper) {
 			reach(static_cast<SuperObject &>(object).self);
 			reach(static_cast<SuperObject &>(object).owner);
+		} else if (object.kind == Object::kXML) {
+			Common::Array<Object *> found;
+			reachNode(object, found);
+			for (Object *it : found)
+				reach(it);
 		}
 	}
 
@@ -1119,6 +1128,9 @@ void Script::run(const Common::SharedPtr<Clip> &clip, const Code &code) {
 }
 
 void Script::step(uint32 now) {
+	if (!_loads.empty() && !_isStopped)
+		finishLoading();
+
 	for (uint i = 0; i < _timers.size() && !_isStopped; i++) {
 		if ((int32)(now - _timers[i].next) < 0)
 			continue;
@@ -2016,8 +2028,11 @@ void Script::executeTimeline(Activation &activation, byte code, const byte *data
 		enum { kLoadTarget = 1 << 6, kLoadVariables = 1 << 7 };
 		const byte flags = reader.readByte();
 		const Common::String window = toString(pop()), url = toString(pop());
-		const Common::SharedPtr<Clip> target = url.empty() && (flags & kLoadTarget) ? _player.findClip(getTarget(), window) : Common::SharedPtr<Clip>();
-		if (target)
+		const bool isLoading = (flags & kLoadVariables) || (url.empty() && (flags & kLoadTarget));
+		const Common::SharedPtr<Clip> target = isLoading ? _player.findClip(getTarget(), window) : Common::SharedPtr<Clip>();
+		if (target && (flags & kLoadVariables))
+			startLoading(Value(getClipObject(target)), url);
+		else if (target)
 			_player.empty(target);
 		else if ((flags & (kLoadTarget | kLoadVariables)) || window.hasPrefixIgnoreCase("_level"))
 			warning("STUB: Script::executeTimeline(): Loading %s into %s", url.c_str(), window.c_str());
