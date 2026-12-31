@@ -32,6 +32,7 @@
  * USED IN:
  * Shipped with Director 4 (Mac)
  * frankenstein-mac
+ * Learning Ladder Years 1 & 2, which wants 2.1 or later
  *
  **************************************************/
 
@@ -56,6 +57,6 @@ void QTVersionXFCN::close(ObjectType type) {
 	g_lingo->cleanupBuiltIns(builtins);
 }
 
-XOBJSTUB(QTVersionXFCN::m_QTVersion, Common::String("2.0"))
+XOBJSTUB(QTVersionXFCN::m_QTVersion, Common::String("2.5"))
 
 }
