@@ -661,6 +661,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "cell1",				"The Cell 1.0" },	// to accompany "The Cell: A Molecular Approach" by Geoffrey Cooper [ISBN 0-87893-115-5]
 	{ "cezanne",			"A is for ART, C is for Cezanne" },
 	{ "cezannetour",		"Paul Cézanne Art Tours" },
+	{ "chicagohawks",		"The Complete History of the Chicago Blackhawks" },
 	{ "chuniverse",			"The Challenge of the Universe" },
 	{ "cinevolt",			"Cinema Volta: Weird Science & Childhood Memory" },
 	{ "cocktailhour",		"Cocktail Hour: A Guide to Bartending" },
@@ -675,6 +676,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "dayaftertrinity",	"The Day After Trinity: J. Robert Oppenheimer and the Atomic Bomb" },
 	{ "delphi4tutor",		"Borland Delphi 4 Tutor" },
 	{ "deltasbuilt",		"The House that Deltas Built" },
+	{ "detroitwings",		"The Complete History of the Detroit Red Wings" },
 	{ "digitalgriot",		"Digital Griot" }, // by Betye Saar [ISBN 1-58125-C29-0]
 	{ "dinos",				"Multimedia Dinosaurs" },
 	{ "dkladder12",			"DK Learning Ladder: Years 1 & 2" },
@@ -7255,6 +7257,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("cezanne", "", "A is for ART/CEZANNE", "r:8e171256e4811dc976720da230634d87",  705433, 500),
 	WINGAME1("cezanne", "", "CEZANNE/CEZWIN95.EXE", "t:a58b949bd54129b94b5be461701501c3", 2763107, 500),
 
+	MACGAME1("chicagohawks", "68K", "CHICAGO 68K", "ba3cc9a6395c4c08e1673b8754005792", 995329, 500),
+	MACGAME1("chicagohawks", "PPC", "CHICAGO ppc", "b81cd02ec01eba49a2c09d38c997c5de", 384045, 500),
+	WINGAME1t("chicagohawks", "", "CHI.EXE", "7a54f07a8f61a16c32090fb530fd609f", 918273, 500),
+
 	WINGAME1t_l("choroli", "", "The trip of choroli.exe", "de072eb89068861c64d8abf08b70d29d", 4452460, Common::JA_JPN, 501),
 
 	MACDEMO1_l("christmassmallhouse", "Demo 1", "Demo Xmas",    "552992fb31c736ca67ffd403096596d6", 719604, Common::JA_JPN, 500),
@@ -7404,6 +7410,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("delaware", "identity", "10identity.exe", "c44ddbf87e1f8503ca0a7fa9c9a21f22", 2404758, 501),
 	WINGAME1t("delaware", "the thinker", "11the_thinker.exe", "b12c52cb1ed6bf9658ee0f0d44ce9f6b", 8498468, 501),
 	WINGAME1t("delaware", "never mind the bollocks", "12never_mind_the_bollocks.exe", "bf6759ac50902409d53691d028705570", 2693444, 501),
+
+	MACGAME1("detroitwings", "68K", "DETROIT 68K", "ba3cc9a6395c4c08e1673b8754005792", 995329, 500),
+	MACGAME1("detroitwings", "PPC", "DETROIT ppc", "b81cd02ec01eba49a2c09d38c997c5de", 384045, 500),
+	WINGAME1t("detroitwings", "", "DET.EXE", "df675a96a669b8f29d0868e1b18a0651", 918839, 500),
 
 	MACGAME1("dkladder12", "", "Learning Ladder Yrs 1&2 Folder/Learning Ladder Years 1 & 2", "4dda818cff850d7e14973a7f8b6ae477", 721197, 501),
 	MACGAME1("dkladder12", "", "Learning Ladder Years 1 & 2", "4dda818cff850d7e14973a7f8b6ae477", 721197, 501),
