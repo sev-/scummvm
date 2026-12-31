@@ -511,6 +511,10 @@ bool Movie::processSysEvent(Common::Event &event) {
 		return result;
 
 	case Common::EVENT_KEYDOWN:
+		// The older ones for Windows do not know this key
+		if (event.kbd.keycode == Common::KEYCODE_INSERT && _vm->getVersion() < 700 && _vm->getPlatform() == Common::kPlatformWindows)
+			return true;
+
 		_vm->_pressedKeys[event.kbd.keycode] = true;
 		_vm->_keyFlags = event.kbd.flags;
 		sendKeyToMembers(event.kbd, true);
@@ -530,6 +534,26 @@ bool Movie::processSysEvent(Common::Event &event) {
 		// While most non-letter keys don't affect "the keyPress", there
 		// are some that do and (sadly) we have to account for that.
 		switch (event.kbd.keycode) {
+		case Common::KEYCODE_HOME:
+			_vm->_pressedKey = 1;
+			break;
+
+		case Common::KEYCODE_END:
+			_vm->_pressedKey = 4;
+			break;
+
+		case Common::KEYCODE_INSERT:
+			_vm->_pressedKey = 5;
+			break;
+
+		case Common::KEYCODE_PAGEUP:
+			_vm->_pressedKey = 11;
+			break;
+
+		case Common::KEYCODE_PAGEDOWN:
+			_vm->_pressedKey = 12;
+			break;
+
 		case Common::KEYCODE_LEFT:
 			_vm->_pressedKey = 28;
 			break;
@@ -543,6 +567,8 @@ bool Movie::processSysEvent(Common::Event &event) {
 			_vm->_pressedKey = 31;
 			break;
 		default:
+			if (event.kbd.keycode >= Common::KEYCODE_F1 && event.kbd.keycode <= Common::KEYCODE_F15)
+				_vm->_pressedKey = 16;
 			break;
 		}
 
