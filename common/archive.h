@@ -205,7 +205,8 @@ public:
 	}
 
 	/**
-	 * Dump all files from the archive to the given directory
+	 * Dump all files from the archive to the given directory.
+	 * Files with a Mac resource fork are saved as MacBinary.
 	 */
 	Common::Error dumpArchive(const Path &destPath);
 

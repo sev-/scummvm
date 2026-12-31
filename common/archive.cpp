@@ -27,6 +27,8 @@
 #include "common/memstream.h"
 #include "common/punycode.h"
 #include "common/debug.h"
+#include "common/macresman.h"
+#include "common/ptr.h"
 
 namespace Common {
 
@@ -123,14 +125,14 @@ SeekableReadStream *Archive::createReadStreamForMemberAltStream(const Path &path
 	return nullptr;
 }
 
-static Common::Error dumpStream(Common::SeekableReadStream *stream, const Common::Path &destPath, const Common::Path &filePath, Common::String ext) {
+static Common::Error dumpStream(Common::SeekableReadStream *stream, const Common::Path &destPath, const Common::Path &filePath) {
 	uint32 len = stream->size();
 	byte *data = (byte *)malloc(stream->size());
 
 	stream->read(data, len);
 
 	Common::DumpFile out;
-	Common::Path outPath = destPath.join(filePath).append(ext);
+	Common::Path outPath = destPath.join(filePath);
 
 	if (!out.open(outPath, true)) {
 		return Common::Error(Common::kCreatingFileFailed, "Cannot open/create dump file " + outPath.toString(Common::Path::kNativeSeparator));
@@ -158,48 +160,56 @@ Common::Error Archive::dumpArchive(const Path &destPath) {
 	HashMap<Path, bool, Path::IgnoreCase_Hash, Path::IgnoreCase_EqualTo> written;
 
 	for (auto &f : files) {
-		Common::Path filePath = f->getPathInArchive().punycodeEncode();
-		debug(1, "dumpArchive(): File: %s", filePath.toString().c_str());
+		Common::Path filePath = f->getPathInArchive();
+
+		ScopedPtr<SeekableReadStream> finderInfo(f->createReadStreamForAltStream(AltStreamType::MacFinderInfo));
+		if (finderInfo) {
+			StringArray names = filePath.splitComponents();
+			for (String &name : names)
+				name = name.decode(kMacRoman).encode(kUtf8);
+			filePath = Path::joinComponents(names);
+		}
 
 		// skip if f represents a directory
 		if (filePath.isSeparatorTerminated() || f->isDirectory()) continue;
 
 		// Installers can have several files with the same path, for different languages or systems
 		const Path wantedPath = filePath;
+		filePath = wantedPath.punycodeEncode();
 		for (int i = 2; written.contains(filePath); i++)
-			filePath = wantedPath.append(String::format("-%d", i));
+			filePath = wantedPath.append(String::format("-%d", i)).punycodeEncode();
 		written[filePath] = true;
+		debug(1, "dumpArchive(): File: %s", filePath.toString().c_str());
 
-		Common::SeekableReadStream *stream = f->createReadStream();
-
-		if (stream) {
-			Common::Error err = dumpStream(stream, destPath, filePath, "");
-			delete stream;
-
-			if (err.getCode() != Common::kNoError)
-				return err;
-		} else {
+		ScopedPtr<SeekableReadStream> stream(f->createReadStream());
+		if (!stream) {
 			warning("dumpArchive(): Cannot read the file '%s'", f->getPathInArchive().toString().c_str());
 			isComplete = false;
 		}
 
-		stream = f->createReadStreamForAltStream(Common::AltStreamType::MacFinderInfo);
+		ScopedPtr<SeekableReadStream> resourceFork(f->createReadStreamForAltStream(AltStreamType::MacResourceFork));
 
-		if (stream) {
-			Common::Error err = dumpStream(stream, destPath, filePath, ".finfo");
-			delete stream;
+		if (resourceFork && resourceFork->size()) {
+			MacFinderInfo info;
+			MacFinderInfoData data;
+			if (finderInfo && finderInfo->read(&data, sizeof(data)) == sizeof(data))
+				info = MacFinderInfo(data);
 
-			if (err.getCode() != Common::kNoError)
+			// The start of the Mac calendar stands for no date
+			TimeDate noDate = {};
+			noDate.tm_mday = 1;
+			noDate.tm_year = 4;
+
+			MemoryWriteStreamDynamic macBinary(DisposeAfterUse::YES);
+			MacResManager::writeMacBinary(&macBinary, stream.get(), resourceFork.get(), f->getPathInArchive().baseName(), info, &noDate, &noDate);
+			stream.reset(new MemoryReadStream(macBinary.getData(), macBinary.size()));
+
+			const Error err = dumpStream(stream.get(), destPath, filePath);
+			if (err.getCode() != kNoError)
 				return err;
-		}
-
-		stream = f->createReadStreamForAltStream(Common::AltStreamType::MacResourceFork);
-
-		if (stream) {
-			Common::Error err = dumpStream(stream, destPath, filePath, ".rsrc");
-			delete stream;
-
-			if (err.getCode() != Common::kNoError)
+		} else if (stream) {
+			const Error err = dumpStream(stream.get(), destPath, filePath);
+			if (err.getCode() != kNoError)
 				return err;
 		}
 	}
