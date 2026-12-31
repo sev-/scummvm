@@ -44,8 +44,8 @@ private:
 	struct FileDesc {
 		FileDesc();
 
-		uint32 type;
-		uint32 creator;
+		byte finderInfo[16];
+		byte dates[8];	// Creation and modification
 		uint32 compressedDataSize;
 		uint32 uncompressedDataSize;
 		uint32 compressedResSize;
@@ -122,21 +122,19 @@ Common::SeekableReadStream *MacVISEArchive::ArchiveMember::createReadStream() co
 	return createReadStreamForDataStream(false);
 }
 
+static Common::SeekableReadStream *createReadStreamForBytes(const byte *data, uint32 size) {
+	Common::MemoryWriteStreamDynamic copy(DisposeAfterUse::NO);
+	copy.write(data, size);
+	return new Common::MemoryReadStream(copy.getData(), size, DisposeAfterUse::YES);
+}
+
 Common::SeekableReadStream *MacVISEArchive::ArchiveMember::createReadStreamForAltStream(Common::AltStreamType altStreamType) const {
 	if (altStreamType == AltStreamType::MacFinderInfo) {
-		Common::MacFinderInfoData *finfoData = static_cast<Common::MacFinderInfoData *>(malloc(sizeof(Common::MacFinderInfoData)));
-
-		if (!finfoData)
-			return nullptr;
-
-		Common::MacFinderInfo finfo;
-		finfo.type = _fileDesc->type;
-		finfo.creator = _fileDesc->creator;
-
-		*finfoData = finfo.toData();
-
-		return new Common::MemoryReadStream(reinterpret_cast<const byte *>(finfoData), sizeof(Common::MacFinderInfoData), DisposeAfterUse::YES);
+		return createReadStreamForBytes(_fileDesc->finderInfo, sizeof(_fileDesc->finderInfo));
 	}
+
+	if (altStreamType == AltStreamType::MacDates)
+		return createReadStreamForBytes(_fileDesc->dates, sizeof(_fileDesc->dates));
 
 	if (altStreamType == AltStreamType::MacResourceFork)
 		return createReadStreamForDataStream(true);
@@ -244,7 +242,7 @@ bool MacVISEArchive::ArchiveMember::isInMacArchive() const {
 	return true;
 }
 
-MacVISEArchive::FileDesc::FileDesc() : type(0), creator(0), compressedDataSize(0), uncompressedDataSize(0), compressedResSize(0), uncompressedResSize(0), positionInArchive(0),
+MacVISEArchive::FileDesc::FileDesc() : finderInfo(), dates(), compressedDataSize(0), uncompressedDataSize(0), compressedResSize(0), uncompressedResSize(0), positionInArchive(0),
 	containingDirectory(0), part(0), isInGroup(false), dataOffset(0), resOffset(0) {
 }
 
@@ -386,8 +384,9 @@ bool MacVISEArchive::loadCatalog() {
 		}
 
 		FileDesc desc;
-		desc.type = READ_BE_UINT32(data + 40);
-		desc.creator = READ_BE_UINT32(data + 44);
+		memcpy(desc.finderInfo, data + 40, sizeof(desc.finderInfo));
+		memcpy(desc.dates, data + 56, sizeof(desc.dates));
+
 		desc.compressedDataSize = READ_BE_UINT32(data + 64);
 		desc.uncompressedDataSize = READ_BE_UINT32(data + 68);
 		desc.compressedResSize = READ_BE_UINT32(data + 72);

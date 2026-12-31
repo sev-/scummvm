@@ -195,13 +195,14 @@ Common::Error Archive::dumpArchive(const Path &destPath) {
 			if (finderInfo && finderInfo->read(&data, sizeof(data)) == sizeof(data))
 				info = MacFinderInfo(data);
 
-			// The start of the Mac calendar stands for no date
-			TimeDate noDate = {};
-			noDate.tm_mday = 1;
-			noDate.tm_year = 4;
+			// Zero, the start of the Mac calendar in 1904, stands for no date
+			ScopedPtr<SeekableReadStream> dates(f->createReadStreamForAltStream(AltStreamType::MacDates));
+			const int64 macEpoch = -2082844800LL;
+			TimeDate created = DateTime::int64ToTimeDate(macEpoch + (dates ? dates->readUint32BE() : 0));
+			TimeDate modified = DateTime::int64ToTimeDate(macEpoch + (dates ? dates->readUint32BE() : 0));
 
 			MemoryWriteStreamDynamic macBinary(DisposeAfterUse::YES);
-			MacResManager::writeMacBinary(&macBinary, stream.get(), resourceFork.get(), f->getPathInArchive().baseName(), info, &noDate, &noDate);
+			MacResManager::writeMacBinary(&macBinary, stream.get(), resourceFork.get(), f->getPathInArchive().baseName(), info, &created, &modified);
 			stream.reset(new MemoryReadStream(macBinary.getData(), macBinary.size()));
 
 			const Error err = dumpStream(stream.get(), destPath, filePath);

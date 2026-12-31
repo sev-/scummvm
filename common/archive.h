@@ -52,6 +52,7 @@ enum class AltStreamType {
 
 	MacFinderInfo,
 	MacResourceFork,
+	MacDates,	//!< Creation and modification, as big endian seconds since 1904
 };
 
 typedef SharedPtr<ArchiveMember> ArchiveMemberPtr; /*!< Shared pointer to an archive member. */

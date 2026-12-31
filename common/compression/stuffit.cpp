@@ -86,7 +86,12 @@ private:
 	typedef Common::HashMap<Common::Path, FileEntry, Common::Path::IgnoreCase_Hash, Common::Path::IgnoreCase_EqualTo> FileMap;
 	FileMap _map;
 
-	typedef Common::HashMap<Common::Path, Common::MacFinderInfoData, Common::Path::IgnoreCase_Hash, Common::Path::IgnoreCase_EqualTo> MetadataMap;
+	struct Metadata {
+		Common::MacFinderInfoData finderInfo;
+		byte dates[8];
+	};
+
+	typedef Common::HashMap<Common::Path, Metadata, Common::Path::IgnoreCase_Hash, Common::Path::IgnoreCase_EqualTo> MetadataMap;
 	MetadataMap _metadataMap;
 
 	bool _flattenTree;
@@ -199,8 +204,9 @@ bool StuffItArchive::open(Common::SeekableReadStream *stream, bool flattenTree) 
 		finfo.type = headStream.readUint32BE();
 		finfo.creator = headStream.readUint32BE();
 		finfo.flags = headStream.readUint16BE();
-		/* uint32 creationDate = */ headStream.readUint32BE();
-		/* uint32 modificationDate = */ headStream.readUint32BE();
+		byte dates[8];	// Creation and modification
+		headStream.read(dates, 8);
+
 		uint32 resForkUncompressedSize = headStream.readUint32BE();
 		uint32 dataForkUncompressedSize = headStream.readUint32BE();
 		uint32 resForkCompressedSize = headStream.readUint32BE();
@@ -249,7 +255,9 @@ bool StuffItArchive::open(Common::SeekableReadStream *stream, bool flattenTree) 
 
 		Common::Path path(name, ':');
 
-		_metadataMap[path] = finfo.toData();
+		Metadata &metadata = _metadataMap[path];
+		metadata.finderInfo = finfo.toData();
+		memcpy(metadata.dates, dates, 8);
 
 		if (dataForkUncompressedSize != 0) {
 			// We have a data fork
@@ -312,12 +320,18 @@ Common::SharedArchiveContents StuffItArchive::readContentsForPath(const Common::
 Common::SharedArchiveContents StuffItArchive::readContentsForPathAltStream(const Common::Path &translatedPath, Common::AltStreamType altStreamType) const {
 	if (altStreamType == Common::AltStreamType::MacFinderInfo) {
 		if (_metadataMap.contains(translatedPath)) {
-			const Common::MacFinderInfoData &metadata = _metadataMap[translatedPath];
+			const Common::MacFinderInfoData &metadata = _metadataMap[translatedPath].finderInfo;
 			byte *copy = new byte[sizeof(Common::MacFinderInfoData)];
 			memcpy(copy, reinterpret_cast<const byte *>(&metadata), sizeof(Common::MacFinderInfoData));
 			return Common::SharedArchiveContents(copy, sizeof(Common::MacFinderInfoData));
 		}
 		return Common::SharedArchiveContents();
+	}
+
+	if (altStreamType == Common::AltStreamType::MacDates && _metadataMap.contains(translatedPath)) {
+		byte *copy = new byte[8];
+		memcpy(copy, _metadataMap[translatedPath].dates, 8);
+		return Common::SharedArchiveContents(copy, 8);
 	}
 
 	if (altStreamType == Common::AltStreamType::MacResourceFork)
