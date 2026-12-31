@@ -142,6 +142,7 @@ MODULE_OBJS = \
 	lingo/xlibs/f/fillxobj.o \
 	lingo/xlibs/f/findereventsxcmd.o \
 	lingo/xlibs/f/findfolder.o \
+	lingo/xlibs/f/findprefs.o \
 	lingo/xlibs/f/findsys.o \
 	lingo/xlibs/f/findwin.o \
 	lingo/xlibs/f/flushmousexfcn.o \

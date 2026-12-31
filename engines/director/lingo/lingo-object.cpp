@@ -89,6 +89,7 @@
 #include "director/lingo/xlibs/f/fillxobj.h"
 #include "director/lingo/xlibs/f/findereventsxcmd.h"
 #include "director/lingo/xlibs/f/findfolder.h"
+#include "director/lingo/xlibs/f/findprefs.h"
 #include "director/lingo/xlibs/f/findsys.h"
 #include "director/lingo/xlibs/f/findwin.h"
 #include "director/lingo/xlibs/f/flushxobj.h"
@@ -482,6 +483,7 @@ static const struct XLibProto {
 	XLIBDEF(FileXtra,			kXtraObj,		500),	// D5
 	XLIBDEF(FileXtra4Xtra,			kXtraObj,					500),	// D5
 	XLIBDEF(FindFolder,			kXObj,			300),	// D3
+	XLIBDEF(FindPrefs,			kXObj,			400),	// D4
 	XLIBDEF(FindSys,			kXObj,			400),	// D4
 	XLIBDEF(FindWin,			kXObj,			400),	// D4
 	XLIBDEF(FinderEventsXCMD,	kXObj,			400),	// D4
