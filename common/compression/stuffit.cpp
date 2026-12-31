@@ -30,6 +30,7 @@
 #include "common/hash-str.h"
 #include "common/hashmap.h"
 #include "common/macresman.h"
+#include "common/ptr.h"
 #include "common/memstream.h"
 #include "common/substream.h"
 #include "common/crc.h"
@@ -92,7 +93,7 @@ private:
 
 	// Decompression Functions
 	bool decompress13(Common::SeekableReadStream *src, byte *dst, uint32 uncompressedSize) const;
-	void decompress14(Common::SeekableReadStream *src, byte *dst, uint32 uncompressedSize) const;
+	void decompress14(Common::SeekableReadStream *src, byte *dst, uint32 uncompressedSize, Common::SeekableReadStream *previous = nullptr) const;
 
 	// Decompression Helpers
 	void update14(uint16 first, uint16 last, byte *code, uint16 *freq) const;
@@ -372,6 +373,16 @@ Common::SharedArchiveContents StuffItArchive::readContentsForPathFork(const Comm
 	}
 
 	uint16 actualCRC = Common::CRC16().crcFast(uncompressedBlock, entryFork.uncompressedSize);
+
+	if (actualCRC != entryFork.crc && entryFork.compression == 14 && !isResFork && entry.resFork.compression == 14) {
+		// The data fork can refer to the end of the resource fork, which was compressed just before it
+		Common::ScopedPtr<Common::SeekableReadStream> resFork(createReadStreamForMemberAltStream(path, Common::AltStreamType::MacResourceFork));
+		if (resFork) {
+			subStream.seek(0);
+			decompress14(&subStream, uncompressedBlock, entryFork.uncompressedSize, resFork.get());
+			actualCRC = Common::CRC16().crcFast(uncompressedBlock, entryFork.uncompressedSize);
+		}
+	}
 
 	if (actualCRC != entryFork.crc) {
 		warning("StuffItArchive::readContentsForPath(): CRC mismatch: %04x vs %04x for file %s %s fork", actualCRC, entryFork.crc, path.toString().c_str(), (isResFork ? "res" : "data"));
@@ -1049,7 +1060,7 @@ bool StuffItArchive::decompress13(Common::SeekableReadStream *src, byte *dst, ui
 	dat->window[j++] = x; \
 	j &= 0x3FFFF
 
-void StuffItArchive::decompress14(Common::SeekableReadStream *src, byte *dst, uint32 uncompressedSize) const {
+void StuffItArchive::decompress14(Common::SeekableReadStream *src, byte *dst, uint32 uncompressedSize, Common::SeekableReadStream *previous) const {
 	Common::MemoryWriteStream out(dst, uncompressedSize);
 
 	Common::BitStream8LSB *bits = new Common::BitStream8LSB(src);
@@ -1087,6 +1098,12 @@ void StuffItArchive::decompress14(Common::SeekableReadStream *src, byte *dst, ui
 
 	m = bits->getBits<16>(); // number of blocks
 	j = 0; // window position
+
+	if (previous) {
+		const uint32 size = MIN<uint32>(previous->size(), sizeof(dat->window));
+		previous->seek(-(int64)size, SEEK_END);
+		previous->read(dat->window + sizeof(dat->window) - size, size);
+	}
 
 	while (m-- && !bits->eos()) {
 		bits->getBits<16>(); // skip crunched block size
