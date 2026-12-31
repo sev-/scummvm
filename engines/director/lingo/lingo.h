@@ -659,6 +659,7 @@ public:
 	bool _passEvent;
 	bool _passCalled = false;
 	Datum _perFrameHook;
+	bool _isPerFrameHookRunning = false;
 
 	Datum _windowList;
 	Symbol _currentInputEvent;
@@ -669,7 +670,7 @@ public:
 	} _exec;
 
 public:
-	void executePerFrameHook(int frame, int subframe, bool stepFrame = true);
+	void executePerFrameHook(int frame, int subframe);
 	void stepActorList(int frame);
 
 	void addBreakpoint(Breakpoint &bp);

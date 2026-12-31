@@ -188,6 +188,9 @@ public:
 
 	bool renderTransition(uint16 frameId, RenderMode mode);
 	void renderFrame(uint16 frameId, RenderMode mode = kRenderModeNormal, bool sound1Changed = true, bool sound2Changed = true);
+	void callPerFrameHook();
+	void sendStepFrame();
+	void sendPrepareFrame();
 	void runMemberEvents();
 	void updateLinkedMovies();
 	void updateFrameSprites();

@@ -978,7 +978,8 @@ void Window::transXtra(TransParams &t, const Common::Rect &clipRect, const Graph
 		}
 
 		stepTransition(t, MIN<int>(elapsed * palSteps / t.duration, palSteps));
-		g_lingo->executePerFrameHook(t.frame, step, false);
+
+		g_lingo->executePerFrameHook(t.frame - 1, step);
 		g_director->delayMillis(MAX<int>(1000 / 60 - (int)(g_system->getMillis() - frameTime), 0));
 	}
 

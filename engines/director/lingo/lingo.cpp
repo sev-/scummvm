@@ -1985,24 +1985,24 @@ void Lingo::runTests() {
 	}
 }
 
-void Lingo::executePerFrameHook(int frame, int subframe, bool stepFrame) {
-	// Execute perFrameHook and actorList stepFrame, if any is available
-	// Starting D4, stepFrame of each objects in actorList is executed
-	// however the support for legacy mAtFrame is still there. (in future versions)
-	if (_perFrameHook.type == OBJECT) {
-		Symbol method = _perFrameHook.u.obj->getMethod("mAtFrame");
-		if (method.type != VOIDSYM) {
-			debugC(1, kDebugLingoExec, "Executing perFrameHook : <%s>(mAtFrame, %d, %d)", _perFrameHook.asString(true).c_str(), frame, subframe);
-			push(_perFrameHook);
-			push(frame);
-			push(subframe);
-			LC::call(method, 3, false);
-			execute();
-		}
-	}
+void Lingo::executePerFrameHook(int frame, int subframe) {
+	// Only a factory gets this, and only until Director 6
+	if (_vm->getVersion() >= 700 || _isPerFrameHookRunning || _perFrameHook.type != OBJECT || _perFrameHook.u.obj->getObjType() != kFactoryObj)
+		return;
 
-	if (stepFrame)
-		stepActorList(frame);
+	Symbol method = _perFrameHook.u.obj->getMethod("mAtFrame");
+	if (method.type != VOIDSYM) {
+		debugC(1, kDebugLingoExec, "Executing perFrameHook : <%s>(mAtFrame, %d, %d)", _perFrameHook.asString(true).c_str(), frame, subframe);
+		_isPerFrameHookRunning = true;
+		push(_perFrameHook);
+		push(frame);
+		push(subframe);
+
+		const uint depth = _state->callstack.size();
+		LC::call(method, 3, false);
+		execute(depth);
+		_isPerFrameHookRunning = false;
+	}
 }
 
 void Lingo::stepActorList(int frame) {
@@ -2021,8 +2021,9 @@ void Lingo::stepActorList(int frame) {
 
 				Window *window = _vm->getCurrentWindow();
 				const uint32 frozenCount = window->frozenLingoStateCount();
+				const uint depth = _state->callstack.size();	// The script which calls updateStage waits
 				LC::call(method, method.nargs, false);
-				execute();
+				execute(depth);
 
 				if (frame >= 0)
 					window->getCurrentMovie()->getScore()->finishJump(frozenCount, kFileVer400);

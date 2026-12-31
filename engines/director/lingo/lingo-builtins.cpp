@@ -5419,13 +5419,6 @@ void LB::b_updateStage(int nargs) {
 		return;
 	}
 
-	if (g_director->getVersion() >= 700) {
-		// Handlers cannot call this again
-		score->_disableGoPlayUpdateStage = true;
-		score->runMemberEvents();
-		score->_disableGoPlayUpdateStage = false;
-	}
-
 	// This also ends the updateLock
 	movie->_updateLock = false;
 
@@ -5434,6 +5427,10 @@ void LB::b_updateStage(int nargs) {
 	if (g_director->getVersion() >= 500) {
 		score->stepFilmLoops();
 		score->beginFilmLoops();
+		score->sendStepFrame();
+		score->sendPrepareFrame();
+	} else {
+		score->callPerFrameHook();
 	}
 
 	score->updateStageTempo();

@@ -485,6 +485,7 @@ void Score::stopPlay() {
 			_movie->processEvent(kEventStopMovie);
 
 		_lingo->executePerFrameHook(-1, 0);
+		_lingo->stepActorList(-1);
 	}
 }
 
@@ -1104,17 +1105,10 @@ void Score::enterNextFrame(bool isInEvent) {
 
 		// Director 4 and below will allow infinite recursion via the perFrameHook.
 		if (_version < kFileVer500) {
-			// new frame, first call the perFrameHook (if one exists)
+			// new frame, first call the actorList and the perFrameHook (if one exists)
 			if (!_window->_newMovieStarted && !_window->_playbackPaused) {
-				// Call the perFrameHook as soon as a frame switch is done.
-				// If there is a transition, the perFrameHook is called
-				// after each transition subframe instead of here.
-				// The actorList gets stepFrame once for each frame.
-				if (_currentFrame->_mainChannels.transType == 0 && _currentFrame->_mainChannels.trans.isNull()) {
-					_lingo->executePerFrameHook(_curFrameNumber, 0);
-				} else {
-					_lingo->stepActorList(_curFrameNumber);
-				}
+				_lingo->stepActorList(_curFrameNumber);
+				callPerFrameHook();
 			}
 			if (_window->frozenLingoStateCount() > count)
 				return;
@@ -1131,30 +1125,8 @@ void Score::enterNextFrame(bool isInEvent) {
 			return;
 		}
 
-		// A frame which one of these scripts goes to does not call them again
-		const bool isStepping = _isStepping;
 		const uint32 enteredFrames = _enteredFrames;
-		_isStepping = true;
-		if (_version >= kFileVer800 && !_window->_playbackPaused && !isStepping)
-			LingoTimeout::sendEvent("prepareFrame");
-
-		// Director 5 and above actually check for recursion for the perFrameHook.
-		if (_version >= kFileVer500 && !isStepping) {
-			// new frame, first call the perFrameHook (if one exists)
-			if (!_window->_newMovieStarted && !_window->_playbackPaused) {
-				// Call the perFrameHook as soon as a frame switch is done.
-				// If there is a transition, the perFrameHook is called
-				// after each transition subframe instead of here.
-				// The actorList gets stepFrame once for each frame.
-				if (_currentFrame->_mainChannels.transType == 0 && _currentFrame->_mainChannels.trans.isNull()) {
-					_lingo->executePerFrameHook(_curFrameNumber, 0);
-				} else {
-					_lingo->stepActorList(_curFrameNumber);
-				}
-			}
-		}
-
-		_isStepping = isStepping;
+		sendStepFrame();
 		if (_version >= kFileVer500 && _window->frozenLingoStateCount() > count)
 			return;
 
@@ -1164,19 +1136,7 @@ void Score::enterNextFrame(bool isInEvent) {
 			oldSound2 = _currentFrame->_mainChannels.sound2;
 		}
 
-		if (_version >= kFileVer600) {
-			bool prevDis = _disableGoPlayUpdateStage;
-			_disableGoPlayUpdateStage = true;
-
-			_updatesSprites++;
-			_movie->broadcastEvent(kEventPrepareFrame);
-			_updatesSprites--;
-
-			if (!_window->_playbackPaused)
-				runMemberEvents();
-
-			_disableGoPlayUpdateStage = prevDis;
-		}
+		sendPrepareFrame();
 	}
 
 	bool sound1Changed = true;
@@ -1385,6 +1345,47 @@ bool Score::renderTransition(uint16 frameId, RenderMode mode) {
 		}
 	}
 	return false;
+}
+
+// In a transition each of its steps calls it instead
+void Score::callPerFrameHook() {
+	if (!_window->_puppetTransition && _currentFrame->_mainChannels.transType == 0 && _currentFrame->_mainChannels.trans.isNull())
+		_lingo->executePerFrameHook(_curFrameNumber, 0);
+}
+
+// These scripts are called before a frame is drawn, and by updateStage
+void Score::sendStepFrame() {
+	if (_version < kFileVer500 || _window->_playbackPaused)
+		return;
+
+	// A frame which one of them goes to does not call them again, nor does an updateStage in there
+	if (!_isStepping) {
+		_isStepping = true;
+		if (_version >= kFileVer800)
+			LingoTimeout::sendEvent("prepareFrame");
+		if (!_window->_newMovieStarted)
+			_lingo->stepActorList(_curFrameNumber);
+		_isStepping = false;
+	}
+
+	if (!_window->_newMovieStarted)
+		callPerFrameHook();
+}
+
+void Score::sendPrepareFrame() {
+	if (_version < kFileVer600)
+		return;
+
+	const bool prevDis = _disableGoPlayUpdateStage;
+	_disableGoPlayUpdateStage = true;
+	_updatesSprites++;
+	_movie->broadcastEvent(kEventPrepareFrame);
+	_updatesSprites--;
+	_disableGoPlayUpdateStage = prevDis;
+
+	// These can go to another frame
+	if (!_window->_playbackPaused)
+		runMemberEvents();
 }
 
 // The events which Asset Xtras have for Lingo

@@ -228,7 +228,7 @@ bool Window::showTransStep(TransParams &t, const Common::Rect &clipRect, Graphic
 		_window->getSurface()->blitFrom(*nextFrame, clipRect, Common::Point(clipRect.left, clipRect.top));
 
 	stepTransition(t, step);
-	g_lingo->executePerFrameHook(t.frame, step, false);
+	g_lingo->executePerFrameHook(t.frame - 1, step);
 
 	auto waitUntil = [&](int delays) {
 		const uint32 end = t.startTime + delays * t.duration / t.steps, now = g_system->getMillis();

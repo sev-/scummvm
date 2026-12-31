@@ -176,10 +176,11 @@ void cleanupMethods() {
 }
 
 static void callTarget(const Symbol &method, const Datum &target, const Datum &timeout) {
+	const uint depth = g_lingo->_state->callstack.size();
 	g_lingo->push(target);
 	g_lingo->push(timeout);
 	LC::call(method, 2, false);
-	g_lingo->execute();
+	g_lingo->execute(depth);
 }
 
 // A sprite stands for its behaviors
