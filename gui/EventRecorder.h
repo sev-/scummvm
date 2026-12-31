@@ -186,7 +186,10 @@ public:
 		return _inWarpMouse;
 	}
 
+	/** The save files from before the start. A recording gets each one which the game learns about. */
 	Common::StringArray listSaveFiles(const Common::String &pattern);
+	bool hasSaveFile(const Common::String &fileName);
+	bool isPlayingBack() const { return _recordMode == kRecorderPlayback || _recordMode == kRecorderUpdate; }
 	Common::String generateRecordFileName(const Common::String &target);
 
 	Common::SaveFileManager *getSaveManager(Common::SaveFileManager *realSaveManager);

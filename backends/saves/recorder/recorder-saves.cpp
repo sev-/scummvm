@@ -33,6 +33,25 @@ Common::OutSaveFile *RecorderSaveFileManager::openForSaving(const Common::String
 	return DefaultSaveFileManager::openForSaving(filename, compress);
 }
 
-Common::StringArray RecorderSaveFileManager::listSaveFiles(const Common::String &pattern) {
-	return g_eventRec.listSaveFiles(pattern);
+Common::StringArray RecorderSaveFileManager::listSavefiles(const Common::String &pattern) {
+	Common::StringArray result = g_eventRec.listSaveFiles(pattern);
+	for (const auto &file : DefaultSaveFileManager::listSavefiles(pattern)) {
+		if (_written.getValOrDefault(file, false))
+			result.push_back(file);
+	}
+	return result;
+}
+
+bool RecorderSaveFileManager::exists(const Common::String &filename) {
+	if (_written.contains(filename))
+		return _written[filename];
+	return g_eventRec.hasSaveFile(filename);
+}
+
+bool RecorderSaveFileManager::removeSavefile(const Common::String &filename) {
+	const bool existed = exists(filename);
+	const bool isOnDisk = isWritten(filename) || !g_eventRec.isPlayingBack();
+	_written[filename] = false;
+	// A playback must not delete files which belong to somebody else
+	return isOnDisk ? DefaultSaveFileManager::removeSavefile(filename) : existed;
 }

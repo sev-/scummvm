@@ -30,14 +30,17 @@
  */
 class RecorderSaveFileManager : public DefaultSaveFileManager {
 public:
+	void reset() { _written.clear(); }
 	bool isWritten(const Common::String &filename) const { return _written.contains(filename); }
 
 private:
-	virtual Common::StringArray listSaveFiles(const Common::String &pattern);
+	Common::StringArray listSavefiles(const Common::String &pattern) override;
+	bool exists(const Common::String &filename) override;
+	bool removeSavefile(const Common::String &filename) override;
 	Common::InSaveFile *openForLoading(const Common::String &filename) override;
 	Common::OutSaveFile *openForSaving(const Common::String &filename, bool compress = true) override;
 
-	Common::HashMap<Common::String, bool, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _written; // since the start
+	Common::HashMap<Common::String, bool, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _written; // since the start, false when deleted
 };
 
 #endif

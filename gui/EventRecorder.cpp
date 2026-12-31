@@ -536,6 +536,8 @@ void EventRecorder::init(const Common::String &recordFileName, RecordMode mode) 
 	_lastMillis = g_system->getMillis();
 	_lastScreenshotTime = 0;
 	_recordMode = mode;
+	_fakeSaveManager.reset();
+
 	_needcontinueGame = false;
 	_fastPlayback = false;
 	if (ConfMan.hasKey("disable_display")) {
@@ -597,8 +599,13 @@ bool EventRecorder::openRecordFile(const Common::String &fileName) {
 	bool result;
 	switch (_recordMode) {
 	case kRecorderRecord:
+		// The recording is not a file of the game
+		_recordMode = kPassthrough;
 		_recordFile = new Common::PlaybackFile();
-		return _recordFile->openWrite(fileName);
+		result = _recordFile->openWrite(fileName);
+		_recordMode = kRecorderRecord;
+		return result;
+
 	case kRecorderPlayback:
 		_recordMode = kPassthrough;
 		_playbackFile = new Common::PlaybackFile();
@@ -609,9 +616,10 @@ bool EventRecorder::openRecordFile(const Common::String &fileName) {
 		_recordMode = kPassthrough;
 		_playbackFile = new Common::PlaybackFile();
 		result = _playbackFile->openRead(fileName);
-		_recordMode = kRecorderUpdate;
 		_recordFile = new Common::PlaybackFile();
 		result &= _recordFile->openWrite(fileName + ".new");
+
+		_recordMode = kRecorderUpdate;
 		return result;
 	default:
 		return false;
@@ -1009,25 +1017,27 @@ bool EventRecorder::saveNamedScreenshot(const Common::String &name, bool overlay
 }
 
 Common::SeekableReadStream *EventRecorder::processSaveStream(const Common::String &fileName) {
-	Common::InSaveFile *saveFile;
-	switch (_recordMode) {
-	case kRecorderPlayback:
-		// The record has only the files which were there before
-		if (_fakeSaveManager.isWritten(fileName))
-			return _fakeSaveManager.DefaultSaveFileManager::openForLoading(fileName);
+	if (_fakeSaveManager.isWritten(fileName))
+		return _fakeSaveManager.DefaultSaveFileManager::openForLoading(fileName);
 
-		debugC(1, kDebugLevelEventRec, "playback:action=\"Process save file\" filename=%s len=%d", fileName.c_str(), _playbackFile->getHeader().saveFiles[fileName].size);
-		return new Common::MemoryReadStream(_playbackFile->getHeader().saveFiles[fileName].buffer, _playbackFile->getHeader().saveFiles[fileName].size);
-	case kRecorderRecord:
-		saveFile = _realSaveManager->openForLoading(fileName);
-		if (saveFile != nullptr) {
+	if (_recordMode == kRecorderRecord) {
+		Common::InSaveFile *saveFile = _realSaveManager->openForLoading(fileName);
+		if (saveFile && !_recordFile->getHeader().saveFiles.contains(fileName)) {
 			_recordFile->addSaveFile(fileName, saveFile);
 			saveFile->seek(0);
 		}
 		return saveFile;
-	default:
-		return nullptr;
 	}
+
+	if (!isPlayingBack() || !_playbackFile->getHeader().saveFiles.contains(fileName))
+		return nullptr;
+
+	const Common::PlaybackFile::SaveFileBuffer &buffer = _playbackFile->getHeader().saveFiles[fileName];
+	debugC(1, kDebugLevelEventRec, "playback:action=\"Process save file\" filename=%s len=%d", fileName.c_str(), buffer.size);
+	Common::MemoryReadStream *saveFile = new Common::MemoryReadStream(buffer.buffer, buffer.size);
+	if (_recordMode == kRecorderUpdate && !_recordFile->getHeader().saveFiles.contains(fileName))
+		_recordFile->addSaveFile(fileName, saveFile);
+	return saveFile;
 }
 
 Common::SaveFileManager *EventRecorder::getSaveManager(Common::SaveFileManager *realSaveManager) {
@@ -1088,17 +1098,35 @@ void EventRecorder::postDrawOverlayGui() {
 }
 
 Common::StringArray EventRecorder::listSaveFiles(const Common::String &pattern) {
-	if ((_recordMode == kRecorderPlayback) || (_recordMode == kRecorderUpdate)) {
-		Common::StringArray result;
-		for (Common::HashMap<Common::String, Common::PlaybackFile::SaveFileBuffer>::iterator  i = _playbackFile->getHeader().saveFiles.begin(); i != _playbackFile->getHeader().saveFiles.end(); ++i) {
-			if (i->_key.matchString(pattern, false, "/")) {
-				result.push_back(i->_key);
-			}
+	Common::StringArray files;
+	if (isPlayingBack()) {
+		for (const auto &file : _playbackFile->getHeader().saveFiles) {
+			if (file._key.matchString(pattern, true))
+				files.push_back(file._key);
 		}
-		return result;
 	} else {
-		return _realSaveManager->listSavefiles(pattern);
+		files = _realSaveManager->listSavefiles(pattern);
+		for (int i = files.size() - 1; i >= 0; i--) {
+			if (files[i].equalsIgnoreCase(_recordFile->getHeader().fileName))
+				files.remove_at(i);
+		}
 	}
+
+	Common::StringArray result;
+	for (const auto &file : files) {
+		if (!_fakeSaveManager.isWritten(file)) {
+			delete processSaveStream(file);
+			result.push_back(file);
+		}
+	}
+
+	return result;
+}
+
+bool EventRecorder::hasSaveFile(const Common::String &fileName) {
+	Common::SeekableReadStream *saveFile = processSaveStream(fileName);
+	delete saveFile;
+	return saveFile != nullptr;
 }
 
 void EventRecorder::setFileHeader() {

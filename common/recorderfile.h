@@ -145,7 +145,7 @@ public:
 		String description;
 		StringMap hashRecords;
 		StringMap settingsRecords;
-		HashMap<String, SaveFileBuffer> saveFiles;
+		HashMap<String, SaveFileBuffer, IgnoreCase_Hash, IgnoreCase_EqualTo> saveFiles;
 		RandomSeedsDictionary randomSourceRecords;
 		// The game screen size of the recorded mouse positions, 0 when the file does not note it
 		int16 screenWidth = 0;
