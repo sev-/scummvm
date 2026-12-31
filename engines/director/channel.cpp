@@ -234,6 +234,26 @@ DirectorPlotData Channel::getPlotData() {
 		// Only the mask decides what is drawn then, white parts of a text are visible
 		if (usesInk && xtraWidget->_mask && !xtraWidget->_hasTransparentColor && ink == kInkTypeBackgndTrans)
 			ink = kInkTypeCopy;
+	} else if (_sprite->_cast && _sprite->_cast->_type == kCastDigitalVideo) {
+		// Videos never have a mask
+		if (isDirectToStage()) {
+			ink = kInkTypeCopy;
+			blend = 0;
+		} else if (g_director->getVersion() < 700) {
+			// QuickDraw got the number of the ink
+			// TODO: add pin and subtract pin stopped at the grey of the last blend then
+			if (ink == kInkTypeMatte)
+				ink = kInkTypeCopy;
+			else if (ink == kInkTypeMask)
+				ink = kInkTypeTransparent;
+			if (_sprite->_ink != kInkTypeBlend)
+				blend = 0;
+		} else {
+			if (ink == kInkTypeMatte || ink == kInkTypeMask)
+				ink = kInkTypeCopy;
+			if (ink != kInkTypeCopy && ink != kInkTypeBackgndTrans && ink != kInkTypeBlend)
+				blend = 0;
+		}
 	} else if (xtraWidget && xtraWidget->_ignoresBlend) {
 		blend = 0;
 	} else if (_sprite->hasTintInk()) {
@@ -271,8 +291,9 @@ DirectorPlotData Channel::getPlotData() {
 		pd.alpha = 0;
 	pd.inkLimitations = g_director->getCurrentMovie()->hasInkLimitations();
 
-	// Videos and 3D worlds are rendered as an overlay, ink doesn't affect them.
-	bool isOverlay = _sprite->_cast && (_sprite->_cast->_type == kCastDigitalVideo || _sprite->_cast->_type == kCastXtra) && !usesInk;
+	// 3D worlds are rendered as an overlay, ink doesn't affect them.
+	const bool isVideo = _sprite->_cast && _sprite->_cast->_type == kCastDigitalVideo;
+	const bool isOverlay = _sprite->_cast && _sprite->_cast->_type == kCastXtra && !usesInk;
 	if (isOverlay) {
 		pd.ink = kInkTypeCopy;
 	}
@@ -299,7 +320,7 @@ DirectorPlotData Channel::getPlotData() {
 		}
 
 	// Disable custom fgColor/bgColor blits for them
-	} else if (isOverlay || isRichText || isPicture) {
+	} else if (isOverlay || isVideo || isRichText || isPicture) {
 		pd.applyColor = false;
 	} else {
 		pd.setApplyColor();
