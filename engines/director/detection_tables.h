@@ -642,6 +642,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "biobalance",			"BioBalance" },
 	{ "bioflix",			"BioFlix" },
 	{ "biomorph",			"Biomorph Encyclopedia: Muybridge Revisited" },
+	{ "blackwater",			"Tales Upon Blackwater: Paintings from Algoma and Pukaskwa" },
 	{ "blam",				"BLAM!" },
 	{ "blam2",				"BLAM! 2" },
 	{ "blam3",				"BLAM! 3" },
@@ -705,6 +706,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "golfcd",				"The Great Golf CD: Links, Legends & Lore" },
 	{ "gondwana",			"We're Not On The Internet - So What!" }, // Gondwana Project 1996 disc
 	{ "gp2006",				"Grand Prix 2006 & Auto Directory" },
+	{ "grammys38",			"The 38th Annual Grammy Program Book" },
 	{ "guns",				"Multimedia Guns" },
 	{ "haight",				"Haight-Ashbury in the Sixties" },
 	{ "hestonbible",		"Charlton Heston's Voyage Through the Bible" },
@@ -721,6 +723,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "journey2life",		"The Journey to Life" },
 	{ "journey2source",		"Journey to the Source: An Expedition along the Yangtze River" },
 	{ "kingsice",			"Kings of the Ice: A History of World Hockey" },
+	{ "kiplingjungle",		"Rudyard Kipling's The Jungle Book" },
 	{ "klondikegold",		"Klondike Gold - An Interactive History" },
 	{ "lakepowell",			"Lake Powell: A CD-ROM Guide to Glen Canyon National Recreation Area" },
 	{ "larsonmsmcms",		"Larson's Middle School Math: Classroom Management System" },
@@ -1545,6 +1548,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "greetingstudio",		"Greeting STUDIO" },
 	{ "hypercardlessons",	"HyperCard Lessons" },
 	{ "hypermaterial",		"Hyper Material" },
+	{ "iloveepson",			"I Love EPSON" },
 	{ "imgimpact",			"Images with Impact!" },
 	{ "infostation",		"情報ステーション Customer Direct Access Machine" },
 	{ "inposition",			"INposition" },
@@ -2632,6 +2636,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("alexworld", "", "AlexWorld", "f5277c53bacd27936158dd3867e587e2", 391320, Common::JA_JPN, 300),
 	WINGAME2t_l("alexworld", "", "ALEX.EXE", "309f70f00df28cec3fcf2141004fbca8", 369996,
 								 "DATA/START.MMM", "cea4ebd9a0ff68e56209aedb37b229bc", 1248940, Common::JA_JPN, 300),
+	MACGAME1_l("alexworld", "#2", "AlexWorld#2", "f5277c53bacd27936158dd3867e587e2", 391322, Common::JA_JPN, 311),
 
 	MACGAME1("alice2ocean", "", "From Alice to Ocean", "1ae45c23586b41997ba52e2e7c771c4c", 375210, 310),
 
@@ -4057,6 +4062,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("betterd", "10 MB", "Better Dead 10 megs", "17efee018a660458fae80de4364021ac", 486717, 404),
 
+	WINGAME1t("blackwater", "", "WINDOWS/CLICKME.EXE", "40fdba68e788052b127fea27b004b9fd", 751705, 404),
+	MACGAME1("blackwater", "8 MB", "MAC/08MB.PRO", "3f45b5bf767631cf0b81a7aee23ff9f1", 481398, 404),
+	MACGAME1("blackwater", "10 MB", "MAC/10MB.PRO", "3f45b5bf767631cf0b81a7aee23ff9f1", 481398, 404),
+	MACGAME1("blackwater", "16 MB", "MAC/16MB.PRO", "3f45b5bf767631cf0b81a7aee23ff9f1", 481398, 404),
+
 	MACGAME1("blam2", "", "   BLAM!2-powermac", "71287376e445ab9c98f0d150bb0ed175", 60096, 404),
 
 	WINGAME1("blaster", "", "DEMO.EXE", "617725437da4d66c176a9e7011977097", 24300731, 400),
@@ -4768,6 +4778,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("grackon", "", "Grackon",	   "rt:0746fe4037ecd5ba35349e0a81d1a0fa", 293330, 404),
 	WINGAME1("grackon", "", "GRACKON.EXE", "t:6eccb8f3da4883d0bc1bc38b93749255", 694293, 404),
 
+	WINGAME1t("grammys38", "", "WINDOWS/GRAMMYS.EXE", "9226785e2118cc351af96d9896fc50e5", 696901, 404),
+	MACGAME1("grammys38", "", "Mac/GRAMMYS", "85c652b2fa90dc1b4efa144871a434a8", 306782, 404),
+
 	MACDEMO2_l("greetingstudio", "Demo", "Click Me",   "r:17efee018a660458fae80de4364021ac", 484095,
 										 "MAIN.DIR",   "d:f5f8e6c76bb0659fc80fa2c1c263afa9", 3016176, Common::JA_JPN, 404),
 	WINDEMO1_l("greetingstudio", "Demo", "SHOWME.EXE", "711b37028bca19093720fcb281c08b4d", 754977, Common::JA_JPN, 404),
@@ -5292,6 +5305,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Original Mac filename is Kinder-Kit™
 	MACGAME1_l("kinderkit", "", "xn--Kinder-Kit-398e", "r:bcd3c718db258701496b3c5bcb827ef2", 483518, Common::PT_BRA, 404),
 	WINGAME1_l("kinderkit", "", "KKIT.EXE",			   "t:87ecfa89c0a78bedd277930c267dd07d", 862425, Common::PT_BRA, 404),
+
+	MACGAME1("kiplingjungle", "Promo copy", "Kipling's Jungle Book", "5f850a4b82c69bb4074650c3c2044784", 303933, 400),
 
 	// From Star Trek: Klingon (Disc 3)
 	MACGAME1("klingonlab", "", "Klingon Language Lab/Klingon Language Lab", "r:b797956eb3a4dabcc15bfadf6fc66591", 481226, 404),
@@ -8563,6 +8578,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1t("hpphotosmart", "", "START.EXE", "0c5b3a996706e47b7e576231ac1857ff", 1440689, 501),
 
+	WINGAME1tf_l("iloveepson", "", "i_main.exe", "b3b160a157881137289c3c8f8cd22280", 1410849, Common::JA_JPN, 501, GF_TRUECOLOR),
+
 	MACGAME1("interactivegems", "", "Interactive Gems", "d0514d56eabc37b41a653ea7d2dc897a", 111177, 500),
 
 	WINGAME1t("kieffernature", "", "CATALOG.EXE", "dd16a4507fc54a189234c030285465bf", 1535259, 500),
@@ -11361,6 +11378,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("trans", "", "Trans.exe", "t:de336a369a0fa4aab1b3d9dc07b1624d", 2117070, Common::JA_JPN, 850),
 
 	WINGAME1("tweeniesrtp", "", "BBC Tweenies Tour.exe", "e24d4bab978b1a5c2326d2c56cf4d781", 5435024, 800),
+	WINGAME1tf_l("tweeniesrtp", "", "TWEEN_CD/BBC Tweenies Tour.exe", "3287588a2c7833cd3b25f984caf57042", 5398322, Common::RU_RUS, 800, GF_TRUECOLOR),
+	WINGAME1tf_l("tweeniesrtp", "", "BBC Tweenies Tour.exe", "3287588a2c7833cd3b25f984caf57042", 5398322, Common::RU_RUS, 800, GF_TRUECOLOR),
 
 	WINGAME1_l("unlimitedcl", "", "CD-ROMs Educativos.exe", "0c81c84ca4966313ad27d47daba44537", 2366839, Common::ES_ESP, 851),
 
