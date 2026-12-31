@@ -24,6 +24,7 @@
 
 #include "director/director.h"
 #include "director/lingo/lingo.h"
+#include "director/lingo/lingo-bytearray.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-utils.h"
@@ -43,13 +44,14 @@ new object me
 -- XmlParser Xtra --
 parseString object me, string data -- parses the buffer
 parseURL object me, string url, * -- parses the specified url
+parseByteArray object me, * -- parses the byte array
 doneParsing object me -- returns true if it's done parsing a URL
 ignoreWhitespace object me, int ignore -- toggles whether to ignore whitespace
 getError object me -- returns the error string (if any) generated when parsing
 makeList object me -- make a lingo list based on the XML document
 makePropList object me -- make a lingo property list based on the XML document
 
-- parseString returns VOID or the text of the error. parseURL(url, [#handler], [object]) returns at once. The handler is
+- parseString returns VOID or the text of the error, as does parseByteArray (since D11.5), which takes all bytes. parseURL(url, [#handler], [object]) returns at once. The handler is
   called at the end, in the object if there is one, else in a movie script.
 - doneParsing is TRUE at the end and after an error. ignoreWhitespace(TRUE) is the default, texts of spaces only are left out.
 - getError: VOID, or a text with the line and the column. The texts are in xmlErrors below.
@@ -80,6 +82,7 @@ static MethodProto xlibMethods[] = {
 	{ "new",				XmlParserXtra::m_new,				0, 0,	700 },
 	{ "parseString",		XmlParserXtra::m_parseString,		1, 1,	700 },
 	{ "parseURL",			XmlParserXtra::m_parseURL,			-1, 0,	700 },
+	{ "parseByteArray",		XmlParserXtra::m_parseByteArray,	1, 1,	1150 },
 	{ "doneParsing",		XmlParserXtra::m_doneParsing,		0, 0,	700 },
 	{ "ignoreWhitespace",	XmlParserXtra::m_ignoreWhitespace,	1, 1,	700 },
 	{ "getError",			XmlParserXtra::m_getError,			0, 0,	700 },
@@ -169,7 +172,7 @@ bool XmlNode::isWhitespace() const {
 // Reads a document without checking it against a DTD
 class XmlReader {
 public:
-	XmlReader(const Common::String &data, bool ignoreWhitespace) : _data(data), _ignoreWhitespace(ignoreWhitespace) {}
+	XmlReader(const Common::String &data, bool ignoreWhitespace, bool isText) : _data(data), _ignoreWhitespace(ignoreWhitespace), _isText(isText) {}
 
 	XmlNodePtr read();
 
@@ -215,6 +218,7 @@ private:
 	int _depth = 0;	// Of elements and entities
 	uint _entityText = 0;	// The length of all replaced entities
 	bool _ignoreWhitespace;
+	bool _isText;	// Of Lingo, no bytes
 	bool _hasExternalSubset = false;
 	Common::Array<Entity> _entities;
 	Common::Array<Default> _defaults;
@@ -338,13 +342,54 @@ bool XmlReader::checkChars(Pos start, Pos end) {
 	return true;
 }
 
+static Common::CodePage findEncoding(const Common::String &name) {
+	static const struct {
+		const char *name;
+		Common::CodePage page;
+	} encodings[] = {
+		{ "UTF-8", Common::kUtf8 },
+		{ "ISO-8859-1", Common::kISO8859_1 },
+		{ "US-ASCII", Common::kASCII },
+		{ "Shift_JIS", Common::kWindows932 },
+		// Since D11.5 all which Windows has
+		{ "ASCII", Common::kASCII },
+		{ "ANSI_X3.4-1968", Common::kASCII },
+		{ "ISO8859-1", Common::kISO8859_1 },
+		{ "latin1", Common::kISO8859_1 },
+		{ "ISO-8859-2", Common::kISO8859_2 },
+		{ "ISO-8859-5", Common::kISO8859_5 },
+		{ "windows-1250", Common::kWindows1250 },
+		{ "windows-1251", Common::kWindows1251 },
+		{ "windows-1252", Common::kWindows1252 },
+		{ "windows-1253", Common::kWindows1253 },
+		{ "windows-1254", Common::kWindows1254 },
+		{ "windows-1255", Common::kWindows1255 },
+		{ "windows-1256", Common::kWindows1256 },
+		{ "windows-1257", Common::kWindows1257 },
+		{ "macintosh", Common::kMacRoman },
+		{ "ibm850", Common::kDos850 },
+		{ "ibm852", Common::kDos852 },
+		{ "cp866", Common::kDos866 },
+		{ "big5", Common::kWindows950 },
+		{ "gb2312", Common::kWindows936 }
+	};
+
+	for (uint i = 0; i < (g_director->getVersion() >= 1150 ? ARRAYSIZE(encodings) : 4); i++)
+		if (name.equalsIgnoreCase(encodings[i].name))
+			return encodings[i].page;
+	if (g_director->getVersion() >= 1150)
+		warning("STUB: XmlParser: the encoding %s is reported as unknown", name.c_str());
+
+	return Common::kCodePageInvalid;
+}
+
 // <?xml version='1.0' encoding='...'?>
 bool XmlReader::readDeclaration(Pos &p) {
 	const Pos close = find(p, "?>");
 	if (close >= _end)
 		return fail(kXmlUnclosedToken, p);
 
-	bool isLatin1 = false;
+	Common::CodePage page = Common::kUtf8;
 	Pos q = p + 5;
 	while ((q = skipSpace(q)) < close) {
 		const Pos nameEnd = skipName(q);
@@ -358,27 +403,39 @@ bool XmlReader::readDeclaration(Pos &p) {
 		if (q == value || q > close)
 			return fail(kXmlSyntax, value);
 
-		// Strings are Unicode by then and the encoding does not matter
-		if (name != "encoding" || g_director->getVersion() >= 1150)
+		// Texts are Unicode by then and the encoding does not matter
+		if (name != "encoding" || (_isText && g_director->getVersion() >= 1150))
 			continue;
 
 		const Common::String encoding = decode(value + 1, q - 1);
-		if (encoding.equalsIgnoreCase("ISO-8859-1"))
-			isLatin1 = true;
-		else if (encoding.hasPrefixIgnoreCase("UTF-16"))
+		if (encoding.empty())
+			return fail(kXmlSyntax, value + 1);
+		if (encoding.hasPrefixIgnoreCase("UTF-16"))
 			return fail(kXmlIncorrectEncoding, value + 1);
-		else if (!encoding.equalsIgnoreCase("UTF-8") && !encoding.equalsIgnoreCase("US-ASCII"))
+
+		page = findEncoding(encoding);
+		if (page == Common::kCodePageInvalid)
 			return fail(kXmlUnknownEncoding, value + 1);
 	}
 
 	p = close + 2;
 
-	if (isLatin1) {
-		const uint offset = p - (Pos)_data.c_str();
-		_data = _data.decode(Common::kLatin1).encode(Common::kUtf8);
-		p = (Pos)_data.c_str() + offset;
-		_end = (Pos)_data.c_str() + _data.size();
+	const uint offset = p - (Pos)_data.c_str();
+	if (page == Common::kASCII) {
+		for (uint i = offset; i < _data.size(); i++) {
+			if (!(_data[i] & 0x80))
+				continue;
+			if (g_director->getVersion() < 1150)
+				return fail(kXmlInvalidToken, (Pos)_data.c_str() + i);
+
+			_data.setChar(_data[i] & 0x7F, i);
+		}
+	} else if (page != Common::kUtf8) {
+		_data = _data.decode(page).encode(Common::kUtf8);
 	}
+
+	p = (Pos)_data.c_str() + offset;
+	_end = (Pos)_data.c_str() + _data.size();
 
 	return true;
 }
@@ -926,6 +983,10 @@ bool XmlReader::readContent(Pos p, XmlNodePtr parent, bool inEntity, bool isEmpt
 		} else if (at(p, "<?")) {
 			if (!readProcInst(p, *_root))
 				return false;
+		} else if (*p < ' ') {
+			return fail(kXmlInvalidToken, p);
+		} else if (*p >= 0xC0 && _end - p <= (*p >= 0xF0 ? 3 : *p >= 0xE0 ? 2 : 1)) {
+			return fail(kXmlUnclosedToken, p);
 		} else {
 			return fail(kXmlJunkAfterDocument, p);
 		}
@@ -933,6 +994,14 @@ bool XmlReader::readContent(Pos p, XmlNodePtr parent, bool inEntity, bool isEmpt
 }
 
 XmlNodePtr XmlReader::read() {
+	if (!_isText && (_data.hasPrefix("\xFF\xFE") || _data.hasPrefix("\xFE\xFF"))) {
+		const bool isLittle = (byte)_data[0] == 0xFF;
+		Common::U32String text;
+		for (uint i = 2; i + 1 < _data.size(); i += 2)
+			text += (byte)_data[i + !isLittle] | (uint32)(byte)_data[i + isLittle] << 8;
+		_data = text.encode(Common::kUtf8);
+	}
+
 	_end = (Pos)_data.c_str() + _data.size();
 	Pos p = (Pos)_data.c_str();
 	if (at(p, "\xEF\xBB\xBF"))
@@ -1012,8 +1081,8 @@ Datum XmlParserXtraObject::getProp(const Common::String &propName) {
 	return _node->type == kXmlElement ? Datum() : Datum(_node->text);
 }
 
-void XmlParserXtraObject::parse(const Common::String &data) {
-	XmlReader reader(data, _ignoreWhitespace);
+void XmlParserXtraObject::parse(const Common::String &data, bool isText) {
+	XmlReader reader(data, _ignoreWhitespace, isText);
 	_node = reader.read();
 	_error = reader._error;
 }
@@ -1027,7 +1096,8 @@ void XmlParserXtraObject::idle() {
 	_done = true;
 	const bool ignoreWhitespace = _ignoreWhitespace;
 	_ignoreWhitespace = true;
-	parse(_loaded);
+
+	parse(_loaded, false);
 	_ignoreWhitespace = ignoreWhitespace;
 	_loaded.clear();
 
@@ -1087,6 +1157,25 @@ static XmlParserXtraObject *getParser(int nargs) {
 	return nullptr;
 }
 
+void XmlParserXtra::m_parseByteArray(int nargs) {
+	XmlParserXtraObject *me = getParser(nargs);
+	if (!me)
+		return;
+
+	const Datum arg = g_lingo->pop();
+	me->_loading = false;
+	const ByteArrayObject *bytes = LingoByteArray::toByteArray(arg);
+	if (!bytes) {
+		me->_node.reset();
+		g_lingo->lingoError("Wrong type");
+		return;
+	}
+
+	me->parse(bytes->_data.empty() ? Common::String() : Common::String((const char *)bytes->_data.data(), bytes->_data.size()), false);
+	me->_done = true;
+	g_lingo->push(Datum());
+}
+
 void XmlParserXtra::m_parseString(int nargs) {
 	XmlParserXtraObject *me = getParser(nargs);
 	if (!me)
@@ -1102,9 +1191,9 @@ void XmlParserXtra::m_parseString(int nargs) {
 
 	// The parser sees the bytes as they are in memory
 	if (g_director->getVersion() >= 1100)
-		me->parse(*text.u.s);
+		me->parse(*text.u.s, true);
 	else
-		me->parse(text.u.s->decode(Common::kUtf8).encode(g_director->getPlatformEncoding()));
+		me->parse(text.u.s->decode(Common::kUtf8).encode(g_director->getPlatformEncoding()), true);
 
 	me->_done = true;
 	g_lingo->push(Datum());

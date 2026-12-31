@@ -53,7 +53,7 @@ public:
 	Datum getProp(const Common::String &propName) override;
 	void idle() override;
 
-	void parse(const Common::String &data);
+	void parse(const Common::String &data, bool isText);
 
 	XmlNodePtr _node;
 	Common::String _error;
@@ -78,6 +78,7 @@ void m_new(int nargs);
 void m_getProp(int nargs);
 void m_count(int nargs);
 void m_parseString(int nargs);
+void m_parseByteArray(int nargs);
 void m_parseURL(int nargs);
 void m_doneParsing(int nargs);
 void m_ignoreWhitespace(int nargs);
