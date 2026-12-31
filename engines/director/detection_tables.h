@@ -1786,6 +1786,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "blaster",			"Blaster Series Demo" },
 	{ "bpmc",				"Byron Preiss Multimedia Catalog" },
 	{ "businessedge",		"Computer Insights: The Business Edge" },
+	{ "caenewnes",			"CAE Newnes Product Overview" },
 	{ "catmawps",			"Caterpillar Mechanically Attached Wear Plate System" },
 	{ "cmc",				"Creative Multimedia Catalog" },
 	{ "compuserve",			"CompuServe Demo" },
@@ -7671,6 +7672,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2_l("horrortour3", "", "HT3.exe", 	"3460ad87d2ba57104e2810a77b53c220",  5128359,
 								  "Asm001.dir", "d67f5146ef071f8a1e074383659fc9b0",   249634, Common::JA_JPN, 500),
 	MACGAME1_l("horrortour3", "", "HT3/HT3",	"r:b545372e9f6e9351d4119af9258d8de0", 108480, Common::JA_JPN, 500),
+	MACGAME1_l("horrortour3", "", "HT3", "b545372e9f6e9351d4119af9258d8de0", 108480, Common::JA_JPN, 500),
 
 	WINGAME2_l("humanbody", "",				 "ANIM/ANIM.EXE",			   "t:10883c886da86bd2359a60c689d106a7", 1709290,
 											 "ANIM/LAUNCH.DIR",			   "d:b0b8747ebe181654eb6c21adca5489a6",  329364, Common::JA_JPN, 501),
@@ -8793,6 +8795,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACDEMO1_l("ybr3", "Demo", "harapeco", "4ab012350c6e1c39eda772e33df30cea", 723647, Common::JA_JPN, 501),
 	WINGAME1t_l("ybr3", "Single", "YBRSingl.exe", "c60d51e4e2081e92cabdc6179f3f3a11", 1410799, Common::JA_JPN, 500),
 	MACGAME1_l("ybr3", "Single", "YBR_Single", "6e7e31d05709e1d38d63f4df6a59eec0", 722291, Common::JA_JPN, 501),
+	WINGAME1t_l("ybr3", "", "YBRH.exe", "04e96218e52dee5b75e07968f4651f02", 1410805, Common::JA_JPN, 500),
+	MACGAME1_l("ybr3", "", "YBRH", "4c38a51a21a1ad231f218c4786ff771d", 105599, Common::JA_JPN, 501),
 
 	// Developed by Kodansha Co. of Bunkyo, Tokyo
 	// Original Mac filename is 妖怪図鑑1
@@ -10146,6 +10150,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 								 "mainmenu.dxr", "d:353ae9e93fca91347a06deb5b24d1bb3", 160238, Common::DE_DEU, 702),
 
 	WINGAME1("buzz1", "", "DBLY1.exe", "7c18c9a6af2694156bf09ed195c1ab09", 2201114, 702),
+
+	WINGAME1t("caenewnes", "", "Newnes.exe", "4b13711203bad90dadfd32c2e644a001", 25665802, 700),
 
 	WINGAME1_l("cookie", "", "CB1W.EXE",	 "91823501d9b3f9b9ced814101312fd11", 1977478, Common::JA_JPN, 700),
 	// Original filename was 'RODIK クッキーズ・バッスル'
