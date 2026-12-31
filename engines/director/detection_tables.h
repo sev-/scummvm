@@ -1015,6 +1015,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "griezelbus1",		"De Griezelbus 1" },
 	{ "kjoeties",			"Invasie van de Kjoeties" },
 	{ "klikker1", 			"Klikkerdeklik" },
+	{ "kookkeuken",			"Kijk op Keukens" },
 	{ "lannoo",				"Lannoo Nieuwe Media Demo" },
 	{ "lannoodummy",		"Lannoo Placeholder Dummy" },
 	{ "moordspel",			"Moordspel: Moord in Huize Huiver" },
@@ -1088,6 +1089,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "hansekapitan",		"Hanse Kapitän 1385" },
 	{ "hase",				"Mein Freund, der Hase" },
 	{ "hausundholz",		"Haus & Holz 1998" },
+	{ "howoge",				"Die Howoge stellt sich vor" },
 	{ "ichsehewas",			"Ich sehe was..." },
 	{ "informaticus",		"Informaticus" },
 	{ "janoschpanama",		"JANOSCH: Oh, wie schön ist Panama" },
@@ -1752,14 +1754,17 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "applestore",			"Apple Company Store" },
 	{ "aptesampler",		"APTE Product Sampler" },
 	{ "arcmedia",			"Arc Media Demos" },
+	{ "armageddonpreview",	"Armageddon: Interactive Preview" },
 	{ "aromeinteractive",	"Arome Interactive Sampler" },
 	{ "bestservice",		"Best Service Soundware Company Presentation" },  // from CD-ROM Now issue #7 '94
 	{ "blaster",			"Blaster Series Demo" },
 	{ "bpmc",				"Byron Preiss Multimedia Catalog" },
+	{ "catmawps",			"Caterpillar Mechanically Attached Wear Plate System" },
 	{ "cmc",				"Creative Multimedia Catalog" },
 	{ "compuserve",			"CompuServe Demo" },
 	{ "coreltour",			"Corel Product Tour" },
 	{ "cowlesepps",			"Cowles Comprehensive Estate Planning System" },
+	{ "cranklance",			"Crank: The Freelance Movie" },
 	{ "daedalusguide",		"The Official Guide to The Daedalus Encounter" },  // Companion Disc
 	{ "davidsonpp",			"Davidson Product Previews" },
 	{ "davidsonps",			"Davidson Product Sampler" },
@@ -1783,6 +1788,8 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "hoffman",			"H+a Collection" },
 	{ "holtza",				"Holtza: Ingeniería, fabricación y construcción en madera laminada" },
 	{ "housejam",			"HouseJam - An excerpt from Meet MediaBand" },
+	{ "hpideaguide",		"HP CD-Writer Great Idea Guide" },
+	{ "hpjetadmin",			"HP Web JetAdmin 3.0: Interactive Software Demonstration" },
 	{ "hptoolkit",			"HP CD-ROM Toolkit: HP LaserJet Small Office Solutions" },
 	{ "ilearn",				"I-Learn" },
 	{ "imagineers",			"The Imagineers" },
@@ -1796,6 +1803,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "jthomson",			"J. Thomson Colour Printers: From Disk to Delivery" },
 	{ "kidtools",			"Kid Tools Series Demo" },
 	{ "learningsystem",		"The Learning System" },
+	{ "lessonslead",		"Lessons in Leadership" },
 	{ "maxissampler",		"Maxis CD-ROM Sampler" },
 	{ "mcdonaldland",		"Mission to McDonaldland" },    // Promo game distributed by McDonald's fastfood chain (AU/NZ only)
 	{ "meccsampler",		"MECC Sampler" },
@@ -8473,6 +8481,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("holtza", "Windows 95", "HOLTZA95.EXE", "e4b34538cbfd2f0ee85ddefe5a10d7f3", 1410437, Common::ES_ESP, 501),
 	WINGAME1t_l("holtza", "Windows 3.1", "HOLTZA31.EXE", "9d5316c282bcc05b6de4658ea20427f3", 932275, Common::ES_ESP, 501),
 
+	WINGAME1t("hpjetadmin", "", "wjademo.exe", "8e40d9824e8a98b8f0a47910bd183e53", 2667919, 501),
+
 	MACGAME1("interactivegems", "", "Interactive Gems", "d0514d56eabc37b41a653ea7d2dc897a", 111177, 500),
 
 	WINGAME1t("jslearn", "1997 D5 Demo", "PREV16.EXE", "7856121c08f2ba652ab19dc9ed87a5fb", 948507, 500),
@@ -8772,6 +8782,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("anony", "", "Anony", "65063397536553c4f6ff2a6c07194bf7", 1845815, Common::JA_JPN, 602),
 	WINGAME1t_l("anony", "", "ANONY.EXE", "83a8b0577877f3ca90ef2df6e6e287ae", 2029722, Common::JA_JPN, 602),
 
+	MACGAME1("armageddonpreview", "", "Armageddon", "4ea19c8b2483a9ae71df8000cae1097d", 1032406, 602),
+	WINGAME1t("armageddonpreview", "", "PREVIEW.EXE", "6fc18bfe9d43125797c15516cf007f8a", 1703191, 600),
+
 	// TODO: unconfirmed version (TRAC #13310)
 	WINGAME1("arubavr", "", "Virtual Aruba.exe", "t:0524d0d370123c6ffc78442fb217bf8e", 2595642, 600),
 
@@ -8836,6 +8849,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2("casperadv", "", "Casper.exe", "t:bad431801fb440c49a98bd3ab5fb6c39", 1824319,
 							  "LSG.dxr",	"f:ec1cd0f8cdd1dd409ced038a88da1565", 2742700, 601),
 
+	MACGAME1("catmawps", "", "MAWPS", "904cb6465321d8e1d12d2a5a29612050", 1028029, 600),
+	WINGAME1t("catmawps", "Windows 95", "MAWPS32.EXE", "53cb30160051cace9ce4e047cbd8e41a", 1508569, 600),
+	WINGAME1t("catmawps", "Windows 3.1", "MAWPS16.EXE", "0b54019a6dbc42529b1ef7650f1d52d3", 1130519, 600),
+
 	// Earlier entries use Director 4
 	MACGAME1("catseyeview", "Vol. 4 v2.0", "Cat'sEyeView vol.4_v2.0", "55d01cca925752c170ac1e9c01d1f87e", 1032146, 601),
 	WINGAME1t("catseyeview", "Vol. 4 v2.0", "Cat'sEyeView vol.4_v2.0.exe", "1f1162726e10a6db5102a87999b68884", 7136677, 600),
@@ -8891,6 +8908,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 									 "stub32.dxr",  "f:c835559b5556665bc755350ec9bd8244",   47639, 650),
 
 	WINGAME1t("cowlesepps", "v8.0", "WELCOME.EXE", "3b78c2c20b2fddc8255befeefc9d7523", 10688379, 650),
+
+	MACGAME1("cranklance", "", "xn--CRANK. The Freelance Movie.-", "ded08f3077f7be268bf233f28d3dd3f0", 1031553, 650),
 
 	WINGAME1t_l("creativenursery", "", "Nursery.exe", "62db2ff1a11e43aeab99efd97620c398", 1798660, Common::ZH_CHN, 602),
 
@@ -9185,6 +9204,14 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("headhunters", "", "xn--HEADHUNTERSMAC CD-ova", "cda56f5a7f07ca777a9cb96af3712bad", 1031393, 650),
 
 	WINGAME1t_l("historia", "", "HISTORIA.EXE", "1c213a176ea0441a145ebf6f1f5b9f66", 1508366, Common::SV_SWE, 600),
+
+	WINGAME2t_l("howoge", "Windows 95", "START95.EXE", "4266f115707274a98f3855bcbb7645d3", 1703126,
+							   "START.EXE", "422f2c1b9db32191cb42acf85aa9941e", 1320798, Common::DE_DEU, 600),
+	WINGAME2t_l("howoge", "Windows 3.1", "START.EXE", "422f2c1b9db32191cb42acf85aa9941e", 1320798,
+							   "START95.EXE", "4266f115707274a98f3855bcbb7645d3", 1703126, Common::DE_DEU, 600),
+
+	WINGAME2t("hpideaguide", "Idea 2", "START.EXE", "64f43d31160478c27eab59ef5f2dde49", 1714144,
+							   "MAIN.DXR", "f1c04bd7ea1ee8446f285cbde6888497", 392366, 650),
 
 	WINGAME2t("hptoolkit", "", "start.exe", "2d1c5600183c6e935d12273f3176ccc6", 1514099,
 							   "toolkit.dir", "9a05f3982994142333c85565c06739ab", 11914006, 650),
@@ -10199,6 +10226,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2("leepipes", "", "Press Kit.exe", "c1a2e8b7e41fa204009324a9c7db1030", 7448796,
 							 "ss_fs.dxr",	  "b5f34c9b5222b64bda16b9c71bc14d62", 6451601, 700),
 
+	WINGAME1t("lessonslead", "", "LILCD.exe", "44a692a68ad2291a4f5c145d1a21f93b", 1438815, 700),
+
 	WINGAME2("littlebilly", "", "quest.exe", "t:73ca03e8a10e3266f20442ce50fd0311", 105118,
 								"Child.dxr", "t:57e4acc11a12a483541cfb69eb570810", 387835, 700),
 
@@ -10936,6 +10965,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("janoschverkehr", "", "Setup/WinRoot/JanoschVerkehr/verkehr.exe", "fa749c7798f69f4aa615d35b2b991348", 2294886, Common::DE_DEU, 851),
 
 	WINGAME1t("jsexplorers", "v1.0.1c", "Explorer/JSExplorers.exe", "211109b84746b3fd9b3d648800dee82a", 3187560, 800),
+
+	MACGAME1_l("kookkeuken", "", "KOK", "4ea5fc09f79eee6dded94dc40f303779", 194607, Common::NL_NLD, 800),
+	WINGAME1t_l("kookkeuken", "", "KOK.EXE", "7ebe2fe9bdf7126b48b0b1f0248d4451", 5046192, Common::NL_NLD, 800),
 
 	WINGAME1("pcformat", "PCF132 CD 02/02", "PCF132.exe", "e24d4bab978b1a5c2326d2c56cf4d781", 4722596, 800),
 
