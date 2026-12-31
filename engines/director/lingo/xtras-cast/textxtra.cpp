@@ -74,8 +74,11 @@ enum {
 	kXMEDSelections = 12,
 	kXMEDLinks = 0x128,
 	kXMEDLinkTargets = 0x129,
-	kXMEDEnd = 0xffff
+	kXMEDEnd = 0xfffe,		// Other data can follow
+	kXMEDSignature = 0xffff
 };
+
+const int kXMEDHeaderSize = 20;
 
 // The count of the numbers of a font, a style and a paragraph without tabs
 enum {
@@ -223,10 +226,13 @@ bool decodeXMED(const Common::Array<byte> &data, Document &document, Common::Cod
 	uint linkCount = 0;
 	Common::String text;
 
-	while (reader._end - reader._data >= 20) {
+	while (reader._end - reader._data >= kXMEDHeaderSize) {
+		const byte *start = reader._data;
 		const uint key = reader.readHex(4);
 		uint size = reader.readHex();
 		const uint count = reader.readHex();
+		if (key == kXMEDEnd || reader._data - start != kXMEDHeaderSize)
+			break;
 
 		// Director often writes the last record without its end, and ignores that
 		size = MIN<uint>(size, reader._end - reader._data);
@@ -387,13 +393,15 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 	Record none = { 0, 0, XMEDReader(nullptr, 0), Common::Array<byte>() };
 	Record oldFonts = none, oldStyles = none, oldParagraphs = none, oldDocument = none;
 	XMEDReader reader(original.data(), original.size());
-	while (reader._end - reader._data >= 20) {
+	while (reader._end - reader._data >= kXMEDHeaderSize) {
 		Record record = none;
 		const byte *start = reader._data;
 
 		record.key = reader.readHex(4);
 		const uint size = reader.readHex();
 		record.count = reader.readHex();
+		if (record.key == kXMEDEnd || reader._data - start != kXMEDHeaderSize)
+			break;
 
 		if (size > (uint)(reader._end - reader._data)) {
 			// Known ones are made anew
@@ -414,7 +422,7 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 			oldParagraphs = record;
 		else if (record.key == kXMEDDocument)
 			oldDocument = record;
-		else if (record.key > kXMEDFonts && record.key != kXMEDSelections && record.key != kXMEDLinks && record.key != kXMEDLinkTargets && record.key != kXMEDEnd)
+		else if (record.key > kXMEDFonts && record.key != kXMEDSelections && record.key != kXMEDLinks && record.key != kXMEDLinkTargets && record.key != kXMEDSignature)
 			records.push_back(record);
 	}
 
@@ -606,7 +614,7 @@ Common::Array<byte> encodeXMED(const Common::Array<byte> &original, const Docume
 	Common::Array<byte> data;
 	XMEDWriter signature;
 	signature.writeNumber(0x77aa);
-	signature.addRecord(data, kXMEDEnd, numbers[0]);
+	signature.addRecord(data, kXMEDSignature, numbers[0]);
 
 	for (int i = 0; i < 3; i++)
 		numbers[30 + i] = document.bgColor[i] * 0x101;
