@@ -4280,14 +4280,16 @@ Datum Lingo::getTheTime(int field) {
 }
 
 Datum Lingo::getTheDeskTopRectList() {
-	// Returns dimensions of each monitor
+	// Returns dimensions of each monitor, ours is usually only as large as the stage
+	Graphics::MacWindowManager *wm = g_director->getMacWindowManager();
+	const bool isWhole = g_director->_reportsWholeScreen;
 	Datum monitorSize;
 	monitorSize.type = RECT;
 	monitorSize.u.farr = new FArray;
 	monitorSize.u.farr->arr.push_back(0);
 	monitorSize.u.farr->arr.push_back(0);
-	monitorSize.u.farr->arr.push_back(g_director->getMacWindowManager()->getWidth());
-	monitorSize.u.farr->arr.push_back(g_director->getMacWindowManager()->getHeight());
+	monitorSize.u.farr->arr.push_back(isWhole ? g_director->_wmWidth : wm->getWidth());
+	monitorSize.u.farr->arr.push_back(isWhole ? g_director->_wmHeight : wm->getHeight());
 
 	Datum d;
 	d.type = ARRAY;

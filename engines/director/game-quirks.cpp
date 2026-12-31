@@ -284,6 +284,10 @@ static void quirkItalianDate() {
 	g_director->_hasItalianDate = true;
 }
 
+static void quirkReportWholeScreen() {
+	g_director->_reportsWholeScreen = true;
+}
+
 static void quirkLzone() {
 	SearchMan.addSubDirectoryMatching(g_director->_gameDataDir, "win_data", 0, 2);
 }
@@ -390,6 +394,9 @@ const struct Quirk {
 
 	{ "mcluhan", Common::kPlatformWindows, &quirkMcLuhanWin },
 	{ "mcluhan", Common::kPlatformMacintosh, &quirkMcLuhanMac },
+
+	// Its LINGO.INI wants a screen of 800x600 before the first movie with such a stage is loaded
+	{ "pokerommew", Common::kPlatformUnknown, &quirkReportWholeScreen },
 
 	// Star Trek titles install fonts into the system
 	{ "trektech", Common::kPlatformWindows, &quirkTrekTechWin },
