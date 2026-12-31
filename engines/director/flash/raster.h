@@ -59,6 +59,11 @@ inline Common::Point32 average(const Common::Point32 &a, const Common::Point32 &
 	return Common::Point32((a.x + b.x) >> 1, (a.y + b.y) >> 1);
 }
 
+struct ColorTransform;
+uint32 premultiply(uint32 color);
+uint32 blend(uint32 color, uint32 background);
+uint32 transformColor(uint32 color, const ColorTransform &colors);	// Of a premultiplied one
+
 struct ShapeSegment {
 	Common::Point32 from, control, to;
 	bool isLine;
@@ -83,6 +88,7 @@ void divide(const ShapeSegment &segment, ShapeSegment &first, ShapeSegment &seco
 // after each step, one pixel can depend on it
 struct Transform {
 	double xx = 1, xy = 0, yx = 0, yy = 1, dx = 0, dy = 0;
+	bool isFlash8 = false;	// It only rounds the sums. What comes after it does the same
 
 	Transform() {}
 	Transform(double newXX, double newYX, double newXY, double newYY) : xx(newXX), xy(newXY), yx(newYX), yy(newYY) {}
@@ -120,6 +126,7 @@ struct Bitmap {
 
 	uint32 getPixel(int x, int y, bool isClipped) const;
 	uint32 getSmoothPixel(const Common::Point32 &place, bool isClipped) const;	// Place has 16 bits of fraction
+	uint32 getMixedPixel(int placeX, int placeY, bool isClipped) const;	// Flash 8+, with 8 bits of fraction
 };
 
 // Draws shapes with their outlines in one go, so that no background shines through where they touch.
@@ -133,7 +140,6 @@ public:
 	uint addGradient(const Common::SWFFillStyle &style, const Transform &toPicture, const ColorTransform &colors);
 	uint addBitmap(const Bitmap &bitmap, const Common::SWFFillStyle &style, const Transform &toPicture, const ColorTransform &colors, bool isSmooth);
 	uint addMask();
-
 	// The next paints show only where this mask is. Each mask lies within the one that was set before it
 	void setMask(uint mask) { _mask = mask; }
 	uint getMask() const { return _mask; }
@@ -141,13 +147,18 @@ public:
 	// With one paint the shape has holes where it overlaps itself, else the edge is the border between them
 	void addEdge(const ShapeSegment &segment, uint paint, uint otherPaint = 0) { addEdge(segment, Edge(paint, otherPaint, 0)); }
 	void addGlyphEdge(const ShapeSegment &segment, uint paint) { addEdge(segment, Edge(paint, 0, 1)); }	// These overlap without holes
-	void addStroke(const ShapeCurve &curve, int width, uint paint);
+	void addStroke(const ShapeCurve &curve, int width, uint paint, const Common::SWFLineStyle &style = Common::SWFLineStyle());
 
 	// Tells if something covers this point, and starts again without paints
 	bool takeHit(int x, int y);
 
 	// The picture is ARGB. A transparent background gives it an alpha channel, without premultiplied colors
 	void draw(Graphics::Surface &picture, uint32 background);
+	int getWidth() const { return _width / _scale; }
+	int getHeight() const { return _edges.size() / _scale; }
+	int getScale() const { return _scale; }
+
+	bool _isFlash8 = false;	// Rounds some colors in another way
 
 private:
 	struct Edge {
@@ -177,6 +188,8 @@ private:
 		ColorTransform colors;	// Of the bitmap
 		bool isSmooth = false, isClipped = false;
 		Common::Array<uint32> ramp;
+		int spread = 0;
+		double focus = 0;
 		Common::Array<uint32> row;	// The colors of the pixels which were needed
 		Common::Array<int> rowNumbers;
 	};
@@ -186,29 +199,37 @@ private:
 	void addEdge(const ShapeSegment &segment, Edge edge, int depth = 0);
 	void addLine(const Common::Point32 &from, const Common::Point32 &to) { addEdge(makeSegment(from, from, to, true), _lineEdge); }
 	void addJoin(const Common::Point32 &from, const Common::Point32 &to, const Common::Point32 &center);
+	void addCorner(const ShapeSegment &first, bool isFirstEnd, const ShapeSegment &second, bool isSecondEnd, const Common::Point32 &center);
+	void addCap(const Common::Point32 &from, const Common::Point32 &to, const Common::Point32 &center, int cap);
 	void addSides(const Common::Point32 &center, const Common::Point32 &nextCenter, const ShapeSegment &left, const ShapeSegment &right);
 	void strokeThick(const ShapeSegment &segment, int depth = 0);
 	void strokeThin(const ShapeSegment &segment, int depth = 0);
 
 	uint addPaint(const Paint &paint);
 	Transform getInverse(const Transform &toPicture, const Common::SWFMatrix &matrix, int steps) const;
+	Transform getExactInverse(const Transform &toPicture, const Transform &fill) const;
 	static uint32 getBitmapColor(const Paint &paint, const Common::Point32 &place);
 	void togglePaint(uint index, int direction);
 	bool isMasked(const Paint &paint) const;
 	uint32 getColor(Paint &paint, int x, int y, int first) const;	// First is where this part of the row begins
 	static void getSides(const Paint &paint, const Common::Point32 &place, int &sideX, int &sideY);
 	void addSpan(int left, int right, int y, Common::Array<uint32> &sums);
+	void addRow(int y, int width, Common::Array<uint32> &sums);
 
 	int _width, _scale;
 	Common::Array<Common::Array<Edge> > _edges;	// For each row
 	Common::Array<Paint> _paints;
 	Common::Array<uint> _active;	// The paints at the current place, the top one first
 	uint _mask = 0;
+	uint32 _background = 0;		// Behind the picture, if it is opaque
 
 	Edge _lineEdge = Edge(0, 0, 1);
 	int _thickness = 0;
+	int _join = 0;
+	double _miterLimit = 0;
 	bool _isStarted = false;
-	Common::Point32 _start, _startLeft, _startRight, _last, _lastLeft, _lastRight;
+	Common::Point32 _start, _last;
+	ShapeSegment _startLeft, _startRight, _lastLeft, _lastRight;
 };
 
 } // End of namespace Flash

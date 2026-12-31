@@ -243,6 +243,7 @@ public:
 
 	uint32 _size = 0;			// Without compression
 	byte _version = 0;
+	bool isFlash8() const;	// Whether the features of version 8 count, older Directors play these movies as before
 	Common::Rect32 _rect;		// In twips
 	double _frameRate = 0;
 	int _frameCount = 0;		// As the header says

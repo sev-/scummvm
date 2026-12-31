@@ -1201,7 +1201,9 @@ int Player::getTabWeight(const Clip &clip) const {
 
 Common::Rect32 Player::getClipBounds(const Clip &clip, const Transform &transform) const {
 	Bounds bounds;
-	bounds.add(clip, transform);
+	Transform place = transform;
+	place.isFlash8 = _movie->isFlash8();
+	bounds.add(clip, place);
 	return bounds.rect;
 }
 
@@ -1370,6 +1372,8 @@ static double mixFactors(double from, double to, uint16 ratio) {
 static Common::SWFFillStyle mixFills(const Common::SWFFillStyle &from, const Common::SWFFillStyle &to, uint16 ratio) {
 	Common::SWFFillStyle style = from;
 	style.color = mixColors(from.color, to.color, ratio);
+	style.focus = mixFactors(from.focus, to.focus, ratio);
+
 	for (uint i = 0; i < style.stops.size(); i++) {
 		style.stops[i].ratio = from.stops[i].ratio + multiplyFixed(to.stops[i].ratio - from.stops[i].ratio, ratio);
 		style.stops[i].color = mixColors(from.stops[i].color, to.stops[i].color, ratio);
@@ -1393,8 +1397,20 @@ uint Player::addFill(Raster &raster, const Common::SWFFillStyle &style, const Tr
 		return raster.addGradient(style, transform, colors);
 	const Bitmap *bitmap = style.isBitmap() ? _movie->findBitmap(style.bitmapId) : nullptr;
 	if (bitmap)
-		return raster.addBitmap(*bitmap, style, transform, colors, _movie->_frames.size() == 1);	// Others have no time for it
+		return raster.addBitmap(*bitmap, style, transform, colors, _movie->_frames.size() == 1 || raster._isFlash8);	// Others have no time for it
+
 	return raster.addColor(style.isBitmap() ? 0xffff0000 : colors.apply(style.color));	// The original shows missing ones in red
+}
+
+// Some lines keep their width in one or both directions
+static int getThickness(const Transform &transform, const Transform &view, int flags, int width) {
+	const bool isFixedX = flags & Common::SWFLineStyle::kNoHorizontalScale, isFixedY = flags & Common::SWFLineStyle::kNoVerticalScale;
+	if (isFixedX && isFixedY)
+		return view.getThickness(width);
+	if (!isFixedX && !isFixedY)
+		return transform.getThickness(width);
+	const double scale = isFixedX ? hypot(transform.xy, transform.yy) : hypot(transform.xx, transform.yx);
+	return Transform(scale, 0, 0, scale).getThickness(width);
 }
 
 void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Common::SWFShape *endShape, uint16 ratio, const Transform &transform, const ColorTransform &colors, uint mask) {
@@ -1417,9 +1433,11 @@ void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Comm
 
 		for (uint i = 0; i < layer.lines.size(); i++) {
 			const Common::SWFLineStyle &from = layer.lines[i], &to = endShape ? endShape->layers[0].lines[i] : from;
-			widths.push_back(transform.getThickness(from.width + multiplyFixed(to.width - from.width, ratio)));
+			const int width = from.width + multiplyFixed(to.width - from.width, ratio);
+			const int fixed = Common::SWFLineStyle::kNoHorizontalScale | Common::SWFLineStyle::kNoVerticalScale;
+			widths.push_back(endShape && (from.flags & fixed) == fixed ? _view.getThickness(width * 5 / 4) : getThickness(transform, _view, from.flags, width));	// Such lines are too thick in the original
 			const bool isShown = !mask && (!endShape || widths.back());
-			lines.push_back(isShown ? raster.addColor(colors.apply(mixColors(from.color, to.color, ratio))) : 0);
+			lines.push_back(!isShown ? 0 : from.hasFill ? addFill(raster, endShape ? mixFills(from.fill, to.fill, ratio) : from.fill, transform, colors) : raster.addColor(colors.apply(mixColors(from.color, to.color, ratio))));
 		}
 
 		ShapeCurve stroke;
@@ -1427,7 +1445,7 @@ void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Comm
 		Common::Point32 strokeEnd;
 		for (auto &path : layer.paths) {
 			if (stroke.size() && (path.line != strokeLine || path.from != strokeEnd)) {
-				raster.addStroke(stroke, widths[strokeLine], lines[strokeLine]);
+				raster.addStroke(stroke, widths[strokeLine], lines[strokeLine], layer.lines[strokeLine - 1]);
 				stroke.clear();
 			}
 
@@ -1435,7 +1453,8 @@ void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Comm
 			const uint fill0 = path.fill0 < fills.size() ? fills[path.fill0] : 0, fill1 = path.fill1 < fills.size() ? fills[path.fill1] : 0;
 			Common::Point32 from = path.from;
 			for (auto &edge : path.edges) {
-				ShapeSegment segment = transform.apply(makeSegment(from, edge.control, edge.to, !edge.isCurve));
+				const ShapeSegment source = makeSegment(from, edge.control, edge.to, !edge.isCurve);
+				ShapeSegment segment = transform.apply(source);
 				if (edges < ends.size()) {
 					const ShapeSegment &end = ends[edges++];
 					segment = makeSegment(mixPoints(segment.from, end.from, ratio), mixPoints(segment.control, end.control, ratio),
@@ -1453,7 +1472,7 @@ void Player::drawShape(Raster &raster, const Common::SWFShape &shape, const Comm
 		}
 
 		if (stroke.size())
-			raster.addStroke(stroke, widths[strokeLine], lines[strokeLine]);
+			raster.addStroke(stroke, widths[strokeLine], lines[strokeLine], layer.lines[strokeLine - 1]);
 	}
 }
 
@@ -1701,7 +1720,8 @@ bool Player::isHit(Raster &raster, const Transform &transform, int x, int y) {
 
 void Player::draw(Raster &raster, const Transform &transform, const ColorTransform &colors) {
 	_view = transform;
-	drawClip(raster, *_main, transform, colors);
+	_view.isFlash8 = raster._isFlash8;
+	drawClip(raster, *_main, _view, colors);
 }
 
 } // End of namespace Flash

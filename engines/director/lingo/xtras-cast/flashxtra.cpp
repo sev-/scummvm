@@ -1126,6 +1126,8 @@ Graphics::Surface *FlashCastMember::render(Flash::Player &player, const ShapeVie
 	Graphics::Surface *picture = new Graphics::Surface();
 	picture->create(view.width, view.height, Graphics::PixelFormat::createFormatRGBA32());
 	Flash::Raster raster(view.width, view.height, view.points);
+	raster._isFlash8 = _movie->isFlash8();
+
 	player.draw(raster, ShapeTransform(view, _movie->_rect, view.points, 1), getColors(view));
 	// Texts which can be changed have no transparent colors
 	raster.draw(*picture, view.isTransparent && !player.hasEditText() ? 0 : _movie->_backgroundColor);

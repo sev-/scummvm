@@ -178,6 +178,19 @@ uint32 Bitmap::getSmoothPixel(const Common::Point32 &place, bool isClipped) cons
 	return (low >> 3 & 0xff00ff) | (high << 5 & 0xff00ff00);
 }
 
+uint32 Bitmap::getMixedPixel(int placeX, int placeY, bool isClipped) const {
+	const int x = placeX >> 8, y = placeY >> 8, partX = placeX & 255, partY = placeY & 255;
+	const uint32 parts[4] = { uint32(256 - partX) * (256 - partY), uint32(partX) * (256 - partY), uint32(256 - partX) * partY, uint32(partX) * partY };
+	uint32 sums[4] = {};
+	for (int i = 0; i < 4; i++) {
+		const uint32 color = parts[i] ? getPixel(x + (i & 1), y + (i >> 1), isClipped) : 0;
+		for (int j = 0; j < 4; j++)
+			sums[j] += (color >> (j * 8) & 0xff) * parts[i];
+	}
+
+	return (sums[3] >> 16) << 24 | (sums[2] >> 16) << 16 | (sums[1] >> 8 & 0xff00) | sums[0] >> 16;
+}
+
 } // End of namespace Flash
 
 } // End of namespace Director

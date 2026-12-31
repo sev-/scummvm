@@ -28,6 +28,10 @@ namespace Director {
 
 namespace Flash {
 
+static double addRounded(double a, double b, bool isLate) {
+	return isLate ? Transform::roundTo(a + b, 1) : Transform::roundTo(a, 1) + Transform::roundTo(b, 1);
+}
+
 void Transform::concat(Transform next) {
 	next.xx = roundTo(next.xx);
 	next.xy = roundTo(next.xy);
@@ -39,13 +43,14 @@ void Transform::concat(Transform next) {
 	xy = roundTo(old.xy * next.xx) + roundTo(old.yy * next.xy);
 	yx = roundTo(old.xx * next.yx) + roundTo(old.yx * next.yy);
 	yy = roundTo(old.xy * next.yx) + roundTo(old.yy * next.yy);
-	dx = roundTo(old.dx * next.xx, 1) + roundTo(old.dy * next.xy, 1) + next.dx;
-	dy = roundTo(old.dx * next.yx, 1) + roundTo(old.dy * next.yy, 1) + next.dy;
+
+	isFlash8 |= next.isFlash8;
+	dx = addRounded(old.dx * next.xx, old.dy * next.xy, isFlash8) + next.dx;
+	dy = addRounded(old.dx * next.yx, old.dy * next.yy, isFlash8) + next.dy;
 }
 
 Common::Point32 Transform::apply(const Common::Point32 &point, int limit) const {
-	return Common::Point32(limitPlace(roundTo(xx * point.x, 1) + roundTo(xy * point.y, 1) + dx, limit),
-		limitPlace(roundTo(yx * point.x, 1) + roundTo(yy * point.y, 1) + dy, limit));
+	return Common::Point32(limitPlace(addRounded(xx * point.x, xy * point.y, isFlash8) + dx, limit), limitPlace(addRounded(yx * point.x, yy * point.y, isFlash8) + dy, limit));
 }
 
 int Transform::getThickness(int width) const {
@@ -85,16 +90,28 @@ uint32 ColorTransform::apply(uint32 color) const {
 	return result;
 }
 
-static uint32 premultiply(uint32 color) {
+uint32 premultiply(uint32 color) {
 	const uint32 alpha = color >> 24;
 	if (alpha == 255)
 		return color;
 	return alpha << 24 | (((color & 0xff00ff) * (alpha + 1) >> 8) & 0xff00ff) | (((color & 0xff00) * (alpha + 1) >> 8) & 0xff00);
 }
 
-static uint32 blend(uint32 color, uint32 background) {
+uint32 blend(uint32 color, uint32 background) {
 	const uint32 part = 256 - (color >> 24);
 	return color + (((background & 0xff00ff) * part >> 8) & 0xff00ff) + (((background >> 8 & 0xff00ff) * part) & 0xff00ff00);
+}
+
+uint32 transformColor(uint32 color, const ColorTransform &colors) {
+	const uint32 alpha = color >> 24;
+	if (colors.isIdentity() || !alpha)
+		return color;
+
+	const uint32 factor = 256 * 255 / alpha;
+	uint32 plain = alpha;
+	for (int shift = 16; shift >= 0; shift -= 8)
+		plain = plain << 8 | MIN<uint32>((color >> shift & 0xff) * factor >> 8, 255);
+	return premultiply(colors.apply(plain));
 }
 
 int fastDistance(const Common::Point32 &a, const Common::Point32 &b) {
@@ -238,6 +255,51 @@ void Raster::addJoin(const Common::Point32 &from, const Common::Point32 &to, con
 	addLine(from, to);
 }
 
+// Where two sides of a line meet, with one end of each. Only the outer sides have a gap to fill
+void Raster::addCorner(const ShapeSegment &first, bool isFirstEnd, const ShapeSegment &second, bool isSecondEnd, const Common::Point32 &center) {
+	const Common::Point32 &from = isFirstEnd ? first.to : first.from, &to = isSecondEnd ? second.to : second.from;
+	if (!_join) {
+		addJoin(from, to, center);
+		return;
+	}
+
+	const double x1 = from.x - center.x, y1 = from.y - center.y, x2 = to.x - center.x, y2 = to.y - center.y;
+	const Common::Point32 far1 = isFirstEnd ? first.from : first.to, far2 = isSecondEnd ? second.from : second.to;
+	const Common::Point32 way1 = from - (first.isLine || first.control == from ? far1 : first.control), way2 = to - (second.isLine || second.control == to ? far2 : second.control);
+	const double turn = (double)way1.x * way2.y - (double)way1.y * way2.x;
+	if (_join != 2 || !turn || x1 * y2 - y1 * x2 >= 0) {
+		addLine(from, to);
+		return;
+	}
+
+	// A tip which is longer than its limit is cut
+	const double part = ((double)(to.x - from.x) * way2.y - (double)(to.y - from.y) * way2.x) / turn;
+	const double tipX = from.x + way1.x * part, tipY = from.y + way1.y * part, length = hypot(tipX - center.x, tipY - center.y);
+	auto cut = [&](const Common::Point32 &point) {
+		const double height = length ? ((point.x - center.x) * (tipX - center.x) + (point.y - center.y) * (tipY - center.y)) / length : 0;
+		const double rest = length > height ? CLIP((_miterLimit * _thickness / 2 - height) / (length - height), 0.0, 1.0) : 0;
+		return Common::Point32((int)round(point.x + (tipX - point.x) * rest), (int)round(point.y + (tipY - point.y) * rest));
+	};
+
+	const Common::Point32 cut1 = cut(from), cut2 = cut(to);
+	addLine(from, cut1);
+	addLine(cut1, cut2);
+	addLine(cut2, to);
+}
+
+// 0 is a round one, 1 none and 2 half a square
+void Raster::addCap(const Common::Point32 &from, const Common::Point32 &to, const Common::Point32 &center, int cap) {
+	if (!cap) {
+		addJoin(from, to, center);
+		return;
+	}
+
+	const Common::Point32 offset = cap == 2 ? Common::Point32((from.y - to.y) / 2, (to.x - from.x) / 2) : Common::Point32();
+	addLine(from, from + offset);
+	addLine(from + offset, to + offset);
+	addLine(to + offset, to);
+}
+
 void Raster::addSides(const Common::Point32 &center, const Common::Point32 &nextCenter, const ShapeSegment &left, const ShapeSegment &right) {
 	addEdge(makeSegment(left.to, left.control, left.from, left.isLine), _lineEdge);
 	addEdge(right, _lineEdge);
@@ -245,16 +307,16 @@ void Raster::addSides(const Common::Point32 &center, const Common::Point32 &next
 	if (!_isStarted) {
 		_isStarted = true;
 		_start = center;
-		_startLeft = left.from;
-		_startRight = right.from;
+		_startLeft = left;
+		_startRight = right;
 	} else {
-		addJoin(left.from, _lastLeft, _last);
-		addJoin(_lastRight, right.from, _last);
+		addCorner(left, false, _lastLeft, true, _last);
+		addCorner(_lastRight, true, right, false, _last);
 	}
 
 	_last = nextCenter;
-	_lastLeft = left.to;
-	_lastRight = right.to;
+	_lastLeft = left;
+	_lastRight = right;
 }
 
 static int getLength(const Common::Point32 &vector) {
@@ -262,9 +324,9 @@ static int getLength(const Common::Point32 &vector) {
 }
 
 // To the left of a line, with the given length
-static Common::Point32 getNormal(const Common::Point32 &from, const Common::Point32 &to, int length) {
+static Common::Point32 getNormal(const Common::Point32 &from, const Common::Point32 &to, int length, bool isFlash8) {
 	const Common::Point32 normal(to.y - from.y, from.x - to.x);
-	const int factor = divideFixed(length, getLength(normal));
+	const int factor = isFlash8 ? (int)round(length * 65536.0 / MAX(hypot(normal.x, normal.y), 1.0)) : divideFixed(length, getLength(normal));
 	return Common::Point32(multiplyFixed(normal.x, factor), multiplyFixed(normal.y, factor));
 }
 
@@ -292,8 +354,8 @@ void Raster::strokeThick(const ShapeSegment &segment, int depth) {
 	const Common::Point32 &from = segment.from, &to = segment.to;
 	const Common::Point32 control1 = segment.control == from ? to : segment.control;
 	const Common::Point32 control2 = segment.control == to ? from : segment.control;
-	const Common::Point32 normal1 = getNormal(from, control1, _thickness / 2);
-	const Common::Point32 normal2 = segment.isLine ? normal1 : getNormal(control2, to, _thickness / 2);
+	const Common::Point32 normal1 = getNormal(from, control1, _thickness / 2, _isFlash8);
+	const Common::Point32 normal2 = segment.isLine ? normal1 : getNormal(control2, to, _thickness / 2, _isFlash8);
 	addSides(from, to, moveCurve(segment, from + normal1, to + normal2), moveCurve(segment, from - normal1, to - normal2));
 }
 
@@ -335,9 +397,13 @@ void Raster::strokeThin(const ShapeSegment &segment, int depth) {
 	addSides(from, to, sides[0], sides[1]);
 }
 
-void Raster::addStroke(const ShapeCurve &curve, int width, uint paint) {
+void Raster::addStroke(const ShapeCurve &curve, int width, uint paint, const Common::SWFLineStyle &style) {
+	_join = style.join;
+	_miterLimit = style.miterLimit;
 	_lineEdge.paints[0] = paint;
-	_thickness = MAX(width, _scale);
+
+	const bool isHinted = style.flags & Common::SWFLineStyle::kPixelHinting;
+	_thickness = MAX(isHinted ? (width + _scale / 4) / _scale * _scale : width, _scale);
 	_isStarted = false;
 
 	for (auto &it : curve) {
@@ -350,7 +416,15 @@ void Raster::addStroke(const ShapeCurve &curve, int width, uint paint) {
 		}
 
 		ShapeSegment segment = it;
-		if (_scale == 4 && it.isLine && (_thickness == 4 || _thickness == 8 || _thickness == 12)) {
+		if (isHinted) {
+			// Everything lies on whole pixels
+			const int offset = _thickness / _scale % 2 ? 0 : _scale / 2, middle = _scale / 2 - offset;
+			auto snap = [&](const Common::Point32 &point) {
+				return Common::Point32(((point.x + offset) & ~(_scale - 1)) + middle, ((point.y + offset) & ~(_scale - 1)) + middle);
+			};
+
+			segment = makeSegment(snap(it.from), snap(it.control), snap(it.to), it.isLine);
+		} else if (_scale == 4 && it.isLine && (_thickness == 4 || _thickness == 8 || _thickness == 12)) {
 			// Horizontal and vertical lines lie on whole pixels
 			const int offset = _thickness == 8 ? 2 : 0, middle = _thickness == 8 ? 0 : 2;
 			if (it.from.x == it.to.x && ABS(it.from.y - it.to.y) > 12)
@@ -362,11 +436,12 @@ void Raster::addStroke(const ShapeCurve &curve, int width, uint paint) {
 		strokeThick(segment);
 	}
 
-	if (_isStarted) {
-		// The open ends are round
-		const bool isClosed = _start == _last;
-		addJoin(_startLeft, isClosed ? _lastLeft : _startRight, _start);
-		addJoin(_lastRight, isClosed ? _startRight : _lastLeft, _last);
+	if (_isStarted && _start == _last && !(style.flags & Common::SWFLineStyle::kNoClose)) {
+		addCorner(_startLeft, false, _lastLeft, true, _start);
+		addCorner(_lastRight, true, _startRight, false, _last);
+	} else if (_isStarted) {
+		addCap(_startLeft.from, _startRight.from, _start, style.startCap);
+		addCap(_lastRight.to, _lastLeft.to, _last, style.endCap);
 	}
 }
 
@@ -389,9 +464,15 @@ uint Raster::addBitmap(const Bitmap &bitmap, const Common::SWFFillStyle &style, 
 	paint.bitmap = &bitmap;
 	paint.colors = colors;
 	paint.isOpaque = !bitmap.hasAlpha && colors.factors[0] >= 256 && colors.sums[0] >= 0;
-	paint.toPaint = getInverse(toPicture, style.matrix, 65536);
 	paint.isClipped = style.type & 1;
 
+	if (_isFlash8) {
+		paint.toPaint = getExactInverse(toPicture, style.matrix);
+		paint.isSmooth = isSmooth && !(style.type & 2);
+		return addPaint(paint);
+	}
+
+	paint.toPaint = getInverse(toPicture, style.matrix, 65536);
 	// Only the width counts for that
 	const int scaleX = (int)(paint.toPaint.xx * 65536), skew = (int)(paint.toPaint.yx * 65536);
 	const bool isPlain = ((ABS(scaleX) + 0xf) & ~0x1f) == 65536 && !skew && !paint.toPaint.xy;
@@ -418,13 +499,48 @@ Transform Raster::getInverse(const Transform &toPicture, const Common::SWFMatrix
 	return fill.getInverse();
 }
 
+// The same for gradients, without rounding
+Transform Raster::getExactInverse(const Transform &toPicture, const Transform &fill) const {
+	const Transform &outer = toPicture;
+	const double part = 1.0 / _scale;
+	const double xx = (fill.xx * outer.xx + fill.yx * outer.xy) * part, xy = (fill.xy * outer.xx + fill.yy * outer.xy) * part;
+	const double yx = (fill.xx * outer.yx + fill.yx * outer.yy) * part, yy = (fill.xy * outer.yx + fill.yy * outer.yy) * part;
+	const double dx = (fill.dx * outer.xx + fill.dy * outer.xy + outer.dx) * part, dy = (fill.dx * outer.yx + fill.dy * outer.yy + outer.dy) * part;
+	const double size = xx * yy - xy * yx;
+	if (!size)
+		return Transform();
+
+	Transform result(yy / size, -yx / size, -xy / size, xx / size);
+	result.dx = -(result.xx * dx + result.xy * dy);
+	result.dy = -(result.yx * dx + result.yy * dy);
+
+	return result;
+}
+
+// As sRGB defines it
+static double getLight(double share) {
+	return share <= 0.04045 ? share / 12.92 : pow((share + 0.055) / 1.055, 2.4);
+}
+
+// Between two colors of a gradient. Linear ones are mixed by their light
+static int mixChannel(int from, int to, int part, int whole, bool isLinear) {
+	if (!isLinear)
+		return ((whole - part) * from + part * to) / whole;
+	const int light = ((whole - part) * (int)(getLight(from / 255.0) * 255) + part * (int)(getLight(to / 255.0) * 255)) / whole;
+	const double share = light / 255.0;
+	const int mixed = (int)((share <= 0.0031308 ? share * 12.92 : 1.055 * pow(share, 1 / 2.4) - 0.055) * 255 + 1e-6);
+	return mixed;
+}
+
 uint Raster::addGradient(const Common::SWFFillStyle &style, const Transform &toPicture, const ColorTransform &colors) {
 	Paint paint;
 	if (style.stops.empty())
 		return addPaint(paint);
 
 	paint.type = style.type == Common::SWFFillStyle::kLinearGradient ? Paint::kLinearGradient : Paint::kRadialGradient;
-	paint.toPaint = getInverse(toPicture, style.matrix, 256);
+	paint.spread = style.spread;
+	paint.focus = style.type == Common::SWFFillStyle::kFocalGradient ? CLIP(style.focus, -0.98, 0.98) : 0;
+	paint.toPaint = _isFlash8 ? getExactInverse(toPicture, style.matrix) : getInverse(toPicture, style.matrix, 256);
 
 	paint.isOpaque = true;
 	uint next = 1;
@@ -444,10 +560,12 @@ uint Raster::addGradient(const Common::SWFFillStyle &style, const Transform &toP
 		}
 
 		uint32 color = fromColor;
-		if (to > from) {
+		if (to > from || style.isLinearRGB) {
 			color = 0;
 			for (int shift = 24; shift >= 0; shift -= 8)
-				color |= (((to - i) * (int)(fromColor >> shift & 0xff) + (i - from) * (int)(toColor >> shift & 0xff)) / (to - from) & 0xff) << shift;
+				color |= (mixChannel(fromColor >> shift & 0xff, toColor >> shift & 0xff, i - from, MAX(to - from, 1), style.isLinearRGB && shift < 24) & 0xff) << shift;
+			if (style.isLinearRGB)		// The original does not reach 255, except for red
+				color = (color & 0xffff0000) | MIN<uint32>(color & 0xff00, 0xfe00) | MIN<uint32>(color & 0xff, 0xfe);
 		}
 
 		paint.isOpaque &= color >> 24 == 255;
@@ -459,18 +577,7 @@ uint Raster::addGradient(const Common::SWFFillStyle &style, const Transform &toP
 
 uint32 Raster::getBitmapColor(const Paint &paint, const Common::Point32 &place) {
 	uint32 color = paint.isSmooth ? paint.bitmap->getSmoothPixel(place, paint.isClipped) : paint.bitmap->getPixel(place.x >> 16, place.y >> 16, paint.isClipped);
-	const uint32 alpha = color >> 24;
-	if (paint.colors.isIdentity() || !alpha)
-		return color;
-	if (paint.isOpaque)
-		return paint.colors.apply(color);
-
-	const uint32 factor = 256 * 255 / alpha;
-	uint32 plain = alpha;
-	for (int shift = 16; shift >= 0; shift -= 8)
-		plain = plain << 8 | MIN<uint32>((color >> shift & 0xff) * factor >> 8, 255);
-
-	return premultiply(paint.colors.apply(plain));
+	return paint.isOpaque ? paint.colors.apply(color) : transformColor(color, paint.colors);
 }
 
 // 1 behind the bitmap in this direction, -1 elsewhere outside, or 0
@@ -495,6 +602,50 @@ uint32 Raster::getColor(Paint &paint, int x, int y, int first) const {
 
 	if (paint.rowNumbers[x] == y)
 		return paint.row[x];
+
+	if (_isFlash8 && paint.type != Paint::kBitmap) {
+		// The original is a bit ahead when the colors go on outside
+		const bool isAhead = paint.spread;
+		const double pointX = x + (isAhead ? 0.1175 : 0), pointY = y + (isAhead ? 0.089 : 0);
+		const double gradientX = paint.toPaint.xx * pointX + paint.toPaint.xy * pointY + paint.toPaint.dx + 1, gradientY = paint.toPaint.yx * pointX + paint.toPaint.yy * pointY + paint.toPaint.dy + 1;
+		double place;
+		if (paint.type == Paint::kLinearGradient) {
+			place = gradientX / 128 + 128;
+		} else if (!paint.focus) {
+			place = hypot(gradientX, gradientY) / 64;
+		} else {
+			// How far it is on the way from the focus to the circle
+			const double radius = 1 << 14, focusX = gradientX - paint.focus * radius, height = paint.focus * gradientY, square = focusX * focusX + gradientY * gradientY;
+			const double way = sqrt(MAX(square - height * height, 0.0)) - paint.focus * focusX;
+			place = way > 0 ? MIN(square / way, 1e6) / 64 : focusX || gradientY ? 1e6 : 0;
+		}
+
+		int index = (int)floor(CLIP(place, -1e6, 1e6));
+		if (paint.spread == 1)
+			index = index & 256 ? ~index & 255 : index & 255;
+		else if (paint.spread == 2)
+			index &= 255;
+
+		paint.rowNumbers[x] = y;
+
+		return paint.row[x] = paint.ramp[CLIP(index, 0, 256)];
+	}
+
+	if (_isFlash8) {
+		// The middle of the pixel decides, but it moves if that lies askew in the bitmap: half of its size
+		// is counted from the corner of the area which it covers there.
+		// The place is known by parts of 256, a bit less counts as a whole one
+		const Transform &matrix = paint.toPaint;
+		const double pointX = x + 0.5, pointY = y + 0.5, middle = paint.isSmooth ? 0.5 : 0;
+		const double moveX = (hypot(matrix.xx, matrix.xy) - fabs(matrix.xx) - fabs(matrix.xy)) / 2, moveY = (hypot(matrix.yx, matrix.yy) - fabs(matrix.yx) - fabs(matrix.yy)) / 2;
+		const int limit = 1 << 22;
+		const int placeX = limitPlace(floor((matrix.xx * pointX + matrix.xy * pointY + matrix.dx + moveX - middle) * 256 + 0.25), limit);
+		const int placeY = limitPlace(floor((matrix.yx * pointX + matrix.yy * pointY + matrix.dy + moveY - middle) * 256 + 0.25), limit);
+		paint.rowNumbers[x] = y;
+
+		uint32 color = paint.isSmooth ? paint.bitmap->getMixedPixel(placeX, placeY, paint.isClipped) : paint.bitmap->getPixel(placeX >> 8, placeY >> 8, paint.isClipped);
+		return paint.row[x] = paint.isOpaque ? paint.colors.apply(color) : transformColor(color, paint.colors);
+	}
 
 	const int shift = paint.type == Paint::kBitmap ? 16 : 8;
 	Common::Point32 place = paint.toPaint.apply(Common::Point32(x << shift, y << shift), 0x7fffffff);
@@ -565,8 +716,8 @@ void Raster::addSpan(int left, int right, int y, Common::Array<uint32> &sums) {
 	for (int x = left; x < right;) {
 		const int pixel = x / _scale, end = MIN((pixel + 1) * _scale, right);
 		if (!isKnown || !isPlain) {
-			color = getColor(*stack.back(), pixel, y, left / _scale);
-			for (int i = (int)stack.size() - 2; i >= 0; i--)
+			color = _isFlash8 ? _background : 0;
+			for (int i = (int)stack.size() - 1; i >= 0; i--)
 				color = blend(getColor(*stack[i], pixel, y, left / _scale), color);
 			isKnown = true;
 		}
@@ -595,42 +746,59 @@ bool Raster::takeHit(int x, int y) {
 	return isHit;
 }
 
-void Raster::draw(Graphics::Surface &picture, uint32 background) {
-	const bool isTransparent = background >> 24 != 255;
-	const int width = MIN<int>(picture.w, _width / _scale), height = MIN<int>(picture.h, _edges.size() / _scale), points = _scale * _scale;
-	Common::Array<uint32> sums;
-	for (int y = 0; y < height; y++) {
-		sums.clear();
-		sums.resize(width * 4);
+void Raster::addRow(int y, int width, Common::Array<uint32> &sums) {
+	sums.clear();
+	sums.resize(width * 4);
 
-		for (int part = 0; part < _scale; part++) {
-			Common::Array<Edge> &edges = _edges[y * _scale + part];
-			Common::sort(edges.begin(), edges.end(), isLeft);
+	for (int part = 0; part < _scale; part++) {
+		Common::Array<Edge> &edges = _edges[y * _scale + part];
+		Common::sort(edges.begin(), edges.end(), isLeft);
 
-			int left = 0;
-			for (const Edge &edge : edges) {
-				const int right = MIN(edge.x, width * _scale);
-				if (right > left) {
-					addSpan(left, right, y, sums);
-					left = right;
-				}
-
-				for (int i = 0; i < 2; i++)
-					if (edge.paints[i])
-						togglePaint(edge.paints[i], edge.direction);
+		int left = 0;
+		for (const Edge &edge : edges) {
+			const int right = MIN(edge.x, width * _scale);
+			if (right > left) {
+				addSpan(left, right, y, sums);
+				left = right;
 			}
 
-			// Damaged shapes can be open
-			for (uint i = 0; i < _active.size(); i++)
-				_paints[_active[i]].visible = 0;
-			_active.clear();
+			for (int i = 0; i < 2; i++)
+				if (edge.paints[i])
+					togglePaint(edge.paints[i], edge.direction);
 		}
+
+		// Damaged shapes can be open
+		for (uint i = 0; i < _active.size(); i++)
+			_paints[_active[i]].visible = 0;
+		_active.clear();
+	}
+}
+
+void Raster::draw(Graphics::Surface &picture, uint32 background) {
+	const bool isTransparent = background >> 24 != 255;
+	const int width = MIN<int>(picture.w, getWidth()), height = MIN<int>(picture.h, getHeight()), points = _scale * _scale;
+	_background = isTransparent ? 0 : background;
+	Common::Array<uint32> sums;
+	for (int y = 0; y < height; y++) {
+		addRow(y, width, sums);
 
 		for (int x = 0; x < width; x++) {
 			const uint32 *sum = &sums[x * 4];
 			uint32 color = (sum[0] / points) << 24 | (sum[1] / points) << 16 | (sum[2] / points) << 8 | sum[3] / points;
-			if (!isTransparent) {
+			if (!isTransparent && _isFlash8) {
+				// Each point which is covered has the background in it already
+				const uint32 rest = points - sum[0] / 255;
+				color = 0xff000000;
+				for (int i = 1; i < 4; i++)
+					color |= ((sum[i] + rest * (background >> (24 - i * 8) & 0xff)) / points) << (24 - i * 8);
+			} else if (!isTransparent) {
 				color = blend(color, background);
+			} else if (_isFlash8) {
+				const uint32 alpha = color >> 24;
+				uint32 plain = alpha;
+				for (int shift = 16; shift >= 0; shift -= 8)
+					plain = plain << 8 | (alpha ? MIN<uint32>(((color >> shift & 0xff) << 8) / (alpha == 255 ? 256 : alpha), 255) : 0);
+				color = plain;
 			} else if (sum[0]) {
 				color &= 0xff000000;
 				for (int i = 1; i < 4; i++)

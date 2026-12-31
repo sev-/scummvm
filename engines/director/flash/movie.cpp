@@ -631,11 +631,15 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 			break;
 		}
 
-		case Common::kSWFDefineMorphShape: {
+		case Common::kSWFDefineMorphShape:
+		case Common::kSWFDefineMorphShape2: {
+			if (tag.type == Common::kSWFDefineMorphShape2 && !hasFlash8)
+				break;
+
 			character.reset(new Character());
 			character->type = Character::kMorphShape;
 			Common::SWFMorphShape morph;
-			if (!morph.read(reader))
+			if (!morph.read(reader, tag.type == Common::kSWFDefineMorphShape2 ? 4 : 3))
 				warning("Movie::readTimeline(): Morph shape %d is damaged", morph.id);
 
 			character->shape = morph.start;
@@ -810,6 +814,10 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 
 		reader.seek(tag.offset + tag.size);
 	}
+}
+
+bool Movie::isFlash8() const {
+	return _version >= 8 && g_director->getVersion() >= 1100;
 }
 
 bool Movie::load(const Common::Array<byte> &data, bool canBeCompressed) {
