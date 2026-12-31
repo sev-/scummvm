@@ -355,7 +355,7 @@ Datum DynamicsBodyObject::getProp(const Common::String &propName) {
 	case kBodyAngularVelocity:
 		return makeVector(body.angularVelocity);
 	case kBodyLinearMomentum:
-		return makeVector(body.linearVelocity * body.shownMass);
+		return makeVector(body.linearVelocity * body.mass);
 	case kBodyAngularMomentum:
 		return makeVector(body.getAngularMomentum());
 	case kBodyCenterOfMass:
@@ -545,12 +545,46 @@ static void m_attemptMoveTo(int nargs) {
 	g_lingo->push(Datum(isMoved));
 }
 
+// setProp(#mass, 5), setProp(#orientation, 2, 90)
+static void m_setBodyProp(int nargs) {
+	if (nargs == 2) {
+		LingoValues::m_setProp(nargs);
+		return;
+	}
+
+	Datum value = g_lingo->pop();
+	const int i = g_lingo->pop().asInt() - 1;
+	const Common::String propName = g_lingo->pop().asString();
+	AbstractObject *body = g_lingo->_state->me.u.obj;
+	g_lingo->pushVoid();
+	if (propName.equalsIgnoreCase("userData"))	// Director does nothing here
+		return;
+
+	if (propName.equalsIgnoreCase("orientation")) {
+		Datum list = body->getProp(propName);
+		if (i < 0 || i >= (int)list.u.farr->arr.size()) {
+			g_lingo->lingoError("Object expected");
+			return;
+		}
+
+		list.u.farr->arr[i] = value.type == VOID ? Datum(0) : value;
+		value = list;
+	}
+
+	// The others have no elements, Director ignores the index
+	if (body->hasProp(propName))
+		body->setProp(propName, value);
+	else
+		g_lingo->lingoError("Handler not found in object");
+}
+
 static const MethodProto bodyMethods[] = {
 	{ "applyAngularImpulse",	m_push<true, true>,		-1, 0, 1100 },
 	{ "applyForce",				m_push<false, false>,	-1, 0, 1100 },
 	{ "applyLinearImpulse",		m_push<true, false>,	-1, 0, 1100 },
 	{ "applyTorque",			m_push<false, true>,	-1, 0, 1100 },
 	{ "attemptMoveTo",			m_attemptMoveTo,		-1, 0, 1100 },
+	{ "setProp",				m_setBodyProp,			2, 3, 1100 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
