@@ -725,6 +725,8 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "larsonmsmcms",		"Larson's Middle School Math: Classroom Management System" },
 	{ "learningcoreldraw3",	"Learning CorelDRAW 3" },
 	{ "laughingbird",		"The Laughing Bird Restaurant" },
+	{ "leapfrogmath1",		"Larson's Leapfrog Math: Elementary 1" },
+	{ "leapfrogmath2",		"Larson's Leapfrog Math: Elementary 2" },
 	{ "learninternet",		"Video Professor: Learn to Use the Internet" },
 	{ "learnworks95",		"Video Professor: Learn Works for Windows 95" },
 	{ "leonardo",			"Leonardo the Inventor" },
@@ -8561,6 +8563,18 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("kieffernature", "", "CATALOG.EXE", "dd16a4507fc54a189234c030285465bf", 1535259, 500),
 	MACGAME1("kieffernature", "68K", "KNS Catalog", "fa2cd7750408a72b11c589429b931fed", 718125, 501),
 	MACGAME1("kieffernature", "PowerPC", "KNS - PowerMac", "a12a2e14c497fc6dd90f8cc11b19a8ff", 106955, 501),
+
+	WINGAME1t("leapfrogmath1", "Windows 95", "STA95K.EXE", "6d932e30c2cc14df3107c65d027843af", 1410726, 501),
+	WINGAME1t("leapfrogmath1", "Windows 3.1", "STA31K.EXE", "112c19a2acbe70e7e2aba782148e5992", 1034112, 501),
+	WINGAME1t_l("leapfrogmath1", "Windows 95", "STR95K.EXE", "6d932e30c2cc14df3107c65d027843af", 1410726, Common::ES_ESP, 501),
+	WINGAME1t_l("leapfrogmath1", "Windows 3.1", "STR31K.EXE", "112c19a2acbe70e7e2aba782148e5992", 1034112, Common::ES_ESP, 501),
+
+	WINGAME1t("leapfrogmath2", "Windows 95", "STA951.EXE", "709e113613fd2148e8069bd7e6bcd9ec", 1410704, 501),
+	WINGAME1t("leapfrogmath2", "Windows 3.1", "STA311.EXE", "26cdbd039b0d90f03ef26e7e815f78d2", 1034112, 501),
+	MACGAME1("leapfrogmath2", "v1.0.4", "START1", "cf48379e508270d842e37b90ccc1cc80", 716731, 501),
+	WINGAME1t_l("leapfrogmath2", "Windows 95", "STR951.EXE", "709e113613fd2148e8069bd7e6bcd9ec", 1410704, Common::ES_ESP, 501),
+	WINGAME1t_l("leapfrogmath2", "Windows 3.1", "STR311.EXE", "26cdbd039b0d90f03ef26e7e815f78d2", 1034112, Common::ES_ESP, 501),
+	MACGAME1_l("leapfrogmath2", "", "Primaria 2", "2d2ac01320f4c2dce8e156cda5c73fe8", 718993, Common::ES_ESP, 501),
 
 	WINDEMO1t("musicbox", "v1.1 Demo", "MBOXDEMO.EXE", "fcad89ce7132cee0703d5c0cac68ef3b", 1091967, 500),
 
