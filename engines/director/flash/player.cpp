@@ -552,9 +552,11 @@ void Player::sendToLoader(const Load &load, const char *event, const Value &firs
 	script.callMethod(Value(load.loader), "broadcastMessage", args);
 }
 
-Common::SharedPtr<Movie> Player::loadMovie(const Common::String &url) {
-	if (_movies.contains(url))
-		return _movies[url];
+Common::SharedPtr<Movie> Player::loadMovie(const Common::String &url, bool isFlash8) {
+	const Common::String key = url + (isFlash8 ? "|8" : "");	// It decides about pictures
+	if (_movies.contains(key))
+		return _movies[key];
+
 	Common::SharedPtr<Movie> movie;
 	Common::ScopedPtr<Common::SeekableReadStream> stream(openFile(url));
 	if (!stream) {
@@ -565,15 +567,16 @@ Common::SharedPtr<Movie> Player::loadMovie(const Common::String &url) {
 	Common::Array<byte> data(stream->size());
 	data.resize(stream->read(data.data(), data.size()));
 	movie.reset(new Movie());
-	if (!movie->load(data, g_director->getVersion() >= 900)) {
-		warning("STUB: Flash::Player::loadMovie(): %s is no Flash movie, pictures are not shown", url.c_str());
-		movie.reset();
-		return movie;
+	const bool isNew = g_director->getVersion() >= 900;
+	if (!movie->load(data, isNew) && !(isNew && movie->loadPicture(data, isFlash8))) {
+		warning("Flash::Player::loadMovie(): %s is neither a movie nor a picture which this Flash knows", url.c_str());
+		movie.reset(new Movie());
 	}
 
 	if (!movie->_missing.empty())
 		warning("STUB: Flash::Player::loadMovie(): Tags of %s which have no effect:%s", url.c_str(), movie->_missing.c_str());
-	_movies[url] = movie;
+	_movies[key] = movie;
+
 	return movie;
 }
 
@@ -602,13 +605,23 @@ void Player::setContents(const Common::SharedPtr<Clip> &clip, const Common::Shar
 		clip->object->deleted = 0;
 		clip->object->prototype = _script->getPrototype("MovieClip");
 	}
-	clip->movie = movie;
+
+	clip->movie = movie && movie->_size ? movie : Common::SharedPtr<Movie>();
 	clip->url = url;
 	clip->frames = movie ? &movie->_frames : getNoFrames();
-	clip->loading = movie ? Clip::kLoaded : url.empty() ? Clip::kUnloaded : Clip::kFailed;
+
+	if (movie && !movie->_frames.empty())
+		clip->loading = Clip::kLoaded;
+	else if (url.empty())
+		clip->loading = Clip::kUnloaded;
+	else if (!clip->parent)
+		clip->loading = Clip::kNoMovie;
+	else
+		clip->loading = movie && !movie->_size ? Clip::kUnreadable : Clip::kFailed;
+
 	clip->initFrame = 0;
-	clip->frame = clip->loading == Clip::kFailed ? 0 : -1;
-	clip->isPlaying = clip->loading != Clip::kUnloaded;
+	clip->frame = -1;
+	clip->isPlaying = clip->loading == Clip::kLoaded || clip->loading == Clip::kFailed;
 	_changes++;
 }
 
@@ -626,7 +639,7 @@ Common::SharedPtr<Clip> Player::addLevel(int depth) {
 	level->depth = depth;
 	level->frames = getNoFrames();
 	level->frame = 0;
-	level->loading = Clip::kFailed;
+	level->loading = Clip::kNoMovie;
 	_levels.insert_at(place, level);
 
 	return level;
@@ -654,7 +667,7 @@ void Player::finishLoading(Common::Array<Common::SharedPtr<Clip> > &changed) {
 			continue;
 
 		const bool isEmpty = load.url.empty();
-		const Common::SharedPtr<Movie> movie = isEmpty || load.hasVariables ? Common::SharedPtr<Movie>() : loadMovie(load.url);
+		const Common::SharedPtr<Movie> movie = isEmpty || load.hasVariables ? Common::SharedPtr<Movie>() : loadMovie(load.url, g_director->getVersion() >= 1100 && (!load.clip || !load.clip->parent || getMovie(*load.clip->parent).isFlash8()));
 		if (!movie && !isEmpty && !load.hasVariables && (!load.clip || !load.clip->parent)) {	// The level stays as it is, newer originals crash
 			sendToLoader(load, "onLoadError", "URLNotFound");
 			continue;
@@ -685,17 +698,33 @@ void Player::finishLoading(Common::Array<Common::SharedPtr<Clip> > &changed) {
 			url = _url.substr(0, _url.rfind('/') + 1) + url;
 		else if (!movie && isOld)
 			url.clear();
+
+		// The clip is empty at first. Levels get their movie after these events, pictures come before the last one
+		const Value status = g_director->getVersion() >= 1100 ? Value(0) : Value();
+		setContents(load.clip, Common::SharedPtr<Movie>(), url);
+
 		if (movie) {
+			const bool isLevel = !load.clip->parent, isPicture = movie->_version == Movie::kPictureVersion;
 			sendToLoader(load, "onLoadStart");
+			if (!isLevel && !isPicture)
+				setContents(load.clip, movie, url);
 			sendToLoader(load, "onLoadProgress", movie->_size, movie->_size);
-			sendToLoader(load, "onLoadComplete", g_director->getVersion() >= 1100 ? Value(0) : Value());
+			if (!isLevel && isPicture)
+				setContents(load.clip, movie, url);
+
+			sendToLoader(load, "onLoadComplete", status);
+			if (isLevel)
+				setContents(load.clip, movie, url);
 			_finishedLoads.push_back(load);
 		} else {
-			sendToLoader(load, "onLoadError", "URLNotFound", g_director->getVersion() >= 1100 ? Value(0) : Value());
+			sendToLoader(load, "onLoadError", "URLNotFound", status);
 		}
-		setContents(load.clip, movie, url);
+
 		changed.push_back(load.clip);
-		goToFrame(load.clip, 0);
+		if (load.clip->loading == Clip::kFailed)
+			load.clip->frame = 0;
+		else
+			goToFrame(load.clip, 0);
 	}
 }
 

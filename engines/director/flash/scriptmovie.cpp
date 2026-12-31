@@ -338,6 +338,11 @@ bool getClipProperty(Script &script, const Common::SharedPtr<Clip> &clip, const 
 	}
 
 	const int property = findClipProperty(script, name);
+	if (property >= 0 && clip->loading == Clip::kNoMovie) {
+		value = Value();
+		return true;
+	}
+
 	switch (property) {
 	case kX:
 	case kY: {
@@ -362,7 +367,7 @@ bool getClipProperty(Script &script, const Common::SharedPtr<Clip> &clip, const 
 	case kTotalFrames:
 	case kFramesLoaded:
 		value = clip->frames ? Value(MAX<uint>(clip->frames->size(), clip->loading >= Clip::kUnloaded ? 0 : 1)) : Value();
-		if (clip->loading == Clip::kFailed && property == kFramesLoaded)
+		if (clip->loading >= Clip::kFailed && property == kFramesLoaded)
 			value = -1;
 		break;
 
@@ -860,13 +865,13 @@ static Value clipGetBytes(Script &script, const Value &self, const Values &args)
 	if (!clip || !clip->frames)
 		return Value();
 	if (clip != script._player.getMain() && !clip->movie)
-		return isTotal && clip->loading == Clip::kFailed ? Value(-1) : Value(clip->character && clip->loading <= Clip::kCreated ? clip->character->size : 0);
+		return isTotal && clip->loading >= Clip::kFailed ? Value(-1) : Value(clip->character && clip->loading <= Clip::kCreated ? clip->character->size : 0);
 	return script._player.getMovie(*clip)._size;
 }
 
 static Value clipGetVersion(Script &script, const Value &self, const Values &args) {
 	const Common::SharedPtr<Clip> clip = getSelf(script, self);
-	return clip && clip->movie ? clip->movie->_version : -1;	// Only of loaded ones
+	return clip && clip->movie && clip->movie->_version != Movie::kPictureVersion ? clip->movie->_version : -1;	// Only of loaded ones
 }
 
 // The target of a loader is a clip, its path or the number of a level

@@ -57,6 +57,9 @@ struct GifPicture {
 	Common::Array<GifFrame> frames;
 };
 
+// Valid ones have at least one frame
+bool readGif(Common::SeekableReadStream &stream, GifPicture &gif);
+
 // Where the animation of a sprite is
 struct AnimGifState : public AssetSpriteState {
 	uint frame = 0;

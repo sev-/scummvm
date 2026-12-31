@@ -124,6 +124,7 @@ struct Bitmap {
 	bool hasAlpha = false;
 	Common::Array<uint32> pixels;
 
+	bool readPicture(const Common::Array<byte> &file);	// JPEG, PNG or the first frame of a GIF
 	bool readJPEG(const Common::Array<byte> &tables, const byte *data, uint32 size);
 	bool readAlpha(const byte *data, uint32 size);		// Of a JPEG picture
 	bool readLossless(Common::SWFReader &reader, uint32 size, bool hasAlphaChannel);

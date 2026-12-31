@@ -268,6 +268,9 @@ class Movie {
 public:
 	// Tells if it is a Flash movie. The size is also known if it is none which this Director can read
 	bool load(const Common::Array<byte> &data, bool canBeCompressed);
+	// A JPEG picture takes the place of a movie, since Flash 8 also PNG or GIF
+	bool loadPicture(const Common::Array<byte> &data, bool canBeLossless);
+	enum { kPictureVersion = 0xff };
 
 	const Bitmap *findBitmap(uint16 id) const;	// Or null
 	// With glyphs, or null. Texts without outlines use the fonts of the system

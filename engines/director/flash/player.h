@@ -99,7 +99,7 @@ struct Clip {
 	// Of a loaded movie, the clip is its main timeline then
 	Common::SharedPtr<Movie> movie;
 	Common::String url;
-	enum Loading { kNothingLoaded, kCreated, kLoaded, kUnloaded, kFailed } loading = kNothingLoaded;	// The second one is made by a script
+	enum Loading { kNothingLoaded, kCreated, kLoaded, kUnloaded, kFailed, kUnreadable, kNoMovie } loading = kNothingLoaded;	// The second one is made by a script
 	int initFrame = 0;		// The ones before have run their first actions
 	bool isRootLocked = false;	// _root of its scripts is this clip
 	uint number = 0;	// Counts all clips
@@ -249,7 +249,7 @@ private:
 
 	Common::Array<Common::SharedPtr<Clip> > getLevels() const;	// The lowest one first
 	void finishLoading(Common::Array<Common::SharedPtr<Clip> > &changed);
-	Common::SharedPtr<Movie> loadMovie(const Common::String &url);
+	Common::SharedPtr<Movie> loadMovie(const Common::String &url, bool isFlash8);
 	void sendToLoader(const Load &load, const char *event, const Value &first = Value(), const Value &second = Value());
 	void setContents(const Common::SharedPtr<Clip> &clip, const Common::SharedPtr<Movie> &movie, const Common::String &url);
 	void showFrame(const Common::SharedPtr<Clip> &clip, int frame);

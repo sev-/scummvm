@@ -181,10 +181,9 @@ static Common::Array<byte> readColors(Common::SeekableReadStream &stream, byte f
 	return palette;
 }
 
-static bool readGif(Common::SeekableReadStream &stream, GifPicture &gif) {
+bool readGif(Common::SeekableReadStream &stream, GifPicture &gif) {
 	if ((stream.readUint32BE() >> 8) != MKTAG(0, 'G', 'I', 'F'))
 		return false;
-
 	stream.skip(2);
 	gif.width = stream.readUint16LE();
 	gif.height = stream.readUint16LE();
@@ -192,7 +191,6 @@ static bool readGif(Common::SeekableReadStream &stream, GifPicture &gif) {
 		warning("readGif(): The picture is too large, %d x %d", gif.width, gif.height);
 		return false;
 	}
-
 	const byte screenFlags = stream.readByte();
 	gif.backgroundIndex = stream.readByte();
 	stream.skip(1);
@@ -217,14 +215,12 @@ static bool readGif(Common::SeekableReadStream &stream, GifPicture &gif) {
 			const int w = stream.readUint16LE(), h = stream.readUint16LE();
 			const byte flags = stream.readByte();
 			frame.palette = readColors(stream, flags);
-
 			const int bits = stream.readByte();
 			const Common::Array<byte> data = readParts(stream);
 			if (stream.err() || x + w > 0x7fff || y + h > 0x7fff || (uint)w * h > kMaxPixels - pixelCount) {
 				warning("readGif(): The frame %u is damaged or too large", gif.frames.size() + 1);
 				break;
 			}
-
 			pixelCount += w * h;
 			frame.rect = Common::Rect(x, y, x + w, y + h);
 			frame.pixels.clear();
@@ -232,17 +228,14 @@ static bool readGif(Common::SeekableReadStream &stream, GifPicture &gif) {
 			const bool isComplete = decodeLZW(data, bits, frame.pixels);
 			if (flags & 0x40)
 				deinterlace(frame);
-
 			gif.frames.push_back(frame);
 			if (!isComplete)
 				break;
-
 			frame = GifFrame();
 		} else if (type) {
 			break;
 		}
 	}
-
 	return !gif.frames.empty();
 }
 

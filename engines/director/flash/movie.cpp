@@ -909,6 +909,66 @@ bool Movie::load(const Common::Array<byte> &data, bool canBeCompressed) {
 	return true;
 }
 
+// The markers of a JPEG file before its pixels
+static bool isProgressive(const Common::Array<byte> &data) {
+	for (uint i = 2; i + 4 <= data.size() && data[i] == 0xff && data[i + 1] != 0xda; i += 2 + READ_BE_UINT16(&data[i + 2]))
+		if (data[i + 1] == 0xc2)
+			return true;
+	return false;
+}
+
+bool Movie::loadPicture(const Common::Array<byte> &data, bool canBeLossless) {
+	const uint32 fileType = data.size() < 4 ? 0 : READ_BE_UINT32(data.data());
+	const bool isJPEG = fileType >> 16 == 0xffd8;
+	if (!isJPEG && !canBeLossless)
+		return false;
+
+	_version = kPictureVersion;
+	_size = data.size();
+	const int director = g_director->getVersion();
+	if (isJPEG && director >= 1000 && director < 1100 && isProgressive(data))	// Without frames, as a missing file
+		return true;
+
+	enum { kPicture = 1, kShape };
+	Common::SharedPtr<Character> picture(new Character(Character::kBitmap)), shape(new Character(Character::kShape));
+	if (!picture->bitmap.readPicture(data))
+		return false;
+
+	const Common::Rect32 area(picture->bitmap.width * 20, picture->bitmap.height * 20);
+	Common::SWFFillStyle fill;
+	fill.type = Common::SWFFillStyle::kClippedHardBitmap;
+	fill.bitmapId = kPicture;
+	fill.matrix.scaleX = fill.matrix.scaleY = 20;
+	Common::SWFPath path;
+	path.fill1 = 1;
+	path.from = Common::Point32(0, 0);
+
+	const Common::Point32 corners[] = { Common::Point32(area.right, 0), Common::Point32(area.right, area.bottom), Common::Point32(0, area.bottom), path.from };
+	for (auto &corner : corners) {
+		Common::SWFEdge edge;
+		edge.to = edge.control = corner;
+		path.edges.push_back(edge);
+	}
+
+	shape->shape.bounds = shape->shape.edgeBounds = area;
+	shape->shape.layers.resize(1);
+	shape->shape.layers[0].fills.push_back(fill);
+	shape->shape.layers[0].paths.push_back(path);
+	_characters[kPicture] = picture;
+	_characters[kShape] = shape;
+
+	_rect = area;
+	_frameCount = 1;
+	Placement placement;
+	placement.depth = 1;
+	placement.character = shape.get();
+	placement.flags = Placement::kCharacter;
+	_frames.resize(1);
+	_frames[0].placements.push_back(placement);
+
+	return true;
+}
+
 int Movie::findLabel(const Timeline &frames, const Common::String &label) const {
 	for (uint i = 0; i < frames.size(); i++)
 		if (frames[i].label.equalsIgnoreCase(label) && !label.empty())

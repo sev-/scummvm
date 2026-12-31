@@ -25,8 +25,11 @@
 
 #include "graphics/surface.h"
 #include "image/jpeg.h"
+#include "image/png.h"
 
+#include "director/director.h"
 #include "director/flash/raster.h"
+#include "director/lingo/xtras-cast/animgifxtra.h"
 
 namespace Director {
 
@@ -72,6 +75,63 @@ bool Bitmap::readJPEG(const Common::Array<byte> &tables, const byte *data, uint3
 		}
 	}
 
+	return true;
+}
+
+static uint32 getPremultiplied(uint32 alpha, uint32 r, uint32 g, uint32 b) {
+	return alpha << 24 | (r * alpha + 127) / 255 << 16 | (g * alpha + 127) / 255 << 8 | (b * alpha + 127) / 255;
+}
+
+bool Bitmap::readPicture(const Common::Array<byte> &file) {
+	if (file.size() < 4)
+		return false;
+	if (file[0] == 0xff)
+		return readJPEG(Common::Array<byte>(), file.data(), file.size());
+
+	Common::MemoryReadStream stream(file.data(), file.size());
+	if (file[0] == 'G') {
+		AssetXtra::GifPicture gif;
+		if (!AssetXtra::readGif(stream, gif))
+			return false;
+
+		const AssetXtra::GifFrame &frame = gif.frames[0];
+		const Common::Array<byte> &colors = frame.palette.empty() ? gif.palette : frame.palette;
+		width = gif.width;
+		height = gif.height;
+		hasAlpha = true;
+		pixels.resize(width * height);
+
+		for (uint i = 0; i < frame.pixels.size(); i++) {
+			const int x = frame.rect.left + i % frame.rect.width(), y = frame.rect.top + i / frame.rect.width(), index = frame.pixels[i];
+			if (x < width && y < height && index != frame.transparentIndex && index * 3 + 2 < (int)colors.size())
+				pixels[y * width + x] = 0xff000000 | READ_BE_UINT24(&colors[index * 3]);
+		}
+
+		return true;
+	}
+
+	Image::PNGDecoder decoder;
+	if (!decoder.loadStream(stream) || !decoder.getSurface())
+		return false;
+
+	const Graphics::Surface &surface = *decoder.getSurface();
+	width = surface.w;
+	height = surface.h;
+	hasAlpha = surface.format.aBits() > 0;
+	pixels.resize(width * height);
+
+	for (int y = 0; y < height; y++) {
+		for (int x = 0; x < width; x++) {
+			byte a = 255, r, g, b;
+			const uint32 pixel = surface.getPixel(x, y);
+			if (surface.format.isCLUT8())
+				decoder.getPalette().get(pixel, r, g, b);
+			else
+				surface.format.colorToARGB(pixel, a, r, g, b);
+
+			pixels[y * width + x] = getPremultiplied(a, r, g, b);
+		}
+	}
 	return true;
 }
 
