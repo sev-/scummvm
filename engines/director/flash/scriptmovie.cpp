@@ -942,7 +942,12 @@ static Value clipLoadVariables(Script &script, const Value &self, const Values &
 }
 
 static Value missing(Script &script, const Value &self, const Values &args) {
-	warning("STUB: Flash::missing(): A method for files, the clipboard or the network does nothing");
+	warning("STUB: Flash::missing(): A method for files or the network does nothing");
+	return Value();
+}
+
+static Value systemSetClipboard(Script &script, const Value &self, const Values &args) {
+	g_system->setTextInClipboard(decodeText(script._version, script.toString(args.get(0))));
 	return Value();
 }
 
@@ -2038,7 +2043,7 @@ void addMovieClasses(Script &script) {
 	stage->set("align", "");
 	stage->set("showMenu", true);
 
-	static const NativeMethod systemMethods[] = { { "setClipboard", missing }, { "showSettings", missing }, { nullptr, nullptr } };
+	static const NativeMethod systemMethods[] = { { "setClipboard", systemSetClipboard }, { "showSettings", missing }, { nullptr, nullptr } };
 	Object *system = addObject(script, "System", systemMethods);
 	Object *abilities = script.createObject();
 	abilities->set("version", getVersionText(script, Value(), Values()));
