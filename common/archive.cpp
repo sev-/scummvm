@@ -139,7 +139,6 @@ static Common::Error dumpStream(Common::SeekableReadStream *stream, const Common
 		if (writtenBytes < len) {
 			// Not all data was written
 			out.close();
-			delete stream;
 			free(data);
 			return Common::Error(Common::kWritingFailed, "Not enough storage space! Please free up some storage and try again");
 		}
@@ -155,13 +154,21 @@ Common::Error Archive::dumpArchive(const Path &destPath) {
 	Common::ArchiveMemberList files;
 
 	listMembers(files);
+	bool isComplete = true;
+	HashMap<Path, bool, Path::IgnoreCase_Hash, Path::IgnoreCase_EqualTo> written;
 
 	for (auto &f : files) {
 		Common::Path filePath = f->getPathInArchive().punycodeEncode();
 		debug(1, "dumpArchive(): File: %s", filePath.toString().c_str());
 
 		// skip if f represents a directory
-		if (filePath.isSeparatorTerminated()) continue;
+		if (filePath.isSeparatorTerminated() || f->isDirectory()) continue;
+
+		// Installers can have several files with the same path, for different languages or systems
+		const Path wantedPath = filePath;
+		for (int i = 2; written.contains(filePath); i++)
+			filePath = wantedPath.append(String::format("-%d", i));
+		written[filePath] = true;
 
 		Common::SeekableReadStream *stream = f->createReadStream();
 
@@ -171,6 +178,9 @@ Common::Error Archive::dumpArchive(const Path &destPath) {
 
 			if (err.getCode() != Common::kNoError)
 				return err;
+		} else {
+			warning("dumpArchive(): Cannot read the file '%s'", f->getPathInArchive().toString().c_str());
+			isComplete = false;
 		}
 
 		stream = f->createReadStreamForAltStream(Common::AltStreamType::MacFinderInfo);
@@ -194,7 +204,7 @@ Common::Error Archive::dumpArchive(const Path &destPath) {
 		}
 	}
 
-	return Common::kNoError;
+	return isComplete ? Common::kNoError : Common::kReadingFailed;
 }
 
 char Archive::getPathSeparator() const {
