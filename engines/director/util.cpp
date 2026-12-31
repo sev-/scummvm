@@ -929,7 +929,12 @@ Common::Path resolvePathInner(const Common::String &path, const Common::Path &ba
 }
 
 Common::Path resolvePath(const Common::String &path, const Common::Path &base, bool directory, const char **exts) {
-	Common::Path result = resolvePathInner(path, base, directory);
+	// Director 3 for Windows adds the extension first, later versions try the plain name first
+	const bool extsFirst = g_director->getVersion() < 400 && g_director->getPlatform() == Common::kPlatformWindows && !hasExtension(path);
+	Common::Path result;
+	if (!extsFirst)
+		result = resolvePathInner(path, base, directory);
+
 	if (result.empty() && !directory && exts) {
 		Common::String fileBase = path;
 		if (hasExtension(fileBase))
@@ -941,6 +946,10 @@ Common::Path resolvePath(const Common::String &path, const Common::Path &base, b
 				break;
 		}
 	}
+
+	if (result.empty() && extsFirst)
+		result = resolvePathInner(path, base, directory);
+
 	return result;
 }
 
