@@ -155,6 +155,8 @@ private:
 		uint32 lastFileOffset;
 		uint32 lastFileSizeUncompressed;
 		uint32 lastFileSizeCompressed;
+
+		uint32 size;	// of the whole volume
 	};
 
 	int _version;
@@ -168,6 +170,7 @@ private:
 	static bool readVolumeHeader(SeekableReadStream *volumeStream, VolumeHeader &inVolumeHeader);
 
 	Path readFileName(SeekableReadStream *file, uint32 fileTable, uint32 nameOffset, uint32 directory, const FileEntry &entry) const;
+	bool isOutside(const FileEntry &entry) const;
 	Path getHeaderName() const;
 	Path getVolumeName(uint volume) const;
 	SeekableReadStream *createReadStreamForMemberHelper(const Path &path) const;
@@ -214,6 +217,7 @@ bool InstallShieldCabinet::open(const Path *baseName, Common::Archive *archive, 
 
 		_volumeHeaders.push_back(VolumeHeader());
 		readVolumeHeader(file.get(), _volumeHeaders.back());
+		_volumeHeaders.back().size = file->size();
 	}
 
 	// Try to open a header (.hdr) file to get the file list
@@ -289,6 +293,9 @@ bool InstallShieldCabinet::open(const Path *baseName, Common::Archive *archive, 
 			if (nameOffset == 0 || entry.offset == 0 || (entry.flags & kInvalid))
 				continue;
 
+			if (isOutside(entry))
+				continue;
+
 			// Then let's get the string
 			const Path fileName = readFileName(file.get(), headerHeader.cabDescriptorOffset + fileTableOffset, nameOffset, directory, entry);
 
@@ -352,6 +359,9 @@ bool InstallShieldCabinet::open(const Path *baseName, Common::Archive *archive, 
 
 			++fileIndex;
 
+			if (isOutside(entry))
+				continue;
+
 			// Entries can appear in multiple volumes (sometimes erroneously).
 			// We keep the one with the lowest volume ID
 			if (!_map.contains(fileName) || _map[fileName].volume > entry.volume)
@@ -379,6 +389,11 @@ Path InstallShieldCabinet::readFileName(SeekableReadStream *file, uint32 fileTab
 	for (int i = 2; _map.contains(uniquePath) && (_map[uniquePath].offset != entry.offset || _map[uniquePath].compressedSize != entry.compressedSize); i++)
 		uniquePath = path.append(String::format("-%d", i));
 	return uniquePath;
+}
+
+// The setup of an uncompressed CD: the cabinet only has the list, the files themselves are next to it
+bool InstallShieldCabinet::isOutside(const FileEntry &entry) const {
+	return entry.uncompressedSize && entry.volume && entry.volume <= _volumeHeaders.size() && entry.offset >= _volumeHeaders[entry.volume - 1].size;
 }
 
 void InstallShieldCabinet::close() {
