@@ -202,6 +202,8 @@ TextCastMember::TextCastMember(Cast *cast, uint16 castId, TextCastMember &source
 	_buttonType = source._buttonType;
 	_editable = source._editable;
 	_lineSpacing = source._lineSpacing;
+	_selStart = source._selStart;
+	_selEnd = source._selEnd;
 
 	_ftext = source._ftext;
 	_ptext = source._ptext;
@@ -607,6 +609,12 @@ void TextCastMember::setRawText(const Common::String &text) {
 	_modified = true;
 	_isHilited = false;
 
+	if (g_director->getVersion() >= 800) {
+		_selStart = MIN<int>(_selStart, _ptext.size());
+		_selEnd = MIN<int>(_selEnd, _ptext.size());
+		_caret = MIN<int>(_caret, _ptext.size());
+	}
+
 	Graphics::MacText *target = getWidget();
 	if (target) {
 		const int version = g_director->getVersion();
@@ -644,6 +652,12 @@ static Graphics::MacText *getEditedWidget(const TextCastMember *member) {
 	Score *score = g_director->getCurrentMovie()->getScore();
 	Graphics::MacText *text = score->getEditedField();
 	return text && score->getChannelById(score->getSpriteIDOfActiveWidget())->_sprite->_cast == member ? text : nullptr;
+}
+
+void TextCastMember::getSelection(int &start, int &end) {
+	Graphics::MacText *text = getEditedWidget(this);
+	start = text ? (int)text->getSelectionIndex(true) : MAX(_selStart, 0);
+	end = text ? (int)text->getSelectionIndex(false) : MAX(_selEnd, 0);
 }
 
 // Everything but hilite leaves the text cursor at the end of the selection
@@ -1073,6 +1087,8 @@ bool TextCastMember::hasField(int field) {
 	case kTheScrollTop:
 	case kTheWordWrap:
 		return _type == kCastText;
+	case kTheSelectionField:
+		return _type == kCastText && g_director->getVersion() >= 800;
 	case kTheButtonType:
 		return _type == kCastButton;
 	default:
@@ -1184,6 +1200,18 @@ Datum TextCastMember::getField(int field) {
 	case kTheScrollTop:
 		d = _scroll;
 		break;
+
+	case kTheSelectionField:
+		{
+			int start, end;
+			getSelection(start, end);
+			d.type = ARRAY;
+			d.u.farr = new FArray;
+			d.u.farr->arr.push_back(start);
+			d.u.farr->arr.push_back(end);
+		}
+		break;
+
 	case kTheWordWrap:
 		d = (int)!(_textFlags & kTextFlagDoNotWrap);
 		break;
@@ -1323,6 +1351,20 @@ void TextCastMember::setField(int field, const Datum &d) {
 	case kTheScrollTop:
 		setScroll(d.asInt());
 		_isChanged = true;
+		return;
+
+	case kTheSelectionField:
+		// Everything else than two values is ignored
+		if ((d.type != ARRAY && d.type != POINT) || d.u.farr->arr.size() != 2)
+			return;
+
+		if (!d.u.farr->arr[0].isNumeric() || !d.u.farr->arr[1].isNumeric()) {
+			g_lingo->lingoError("Integer expected");
+		} else {
+			const int start = d.u.farr->arr[0].asInt(), end = d.u.farr->arr[1].asInt();
+			setSelection(MIN(start, end), MAX(start, end));
+		}
+
 		return;
 
 	case kTheRect:

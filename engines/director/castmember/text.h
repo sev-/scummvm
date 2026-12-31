@@ -150,6 +150,7 @@ public:
 	Common::U32String getText();
 	Common::String getRawText();
 	void setRawText(const Common::String &text);
+	void getSelection(int &start, int &end);
 	void setSelection(int start, int end, bool movesCaret = true);	// Director 7+, also while it is not edited
 	int updateCaret(int start, int end);	// For what is selected in the edited field
 
