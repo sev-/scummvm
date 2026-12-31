@@ -46,7 +46,8 @@ enum SWFTagType {
 	kSWFDefineShape2 = 22,
 	kSWFDefineShape3 = 32,
 	kSWFDefineMorphShape = 46,
-	kSWFDefineShape4 = 83
+	kSWFDefineShape4 = 83,
+	kSWFDefineMorphShape2 = 84
 };
 
 struct SWFTag {
@@ -74,6 +75,7 @@ public:
 	byte readByte();
 	uint16 readUint16LE();
 	uint32 readUint32LE();
+	float readFloatLE();
 	String readString();
 	Rect32 readRect();
 	SWFMatrix readMatrix();
@@ -149,6 +151,8 @@ struct SWFLineStyle {
 	SWFFillStyle fill;
 
 	bool read(SWFReader &reader, int shapeVersion);
+	/** Reads only what is between the width and the color of the newest shapes. */
+	void readFlags(SWFReader &reader);
 };
 
 struct SWFEdge {
@@ -176,6 +180,7 @@ struct SWFShapeLayer {
 struct SWFShape {
 	uint16 id = 0;
 	Rect32 bounds;
+	Rect32 edgeBounds;	///< Without the width of the lines, only known since DefineShape4
 	Array<SWFShapeLayer> layers;
 
 	/**
@@ -194,8 +199,8 @@ struct SWFMorphShape {
 	uint16 id = 0;
 	SWFShape start, end;
 
-	/** Reads the content of a DefineMorphShape tag. */
-	bool read(SWFReader &reader);
+	/** Reads the content of a DefineMorphShape tag, or of a DefineMorphShape2 tag if the version is 4. */
+	bool read(SWFReader &reader, int shapeVersion = 3);
 };
 
 /** @} */
