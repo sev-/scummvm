@@ -799,9 +799,6 @@ bool MacFontManager::hasFont(const Common::String &name, bool windows) {
 		return _winFontRegistry.contains(name) || (proto && (proto->substitute || getWindowsFont(proto, 12, kMacFontRegular)));
 	}
 
-	if (_builtInFonts)
-		return true;
-
 	for (auto &it : _fontIds) {
 		if (!it._key.equalsIgnoreCase(name))
 			continue;
@@ -809,6 +806,8 @@ bool MacFontManager::hasFont(const Common::String &name, bool windows) {
 		int id = it._value;
 		if (id == kMacFontSystem || id == kMacFontApplication)	// Not names of fonts
 			continue;
+		if (_builtInFonts)	// They replace all known fonts
+			return true;
 		while (_fontInfo.contains(id) && _fontInfo[id]->aliasForId > -1 && _fontInfo[id]->aliasForId != id)
 			id = _fontInfo[id]->aliasForId;
 		if (!_fontInfo.contains(id))
