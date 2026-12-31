@@ -467,6 +467,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "quantumgate2",		"The Vortex: Quantum Gate II" },
 	{ "quizwiz",			"Quiz Wiz: Cyber Trivia" },
 	{ "quijoteint",			"El Quijote Interactivo" },  // Spanish title, English selectable in-game
+	{ "quiver",				"Quiver" },
 	{ "rainbowfish1",		"Rainbow Fish: The most beautiful fish in the ocean!" },
 	{ "rainbowfish2",		"Rainbow Fish and the Whale" },
 	{ "realpool",			"RealPool" },
@@ -586,6 +587,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "wallobee4",			"Wallobee Jack: Secret of the Sphinx" },
 	{ "wallobeetemple",		"The temple of Monakumba: Starring Wallobee Jack" },
 	{ "warlock",			"Spaceship Warlock" },
+	{ "wgfunpack2",			"Wallace & Gromit: Fun Pack 2" },
 	{ "whostolehanukkah",	"Who Stole Hanukkah?!" },
 	{ "wiggles1",			"A Day with the Wiggles" },
 	{ "willywabbit",		"Willy Wabbit & His Magical Books" },
@@ -676,6 +678,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "dayaftertrinity",	"The Day After Trinity: J. Robert Oppenheimer and the Atomic Bomb" },
 	{ "delphi4tutor",		"Borland Delphi 4 Tutor" },
 	{ "deltasbuilt",		"The House that Deltas Built" },
+	{ "desertblooms",		"Desert Blooms: A SunScape Guide to Plants for a Water-Scarce Region" },
 	{ "detroitwings",		"The Complete History of the Detroit Red Wings" },
 	{ "digitalgriot",		"Digital Griot" }, // by Betye Saar [ISBN 1-58125-C29-0]
 	{ "dinos",				"Multimedia Dinosaurs" },
@@ -722,6 +725,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "isscommerce",		"International Space Station: Space Commercialization" },
 	{ "itc",				"Internet the City: A Guided Tour Through the Internet" },
 	{ "inyourface",			"In Your Face: The Best of Interactive Interface Design" },
+	{ "janicesleepover",	"Janice's Sleepover" },
 	{ "journey2life",		"The Journey to Life" },
 	{ "journey2source",		"Journey to the Source: An Expedition along the Yangtze River" },
 	{ "kingsice",			"Kings of the Ice: A History of World Hockey" },
@@ -763,6 +767,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "nmm",				"Nine Month Miracle" },
 	{ "noahsarkedge",		"Noah's Ark (Edge Technologies)" },
 	{ "nobel100",			"The Nobel Prize: 100 Years of Creativity and Innovation" },
+	{ "ondeestamos",		"Onde Estamos?" },
 	{ "ozonehole",			"Data Discovery: Ozone Hole" },
 	{ "painters",			"Emile de Antonio's Painters Painting" },
 	{ "paris",				"Paris: History and Splendour" },
@@ -1510,6 +1515,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "sakurascr",			"さくらのSCRセレクタ" },							// Sakura's SCR Selector
 	{ "satodesign",			"The Art of Computer Designing: A Black and White Approach" },
 	{ "satohomosexual",		"Homosexual" },
+	{ "scop",				"S.C.O.P." },
 	{ "sculpt4d",			"Sculpt 4D" },
 	{ "shinshofukei",		"心象風景" }, // Psychological Landscape
 	{ "spawncollection",	"Spawn Figure Collection for Windows 95" },
@@ -1703,6 +1709,7 @@ static const PlainGameDescriptor directorGames[] = {
 	// Chinese titles
 	{ "ypl2", 				"勇者泡泡龍2" },							// Yongzhe Paopao Long 2, aka Brave Bubble Dragon 2, aka Bubble Hero 2
 	{ "creativenursery",	"创意学前华文(一)" },						// Creative Nursery Chinese
+	{ "palacemuseum",		"境攬故宮" },						// The National Palace Museum Experience
 
 	// Korean titles
 	{ "neoguri",			"일곱마리 너구리의 한글교실" }, // Seven Raccoon-Dogs' Hangul Class
@@ -1761,6 +1768,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "cmi",				"Computer Music Interactive" },
 	{ "gamingmegapac",		"MacUser Presents Gaming MegaPac" },
 	{ "godigital",			"Go Digital Interactive Magazine" },
+	{ "ideasource199701",	"Idea Source January 1997" },
 	{ "idgcover",			"IDG Cover Magazine CD" },
 	{ "insidemacgames",		"Inside Mac Games" },
 	{ "interactivemagic",   "MacUser Mac Interactive Magic" },
@@ -3456,6 +3464,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Has no projector, but a player which opens this movie
 	WINGAME1t("lzone", "Windows 3.1", "DATA/SYNER_01.MMD", "2561884f33a53465d70dbea4a67e154b", 393407, 300),
 	WINGAME1t("lzone", "Windows 3.1", "SYNER_01.MMD", "2561884f33a53465d70dbea4a67e154b", 393407, 300),
+
+	MACGAME1_l("scop", "", "SCOP.SYSTEM/PROJ.SCOP", "276bee761e48a6fd709df77d5c2f60dd", 392502, Common::JA_JPN, 313),
 
 	// Original filename is Station-四季を旅する
 	MACGAME1_l("shikiotabisuru", "", "xn--Station--883ghrnc9646d4kmin9a", "rt:5ee55eaa551cd866da692454e0691f1d", 398904, Common::JA_JPN, 311),
@@ -7053,6 +7063,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Original file names are ' ANKH2 ' and ' ANKH3 '
 	MACGAME1_l("ankh2", "", "xn-- ANKH2 -", "r:779a44f65837ded641cc3fbbebe5ace1", 721176, Common::JA_JPN, 501),
+	MACGAME1_l("ankh2", "68K", "ANKH2/ANKH268k", "4a6ed90931b182a8cb6c38ef4ede55f6", 718824, Common::JA_JPN, 501),
+	MACGAME1_l("ankh2", "68K, 5 MB", "ANKH2/ANKH268k5M", "4a6ed90931b182a8cb6c38ef4ede55f6", 721088, Common::JA_JPN, 501),
+	MACGAME1_l("ankh2", "PPC", "ANKH2/ANKH2ppc", "9300567b1918b09c8aa7b12c5842b6db", 107728, Common::JA_JPN, 501),
+	MACGAME1_l("ankh2", "PPC, 6 MB", "ANKH2/ANKH2ppc6M", "9300567b1918b09c8aa7b12c5842b6db", 109992, Common::JA_JPN, 501),
 
 	MACGAME1_l("ankh3", "", "xn-- ANKH3 -", "r:f715a3036c1b54ab1121e90388948018", 720200, Common::JA_JPN, 501),
 
@@ -7715,6 +7729,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Installers for both platforms also use Director
 	MACGAME1f_l("incarnatia", "", "Install_Mac/CopyTo_HD/incarnatia_PowerMac", "r:2e7d373f75c014be20cfb04c5cd65dae",  108480, Common::JA_JPN, 501, GF_TRUECOLOR),
 	WINGAME1f_l("incarnatia", "", "Install_Win/CopyTo_HD/incarnatia_Win.exe",  "t:7c640323fff4890486c5fbabb177ce29", 1414152, Common::JA_JPN, 501, GF_TRUECOLOR),
+
+	MACGAME1("ideasource199701", "68K", "xn--Idea Source-t35f", "e79636f72b28891e704d48b65b46fbf5", 704509, 500),
+	MACGAME1("ideasource199701", "PPC", "xn--Idea Source PPC-ke3i", "3ee57544d3a60a68a1267e23ace3681d", 93137, 500),
+	WINGAME1t("ideasource199701", "", "IDEASRC/IDEASRC.EXE", "e446c5c5c37ef306224e8eeb1e766c32", 1170447, 500),
+	WINGAME1t("ideasource199701", "", "IDEASRC.EXE", "e446c5c5c37ef306224e8eeb1e766c32", 1170447, 500),
 
 	// Australian Broadcasting Corporation (ABC) has made this available for free download
 	// https://www.abc.net.au/science/ingenious/patch.htm
@@ -8606,6 +8625,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("interactivegems", "", "Interactive Gems", "d0514d56eabc37b41a653ea7d2dc897a", 111177, 500),
 
+	MACGAME1("janicesleepover", "", "and me!/no peeking/Janice's Sleepover", "b4d1db317ad03052c1de5bb2a15ac8fa", 105599, 501),
+	MACGAME1("janicesleepover", "", "Janice's Sleepover", "b4d1db317ad03052c1de5bb2a15ac8fa", 105599, 501),
+
 	WINGAME1t("kieffernature", "", "CATALOG.EXE", "dd16a4507fc54a189234c030285465bf", 1535259, 500),
 	MACGAME1("kieffernature", "68K", "KNS Catalog", "fa2cd7750408a72b11c589429b931fed", 718125, 501),
 	MACGAME1("kieffernature", "PowerPC", "KNS - PowerMac", "a12a2e14c497fc6dd90f8cc11b19a8ff", 106955, 501),
@@ -8631,6 +8653,12 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("navyintern", "v1.0", "SSP/SSP.exe", "ac544fbffd2956382e8fe183eeb6e0d3", 1424633, 501),
 	WINGAME1t("navyintern", "v1.0", "SSP.exe", "ac544fbffd2956382e8fe183eeb6e0d3", 1424633, 501),
 
+	MACGAME1_l("ondeestamos", "", "xn--Onde Estamos -1a44g", "06ed90580400cd9e263525f84c8075fd", 705417, Common::PT_BRA, 500),
+	WINGAME1t_l("ondeestamos", "Windows 95", "DIR/ONDE32.EXE", "3735f6335ade7e53e321fcacd6fb3e83", 2670421, Common::PT_BRA, 500),
+	WINGAME1t_l("ondeestamos", "Windows 95", "ONDE32.EXE", "3735f6335ade7e53e321fcacd6fb3e83", 2670421, Common::PT_BRA, 500),
+	WINGAME1t_l("ondeestamos", "Windows 3.1", "DIR311/ONDE16.EXE", "076afe4125326ceb238785c4fbf9a899", 1957243, Common::PT_BRA, 500),
+	WINGAME1t_l("ondeestamos", "Windows 3.1", "ONDE16.EXE", "076afe4125326ceb238785c4fbf9a899", 1957243, Common::PT_BRA, 500),
+
 	WINDEMO2t_l("oscar1", "Demo", "START.EXE", "b9780e48dda448a8ddb96a298abb5798", 980607,
 							   "MAIN.DXR", "41199295ce08eb5ff040620afbd77d10", 1091932, Common::DE_DEU, 501),
 
@@ -8644,6 +8672,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1t("printartist4", "Demo, Windows 95", "PA11W95A.EXE", "10fd2ee7da83e6d0a703aca0533e5ee9", 1400347, 500),
 
 	MACGAME1("qt20anniversary", "", "QuickTime Showcase", "0311ac1abcced42ea1487f584cc98d6b", 719033, 501),
+
+	MACGAME1("quiver", "", "Quiver", "b6618c98b209ba70ed7ae7e85e7306ef", 107863, 501),
 
 	MACGAME1("sauniverse", "", "UNIVPPC", "f488a0465587e739b67e53d224449b9a", 94073, 500),
 	MACGAME1("sauniverse", "68K", "UNIV68K", "bceaaf57579547c4f103fb25b2d98429", 705357, 500),
@@ -9086,6 +9116,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1t("deltasbuilt", "", "Delta/DELTA.EXE", "c3da6b7e7a2b2f8da816f8025074fa67", 5379683, 650),
 	WINGAME1t("deltasbuilt", "", "DELTA.EXE", "c3da6b7e7a2b2f8da816f8025074fa67", 5379683, 650),
+
+	MACGAME1("desertblooms", "68K", "Desert Blooms (68K)", "23019cf3f99d693e24a51451aff536f0", 1032318, 602),
+	MACGAME1("desertblooms", "PPC", "Desert Blooms (PPC)", "d0f90b9fffbb7e40ffc04c8654ddfd91", 115840, 602),
+	WINGAME1t("desertblooms", "Windows 3.1", "DESERT31.EXE", "453234cc897a569acb4962237e004f49", 1203763, 600),
+	WINGAME1t("desertblooms", "Windows 95", "DESERT95.EXE", "9e3041ac34b78a3da085eb1a323fe23c", 1629371, 600),
 
 	WINGAME1("dfireworks", "Ver.98", "Firewk32.exe", "t:6e995c019f9cacf76b28e429a766f79a", 1513130, 601),
 
@@ -9687,6 +9722,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 											"DATAS/Sz24.dxr", "f:4949b2eb63b9b2269bce4aed4c365b5f", 6110992, 650),
 
 	MACGAME1("oscar5", "",   "Oscar/Oscar Berge",	"t:24aabd4922d55087b4a08cbbf88f235d", 1450454, 650),
+
+	WINGAME2f_l("palacemuseum", "", "Start.exe", "t:16e9803ee22ec02fc3e80fa6eac2b2ae", 1776577,
+							   "Programs/Opening.dxr", "t:f37b82e6ee60e638595c01f530907fdc", 5345104, Common::ZH_TWN, 650, GF_TRUECOLOR),
 
 //	MACGAME1_l("ozawaken", "v1.2", "Ozawa-Ken1.2", "8d83064402198a909b0abcebc6b46d2b", 118562, Common::JA_JPN, 602),
 
@@ -10665,6 +10703,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME2_l("webmaster", "", "Webmaster",      "rt:234290fb0eae69c9beae5efb69c0c4ce", 35113,
 								"Data/chaos.dxr", "d:a8857ee87e3435190a880e3f45085212",  436488, Common::FR_FRA, 702),
 
+	WINGAME2tf("wgfunpack2", "", "Menu/menu.exe", "9ab8efda39f37a42ab6b75f6ca5a86a6", 949898,
+							   "Menu/cheesegame.dxr", "43cd082db1cf9526c43f5266187606a8", 11167705, 702, GF_TRUECOLOR),
+
 	// Published by The Wine CD Corp (1999)
 	// Windows version needs installation
 	MACGAME1("winecd", "", "Start Wine CD", "rt:40cc0f0d9595e19d6e9f78ad29456f02", 109134, 700),
@@ -11158,6 +11199,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1_l("pettson3", "", "Pettson3",			"r:4ea5fc09f79eee6dded94dc40f303779", 211585, Common::SV_SWE, 800),
 	WINGAME1_l("pettson3", "", "DATA/Pettson3.exe", "t:8898435508b004985892da112ced373b", 2443868, Common::SV_SWE, 800),
+	WINGAME1t_l("pettson3", "", "Data/Gubben3.exe", "34a951dd3b5e4e9aad58798d3eee8a69", 2253756, Common::NB_NOR, 800),
+	WINGAME1t_l("pettson3", "", "Gubben3.exe", "34a951dd3b5e4e9aad58798d3eee8a69", 2253756, Common::NB_NOR, 800),
+	MACGAME1_l("pettson3", "", "Gubben3", "4ea5fc09f79eee6dded94dc40f303779", 211585, Common::NB_NOR, 800),
 
 	WINGAME1t_l("pettson4", "", "Findus4.exe", "34a951dd3b5e4e9aad58798d3eee8a69", 2253756, Common::DE_DEU, 800),
 
