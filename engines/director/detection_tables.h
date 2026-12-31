@@ -7039,6 +7039,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Binaries provided for Win3.1, Win95, WinNT
 	WINGAME1("bluesbros2000", "Windows 95", "Blues95.exe", "1a7acbba10a7246ba58c1d53fc7203f5", 1410935, 501),
 	WINGAME1("bluesbros2000", "Windows NT", "BluesNT.exe", "842014a812b454620f64b860fd7211f0", 932773, 501),
+	WINGAME1t("bluesbros2000", "Windows 3.1", "Blues31.exe", "012d0b755b4de343a8b4325e63e131fe", 932773, 501),
 
 	WINDEMO1t("bondultimate", "Demo, Windows 3.1", "BOND16.EXE", "7c4e6b30211c5020c4a020852e8c9d0b", 932335, 501),
 	WINDEMO1t("bondultimate", "Demo, Windows 95", "BOND32.EXE", "8d853b7144a86ee572269f612aba92f7", 1410497, 501),
@@ -7055,6 +7056,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("bvi1997", "", "BVI",		 "r:c148f66ae3511fb88733102aa27efe7e",  718097, 501),
 	WINGAME1("bvi1997", "", "BVI95.EXE", "t:1c707923b31985c818fcf193570d95d3", 9097249, 501),
+	WINGAME1t("bvi1997", "Windows 3.1", "BVI.EXE", "d477d7febdf0a61a6e03f624106fd6c3", 8619087, 500),
 
 	// Bilingual English and French
 	MACGAME1("canelect", "", "Elect",		 "rt:eb3f41b1d96c80ed6930ab6c3467f438", 719033, 501),
@@ -7240,6 +7242,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("delaware", "identity", "10identity.exe", "c44ddbf87e1f8503ca0a7fa9c9a21f22", 2404758, 501),
 	WINGAME1t("delaware", "the thinker", "11the_thinker.exe", "b12c52cb1ed6bf9658ee0f0d44ce9f6b", 8498468, 501),
 	WINGAME1t("delaware", "never mind the bollocks", "12never_mind_the_bollocks.exe", "bf6759ac50902409d53691d028705570", 2693444, 501),
+
+	WINDEMO1t("dimensionq", "Trailer", "DIMQ_31.EXE", "ec1a56c4d315fd851e248d9f92a92f71", 6502801, 500),
 
 	WINGAME2t_l("docendoword", "", "START.EXE", "0fafa100061e60baf127c7b3be667b11", 3783947,
 							   "W4_2.APP", "996fd93d1afce53c2bca0664b64cead3", 932823, Common::SV_SWE, 500),
@@ -8390,10 +8394,17 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("interactivegems", "", "Interactive Gems", "d0514d56eabc37b41a653ea7d2dc897a", 111177, 500),
 
+	WINGAME1t("jslearn", "1997 D5 Demo", "PREV16.EXE", "7856121c08f2ba652ab19dc9ed87a5fb", 948507, 500),
+	WINGAME1t("jslearn", "1997 D5 Demo", "PREV32.EXE", "2ff7112568f58659f263a49718214ca2", 1411369, 501),
+
+	WINGAME1t("mmmath3", "", "INTRO163.EXE", "3fd59d80a406becf5cd9b6e3eceb8f03", 1039029, 501),
+
 	WINDEMO1t("musicbox", "v1.1 Demo", "MBOXDEMO.EXE", "fcad89ce7132cee0703d5c0cac68ef3b", 1091967, 500),
 
 	WINGAME1t("navyintern", "v1.0", "SSP/SSP.exe", "ac544fbffd2956382e8fe183eeb6e0d3", 1424633, 501),
 	WINGAME1t("navyintern", "v1.0", "SSP.exe", "ac544fbffd2956382e8fe183eeb6e0d3", 1424633, 501),
+
+	WINDEMO1t_l("osaka2", "Demo", "OSAKA231.EXE", "3796628834c02b7537b617811db61105", 1033902, Common::JA_JPN, 501),
 
 	WINDEMO2t_l("oscar1", "Demo", "START.EXE", "b9780e48dda448a8ddb96a298abb5798", 980607,
 							   "MAIN.DXR", "41199295ce08eb5ff040620afbd77d10", 1091932, Common::DE_DEU, 501),
@@ -8403,6 +8414,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINDEMO2t_l("pettson1", "Demo", "DEMO.EXE", "0027b2547ab59aec3309cc011b281701", 3626007,
 							   "FILEIO.DLL", "dedd9461680203b848d85a8714bed814", 12832, Common::SV_SWE, 500),
+
+	WINDEMO1t("picasso", "Demo", "PICASS16.EXE", "7348fc555c57ff29c5d814415048e445", 937067, 501),
 
 	WINDEMO1t("printartist4", "Demo, Windows 3.1", "PA11W31A.EXE", "6098232466a13df841009a9eb2cadebb", 923977, 500),
 	WINDEMO1t("printartist4", "Demo, Windows 95", "PA11W95A.EXE", "10fd2ee7da83e6d0a703aca0533e5ee9", 1400347, 500),
@@ -8414,9 +8427,17 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1t("secretsquirrel", "", "DECODER.EXE", "ac309b5f919c37a7d47c92678fa5d588", 1711547, 500),
 
+	WINDEMO1t("slamdunktyping", "Demo", "SLAM16/SLAMDUNK.EXE", "e1b33e2542a98cc9a195e5f516c33b24", 2664907, 500),
+	WINDEMO1t("slamdunktyping", "Demo", "SLAMDUNK.EXE", "e1b33e2542a98cc9a195e5f516c33b24", 2664907, 500),
+
+	WINDEMO1t("takeru", "Demo", "TAKERU16.EXE", "546f09eaf54e0038f286929093ebacf6", 918905, 501),
+
 	WINGAME1t("techlab1", "", "TECHLAB1.EXE", "4d8336f85f14003faa237f7c05922e3b", 932311, 501),
 	MACGAME1("techlab1", "12 MB", "xn--TechLab 01  12Mb-wn6i", "231d3041df162be4a0ddd36a74eb03b6", 719033, 501),
 	MACGAME1("techlab1", "7 MB", "xn--TechLab 01  7Mb-j19h", "231d3041df162be4a0ddd36a74eb03b6", 719033, 501),
+
+	WINGAME1t_l("teddybear", "", "INSTALL/BEAR31.EXE", "d831aa389b78758894c3f7c0244a603c", 917681, Common::FR_FRA, 501),
+	WINGAME1t_l("teddybear", "", "BEAR31.EXE", "d831aa389b78758894c3f7c0244a603c", 917681, Common::FR_FRA, 501),
 
 	// Original Mac filename is "天楼都市フォルダ/天楼都市 for Mac"
 	// "0_tenrou.exe" doesn't add "Opning" to the search path, Readme.txt says to use "tenrou.exe"
@@ -8650,6 +8671,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1("amgpremiere", "Advanced Tutorial",  "ADVTUTOR.EXE",		"t:199c05b72c18c08c614944470883b44a",  3019357, 600),
 	WINDEMO1("amgpremiere", "Beginning Tutorial", "BEGTUTOR.EXE",		"t:9ca6b80436c8299896c17daafffa1c7f",  2078039, 600),
 	WINDEMO1("amgpremiere", "Director's Guide",   "DIRGUIDE.EXE",		"t:f6e1906d9a2a6bf4bcf57e068f952139",  2070484, 600),
+	WINDEMO1t("amgpremiere", "Director's Guide", "DIRGD16.EXE", "de21f1a6d8bbabf4d87addaf6a00633f", 1692434, 600),
+	WINDEMO1t("amgpremiere", "Beginning Tutorial", "BEGTUT16.EXE", "e27409109b90ab2cf81c0d2e34c59017", 1699989, 600),
+	WINDEMO1t("amgpremiere", "Advanced Tutorial", "ADVTUT16.EXE", "78e0e6289c3f8dd7fd223735c29ef5a7", 2641307, 600),
 
 	// Requires installation
 	MACGAME2("animaniacsgp", "", "Animaniacs Game Pack", "r:8efda43c2eac46f285b30638b366de4a",  114476,
@@ -8874,6 +8898,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACDEMO1("fpbacon", "Crane Demo", "FP Construction Demo", "1d9149b9745e35ef93ed4cdf08ec3af7", 1031470, 600),
 	WINDEMO1("fpbacon", "Crane Demo", "CONDEM95.EXE", "a593079aecf5bd938ce75264cac24b2d", 1508205, 600),
+	WINDEMO1t("fpbacon", "Crane Demo", "CONDEM31.EXE", "981dbaf34c0a31ee972422f10f136c1f", 1130181, 600),
 
 	MACGAME1("fpbagarage", "", "Big Action Garage", "1d9149b9745e35ef93ed4cdf08ec3af7", 1032662, 602),
 	WINGAME2("fpbagarage", "", "GARAGE.EXE", "518a98696fe1122e08410b0f157f21bf", 1512853,
@@ -8894,6 +8919,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACDEMO1("fpdollhouse", "Dress Up Demo", "FP Dollhouse Demo", "rt:d31e40994fc7756d7c2a8a8f38645650", 1031402, 602),
 	WINDEMO1("fpdollhouse", "Dress Up Demo", "DHDEMO95.EXE",	  "t:36475ccacda79d906ca506c4c6fa4662",  1512578, 602),
+	WINDEMO1t("fpdollhouse", "Dress Up Demo", "DHDEMO31.EXE", "b4b73d8260191edfc828ad9c9d0047fe", 1161040, 602),
+
+	WINDEMO1t("fpgawestern", "Wacky Wanted Posters Demo v1.0d", "WEST31.EXE", "d534f37d3b38a8b2169289882949c5ae", 1161042, 602),
 
 	// Mac version requires installation, Christmas Installer, Stuffit
 	MACGAME1("fplpxmas", "", "Christmas",		   "r:1d9149b9745e35ef93ed4cdf08ec3af7", 1032378, 602),
@@ -8910,6 +8938,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("fpready1", "", "PIR32BIT/START32.EXE", "d49dd78b62186c056e8ade13b73c45e6", 1394357, 501),
 	MACDEMO1("fpready1", "Acorn Arcade Demo v1.0w", "1st Grade Demo", "c387e039049babcadf92d4e104136735", 1031912, 602),
 	WINDEMO1t("fpready1", "Acorn Arcade Demo v1.0w", "FIRST95.EXE", "8095efb3ed13755b7ebbe2e0d61f1821", 1498587, 602),
+	WINDEMO1t("fpready1", "Acorn Arcade Demo v1.0w", "FIRST31.EXE", "9a6b7f50f06411b4c2fb3c1db71a7e19", 1161030, 602),
+
+	WINDEMO1t("fpreadyk", "Toy Shop Demo", "KGDEMO31.EXE", "dbf5bec85b61e9c2228395f037d9eb42", 1161042, 602),
+
+	WINDEMO1t("fpreadyt", "ABC Fun Demo", "TODDEM31.EXE", "dbf5bec85b61e9c2228395f037d9eb42", 1161038, 602),
 
 	MACGAME2("fusion", "", "FUSION Macintosh folder/Start FUSION Mac", "r:3849d7cd0cdbe4f46333879cbed56492", 1028909,
 						   "FUS_DATA/A_INTRO.Dxr",					   "d:e6e7042dc739d42254bdbe5b74e26f0d", 481228, 600),
