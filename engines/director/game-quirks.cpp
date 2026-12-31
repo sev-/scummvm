@@ -92,6 +92,11 @@ struct CachedFile {
 		"WOLFGANG.dat",	// It needs an empty file
 			(const byte *)"", 0
 	},
+	{ "mcluhan", Common::kPlatformMacintosh,
+		// The installer puts this file into the Preferences folder
+		"McLuhan Prefs/Markers/List",
+			(const byte *)"", 0
+	},
 	{ "warlock", Common::kPlatformWindows,
 		// The Japanese version looks for this folder on all drives. It is the
 		// one of the game itself.
@@ -201,6 +206,7 @@ struct SaveFilePath {
 	{ "missionplanetx", Common::kPlatformWindows, "" },
 	{"simpsonsstudio", Common::kPlatformWindows, "SIMPSONS/SUPPORT/TOONDATA/"},
 	{"simpsonsstudio", Common::kPlatformMacintosh, "SIMPSONS/SUPPORT/TOONDATA/"},
+	{ "mcluhan", Common::kPlatformMacintosh, "McLuhan Prefs/NoteBook/" },
 	{ nullptr, Common::kPlatformUnknown, nullptr },
 };
 
@@ -307,6 +313,17 @@ static void quirkPipCatalog() {
 }
 
 static void quirkMcLuhanMac() {
+	// The installer moves the contents of this folder to the Preferences folder
+	const char *const prefsFolder = "Put **contents** in prefs";
+	if (SearchMan.hasArchive(prefsFolder))
+		return;
+
+	Common::FSList folders;
+	g_director->getGameDataDir()->getChildren(folders);
+	for (const Common::FSNode &folder : folders)
+		if (folder.getName() == prefsFolder)	// In punycode on disk
+			SearchMan.addDirectory(prefsFolder, folder, 0, 3);
+
 	Common::SeekableReadStream *installer = Common::MacResManager::openFileOrDataFork("Understanding McLuhan Installer");
 
 	if (!installer) {
@@ -472,6 +489,14 @@ void DirectorEngine::gameQuirks(const char *target, Common::Platform platform) {
 					if (demangled.hasSuffixIgnoreCase(".txt")) {
 						demangled = demangled.substr(0, demangled.size() - 4);
 					}
+
+					// The files above may be saved too, but belong to other folders
+					bool isKnown = false;
+					for (auto &known : list)
+						isKnown |= known.name.baseName().equalsIgnoreCase(Common::lastPathComponent(demangled, '/'));
+					if (isKnown)
+						continue;
+
 					list.push_back(CachedArchive::InputEntry(demangled, nullptr, 0));
 				}
 			}
