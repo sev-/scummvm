@@ -628,6 +628,15 @@ Archive *DirectorEngine::loadEXERIFX(Common::SeekableReadStream *stream, uint32 
 	return result;
 }
 
+// The programs of Mac OS X have the header of the projector in their last 32 bytes, others begin with it
+static bool seekMacProjectorHeader(Common::SeekableReadStream *stream) {
+	const uint32 kHeaderSize = 32;
+	const uint32 tag = stream->readUint32BE();
+	const bool isMachO = (tag == 0xcafebabe || tag == 0xfeedface || tag == 0xcefaedfe) && stream->size() > kHeaderSize;
+	stream->seek(isMachO ? stream->size() - kHeaderSize : 0);
+	return isMachO;
+}
+
 Archive *DirectorEngine::loadMac(const Common::Path &movie) {
 	Archive *result = nullptr;
 	if (g_director->getVersion() < 400) {
@@ -651,10 +660,11 @@ Archive *DirectorEngine::loadMac(const Common::Path &movie) {
 
 		// First we need to detect PPC vs. 68k
 
+		seekMacProjectorHeader(dataFork);
 		uint32 tag = dataFork->readUint32BE();
 		uint32 startOffset;
 
-		if (SWAP_BYTES_32(tag) == MKTAG('P', 'J', '9', '3') || tag == MKTAG('P', 'J', '9', '5') || tag == MKTAG('P', 'J', '0', '0')) {
+		if (SWAP_BYTES_32(tag) == MKTAG('P', 'J', '9', '3') || tag == MKTAG('P', 'J', '9', '5') || tag == MKTAG('P', 'J', '0', '0') || tag == MKTAG('P', 'J', '0', '1')) {
 			// PPC: The RIFX shares the data fork with the binary
 			startOffset = dataFork->readUint32BE();
 		} else {
@@ -758,6 +768,10 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 	bool bigEndian = false, found = false;
 	uint32 off = 0;
 
+	const bool isMachO = seekMacProjectorHeader(stream);
+	if (isMachO)
+		off = stream->pos();
+
 	uint32 tag = stream->readUint32BE();
 	if ((tag & 0xffff0000) == MKTAG('M', 'Z', 0, 0)) {
 		// Windows projector: start offset of the movie data is glommed on the end
@@ -782,7 +796,7 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 	uint32 rifxOffset = stream->readUint32LE();
 
 	// if value is bigger than the stream size this is most likely a endianness issue.
-	if (rifxOffset > stream->size()) {
+	if (isMachO || rifxOffset > stream->size()) {
 		bigEndian = true;
 		rifxOffset = SWAP_BYTES_32(rifxOffset);
 	}
@@ -798,6 +812,8 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 
 	stream->seek(rifxOffset);
 	tag = stream->readUint32BE();
+	if (isMachO)
+		bigEndian = tag == MKTAG('R', 'I', 'F', 'X');
 
 	debugC(1, kDebugLoading, "File: %s off: 0x%x (%u), tag: %s rifx: 0x%x (%d)", _path.toString().c_str(), off, off, tag2str(tag), rifxOffset, rifxOffset);
 
