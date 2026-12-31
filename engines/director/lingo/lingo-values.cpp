@@ -131,6 +131,9 @@ void ColorObject::setProp(const Common::String &propName, const Datum &value, bo
 			getRGB(_rgb[0], _rgb[1], _rgb[2]);
 
 		_isPaletteIndex = toPaletteIndex;
+	} else if (!isOperand(value)) {
+		g_lingo->lingoError("color: Number expected");
+		return;
 	} else if (propName.equalsIgnoreCase("paletteIndex")) {
 		_isPaletteIndex = true;
 		_paletteIndex = toColorByte(value.asFloat());
@@ -266,7 +269,7 @@ Datum DateObject::getProp(const Common::String &propName) {
 }
 
 void DateObject::setProp(const Common::String &propName, const Datum &value, bool force) {
-	if (!isNumber(value)) {
+	if (!isOperand(value)) {
 		g_lingo->lingoError("Integer expected");
 		return;
 	}
@@ -382,7 +385,7 @@ void VectorObject::setProp(const Common::String &propName, const Datum &value, b
 	int component = getVectorComponent(propName);
 	if (component < 0)
 		g_lingo->lingoError("vector: Access not supported");
-	else if (!isNumber(value))
+	else if (!isOperand(value))
 		g_lingo->lingoError("vector: Number expected");
 	else
 		set(component, value.asFloat());
@@ -468,10 +471,7 @@ static bool decomposeMatrix(const Math::Matrix4 &matrix, Math::Vector3d *axes, M
 
 Math::Vector3d LingoValues::getMatrixScale(const Math::Matrix4 &matrix) {
 	Math::Vector3d axes[3], scale;
-	if (!decomposeMatrix(matrix, axes, scale))
-		for (int i = 0; i < 3; i++)
-			scale.setValue(i, getColumn(matrix, i).getMagnitude());
-	return scale;
+	return decomposeMatrix(matrix, axes, scale) ? scale : Math::Vector3d(1, 1, 1);
 }
 
 // The rotation without the scale and the position
@@ -484,11 +484,28 @@ static Math::Matrix4 getMatrixRotation(const Math::Matrix4 &matrix) {
 	return rotation;
 }
 
+static bool checkScale(const Math::Vector3d &scale) {
+	for (int i = 0; i < 3; i++) {
+		if (fabsf(scale.getValue(i)) < 0.0001f) {
+			g_lingo->lingoError("transform: The scale is out of range");
+			return false;
+		}
+	}
+	return true;
+}
+
+// Nothing can be scaled to 0, and nothing which is already that small can be scaled again
+static bool checkMatrixScale(const Math::Matrix4 &matrix) {
+	Math::Vector3d axes[3], scale;
+	return checkScale(decomposeMatrix(matrix, axes, scale) ? scale : Math::Vector3d());
+}
+
 static void setMatrixScale(Math::Matrix4 &matrix, const Math::Vector3d &newScale) {
 	Math::Vector3d axes[3], scale;
-	const bool isScaled = decomposeMatrix(matrix, axes, scale, true);
+	if (!checkScale(newScale) || !checkScale(decomposeMatrix(matrix, axes, scale, true) ? scale : Math::Vector3d()))
+		return;
 	for (int i = 0; i < 3; i++)
-		setColumn(matrix, i, scaled(isScaled ? scaled(getColumn(matrix, i), 1.0 / scale.getValue(i)) : getColumn(matrix, i), newScale.getValue(i)));
+		setColumn(matrix, i, scaled(scaled(getColumn(matrix, i), 1.0 / scale.getValue(i)), newScale.getValue(i)));
 }
 
 static Math::Matrix4 multiplied(const Math::Matrix4 &a, const Math::Matrix4 &b) {
@@ -724,7 +741,7 @@ Datum TransformObject::getPropRef(const Common::String &propName) {
 void TransformObject::setProp(const Common::String &propName, const Datum &value, bool force) {
 	if (propName.equalsIgnoreCase("axisAngle")) {
 		const VectorObject *axis = nullptr;
-		if (value.type == ARRAY && value.u.farr->arr.size() == 2 && isNumber(value.u.farr->arr[1]))
+		if (value.type == ARRAY && value.u.farr->arr.size() == 2 && isOperand(value.u.farr->arr[1]))
 			axis = LingoValues::toVector(value.u.farr->arr[0]);
 		if (axis)
 			LingoValues::setRotation(matrix(), axis->_vector, value.u.farr->arr[1].asFloat());
@@ -1213,7 +1230,7 @@ static bool getVector(const Common::Array<Datum> &args, Math::Vector3d &vector) 
 		return true;
 	}
 
-	if (args.size() == 3 && isNumber(args[0]) && isNumber(args[1]) && isNumber(args[2])) {
+	if (args.size() == 3 && isOperand(args[0]) && isOperand(args[1]) && isOperand(args[2])) {
 		vector = Math::Vector3d(args[0].asFloat(), args[1].asFloat(), args[2].asFloat());
 		return true;
 	}
@@ -1242,7 +1259,7 @@ bool getTranslation(const Common::Array<Datum> &args, Math::Matrix4 &matrix) {
 }
 
 bool getRotation(const Common::Array<Datum> &args, Math::Matrix4 &matrix) {
-	if (args.size() == 3 && toVector(args[0]) && toVector(args[1]) && isNumber(args[2])) {
+	if (args.size() == 3 && toVector(args[0]) && toVector(args[1]) && isOperand(args[2])) {
 		// Around an axis through a point, which stays where it is
 		Math::Vector3d point = toVector(args[0])->_vector;
 		matrix = rotationAroundAxis(toVector(args[1])->_vector, args[2].asFloat());
@@ -1266,7 +1283,7 @@ bool getRotation(const Common::Array<Datum> &args, Math::Matrix4 &matrix) {
 
 bool getScale(const Common::Array<Datum> &args, Math::Matrix4 &matrix) {
 	Math::Vector3d vector;
-	if (!getVector(args, vector))
+	if (!checkMatrixScale(matrix) || !getVector(args, vector) || !checkScale(vector))
 		return false;
 
 	matrix = Math::Matrix4();
@@ -1318,7 +1335,11 @@ static void m_vectorSetAt(int nargs) {
 	Datum value = g_lingo->pop();
 	Datum d = g_lingo->pop();
 	int index;
-	if (getIndex(d, 3, index))
+
+	// Unlike "vector.x" this does not take VOID, but "transform.position[1]" does
+	if (!isNumber(value) && !(value.isVoid() && getMe<VectorObject>()->hasOwner()))
+		g_lingo->lingoError("vector: Number expected");
+	else if (getIndex(d, 3, index))
 		getMe<VectorObject>()->set(index, value.asFloat());
 
 	g_lingo->push(Datum(0));
@@ -1399,7 +1420,9 @@ static void m_transformSetAt(int nargs) {
 	Datum value = g_lingo->pop();
 	Datum d = g_lingo->pop();
 	int index;
-	if (getIndex(d, 16, index))
+	if (!isOperand(value))
+		g_lingo->lingoError("transform: Number expected");
+	else if (getIndex(d, 16, index))
 		getMe<TransformObject>()->matrix()(index % 4, index / 4) = value.asFloat();
 
 	g_lingo->push(Datum(0));
@@ -1440,7 +1463,7 @@ static bool getOtherTransform(const Common::Array<Datum> &args, Math::Matrix4 &m
 // In the space of the parent, which moves the position, too
 template<GetMatrixFunc func>
 static void m_transformApply(int nargs) {
-	Math::Matrix4 &me = getMe<TransformObject>()->matrix(), matrix;
+	Math::Matrix4 &me = getMe<TransformObject>()->matrix(), matrix = me;
 	if (func(popArgs(nargs), matrix))
 		me = multiplied(matrix, me);
 	g_lingo->push(func == getScale ? Datum() : Datum(1));
@@ -1449,7 +1472,7 @@ static void m_transformApply(int nargs) {
 // In the space of the object itself
 template<GetMatrixFunc func>
 static void m_transformPreApply(int nargs) {
-	Math::Matrix4 &me = getMe<TransformObject>()->matrix(), matrix;
+	Math::Matrix4 &me = getMe<TransformObject>()->matrix(), matrix = me;
 	if (func(popArgs(nargs), matrix))
 		me = multiplied(me, matrix);
 	g_lingo->push(func == getScale ? Datum() : Datum(1));
@@ -2121,6 +2144,13 @@ static Datum makeRGB(const Common::Array<Datum> &args) {
 	if (args.size() != 3) {
 		g_lingo->lingoError("rgb: Three parameters expected");
 		return Datum();
+	}
+
+	for (auto &it : args) {
+		if (!isOperand(it)) {
+			g_lingo->lingoError("rgb: Integer expected");
+			return Datum();
+		}
 	}
 	return Datum(new ColorObject(toColorByte(args[0].asFloat()), toColorByte(args[1].asFloat()), toColorByte(args[2].asFloat())));
 }

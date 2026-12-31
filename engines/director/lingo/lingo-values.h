@@ -50,6 +50,7 @@ public:
 		_owner = owner;
 		_ownerProp = prop;
 	}
+	bool hasOwner() const { return !_owner.isVoid(); }
 
 protected:
 	void changed() {
@@ -312,7 +313,7 @@ void removeShear(Math::Matrix4 &matrix);
 // numbers or a vector, and also a point, an axis and an angle for rotate().
 bool getTranslation(const Common::Array<Datum> &args, Math::Matrix4 &matrix);
 bool getRotation(const Common::Array<Datum> &args, Math::Matrix4 &matrix);
-bool getScale(const Common::Array<Datum> &args, Math::Matrix4 &matrix);
+bool getScale(const Common::Array<Datum> &args, Math::Matrix4 &matrix);	// "matrix" is what will be scaled, and then the scale
 
 void b_color(int nargs);
 void b_date(int nargs);

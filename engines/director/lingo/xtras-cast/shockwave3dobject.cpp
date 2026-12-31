@@ -3597,12 +3597,18 @@ static void m_scale(int nargs) {
 	if (!checkNode())
 		return;
 
-	if (args.size() == 1 && (args[0].type == INT || args[0].type == FLOAT)) {
+	if (args.size() == 1) {
+		// Only a transform takes a vector
+		if (args[0].type != INT && args[0].type != FLOAT && !args[0].isVoid()) {
+			g_lingo->lingoError("scale: Floating point number expected");
+			return;
+		}
+
 		args.push_back(args[0]);
 		args.push_back(args[0]);
 	}
 
-	Math::Matrix4 matrix;
+	Math::Matrix4 matrix = getMe()->node().transform;
 	if (LingoValues::getScale(args, matrix))
 		getMe()->node().transform = getMe()->node().transform * matrix;
 }
