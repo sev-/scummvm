@@ -850,6 +850,7 @@ void Movie::readTimeline(Common::SWFReader &reader, Timeline &frames, int depth)
 			const uint16 id = reader.readUint16LE();
 			if (character->type == Character::kSprite) {
 				reader.readUint16LE();	// How many frames it has
+				character->size = tag.size - 4;
 				readTimeline(reader, character->frames, depth + 1);
 			}
 

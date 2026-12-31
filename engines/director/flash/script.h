@@ -29,6 +29,7 @@
 #include "common/random.h"
 #include "common/str.h"
 #include "common/str-array.h"
+#include "common/stream.h"
 #include "common/ustr.h"
 #include "director/flash/filter.h"
 
@@ -202,6 +203,7 @@ struct FunctionObject : public Object {
 	Common::String name;
 	// One of the movie
 	const Code *code = nullptr;
+	int version = 0;
 	uint start = 0, end = 0;
 	Common::SharedPtr<Common::StringArray> pool;
 	Common::StringArray params;
@@ -247,6 +249,8 @@ public:
 	bool callHandler(const Common::SharedPtr<Clip> &clip, const char *name, const Values &args = Values());
 	void step(uint32 now);		// Timers
 	void collect();				// Not while something runs
+	void reach(Object *object);	// It is still needed
+	void reachClip(Clip &clip);
 	bool isRunning() const { return _depth > 0; }
 
 	// For Lingo and texts: paths with dots or slashes and a name
@@ -306,10 +310,11 @@ public:
 		Common::String url;
 	};
 	void startLoading(const Value &target, const Common::String &url);
+	Common::String toFileName(const Common::String &url, bool hasVariables) const;	// For a clip
 	void finishLoading();
 
 	Player &_player;
-	const int _version;			// Of the movie, many rules depend on it
+	int _version;				// Of the movie whose actions run, many rules depend on it
 	Object *_global = nullptr;
 	Common::Array<Timer> _timers;
 	uint _timerCount = 0;
@@ -347,6 +352,7 @@ private:
 	Value getName(Activation &activation, const Common::String &name, Value *self = nullptr);
 	void setName(Activation &activation, const Common::String &name, const Value &value);
 	void setTarget(Activation &activation, const Value &target);
+	void openLink(const Common::String &url, const Common::String &window, byte flags);
 	bool callHost(Object *object, const Common::String &name, const Values &args, Value &result);
 	Object *findPath(const Common::String &path, Object *from, Common::String &name);
 	Value takeProperty(int index, const Common::SharedPtr<Clip> &clip);
@@ -356,8 +362,6 @@ private:
 	void push(const Value &value) { _stack.push_back(value); }
 	void takeArgs(Values &args);
 	void reach(const Value &value) { reach(value.object); }
-	void reach(Object *object);
-	void reachClip(Clip &clip);
 
 	Common::Array<Object *> _objects;
 	uint _nextCollection = 10000;
@@ -392,6 +396,7 @@ void addCoreClasses(Script &script);
 void addMovieClasses(Script &script);
 void addSharedClass(Script &script);
 void addXMLClasses(Script &script);
+Common::SeekableReadStream *openFile(const Common::String &url);	// Next to the movie, or null. Not from the network
 void reachNode(const Object &object, Common::Array<Object *> &found);	// All it leads to, also null
 Object *createXML(Script &script, const Common::String &text);
 Common::String getXMLText(Script &script, Object &object);

@@ -68,8 +68,14 @@ void Clip::move(const Common::SWFMatrix &newMatrix) {
 void Player::clear() {
 	_sounds.reset();
 	_script.reset();	// Nobody hears of the end
-	remove(_main);
+	for (auto &level : getLevels())
+		remove(level);
+
 	_main.reset(new Clip());
+	_levels.clear();
+	_loads.clear();
+	_finishedLoads.clear();
+	_movies.clear();
 	_button.reset();
 
 	_dragged.reset();
@@ -81,7 +87,6 @@ void Player::clear() {
 	_queue.clear();
 	_initQueue.clear();
 	_leaving.clear();
-	_initFrame = 0;
 }
 
 Script &Player::getScript() {
@@ -248,7 +253,7 @@ Common::SharedPtr<Clip> Player::place(Clip &clip, const Placement &placement) {
 	if (child->canHaveObject() && child->name.empty())
 		child->name = Common::String::format("instance%u", ++_nameCount);
 	if (placement.character->type == Character::kEditText) {
-		child->text.reset(new TextField(*_movie, placement.character->editText));
+		child->text.reset(new TextField(getMovie(clip), placement.character->editText));
 		bindText(child);
 	}
 
@@ -339,8 +344,9 @@ void Player::showFrame(const Common::SharedPtr<Clip> &clip, int frame) {
 	}
 
 	clip->frame = frame;
-	for (; clip == _main && _initFrame <= frame && _initFrame < (int)clip->frames->size(); _initFrame++)
-		for (auto &actions : (*clip->frames)[_initFrame].initActions)
+	const bool isMovie = !clip->parent || clip->movie;
+	for (; isMovie && clip->initFrame <= frame && clip->initFrame < (int)clip->frames->size(); clip->initFrame++)
+		for (auto &actions : (*clip->frames)[clip->initFrame].initActions)
 			queue(_initQueue, clip, &actions);
 
 	for (int i = first; i <= frame && i < (int)clip->frames->size(); i++) {
@@ -356,7 +362,8 @@ void Player::showFrame(const Common::SharedPtr<Clip> &clip, int frame) {
 	}
 
 	mergeChildren(*clip, oldChildren);
-	if (clip == _main && _movie->_editTextFrame >= 0 && frame >= _movie->_editTextFrame)
+	const int editTextFrame = getMovie(*clip)._editTextFrame;
+	if (isMovie && editTextFrame >= 0 && frame >= editTextFrame)
 		_hasEditText = true;
 	_changes++;
 }
@@ -442,19 +449,27 @@ static bool isNewer(const Common::SharedPtr<Clip> &a, const Common::SharedPtr<Cl
 
 void Player::step(bool isLooping, bool isMoving) {
 	// Sprites which appear in this step show their first frame
-	Common::Array<Common::SharedPtr<Clip> > clips;
-	collectClips(_main, clips);
+	Common::Array<Common::SharedPtr<Clip> > clips, loaded;
+	for (auto &level : getLevels())
+		collectClips(level, clips);
+
 	Common::sort(clips.begin(), clips.end(), isNewer);
+	if (isMoving && !_loads.empty()) {
+		finishLoading(loaded);
+		runActions();
+	}
 
 	for (auto &clip : clips) {
-		if (clip->isRemoved || clip->isLeaving)
+		if (clip->isRemoved || clip->isLeaving || Common::find(loaded.begin(), loaded.end(), clip) != loaded.end())
 			continue;
 		if (_script && (clip->object || clip->clipActions))
 			queueEvent(clip, kEventEnterFrame);
 		if (!clip->isPlaying || !isMoving)
 			continue;
 
-		if (clip->frame + 1 < (int)clip->frames->size())
+		if (clip->loading == Clip::kFailed)	// It never ends
+			clip->frame++;
+		else if (clip->frame + 1 < (int)clip->frames->size())
 			goToFrame(clip, clip->frame + 1);
 		else if (clip->frame > 0 && (isLooping || clip != _main))
 			goToFrame(clip, 0);
@@ -463,6 +478,225 @@ void Player::step(bool isLooping, bool isMoving) {
 	}
 
 	runActions();
+	const Common::Array<Load> finished = _finishedLoads;
+	for (auto &load : finished)
+		sendToLoader(load, "onLoadInit");
+	_finishedLoads.clear();
+	if (!finished.empty())
+		runActions();
+}
+
+// Other movies
+
+Common::Array<Common::SharedPtr<Clip> > Player::getLevels() const {
+	Common::Array<Common::SharedPtr<Clip> > levels = _levels;
+	levels.insert_at(0, _main);
+	return levels;
+}
+
+Common::SharedPtr<Clip> Player::findLevel(const Common::String &name, bool isExact) const {
+	const Common::String prefix = "_level", number = name.size() > prefix.size() ? name.substr(prefix.size()) : Common::String();
+	if (Script::compareNames(name.substr(0, prefix.size()), prefix, isExact))
+		for (auto &level : getLevels())
+			if (number == Common::String::format("%d", level->depth))
+				return level;
+	return Common::SharedPtr<Clip>();
+}
+
+Common::SharedPtr<Clip> Player::getRoot(const Clip &clip) const {
+	const Clip *root = &clip;
+	while (root->parent && !root->isRootLocked)
+		root = root->parent;
+	return getShared(root);
+}
+
+const Movie &Player::getMovie(const Clip &clip) const {
+	const Clip *root = &clip;
+	while (root && !root->movie)
+		root = root->parent;
+	return root ? *root->movie : *_movie;
+}
+
+void Player::startLoading(const Common::SharedPtr<Clip> &clip, int level, const Common::String &url, bool hasVariables, Object *loader) {
+	Load load;
+	load.clip = clip;
+	load.level = level;
+	load.url = url;
+	load.hasVariables = hasVariables;
+	load.loader = loader;
+	_loads.push_back(load);
+}
+
+void Player::reachObjects(Script &script) const {
+	for (auto &level : getLevels())
+		script.reachClip(*level);
+	for (auto &load : _loads)
+		script.reach(load.loader);
+	for (auto &load : _finishedLoads)
+		script.reach(load.loader);
+}
+
+void Player::sendToLoader(const Load &load, const char *event, const Value &first, const Value &second) {
+	if (!load.loader || !_areActionsEnabled)
+		return;
+
+	Script &script = getScript();
+	Values args;
+	args.push_back(event);
+	args.push_back(load.clip ? Value(script.getClipObject(load.clip)) : Value());
+
+	if (first.type)
+		args.push_back(first);
+	if (second.type)
+		args.push_back(second);
+	script.callMethod(Value(load.loader), "broadcastMessage", args);
+}
+
+Common::SharedPtr<Movie> Player::loadMovie(const Common::String &url) {
+	if (_movies.contains(url))
+		return _movies[url];
+	Common::SharedPtr<Movie> movie;
+	Common::ScopedPtr<Common::SeekableReadStream> stream(openFile(url));
+	if (!stream) {
+		warning("Flash::Player::loadMovie(): %s is not there", url.c_str());
+		return movie;
+	}
+
+	Common::Array<byte> data(stream->size());
+	data.resize(stream->read(data.data(), data.size()));
+	movie.reset(new Movie());
+	if (!movie->load(data, g_director->getVersion() >= 900)) {
+		warning("STUB: Flash::Player::loadMovie(): %s is no Flash movie, pictures are not shown", url.c_str());
+		movie.reset();
+		return movie;
+	}
+
+	if (!movie->_missing.empty())
+		warning("STUB: Flash::Player::loadMovie(): Tags of %s which have no effect:%s", url.c_str(), movie->_missing.c_str());
+	_movies[url] = movie;
+	return movie;
+}
+
+static const Timeline *getNoFrames() {
+	static const Timeline frames;
+	return &frames;
+}
+
+// The clip keeps its place and name, but not its variables
+void Player::setContents(const Common::SharedPtr<Clip> &clip, const Common::SharedPtr<Movie> &movie, const Common::String &url) {
+	if (_areActionsEnabled && (clip->object || clip->clipActions))
+		sendEvent(clip, kEventUnload);
+
+	setPlaying(clip, false);
+	const Common::Array<Common::SharedPtr<Clip> > children = clip->children;
+	clip->children.clear();
+	for (auto &child : children)
+		retire(*clip, child);
+	clip->drawing.reset();
+	clip->clipActions = nullptr;
+
+	if (clip->object) {
+		clip->object->properties.clear();
+		clip->object->index.clear();
+		clip->object->interfaces.clear();
+		clip->object->deleted = 0;
+		clip->object->prototype = _script->getPrototype("MovieClip");
+	}
+	clip->movie = movie;
+	clip->url = url;
+	clip->frames = movie ? &movie->_frames : getNoFrames();
+	clip->loading = movie ? Clip::kLoaded : url.empty() ? Clip::kUnloaded : Clip::kFailed;
+	clip->initFrame = 0;
+	clip->frame = clip->loading == Clip::kFailed ? 0 : -1;
+	clip->isPlaying = clip->loading != Clip::kUnloaded;
+	_changes++;
+}
+
+Common::SharedPtr<Clip> Player::addLevel(int depth) {
+	uint place = 0;
+	while (place < _levels.size() && _levels[place]->depth < depth)
+		place++;
+	if (depth <= 0)
+		return _main;
+	if (place < _levels.size() && _levels[place]->depth == depth)
+		return _levels[place];
+
+	Common::SharedPtr<Clip> level(new Clip());
+	level->number = ++_clipCount;
+	level->depth = depth;
+	level->frames = getNoFrames();
+	level->frame = 0;
+	level->loading = Clip::kFailed;
+	_levels.insert_at(place, level);
+
+	return level;
+}
+
+void Player::removeLevel(const Common::SharedPtr<Clip> &level) {
+	_levels.erase(Common::find(_levels.begin(), _levels.end(), level));
+	if (_script && unload(level))
+		_leaving.push_back(level);
+	else
+		remove(level);
+	_changes++;
+}
+
+void Player::finishLoading(Common::Array<Common::SharedPtr<Clip> > &changed) {
+	const bool isOld = g_director->getVersion() < 900;
+	const Common::Array<Load> loads = _loads;
+	_loads.clear();
+
+	for (uint i = 0; i < loads.size(); i++) {
+		Load load = loads[i];
+		if (!load.clip)
+			load.clip = findLevel(Common::String::format("_level%d", load.level), true);
+		if (load.clip && load.clip->isRemoved)
+			continue;
+
+		const bool isEmpty = load.url.empty();
+		const Common::SharedPtr<Movie> movie = isEmpty || load.hasVariables ? Common::SharedPtr<Movie>() : loadMovie(load.url);
+		if (!movie && !isEmpty && !load.hasVariables && (!load.clip || !load.clip->parent)) {	// The level stays as it is, newer originals crash
+			sendToLoader(load, "onLoadError", "URLNotFound");
+			continue;
+		}
+
+		if (load.clip && !load.clip->parent && load.clip != _main && !load.hasVariables) {	// Always a new one
+			removeLevel(load.clip);
+			load.clip.reset();
+		}
+
+		if (isEmpty) {
+			if (load.clip)
+				setContents(load.clip, Common::SharedPtr<Movie>(), "");
+			continue;
+		}
+
+		if (!load.clip)
+			load.clip = addLevel(load.level);
+
+		if (load.hasVariables) {
+			getScript().startLoading(Value(getScript().getClipObject(load.clip)), load.url);
+			getScript().finishLoading();
+			continue;
+		}
+
+		Common::String url = load.url;
+		if (!isOld && !url.contains("://"))
+			url = _url.substr(0, _url.rfind('/') + 1) + url;
+		else if (!movie && isOld)
+			url.clear();
+		if (movie) {
+			sendToLoader(load, "onLoadStart");
+			sendToLoader(load, "onLoadProgress", movie->_size, movie->_size);
+			sendToLoader(load, "onLoadComplete", g_director->getVersion() >= 1100 ? Value(0) : Value());
+			_finishedLoads.push_back(load);
+		} else {
+			sendToLoader(load, "onLoadError", "URLNotFound", g_director->getVersion() >= 1100 ? Value(0) : Value());
+		}
+		setContents(load.clip, movie, url);
+		changed.push_back(load.clip);
+		goToFrame(load.clip, 0);
+	}
 }
 
 void Player::runTimers() {
@@ -492,7 +726,11 @@ static Common::SharedPtr<Clip> findShared(const Common::SharedPtr<Clip> &from, c
 }
 
 Common::SharedPtr<Clip> Player::getShared(const Clip *clip) const {
-	return clip ? findShared(_main, clip) : Common::SharedPtr<Clip>();
+	Common::SharedPtr<Clip> found;
+	for (auto &level : getLevels())
+		if (clip && !found)
+			found = findShared(level, clip);
+	return found;
 }
 
 // Which it is a part of
@@ -500,7 +738,7 @@ Common::SharedPtr<Clip> Player::getTimeline(const Clip &clip) const {
 	const Clip *timeline = &clip;
 	while (timeline && !timeline->frames)
 		timeline = timeline->parent;
-	return findShared(_main, timeline);
+	return getShared(timeline);
 }
 
 void Player::changeButton(const Common::SharedPtr<Clip> &button, ButtonChange change) {
@@ -510,7 +748,7 @@ void Player::changeButton(const Common::SharedPtr<Clip> &button, ButtonChange ch
 		static const char *const labels[] = { "_up", "_over", "_down", "_over" };
 		button->buttonState = states[change];
 
-		const int frame = _movie->findLabel(*button->frames, labels[button->buttonState]);
+		const int frame = getMovie(*button).findLabel(*button->frames, labels[button->buttonState]);
 		if (frame >= 0) {
 			setPlaying(button, false);
 			goToFrame(button, frame);
@@ -604,8 +842,9 @@ void Player::trackMouse(const Common::SharedPtr<Clip> &clip, bool isDown, bool i
 
 Common::SharedPtr<Clip> Player::findClip(const Common::SharedPtr<Clip> &from, const Common::String &path) {
 	Common::Array<Common::SharedPtr<Clip> > clips;
-	collectClips(_main, clips);
-	const Clip *clip = path.hasPrefix("/") ? _main.get() : from.get();
+	for (auto &level : getLevels())
+		collectClips(level, clips);
+	const Clip *clip = path.hasPrefix("/") ? getRoot(*from).get() : from.get();
 
 	// A dot separates names, two of them are the one above
 	Common::String name;
@@ -620,8 +859,10 @@ Common::SharedPtr<Clip> Player::findClip(const Common::SharedPtr<Clip> &from, co
 			do
 				clip = clip->parent;	// Buttons do not count
 			while (clip && !clip->frames);
-		} else if (name.equalsIgnoreCase("_root") || name.equalsIgnoreCase("_level0")) {
-			clip = _main.get();
+		} else if (name.equalsIgnoreCase("_root")) {
+			clip = getRoot(*clip).get();
+		} else if (name.hasPrefixIgnoreCase("_level")) {
+			clip = findLevel(name, false).get();
 		} else if (!name.empty() && !name.equalsIgnoreCase("this")) {
 			const Clip *found = nullptr;
 			for (auto &child : clip->children)
@@ -712,7 +953,8 @@ void Player::sendToAll(ClipEvent event, const char *source) {
 		return;
 
 	Common::Array<Common::SharedPtr<Clip> > clips;
-	collectClips(_main, clips);
+	for (auto &level : getLevels())
+		collectClips(level, clips);
 	for (auto &clip : clips)
 		if (clip->object || clip->clipActions)
 			queueEvent(clip, event);
@@ -757,8 +999,9 @@ void Player::pressKey(int code, int ascii, bool isDown) {
 	_isFocusSet = false;
 	const int number = getKeyNumber(code, ascii);
 	Common::Array<Common::SharedPtr<Clip> > clips;
-	if (isDown && number && _areActionsEnabled)
-		collectAll(_main, clips);
+	for (auto &level : getLevels())
+		if (isDown && number && _areActionsEnabled)
+			collectAll(level, clips);
 
 	for (auto &clip : clips) {
 		for (uint i = 0; clip->clipActions && i < clip->clipActions->size(); i++)
@@ -816,7 +1059,7 @@ void Player::sendTyping(const Common::SharedPtr<Clip> &clip) {
 
 	if (const Common::SharedPtr<Clip> target = clip->textTarget) {
 		const Common::String name = clip->textVariable + "_changed";
-		const int frame = _movie->findLabel(*target->frames, name);
+		const int frame = getMovie(*target).findLabel(*target->frames, name);
 		script.getClipObject(target);
 
 		if (frame >= 0)
@@ -965,7 +1208,8 @@ bool Player::tab(bool isBack) {
 		return false;
 
 	Common::Array<Common::SharedPtr<Clip> > clips;
-	collectVisible(_main, clips);
+	for (auto &level : getLevels())
+		collectVisible(level, clips);
 	Common::Array<Stop> stops;
 	bool isNumbered = false;	// If one of them has a number, the others are no stops
 	for (auto &clip : clips) {
@@ -1035,7 +1279,7 @@ bool Player::isButton(const Clip &clip) {
 
 	if (clip.character && clip.character->type == Character::kButton)
 		return true;
-	if (!clip.frames || &clip == _main.get())
+	if (!clip.frames || !clip.parent)
 		return false;
 
 	uint32 events = 0;
@@ -1059,15 +1303,17 @@ Common::Array<Common::SharedPtr<Clip> > Player::getQueuedClips() const {
 
 Common::String Player::getPath(const Common::SharedPtr<Clip> &clip, bool hasSlashes) const {
 	Common::String path;
-	for (const Clip *it = clip.get(); it->parent; it = it->parent)
+	const Clip *it = clip.get();
+	for (; it->parent; it = it->parent)
 		path = (hasSlashes ? "/" : ".") + it->name + path;
-	return hasSlashes ? path.empty() ? "/" : path : "_level0" + path;
+	const Common::String level = Common::String::format("_level%d", it->depth);
+	return !hasSlashes || it->depth ? level + path : path.empty() ? "/" : path;
 }
 
 int Player::findFrame(const Common::SharedPtr<Clip> &clip, const Common::String &name) const {
 	if (!clip->frames)
 		return -1;
-	const int frame = _movie->findLabel(*clip->frames, name);
+	const int frame = getMovie(*clip).findLabel(*clip->frames, name);
 	const double number = frame < 0 ? parseNumber(name, 5) : 0;
 	return frame >= 0 ? frame : number >= 1 ? (int)MIN<double>(number, 65536) - 1 : -1;
 }
@@ -1113,22 +1359,8 @@ Common::SharedPtr<Clip> Player::attach(const Common::SharedPtr<Clip> &parent, co
 	return clip;
 }
 
-// It stays, without its contents
-void Player::empty(const Common::SharedPtr<Clip> &clip) {
-	static const Timeline nothing;
-	setPlaying(clip, false);
-	const Common::Array<Common::SharedPtr<Clip> > children = clip->children;
-	clip->children.clear();
-	for (auto &child : children)
-		retire(*clip, child);
-
-	clip->frames = &nothing;
-	clip->drawing.reset();
-	_changes++;
-}
-
 Common::SharedPtr<Clip> Player::duplicate(const Common::SharedPtr<Clip> &clip, const Common::String &name, int depth) {
-	if (!clip->parent || !clip->character)
+	if (!clip->parent || !clip->character || clip->loading > Clip::kCreated)
 		return Common::SharedPtr<Clip>();
 
 	const Common::SharedPtr<Clip> copy = attach(getShared(clip->parent), *clip->character, name, depth - kScriptDepth, Value());
@@ -1137,6 +1369,7 @@ Common::SharedPtr<Clip> Player::duplicate(const Common::SharedPtr<Clip> &clip, c
 
 	copy->move(clip->matrix);
 	copy->colors = clip->colors;
+	copy->loading = clip->loading;
 	copy->filters = clip->filters;
 	copy->blendMode = clip->blendMode;
 	copy->isCached = clip->isCached;
@@ -1159,6 +1392,8 @@ void Player::removeClip(const Common::SharedPtr<Clip> &clip) {
 }
 
 void Player::changeDepth(const Common::SharedPtr<Clip> &clip, int depth) {
+	if (!clip->parent)
+		warning("STUB: Flash::Player::changeDepth(): Levels keep their depth");
 	if (!clip->parent || depth < 0 || clip->depth == depth)
 		return;
 
@@ -1447,10 +1682,9 @@ uint Player::addFill(Raster &raster, const Common::SWFFillStyle &style, const Tr
 		return source.width ? raster.addBitmap(source, style, transform, colors, true) : raster.addColor(0);
 	}
 
-	const Bitmap *bitmap = style.isBitmap() ? _movie->findBitmap(style.bitmapId) : nullptr;
+	const Bitmap *bitmap = style.isBitmap() ? _drawnMovie->findBitmap(style.bitmapId) : nullptr;
 	if (bitmap)
-		return raster.addBitmap(*bitmap, style, transform, colors, _movie->_frames.size() == 1 || raster._isFlash8);	// Others have no time for it
-
+		return raster.addBitmap(*bitmap, style, transform, colors, _drawnMovie->_frames.size() == 1 || raster._isFlash8);	// Others have no time for it
 	return raster.addColor(style.isBitmap() ? 0xffff0000 : colors.apply(style.color));	// The original shows missing ones in red
 }
 
@@ -1674,6 +1908,7 @@ void Player::drawTextField(Raster &raster, TextField &field, bool hasFocus, cons
 
 // Without its children
 void Player::drawContent(Raster &raster, const Clip &clip, const Transform &transform, const ColorTransform &colors, uint mask) {
+	_drawnMovie = &getMovie(clip);
 	if (clip.character)
 		drawCharacter(raster, *clip.character, clip.ratio, transform, colors, mask);
 	if (clip.drawing)
@@ -1902,6 +2137,8 @@ bool Player::hitClip(Raster &raster, const Common::SharedPtr<Clip> &clip, Transf
 		if (clip->text->_style.isSelectable && clip->text->getBounds().contains(own.getInverse().apply(Common::Point32(x, y), 0x3ffffff)))
 			hit = clip;
 	} else if (clip->character && isButton(*clip)) {
+		_drawnMovie = &getMovie(*clip);
+
 		for (auto &part : clip->character->parts) {
 			if (!(part.states & kButtonHitArea) || !part.placement.character)
 				continue;
@@ -1940,14 +2177,16 @@ bool Player::hitClip(Raster &raster, const Common::SharedPtr<Clip> &clip, Transf
 Common::SharedPtr<Clip> Player::findButton(Raster &raster, const Transform &transform, int x, int y) {
 	Common::SharedPtr<Clip> hit;
 	_view = transform;
-	hitClip(raster, _main, transform, x, y, true, hit);
+	for (auto &level : getLevels())
+		hitClip(raster, level, transform, x, y, true, hit);
 	return hit;
 }
 
 bool Player::isHit(Raster &raster, const Transform &transform, int x, int y) {
 	Common::SharedPtr<Clip> hit;
 	_view = transform;
-	hitClip(raster, _main, transform, x, y, false, hit);
+	for (auto &level : getLevels())
+		hitClip(raster, level, transform, x, y, false, hit);
 	return hit;
 }
 
@@ -2002,7 +2241,8 @@ void Player::drawInto(Bitmap &bitmap, const Clip *clip, const Bitmap *other, con
 void Player::draw(Raster &raster, const Transform &transform, const ColorTransform &colors) {
 	_view = transform;
 	_view.isFlash8 = raster._isFlash8;
-	drawClip(raster, *_main, _view, colors);
+	for (auto &level : getLevels())
+		drawClip(raster, *level, _view, colors);
 }
 
 } // End of namespace Flash

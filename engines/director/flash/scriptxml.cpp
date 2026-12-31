@@ -692,15 +692,18 @@ void Script::startLoading(const Value &target, const Common::String &url) {
 	_loads.push_back(load);
 }
 
-static bool readFile(const Common::String &url, Common::String &text) {
+Common::SeekableReadStream *openFile(const Common::String &url) {
 	Common::String path = url.substr(0, url.find('?'));
 	if (path.hasPrefixIgnoreCase("file://"))
 		path = path.substr(path.hasPrefix("file:///") ? 8 : 7);
 	if (path.empty() || path.contains("://"))
-		return false;
-
+		return nullptr;
 	const Common::Path found = findPath(path);
-	Common::ScopedPtr<Common::SeekableReadStream> stream(found.empty() ? nullptr : Common::MacResManager::openFileOrDataFork(found));
+	return found.empty() ? nullptr : Common::MacResManager::openFileOrDataFork(found);
+}
+
+static bool readFile(const Common::String &url, Common::String &text) {
+	Common::ScopedPtr<Common::SeekableReadStream> stream(openFile(url));
 	if (!stream)
 		return false;
 

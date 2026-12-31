@@ -311,8 +311,19 @@ bool getClipProperty(Script &script, const Common::SharedPtr<Clip> &clip, const 
 
 		return false;
 	}
-	if (Script::compareNames(name, "_root", script.isExact()) || Script::compareNames(name, "_level0", script.isExact())) {
-		value = Value(script.getClipObject(player.getMain()));
+
+	if (Script::compareNames(name, "_root", script.isExact())) {
+		value = Value(script.getClipObject(player.getRoot(*clip)));
+		return true;
+	}
+
+	if (const Common::SharedPtr<Clip> level = player.findLevel(name, script.isExact())) {
+		value = Value(script.getClipObject(level));
+		return true;
+	}
+
+	if (script._version >= 7 && name == "_lockroot" && clip->frames) {
+		value = clip->isRootLocked;
 		return true;
 	}
 
@@ -345,12 +356,14 @@ bool getClipProperty(Script &script, const Common::SharedPtr<Clip> &clip, const 
 		break;
 
 	case kCurrentFrame:
-		value = clip->frames ? Value(clip->frame + 1) : Value();
+		value = clip->frames ? Value(clip->loading == Clip::kCreated ? 0 : clip->frame + 1) : Value();
 		break;
 
 	case kTotalFrames:
 	case kFramesLoaded:
-		value = clip->frames ? Value(MAX<uint>(clip->frames->size(), 1)) : Value();
+		value = clip->frames ? Value(MAX<uint>(clip->frames->size(), clip->loading >= Clip::kUnloaded ? 0 : 1)) : Value();
+		if (clip->loading == Clip::kFailed && property == kFramesLoaded)
+			value = -1;
 		break;
 
 	case kAlpha:
@@ -380,9 +393,13 @@ bool getClipProperty(Script &script, const Common::SharedPtr<Clip> &clip, const 
 		value = script._version < 6 ? Value() : Value(player.getDropTarget());
 		break;
 
-	case kURL:
-		value = player._url;
+	case kURL: {
+		const Clip *root = clip.get();
+		while (root->parent && root->url.empty())
+			root = root->parent;
+		value = root->parent || root->depth ? root->url : player._url;
 		break;
+	}
 
 	case kHighQuality:
 		value = 1;
@@ -427,6 +444,11 @@ bool setClipProperty(Script &script, const Common::SharedPtr<Clip> &clip, const 
 		return true;
 	if (!name.hasPrefix("_"))
 		return false;
+
+	if (script._version >= 7 && name == "_lockroot" && clip->frames) {
+		clip->isRootLocked = script.toBoolean(value);
+		return true;
+	}
 
 	const int property = findClipProperty(script, name);
 	if (property < 0)
@@ -576,7 +598,7 @@ static Value clipAttachMovie(Script &script, const Value &self, const Values &ar
 		return Value();
 
 	const Common::String id = script.toString(args[0]);
-	const Character *character = script._player.findExport(id);
+	const Character *character = script._player.findExport(clip, id);
 	if (!character) {
 		warning("Flash::clipAttachMovie(): The movie has no %s", id.c_str());
 		return Value();
@@ -591,7 +613,10 @@ static Value clipCreateEmpty(Script &script, const Value &self, const Values &ar
 	const Common::SharedPtr<Clip> clip = getSelf(script, self);
 	static const Character empty(Character::kSprite);
 	const Common::SharedPtr<Clip> child = clip && args.size() > 1 ? script._player.attach(clip, empty, script.toString(args[0]), script.toInt(args[1]), Value()) : Common::SharedPtr<Clip>();
-	return child ? Value(script.getClipObject(child)) : Value();
+	if (!child)
+		return Value();
+	child->loading = Clip::kCreated;
+	return Value(script.getClipObject(child));
 }
 
 static Value clipCreateTextField(Script &script, const Value &self, const Values &args) {
@@ -620,9 +645,18 @@ static Value clipDuplicate(Script &script, const Value &self, const Values &args
 	return Value(script.getClipObject(copy));
 }
 
+// shortcut: the variables for the address are not sent, a file has no use for them
+static Value clipLoad(Script &script, const Value &self, const Values &args) {
+	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	if (clip && clip->frames)
+		script._player.startLoading(clip, 0, script.toFileName(script.toString(args.get(0)), false));
+	return Value();
+}
+
 static Value clipUnload(Script &script, const Value &self, const Values &args) {
-	if (const Common::SharedPtr<Clip> clip = script.toClip(self))
-		script._player.empty(clip);
+	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	if (clip && clip->frames)
+		script._player.startLoading(clip, 0, "");
 	return Value();
 }
 
@@ -820,8 +854,19 @@ static Value clipGetURL(Script &script, const Value &self, const Values &args) {
 	return Value();
 }
 
+template<bool isTotal>
 static Value clipGetBytes(Script &script, const Value &self, const Values &args) {
-	return script._player.getMovie()._size;
+	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	if (!clip || !clip->frames)
+		return Value();
+	if (clip != script._player.getMain() && !clip->movie)
+		return isTotal && clip->loading == Clip::kFailed ? Value(-1) : Value(clip->character && clip->loading <= Clip::kCreated ? clip->character->size : 0);
+	return script._player.getMovie(*clip)._size;
+}
+
+static Value clipGetVersion(Script &script, const Value &self, const Values &args) {
+	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	return clip && clip->movie ? clip->movie->_version : -1;	// Only of loaded ones
 }
 
 static Value clipLoadVariables(Script &script, const Value &self, const Values &args) {
@@ -1202,7 +1247,7 @@ static Value formatGetTextExtent(Script &script, const Value &self, const Values
 	style.isWrapped = args.get(1).type != Value::kUndefined;
 	style.bounds.right = style.isWrapped ? toTwips(script.toNumber(args[1])) : 0;
 
-	TextField field(script._player.getMovie(), style);
+	TextField field(script._player.getMovie(*script.getTarget()), style);
 	field.setText(decodeText(script._version, script.toString(args.get(0))));
 	Object *object = script.createObject();
 	script.set(object, "width", toPixels(field.getTextWidth()));
@@ -1370,7 +1415,7 @@ static Value soundAttach(Script &script, const Value &self, const Values &args) 
 
 static Value soundStart(Script &script, const Value &self, const Values &args) {
 	TargetObject *sound = getSound(self);
-	const Character *character = sound ? script._player.findExport(sound->sound) : nullptr;
+	const Character *character = sound ? script._player.findExport(sound->clip, sound->sound) : nullptr;
 	if (character && character->type == Character::kSound)
 		sound->number = script._player.startSound(*character, script.toNumber(args.get(0)), MAX(script.toInt(args.get(1)), 1), sound->volume, sound->pan, sound);
 	return Value();
@@ -1380,8 +1425,7 @@ static Value soundStop(Script &script, const Value &self, const Values &args) {
 	TargetObject *sound = getSound(self);
 	if (!sound)
 		return Value();
-
-	const Character *character = args.empty() ? nullptr : script._player.findExport(script.toString(args[0]));
+	const Character *character = args.empty() ? nullptr : script._player.findExport(sound->clip, script.toString(args[0]));
 	if (character && character->type == Character::kSound)
 		script._player._sounds->stopSound(&character->sound);
 	else if (sound->number)
@@ -1451,7 +1495,7 @@ static Value soundGetTransform(Script &script, const Value &self, const Values &
 }
 
 static Value soundGetDuration(Script &script, const Value &self, const Values &args) {
-	const Character *character = getSound(self) ? script._player.findExport(getSound(self)->sound) : nullptr;
+	const Character *character = getSound(self) ? script._player.findExport(getSound(self)->clip, getSound(self)->sound) : nullptr;
 	return character && character->type == Character::kSound ? Value(floor(character->sound.count * 1000.0 / character->sound.getRate())) : Value();
 }
 
@@ -1786,9 +1830,10 @@ void addMovieClasses(Script &script) {
 		{ "startDrag", clipStartDrag },
 		{ "stopDrag", clipStopDrag },
 		{ "getURL", clipGetURL },
-		{ "getBytesLoaded", clipGetBytes },
-		{ "getBytesTotal", clipGetBytes },
-		{ "loadMovie", missing },
+		{ "getBytesLoaded", clipGetBytes<false> },
+		{ "getBytesTotal", clipGetBytes<true> },
+		{ "getSWFVersion", clipGetVersion },
+		{ "loadMovie", clipLoad },
 		{ "loadVariables", clipLoadVariables },
 		{ "unloadMovie", clipUnload },
 		{ "attachAudio", missing },
@@ -1815,6 +1860,8 @@ void addMovieClasses(Script &script) {
 	for (uint i = 0; i < ARRAYSIZE(laterMethods); i++)
 		if (script._version < (i < 11 ? 6 : 7))
 			script.remove(script.get(movieClip, "prototype").object, laterMethods[i]);
+	if (g_director->getVersion() < 1000)
+		script.remove(script.get(movieClip, "prototype").object, "getSWFVersion");
 
 	static const char *const newMethods[] = { "attachBitmap", "beginBitmapFill", "getRect", "lineGradientStyle" };
 	for (const char *name : newMethods)

@@ -490,7 +490,7 @@ void Script::collect() {
 	reach(_objectPrototype);
 	reach(_functionPrototype);
 	reach(_global);
-	reachClip(*_player.getMain());
+	_player.reachObjects(*this);
 	for (auto &clip : _player.getQueuedClips())
 		reachClip(*clip);
 	for (auto &it : _classes)
@@ -926,6 +926,8 @@ Value Script::call(const Value &function, const Value &self, const Values &args,
 	}
 
 	Activation activation;
+	const int outerVersion = _version;
+	_version = callee.version;
 	activation.code = callee.code;
 	activation.pool = callee.pool;
 	activation.scopes = callee.scopes;
@@ -965,7 +967,7 @@ Value Script::call(const Value &function, const Value &self, const Values &args,
 		{ FunctionObject::kPreloadThis, target },
 		{ FunctionObject::kPreloadArguments, arguments },
 		{ FunctionObject::kPreloadSuper, super },
-		{ FunctionObject::kPreloadRoot, Value(getClipObject(_player.getMain())) },
+		{ FunctionObject::kPreloadRoot, Value(getClipObject(base ? _player.getRoot(*base) : _player.getMain())) },
 		{ FunctionObject::kPreloadParent, base && base->parent ? Value(getClipObject(_player.getShared(base->parent))) : Value() },
 		{ FunctionObject::kPreloadGlobal, Value(_global) }
 	};
@@ -996,6 +998,8 @@ Value Script::call(const Value &function, const Value &self, const Values &args,
 
 	_depth--;
 	_activation = caller;
+	_version = outerVersion;
+
 	return activation.result;
 }
 
@@ -1106,6 +1110,8 @@ void Script::run(const Common::SharedPtr<Clip> &clip, const Code &code) {
 		_isThrown = false;
 	}
 
+	const int outerVersion = _version;
+	_version = _player.getMovie(*clip)._version;
 	Activation activation;
 	activation.code = &code;
 	activation.pool.reset(new Common::StringArray());
@@ -1124,6 +1130,7 @@ void Script::run(const Common::SharedPtr<Clip> &clip, const Code &code) {
 
 	_depth--;
 	_activation = caller;
+	_version = outerVersion;
 	if (_isThrown && !_depth) {
 		warning("Script::run(): Nothing catches the exception %s", toString(_exception).c_str());
 		_isThrown = false;
@@ -1168,7 +1175,7 @@ Object *Script::findPath(const Common::String &path, Object *from, Common::Strin
 	const Common::String way = colon == Common::String::npos ? path : path.substr(0, colon);
 	const bool hasSlash = way.contains('/') || colon != Common::String::npos;
 	if (hasSlash && way.hasPrefix("/"))
-		object = getClipObject(_player.getMain());
+		object = getClipObject(_player.getRoot(*getTarget()));
 
 	Common::StringArray parts;
 	Common::String part;
@@ -1242,8 +1249,11 @@ Value Script::getName(Activation &activation, const Common::String &name, Value 
 
 	if (_version >= 6 && compareNames(name, "_global", isExact()))
 		return Value(_global);
-	if (compareNames(name, "_root", isExact()) || compareNames(name, "_level0", isExact()))
-		return Value(getClipObject(_player.getMain()));
+	if (compareNames(name, "_root", isExact()))
+		return Value(getClipObject(_player.getRoot(*getTarget())));
+	if (const Common::SharedPtr<Clip> level = _player.findLevel(name, isExact()))
+		return Value(getClipObject(level));
+
 	return get(_global, name);
 }
 
@@ -1364,6 +1374,7 @@ FunctionObject *Script::readFunction(Activation &activation, byte code, const by
 	ActionReader reader(data, size);
 	FunctionObject *function = createFunction(nullptr);
 	function->code = activation.code;
+	function->version = _version;
 	function->pool = activation.pool;
 	function->scopes = activation.scopes;
 	function->target = activation.target;
@@ -2026,24 +2037,14 @@ void Script::executeTimeline(Activation &activation, byte code, const byte *data
 
 	case kGetURL: {
 		const Common::String url = reader.readString();
-		_player.openLink(url, reader.readString());
+		openLink(url, reader.readString(), 0);
 		break;
 	}
 
 	case kGetURL2: {
-		enum { kLoadTarget = 1 << 6, kLoadVariables = 1 << 7 };
 		const byte flags = reader.readByte();
 		const Common::String window = toString(pop()), url = toString(pop());
-		const bool isLoading = (flags & kLoadVariables) || (url.empty() && (flags & kLoadTarget));
-		const Common::SharedPtr<Clip> target = isLoading ? _player.findClip(getTarget(), window) : Common::SharedPtr<Clip>();
-		if (target && (flags & kLoadVariables))
-			startLoading(Value(getClipObject(target)), url);
-		else if (target)
-			_player.empty(target);
-		else if ((flags & (kLoadTarget | kLoadVariables)) || window.hasPrefixIgnoreCase("_level"))
-			warning("STUB: Script::executeTimeline(): Loading %s into %s", url.c_str(), window.c_str());
-		else
-			_player.openLink(url, window);
+		openLink(url, window, flags);
 		break;
 	}
 
@@ -2100,6 +2101,31 @@ void Script::executeTimeline(Activation &activation, byte code, const byte *data
 	default:
 		warning("Script::executeTimeline(): Unknown action 0x%02x", code);
 	}
+}
+
+// Of the browser, or a file for a clip or level
+void Script::openLink(const Common::String &url, const Common::String &window, byte flags) {
+	enum { kSendVariables = 3, kLoadTarget = 1 << 6, kLoadVariables = 1 << 7 };
+	int level = -1;
+	if (!scumm_stricmp(window.substr(0, 6).c_str(), "_level") && window.size() > 6 && Common::isDigit(window[6]))
+		level = atoi(window.c_str() + 6);
+	if (level < 0 && !(flags & (kLoadTarget | kLoadVariables))) {
+		_player.openLink(url, window);
+		return;
+	}
+
+	const Common::SharedPtr<Clip> target = _player.findClip(getTarget(), window);
+	if (target && (flags & kLoadVariables))
+		startLoading(Value(getClipObject(target)), url);
+	else if (target && target->parent)
+		_player.startLoading(target, level, toFileName(url, flags & kSendVariables));
+	else if (target || level >= 0)
+		_player.startLoading(target, level, url, flags & kLoadVariables);
+}
+
+// An empty name unloads a clip, but for old movies and with variables it is a file which is not there
+Common::String Script::toFileName(const Common::String &url, bool hasVariables) const {
+	return url.empty() && g_director->getVersion() >= 900 && (_version < 6 || hasVariables) ? "?" : url;
 }
 
 Value Script::takeProperty(int index, const Common::SharedPtr<Clip> &clip) {

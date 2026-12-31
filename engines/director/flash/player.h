@@ -96,6 +96,12 @@ struct Clip {
 	int frame = -1;		// Counted from 0, -1 as long as nothing was shown
 	bool isPlaying = true;
 	Common::Array<Common::SharedPtr<Clip> > children;	// The lowest one first
+	// Of a loaded movie, the clip is its main timeline then
+	Common::SharedPtr<Movie> movie;
+	Common::String url;
+	enum Loading { kNothingLoaded, kCreated, kLoaded, kUnloaded, kFailed } loading = kNothingLoaded;	// The second one is made by a script
+	int initFrame = 0;		// The ones before have run their first actions
+	bool isRootLocked = false;	// _root of its scripts is this clip
 	uint number = 0;	// Counts all clips
 	ButtonState buttonState = kButtonIdle;
 	bool isRemoved = false;
@@ -144,6 +150,14 @@ public:
 	bool hasStarted() const { return _main->frames != nullptr; }
 
 	const Common::SharedPtr<Clip> &getMain() const { return _main; }
+	Common::SharedPtr<Clip> findLevel(const Common::String &name, bool isExact) const;	// "_level1". Null if it is empty
+	Common::SharedPtr<Clip> getRoot(const Clip &clip) const;	// As its scripts see it
+	// A clip or level gets the contents or variables of a file with the next step. Without an address it is empty then
+	void startLoading(const Common::SharedPtr<Clip> &clip, int level, const Common::String &url, bool hasVariables = false, Object *loader = nullptr);
+	Common::SharedPtr<Clip> addLevel(int depth);	// Without a movie, or the one which is there
+	void removeLevel(const Common::SharedPtr<Clip> &level);
+	void reachObjects(Script &script) const;	// Those which are still needed
+	const Movie &getMovie(const Clip &clip) const;	// It is a part of
 	// The path has names with . or /, and _root, _parent, _level0 or "..". Null if there is nothing
 	Common::SharedPtr<Clip> findClip(const Common::SharedPtr<Clip> &from, const Common::String &path);
 
@@ -174,10 +188,9 @@ public:
 	Common::Array<Common::SharedPtr<Clip> > getQueuedClips() const;
 	Common::String getPath(const Common::SharedPtr<Clip> &clip, bool hasSlashes) const;
 	int findFrame(const Common::SharedPtr<Clip> &clip, const Common::String &name) const;	// A label or number, or -1
-	const Character *findExport(const Common::String &name) const { return _movie->findExport(name); }
+	const Character *findExport(const Common::SharedPtr<Clip> &clip, const Common::String &name) const { return getMovie(clip ? *clip : *_main).findExport(name); }
 	Common::SharedPtr<Clip> attach(const Common::SharedPtr<Clip> &parent, const Character &character, const Common::String &name, int depth, const Value &properties);
 	Common::SharedPtr<Clip> duplicate(const Common::SharedPtr<Clip> &clip, const Common::String &name, int depth);
-	void empty(const Common::SharedPtr<Clip> &clip);
 	void removeClip(const Common::SharedPtr<Clip> &clip);	// Only which scripts have made
 	void changeDepth(const Common::SharedPtr<Clip> &clip, int depth);
 	Transform getGlobalTransform(const Clip &clip) const;	// To the space of the movie
@@ -226,6 +239,19 @@ private:
 		int event = -1;			// Or the one of this event
 	};
 
+	struct Load {
+		Common::SharedPtr<Clip> clip;	// Null for a level which is not there yet
+		int level = 0;
+		Common::String url;
+		bool hasVariables = false;
+		Object *loader = nullptr;	// Hears of it, or null
+	};
+
+	Common::Array<Common::SharedPtr<Clip> > getLevels() const;	// The lowest one first
+	void finishLoading(Common::Array<Common::SharedPtr<Clip> > &changed);
+	Common::SharedPtr<Movie> loadMovie(const Common::String &url);
+	void sendToLoader(const Load &load, const char *event, const Value &first = Value(), const Value &second = Value());
+	void setContents(const Common::SharedPtr<Clip> &clip, const Common::SharedPtr<Movie> &movie, const Common::String &url);
 	void showFrame(const Common::SharedPtr<Clip> &clip, int frame);
 	Common::SharedPtr<Clip> place(Clip &clip, const Placement &placement);	// Null if something was removed
 	void remove(const Common::SharedPtr<Clip> &clip);
@@ -263,15 +289,17 @@ private:
 	void drawClip(Raster &raster, const Clip &clip, const Transform &transform, ColorTransform colors, uint mask = 0);
 	uint drawChild(Raster &raster, const Clip &parent, uint index, const Transform &transform, const ColorTransform &colors);
 
-	const Movie *_movie = nullptr;
+	const Movie *_movie = nullptr, *_drawnMovie = nullptr;	// The second one has the bitmaps of the shapes which are drawn now
 	Common::SharedPtr<Clip> _main;
+	Common::Array<Common::SharedPtr<Clip> > _levels;	// Those above the main one, by their depth
+	Common::Array<Load> _loads, _finishedLoads;	// The second ones still tell their loader
+	Common::HashMap<Common::String, Common::SharedPtr<Movie> > _movies;	// Scripts can keep functions of one which is not shown any more
 	bool _hasEditText = false;
 	Common::SharedPtr<Clip> _button;	// Can be removed already, the next one at its place goes on
 	Common::Array<QueuedAction> _queue, _initQueue;	// The second one goes first
 	bool _isRunning = false;
 	uint _clipCount = 0, _nameCount = 0;
 	Common::SharedPtr<Script> _script;
-	int _initFrame = 0;		// The ones before have run their first actions
 	Common::Array<Common::SharedPtr<Clip> > _textFields;	// With a variable
 	Common::Point32 _mouse;
 	bool _isMouseDown = false;

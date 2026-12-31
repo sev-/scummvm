@@ -906,7 +906,7 @@ static Value bitmapDraw(Script &script, const Value &self, const Values &args) {
 }
 
 static Value bitmapLoad(Script &script, const Value &self, const Values &args) {
-	const Character *character = script._player.getMovie().findExport(script.toString(args.get(0)));
+	const Character *character = script._player.findExport(script.getTarget(), script.toString(args.get(0)));
 	if (!character || character->type != Character::kBitmap)
 		return Value();
 	return makeBitmapObject(script, Common::SharedPtr<Bitmap>(new Bitmap(character->bitmap)), script.get(self, "prototype").object);
