@@ -238,26 +238,27 @@ void FilterObject::applyDisplacement(FilterImage &image, const Common::Rect &are
 	if (!surface.getPixels())
 		return;
 
-	const int mapX = getInt("mapX"), mapY = getInt("mapY"), mode = getInt("mode");
-	const uint32 outside = (getColor("color") & 0xffffff) | (uint32)getInt("alpha") << 24;
-	int shifts[2], scales[2];
+	const int mapX = getInt("mapX"), mapY = getInt("mapY");
+	Displacement displacement;
+	displacement.mode = getInt("mode");
+	displacement.outside = (getColor("color") & 0xffffff) | (uint32)getInt("alpha") << 24;
+
 	for (int i = 0; i < 2; i++) {
 		static const char *const names[] = { "none", "blue", "green", "red", "alpha" };
 		const Common::String component = get(i ? "componentY" : "componentX").asString();
-		shifts[i] = -1;
-
 		for (int j = 1; j < ARRAYSIZE(names); j++)
 			if (component.equalsIgnoreCase(names[j]))
-				shifts[i] = (j - 1) * 8;
+				displacement.shifts[i] = (j - 1) * 8;
 
-		scales[i] = (int)CLIP(getFloat(i ? "scaleY" : "scaleX") * 256, -8388608.0, 8388608.0);
+		displacement.scales[i] = (int)CLIP(getFloat(i ? "scaleY" : "scaleX") * 256, -8388608.0, 8388608.0);
 	}
 
 	// Here the lines count from the first one, but the ones of the area do not. The place of
 	// the area is also added to the one of the source.
-	const FilterImage source = image;
-	const int size[2] = { source.w, source.h };
-	auto pixel = [&](int x, int y) { return source.at(x, source.h - 1 - y); };
+	FilterImage source(image.w, image.h);
+	for (int y = 0; y < image.h; y++)
+		for (int x = 0; x < image.w; x++)
+			source.at(x, image.h - 1 - y) = image.at(x, y);
 
 	for (int y = area.top; y < area.bottom; y++) {
 		for (int x = area.left; x < area.right; x++) {
@@ -265,47 +266,9 @@ void FilterObject::applyDisplacement(FilterImage &image, const Common::Rect &are
 			if (fromX < 0 || fromY < 0 || fromX >= surface.w || fromY >= surface.h)
 				continue;
 
-			uint32 mapPixel = mapImage.getColorAt(fromX, fromY);
-			if (!(mapPixel >> 24))
-				mapPixel = 0;
-
+			const uint32 mapPixel = mapImage.getColorAt(fromX, fromY);
 			const int place[2] = { x + area.left, y + area.top }, own[2] = { x, y };
-			int corners[2][2], fraction[2];
-			bool isOutside[2][2];
-			for (int i = 0; i < 2; i++) {
-				const int distance = shifts[i] < 0 ? 0 : (scales[i] * ((int)(mapPixel >> shifts[i] & 0xff) - 128)) >> 8;
-				fraction[i] = distance & 0xff;
-
-				for (int j = 0; j < 2; j++) {
-					int &corner = corners[i][j];
-					corner = j && mode == 2 ? corners[i][0] + 1 : place[i] + (distance >> 8) + j;
-					isOutside[i][j] = corner < 0 || corner >= size[i];
-					if (!isOutside[i][j])
-						continue;
-
-					if (mode == 0)
-						corner = ((corner % size[i]) + size[i]) % size[i];
-					else if (mode == 2)
-						corner = j ? corners[i][0] : own[i];
-					else
-						corner = CLIP(corner, 0, size[i] - 1);
-				}
-			}
-
-			uint32 result = 0;
-			for (int shift = 0; shift < 32; shift += 8) {
-				uint32 sum = 0;
-				for (int i = 0; i < 4; i++) {
-					const int weightX = i & 1 ? fraction[0] : 256 - fraction[0], weightY = i >> 1 ? fraction[1] : 256 - fraction[1];
-					const bool isColor = mode == 3 && (isOutside[0][i & 1] || isOutside[1][i >> 1]);
-					const uint32 color = isColor ? outside : pixel(corners[0][i & 1], corners[1][i >> 1]);
-					sum += (weightX * weightY >> 8) * (color >> shift & 0xff);
-				}
-
-				result |= (sum >> 8 & 0xff) << shift;
-			}
-
-			image.at(x, image.h - 1 - y) = result;
+			image.at(x, image.h - 1 - y) = displacement.getPixel(source, own, place, mapPixel >> 24 ? mapPixel : 0);
 		}
 	}
 }

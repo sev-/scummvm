@@ -104,6 +104,24 @@ private:
 	void applyConvolution(FilterImage &image, const Common::Rect &area, const Common::Rect &source) const;
 };
 
+// Takes pixels from places which depend on the colors of another picture
+struct Displacement {
+	enum Mode {
+		kWrap,
+		kClamp,
+		kIgnore,	// The pixel stays where it was
+		kColor
+	};
+
+	// For the pixel at its own place. Another place can count for it instead
+	uint32 getPixel(const FilterImage &source, const int *own, const int *place, uint32 mapPixel) const;
+
+	int shifts[2] = { -1, -1 };	// Of the color, for each axis
+	int scales[2] = { 0, 0 };	// With 8 bits of fraction
+	int mode = kWrap;
+	uint32 outside = 0;
+};
+
 } // End of namespace Director
 
 #endif

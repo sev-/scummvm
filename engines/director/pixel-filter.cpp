@@ -199,10 +199,19 @@ uint32 PixelFilter::getSource(uint32 argb) const {
 // How far the blur gets out of the picture
 void PixelFilter::getMargin(int &x, int &y) const {
 	static const double factors[] = { 0, 1, 2.1, 2.7, 3.1, 3.5, 3.8, 4, 4.2, 4.4, 4.6 };
-	const double factor = quality < ARRAYSIZE(factors) ? factors[quality] : quality / 2;
-	const double rounding = isPremultiplied && type != kBlur ? 0.5 : 0;
-	x = (int)((factor * MAX(1.0, blurX) + 1) * 0.5 + rounding);
-	y = (int)((factor * MAX(1.0, blurY) + 1) * 0.5 + rounding);
+	const float factor = (quality < ARRAYSIZE(factors) ? factors[quality] : quality / 2) * 0.5;
+	const auto getSize = [&](double blur) {
+		const double size = factor * MAX(1.0, blur);
+		if (!isPremultiplied || type == kBlur)
+			return (int)(size + (isPremultiplied ? 0.75 : 0.5));
+
+		// The next number of size + 0.5, the even one of two
+		const int next = (int)(size + 1);
+		return next == size + 1 && (next & 1) ? next - 1 : next;
+	};
+
+	x = getSize(blurX);
+	y = getSize(blurY);
 }
 
 static void grow(Common::Rect &rect, int x, int y) {
@@ -223,9 +232,9 @@ Common::Rect PixelFilter::growRect(const Common::Rect &rect) const {
 	if (type == kBlur) {
 		if (quality)
 			grow(result, marginX, marginY);
-	} else if (type == kBevel && place != kInner) {
+	} else if (type == kBevel && (isPremultiplied || place != kInner)) {
 		grow(result, marginX + ABS(x), marginY + ABS(y));
-	} else if (type == kShadow && place != kInner) {
+	} else if (type == kShadow && (place != kInner || (isPremultiplied && !stops.empty()))) {
 		result.left += MIN(0, x - marginX);
 		result.right += MAX(0, x + marginX);
 		result.top += MIN(0, y - marginY);
@@ -502,6 +511,46 @@ void PixelFilter::applyConvolution(FilterImage &image, const Common::Rect &area,
 			image.at(x, y) = result;
 		}
 	}
+}
+
+uint32 Displacement::getPixel(const FilterImage &source, const int *own, const int *place, uint32 mapPixel) const {
+	const int size[2] = { source.w, source.h };
+	int corners[2][2], fraction[2];
+	bool isOutside[2][2];
+	for (int i = 0; i < 2; i++) {
+		const int distance = shifts[i] < 0 ? 0 : (scales[i] * ((int)(mapPixel >> shifts[i] & 0xff) - 128)) >> 8;
+		fraction[i] = distance & 0xff;
+
+		for (int j = 0; j < 2; j++) {
+			int &corner = corners[i][j];
+			corner = j && mode == kIgnore ? corners[i][0] + 1 : place[i] + (distance >> 8) + j;
+			isOutside[i][j] = corner < 0 || corner >= size[i];
+			if (!isOutside[i][j])
+				continue;
+
+			if (mode == kWrap)
+				corner = ((corner % size[i]) + size[i]) % size[i];
+			else if (mode == kIgnore)
+				corner = j ? corners[i][0] : own[i];
+			else
+				corner = CLIP(corner, 0, size[i] - 1);
+		}
+	}
+
+	uint32 result = 0;
+	for (int shift = 0; shift < 32; shift += 8) {
+		uint32 sum = 0;
+		for (int i = 0; i < 4; i++) {
+			const int weightX = i & 1 ? fraction[0] : 256 - fraction[0], weightY = i >> 1 ? fraction[1] : 256 - fraction[1];
+			const bool isColor = mode == kColor && (isOutside[0][i & 1] || isOutside[1][i >> 1]);
+			const uint32 color = isColor ? outside : source.at(corners[0][i & 1], corners[1][i >> 1]);
+			sum += (weightX * weightY >> 8) * (color >> shift & 0xff);
+		}
+
+		result |= (sum >> 8 & 0xff) << shift;
+	}
+
+	return result;
 }
 
 } // End of namespace Director
