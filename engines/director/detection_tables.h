@@ -971,6 +971,8 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "bellini3",			"Bellinis Bikini" },  						// Ep 3 of Bellini series
 	{ "billetrille1",		"Bille & Trille: Da fantasien slap løs" },
 	{ "billetrille2",		"Bille & Trille: Helt ude i skoven" },
+	{ "flunkernepirater",	"Flunkerne: Pirater" },
+	{ "flunkernerobotter",	"Flunkerne: Robotter" },
 	{ "pixeline1",			"Pixeline: Syng, leg og lær" },
 	{ "pixeline2",			"Pixeline: og hulen i træet" },
 	{ "pixeline3",			"Pixeline: på bedstemors loft" },
@@ -981,6 +983,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "pixeline8",			"Pixeline: og Kong Gulerod" },
 	{ "pixeline9",			"Pixeline: I det Vilde Westen" },
 	{ "pixelineskolevik",	"Pixeline Skolehjælp: Lær om Vikingerne - Kongekampen" },
+	{ "snipsnap1",			"Snip Snap Snude 1" },
 
 	// Dutch titles
 	{ "beestenboel",		"Beestenboel Zoölogic" },
@@ -1591,10 +1594,12 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "acneattack",			"Acne-Attack!" },
 	{ "backpacker",			"BackPacker" },
 	{ "backpacker2",		"Backpacker 2" },							// Other games listed under English
+	{ "backpacker3",		"Backpacker 3" },
 	{ "backpackerjrdiy",	"BackPacker Junior - Do-It-Yourself" },
 	{ "balticmission",		"Baltic Mission" },
 	{ "brspel",				"BR spel" },
 	{ "djuphavsjakten",		"Djuphavsjakten" },
+	{ "docendoword",		"Docendo: Word" },
 	{ "ernie",				"Ernie: Broke in Bayonne" },  // aka Ernie: Pank i Bayonne
 	{ "femmyrorp1",			"Fem myror är fler än fyra elefanter - Första delen" },  // part 1
 	{ "femmyrorp2",			"Fem myror är fler än fyra elefanter - Andra delen" },  // part 2
@@ -3847,6 +3852,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// BackPacker (Windows, Swedish)
 	// Reported via TRAC #14819
 	WINGAME1_l("backpacker", "", "BACKPACK.EXE", "t:8e6fb18a41a9baff740aecd4ce68e100", 698999, Common::SV_SWE, 404),
+	WINDEMO1t("backpacker", "Demo", "BP_DEMO.EXE", "438cd4d2e69ec06020d553f8eb301197", 697183, 404),
 
 	// Both Mac and Win english versions require installation to extract executable
 	// Russian version appears to be identical with only assets replaced
@@ -7089,6 +7095,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("delaware", "the thinker", "11the_thinker.exe", "b12c52cb1ed6bf9658ee0f0d44ce9f6b", 8498468, 501),
 	WINGAME1t("delaware", "never mind the bollocks", "12never_mind_the_bollocks.exe", "bf6759ac50902409d53691d028705570", 2693444, 501),
 
+	WINGAME1t_l("docendoword", "", "START.EXE", "0fafa100061e60baf127c7b3be667b11", 3783947, Common::SV_SWE, 500),
+
 	// Splash screen, launches Dracula/Secret.PPC which is D4
 	MACGAME2_l("draculassecret", "Launcher", "Dracula.PPC",		  "r:65f0701cced8f5c64813e1e0353f0510", 107863,
 											 "Dracula/Int_1.Dir", "d:bac609d9496142c8393a68435c25660d", 9387886, Common::FR_FRA, 501),
@@ -9293,6 +9301,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2t("smallfish", "", "START.EXE", "5b9294e4836af8dc30a7e8a8fc799bb2", 1527107,
 							   "data/casts/scripts.cxt", "54978ce7d55a5a2c58d7234fddc961b2", 191362, 602),
 
+	WINGAME1t_l("snipsnap1", "Menu", "menu1.exe", "6e2ad40a2d2923036132d56c0317f645", 1515319, Common::DA_DNK, 650),
+	WINGAME1t_l("snipsnap1", "", "snip1.exe", "78b8c9a129f6c61e335a3bf02210f552", 1518203, Common::DA_DNK, 650),
+
 	// From "The Official 007 Multimedia Screen Saver Collection Vol. 1"
 	WINGAME2("ss007", "", "007.exe", "t:b81fd67eca21e29d2e1e81a00522faab", 4971852,
 						  "007.scr", "f:6dbf8fef5257a3f45c747c5ebefa79ee",  446592, 650),
@@ -10151,6 +10162,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 								  "movie.dxr",	   "d:6d0c0712fdd32cf1de489b4c152b2460", 50908119, 800),
 	WINGAME2("avrilletgo", "ECD", "Projector.exe", "e24d4bab978b1a5c2326d2c56cf4d781", 56830,
 								  "movie.dxr",	   "b8dc39b080e4892913c2d302fec39567", 50907991, 800),
+
+	// Contains Danish, Finnish, Norwegian and Swedish
+	WINDEMO1t_l("backpacker3", "Demo", "BP3demo.exe", "f3f1652aa3cae358b925f371f0ae2187", 2336608, Common::SV_SWE, 851),
 
 	// Windows autorun.exe is also Director
 	// "autorun.exe", "60a23965ff21326edf26fbb9e8f268ca", 2461710, 800
@@ -11267,6 +11281,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("burninrubber", "", "BurninRubber.exe", "3d785cc996d6b139af0dc457f19d8010", 12017454, 1150),
 
 	SHKGAME1("clubmarian", "", "ClubMarian.DCR", "a253237f014644682e24a9ae3c5f52a3", 2911609, 1200),
+
+	WINGAME1t_l("flunkernepirater", "", "Flunkerne - Pirater.exe", "fa581a50873bb72eb886e86c23d0fc1f", 5934088, Common::DA_DNK, 1100),
+
+	WINGAME1t_l("flunkernerobotter", "", "Flunkerne - robotter.exe", "486154d17f13c5723c113dcaba99cec1", 5934050, Common::DA_DNK, 1100),
 
 	WINGAME1t("gokartgonitro", "", "GoKartGoNitro.exe", "193643ad3383286531dc5e412d946478", 12239251, 1150),
 
