@@ -1081,6 +1081,10 @@ GzioReadStream::inflate_window ()
 	      _blockLen--;
 	    }
 
+	  /* Installer VISE reads two bytes at a time, the next block starts there */
+	  if (!_blockLen && !_lastBlock && _mode == Mode::VISE && ((_input->pos() - _dataOffset - (_inbufSize - _inbufD)) & 1))
+	    parentGetByte ();
+
 	  _wp = w;
 
 	  continue;

@@ -3,16 +3,16 @@
 #include "common/compression/deflate.h"
 
 /**
- * Installer VISE archives: uncompressed blocks start at even positions,
- * relative to the start of the data.
+ * Installer VISE archives: uncompressed blocks start and end at even
+ * positions, relative to the start of the data.
  */
 class ViseTestSuite : public CxxTest::TestSuite {
 public:
 	void test_stored_blocks() {
 		// Two uncompressed blocks: "abc", and "de" as the last one
 		static const byte data[] = {
-			0x00, 0x00, 0x03, 0x00, 0xfc, 0xff, 'a', 'b', 'c',
-			0x01, 0x02, 0x00, 0xfd, 0xff, 'd', 'e'
+			0x00, 0x00, 0x03, 0x00, 0xfc, 0xff, 'a', 'b', 'c', 0x00,
+			0x01, 0x00, 0x02, 0x00, 0xfd, 0xff, 'd', 'e'
 		};
 		byte out[8];
 		uint size = sizeof(out);
