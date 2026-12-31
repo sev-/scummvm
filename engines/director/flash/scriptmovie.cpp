@@ -147,7 +147,8 @@ static bool getTextProperty(Script &script, TextField &field, const Common::Stri
 		value = field.getBottomLine();
 		break;
 	case kHScroll:
-		value = toPixels(field._sideScroll);
+		field.layout();
+		value = style.hasOutlines ? field._sideScroll : toPixels(field._sideScroll);
 		break;
 	case kMaxHScroll:
 		value = toPixels(MAX<int>(field.getTextWidth() + 2 * TextField::kMargin - field.getBounds().width(), 0));
@@ -241,8 +242,6 @@ static bool setTextProperty(Script &script, const Common::SharedPtr<Clip> &clip,
 
 	case kType:
 		style.isInput = script.toString(value).equalsIgnoreCase("input");
-		if (style.isInput)
-			warning("STUB: Flash::setTextProperty(): Nobody can type into the text %s", clip->name.c_str());
 		break;
 
 	case kMaxChars:
@@ -263,7 +262,7 @@ static bool setTextProperty(Script &script, const Common::SharedPtr<Clip> &clip,
 		break;
 
 	case kHScroll:
-		field._sideScroll = MAX(toTwips(script.toNumber(value)), 0);
+		field._sideScroll = MAX(style.hasOutlines ? script.toInt(value) : toTwips(script.toNumber(value)), 0);
 		break;
 
 	case kVariable:
@@ -1332,12 +1331,71 @@ static Value mouseShow(Script &script, const Value &self, const Values &args) {
 	return wasShown ? 1 : 0;
 }
 
-static Value getNoIndex(Script &script, const Value &self, const Values &args) {
-	return -1;
+// Selection
+
+static TextField *getFocusText(Script &script) {
+	const Common::SharedPtr<Clip> focus = script._player.getFocus();
+	return focus ? focus->text.get() : nullptr;
 }
 
-static Value getNull(Script &script, const Value &self, const Values &args) {
-	return Value(static_cast<Object *>(nullptr));
+static Value selectionGetStart(Script &script, const Value &self, const Values &args) {
+	const TextField *field = getFocusText(script);
+	return field ? (int)field->getSelectionStart() : -1;
+}
+
+static Value selectionGetEnd(Script &script, const Value &self, const Values &args) {
+	const TextField *field = getFocusText(script);
+	return field ? (int)field->getSelectionEnd() : -1;
+}
+
+static Value selectionGetCaret(Script &script, const Value &self, const Values &args) {
+	const TextField *field = getFocusText(script);
+	return field ? (int)field->_caret : -1;
+}
+
+static Value selectionSet(Script &script, const Value &self, const Values &args) {
+	TextField *field = getFocusText(script);
+	if (field && args.size() == 2) {
+		field->select(script.toInt(args[0]), script.toInt(args[1]));
+		script._player._changes++;
+	}
+	return Value();
+}
+
+static Value selectionGetFocus(Script &script, const Value &self, const Values &args) {
+	const Common::SharedPtr<Clip> focus = script._player.getFocus();
+	if (focus && script._version >= 6)
+		return script._player.getPath(focus, false);
+	if (!focus || !focus->textTarget)	// Then it is known by its variable
+		return Value(static_cast<Object *>(nullptr));
+	return script._player.getPath(focus->textTarget, false) + "." + focus->textVariable;
+}
+
+static Common::SharedPtr<Clip> findFirstButton(const Common::SharedPtr<Clip> &clip) {
+	Common::SharedPtr<Clip> button = clip->character && clip->character->type == Character::kButton ? clip : Common::SharedPtr<Clip>();
+	for (uint i = 0; !button && i < clip->children.size(); i++)
+		button = findFirstButton(clip->children[i]);
+	return button;
+}
+
+static Value selectionSetFocus(Script &script, const Value &self, const Values &args) {
+	Player &player = script._player;
+	const Value target = args.get(0);
+	const bool isNone = script._version >= 6 && args.size() == 1 && !target.object && target.type != Value::kString;
+	Common::SharedPtr<Clip> clip = args.size() == 1 && !isNone ? script.toClip(target) : Common::SharedPtr<Clip>();
+	if (clip && script._version < 6)
+		clip = findFirstButton(clip);
+	else if (clip && !clip->text && !player.isButton(*clip) && !script.toBoolean(script.get(clip->object, "focusEnabled")))
+		clip.reset();
+	if (!clip && target.type == Value::kString)
+		clip = player.findText(script.getTarget(), target.string);
+	if (clip || isNone)
+		player.setFocus(clip, true);
+
+	// The player of Director 11.5 always says no
+	const int version = g_director->getVersion();
+
+	return (version < 1150 || version >= 1200) && (clip || isNone);
 }
 
 static Value getVersionText(Script &script, const Value &self, const Values &args) {
@@ -1493,12 +1551,12 @@ void addMovieClasses(Script &script) {
 	addBroadcaster(script, addObject(script, "Mouse", mouseMethods));
 
 	static const NativeMethod selectionMethods[] = {
-		{ "getBeginIndex", getNoIndex },
-		{ "getEndIndex", getNoIndex },
-		{ "getCaretIndex", getNoIndex },
-		{ "getFocus", getNull },
-		{ "setFocus", makeNothing },
-		{ "setSelection", makeNothing },
+		{ "getBeginIndex", selectionGetStart },
+		{ "getEndIndex", selectionGetEnd },
+		{ "getCaretIndex", selectionGetCaret },
+		{ "getFocus", selectionGetFocus },
+		{ "setFocus", selectionSetFocus },
+		{ "setSelection", selectionSet },
 		{ nullptr, nullptr }
 	};
 

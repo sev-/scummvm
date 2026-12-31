@@ -73,6 +73,10 @@ void Player::clear() {
 	_button.reset();
 
 	_dragged.reset();
+	_focus.reset();
+	_lastStop.reset();
+	_isSelecting = false;
+
 	_textFields.clear();
 	_queue.clear();
 	_initQueue.clear();
@@ -389,6 +393,14 @@ static void collectClips(const Common::SharedPtr<Clip> &clip, Common::Array<Comm
 		collectClips(child, clips);
 }
 
+static void collectVisible(const Common::SharedPtr<Clip> &clip, Common::Array<Common::SharedPtr<Clip> > &clips) {
+	if (!clip->isVisible)
+		return;
+	clips.push_back(clip);
+	for (auto &child : clip->children)
+		collectVisible(child, clips);
+}
+
 static void collectAll(const Common::SharedPtr<Clip> &clip, Common::Array<Common::SharedPtr<Clip> > &clips) {
 	clips.push_back(clip);
 	for (auto &child : clip->children)
@@ -500,7 +512,34 @@ void Player::changeButton(const Common::SharedPtr<Clip> &button, ButtonChange ch
 	_button = button->buttonState == kButtonIdle ? Common::SharedPtr<Clip>() : button;
 }
 
-void Player::trackMouse(const Common::SharedPtr<Clip> &button, bool isDown) {
+// A press gives the focus to a text, or takes it away
+void Player::trackText(const Common::SharedPtr<Clip> &clip, bool isDown, bool isDoubleClick) {
+	const bool wasSelecting = _isSelecting && getFocus();
+	_isSelecting = isDown && (wasSelecting || (clip && clip->text));
+	if (isDown && !wasSelecting)
+		setFocus(_isSelecting ? clip : Common::SharedPtr<Clip>(), false);
+	if (!_isSelecting && !wasSelecting)
+		return;
+
+	const Common::SharedPtr<Clip> focus = getFocus();
+	if (!focus || !focus->text)		// A script has changed it
+		return;
+
+	const uint caret = focus->text->getCaretAt(getMouse(*focus));
+	if (isDoubleClick) {
+		focus->text->selectWord(caret);
+		_isSelecting = false;
+		_changes++;
+		return;
+	}
+
+	focus->text->select(wasSelecting || isKeyDown(16) ? focus->text->_anchor : caret, caret);
+	_changes++;
+}
+
+void Player::trackMouse(const Common::SharedPtr<Clip> &clip, bool isDown, bool isDoubleClick) {
+	trackText(clip, isDown, isDoubleClick);
+	const Common::SharedPtr<Clip> button = clip && clip->text ? Common::SharedPtr<Clip>() : clip;
 	if (!hasButton())
 		_button.reset();
 
@@ -690,6 +729,7 @@ void Player::pressKey(int code, int ascii, bool isDown) {
 
 	_keyCode = code;
 	_keyAscii = ascii;
+	_isFocusSet = false;
 	const int number = getKeyNumber(code, ascii);
 	Common::Array<Common::SharedPtr<Clip> > clips;
 	if (isDown && number && _areActionsEnabled)
@@ -708,6 +748,251 @@ void Player::pressKey(int code, int ascii, bool isDown) {
 
 	runActions();
 	sendToAll(isDown ? kEventKeyDown : kEventKeyUp, "Key");
+}
+
+void Player::setFocus(const Common::SharedPtr<Clip> &clip, bool isAllSelected) {
+	const Common::SharedPtr<Clip> old = getFocus();
+	_isFocusSet = true;
+	if (old == clip)
+		return;
+
+	_focus = clip;
+	_hadFocus |= clip != nullptr;
+	if (clip && clip->text)
+		clip->text->select(0, isAllSelected ? clip->text->getText().size() : 0);
+	_changes++;
+	if (!_script || _script->_version < 6 || !_areActionsEnabled)
+		return;
+
+	const Value none(static_cast<Object *>(nullptr));
+	const Value from = old ? Value(_script->getClipObject(old)) : none, to = clip ? Value(_script->getClipObject(clip)) : none;
+	Values args;
+	args.push_back(to);
+	if (old)
+		_script->callHandler(old, "onKillFocus", args);
+
+	args[0] = from;
+	if (clip)
+		_script->callHandler(clip, "onSetFocus", args);
+	args[0] = "onSetFocus";
+	args.push_back(from);
+	args.push_back(to);
+	_script->callMethod(_script->get(_script->_global, "Selection"), "broadcastMessage", args);
+	runActions();
+}
+
+// Its variable has a new value, and scripts hear of it
+void Player::sendTyping(const Common::SharedPtr<Clip> &clip) {
+	Script &script = getScript();
+	_changes++;
+	sendTextToVariable(clip);
+	if (!_areActionsEnabled)
+		return;
+
+	if (const Common::SharedPtr<Clip> target = clip->textTarget) {
+		const Common::String name = clip->textVariable + "_changed";
+		const int frame = _movie->findLabel(*target->frames, name);
+		script.getClipObject(target);
+
+		if (frame >= 0)
+			queueActions(target, frame);
+		else
+			script.callHandler(target, name.c_str());
+	}
+
+	if (script._version >= 6) {
+		const Value self(script.getClipObject(clip));
+		Values args;
+		args.push_back(self);
+		script.callHandler(clip, "onChanged", args);
+		args.insert_at(0, "onChanged");
+		script.callMethod(self, "broadcastMessage", args);
+	}
+
+	runActions();
+}
+
+void Player::typeKey(TextKey key, char letter, bool isControl, bool isExtended) {
+	const Common::SharedPtr<Clip> focus = getFocus();
+	if (key == kTextNothing || !focus || !focus->text)
+		return;
+
+	TextField &text = *focus->text;
+	const EditText &style = text._style;
+	const Common::U32String before = text.getText();
+	const uint start = text.getSelectionStart(), end = text.getSelectionEnd();
+	uint caret = text._caret;
+	bool isMoved = true;
+	Common::U32String typed;
+
+	switch (key) {
+	case kTextLeft:
+		caret = isControl ? text.getNextWord(caret, false) : start != end && !isExtended ? start : caret - (caret ? 1 : 0);
+		break;
+
+	case kTextRight:
+		caret = isControl ? text.getNextWord(caret, true) : start != end && !isExtended ? end : caret + 1;
+		break;
+
+	case kTextUp:
+		caret = isControl ? caret : text.getNextLine(caret, -1);
+		break;
+
+	case kTextDown:
+		caret = isControl ? caret : text.getNextLine(caret, 1);
+		break;
+
+	case kTextHome:
+		caret = isControl ? 0 : text.getLineStart(caret);
+		break;
+
+	case kTextEnd:
+		caret = isControl ? before.size() : text.getLineEnd(caret);
+		break;
+
+	case kTextInsert:
+		_isOverwriting = !_isOverwriting;
+		return;
+
+	case kTextSelectAll:
+		text.select(0, before.size());
+		_changes++;
+		return;
+
+	case kTextCopy:
+	case kTextCut:
+		if (start != end && !style.isPassword)
+			g_system->setTextInClipboard(before.substr(start, end - start));
+		if (key == kTextCopy || style.isPassword)
+			return;
+
+		isMoved = false;
+		break;
+
+	case kTextPaste:
+		if (!g_system->hasTextInClipboard())
+			return;
+
+		typed = g_system->getTextFromClipboard();
+		isMoved = false;
+		break;
+
+	case kTextEnter:
+		if (!style.isMultiline)
+			return;
+
+		typed = Common::U32String("\r");
+		isMoved = false;
+		break;
+
+	case kTextLetter:
+		typed += (Common::u32char_type_t)(byte)letter;
+		isMoved = false;
+		break;
+
+	default:
+		isMoved = false;
+	}
+
+	if (isMoved) {
+		text.select(isExtended ? text._anchor : MIN<uint>(caret, before.size()), caret);
+		_changes++;
+		return;
+	}
+
+	if (!style.isInput)
+		return;
+
+	if (start == end && key == kTextBackspace && start)
+		text.select(start - 1, start);
+	else if (start == end && key == kTextDelete)
+		text.select(start, start + 1);
+
+	const Value allowed = focus->object ? _script->get(focus->object, "restrict") : Value();
+	const Common::U32String letters = allowed.type == Value::kString ? decodeText(_script->_version, allowed.string) : Common::U32String();
+	text.type(typed, allowed.type == Value::kString ? &letters : nullptr, _isOverwriting && key == kTextLetter);
+	_changes++;
+	if (text.getText() != before)
+		sendTyping(focus);
+}
+
+void Player::leaveTexts() {
+	setFocus(Common::SharedPtr<Clip>(), false);
+	_lastStop.reset();
+	_isFocusSet = false;
+}
+
+bool Player::tab(bool isBack) {
+	struct Stop {
+		Common::SharedPtr<Clip> clip;
+		int weight;
+
+		static bool isFirst(const Stop &a, const Stop &b) { return a.weight < b.weight; }
+	};
+	if (_isFocusSet) {	// The key has done something else
+		_isFocusSet = false;
+
+		return true;
+	}
+
+	// These wait for a click or a script
+	if (g_director->getVersion() >= 1150 && !_hadFocus)
+		return false;
+
+	Common::Array<Common::SharedPtr<Clip> > clips;
+	collectVisible(_main, clips);
+	Common::Array<Stop> stops;
+	bool isNumbered = false;	// If one of them has a number, the others are no stops
+	for (auto &clip : clips) {
+		if (clip->text ? !clip->text->_style.isInput : !isButton(*clip))
+			continue;
+
+		const Value isEnabled = clip->object ? _script->get(clip->object, "tabEnabled") : Value();
+		if (isEnabled.type && !isEnabled.isUndefined() && !_script->toBoolean(isEnabled))
+			continue;
+
+		const Value number = clip->object ? _script->get(clip->object, "tabIndex") : Value();
+		const bool hasNumber = number.type == Value::kNumber;
+		if (hasNumber && !isNumbered)
+			stops.clear();
+		isNumbered |= hasNumber;
+		if (hasNumber != isNumbered)
+			continue;
+
+		Stop stop;
+		stop.clip = clip;
+		stop.weight = hasNumber ? _script->toInt(number) : getTabWeight(*clip);
+		stops.push_back(stop);
+	}
+
+	Common::sort(stops.begin(), stops.end(), Stop::isFirst);
+	if (stops.empty())
+		return false;
+
+	const Common::SharedPtr<Clip> last = getFocus() ? getFocus() : _lastStop && !_lastStop->isRemoved ? _lastStop : Common::SharedPtr<Clip>();
+	const int count = stops.size();
+	int next = isBack ? count - 1 : 0;
+	if (last) {
+		int weight = getTabWeight(*last);
+		for (auto &stop : stops)
+			if (stop.clip == last)
+				weight = stop.weight;
+		while (next >= 0 && next < count && (isBack ? stops[next].weight >= weight : stops[next].weight <= weight))
+			next += isBack ? -1 : 1;
+	}
+
+	// Newer players do not begin again, and never go back
+	const bool isOld = g_director->getVersion() < 900;
+	if (!isOld && (isBack || next >= count))
+		return false;
+
+	next = (next + count) % count;
+	const Common::SharedPtr<Clip> stop = stops[next].clip;
+	_lastStop = isOld ? stop : last;
+	setFocus(stop, true);
+	_isFocusSet = false;
+
+	return true;
 }
 
 bool Player::isMenu(const Clip &clip) {
@@ -894,6 +1179,26 @@ struct Bounds {
 	bool hasPoints = false;
 };
 
+// The tab key goes to the lowest one first, mostly from the top to the bottom
+int Player::getTabWeight(const Clip &clip) const {
+	const Transform transform = getGlobalTransform(clip);
+	Bounds bounds;
+	if (clip.character && clip.character->type == Character::kButton) {
+		for (auto &part : clip.character->parts) {
+			if (!(part.states & kButtonHitArea) || !part.placement.character)
+				continue;
+
+			Transform area = part.placement.matrix;
+			area.concat(transform);
+			bounds.add(part.placement.character->shape.bounds, area);
+		}
+	} else {
+		bounds.add(clip, transform);
+	}
+
+	return bounds.rect.left / 3 + bounds.rect.top * 2;
+}
+
 Common::Rect32 Player::getClipBounds(const Clip &clip, const Transform &transform) const {
 	Bounds bounds;
 	bounds.add(clip, transform);
@@ -966,6 +1271,17 @@ void Player::sendTextToVariable(const Common::SharedPtr<Clip> &clip) {
 	clip->textTarget.reset();	// It knows already
 	_script->set(_script->getClipObject(target), clip->textVariable, encodeText(_script->_version, text));
 	clip->textTarget = target;
+}
+
+// The path can also be a name in this sprite
+Common::SharedPtr<Clip> Player::findText(const Common::SharedPtr<Clip> &from, const Common::String &path) {
+	const uint32 end = path.findLastOf(".:");
+	const Common::SharedPtr<Clip> target = end == Common::String::npos ? from : findClip(from, path.substr(0, MAX<uint32>(end, 1)));
+	const Common::String name = path.substr(end == Common::String::npos ? 0 : end + 1);
+	for (auto &field : _textFields)
+		if (!field->isRemoved && target && field->textTarget == target && Script::compareNames(field->textVariable, name, _script->isExact()))
+			return field;
+	return Common::SharedPtr<Clip>();
 }
 
 void Player::startDrag(const Common::SharedPtr<Clip> &clip, bool isCentered, const Common::Rect32 *limits) {
@@ -1195,7 +1511,7 @@ static void addRect(Raster &raster, const Common::Rect32 &rect, const Transform 
 		raster.addStroke(line, transform.getThickness(1), paint);
 }
 
-void Player::drawTextField(Raster &raster, TextField &field, const Transform &transform, const ColorTransform &colors, uint mask) {
+void Player::drawTextField(Raster &raster, TextField &field, bool hasFocus, const Transform &transform, const ColorTransform &colors, uint mask) {
 	const EditText &style = field._style;
 	const Common::Rect32 bounds = field.getBounds();
 	if (style.hasBackground)
@@ -1211,10 +1527,37 @@ void Player::drawTextField(Raster &raster, TextField &field, const Transform &tr
 	const uint outerMask = raster.getMask(), ownMask = isCut ? raster.addMask() : 0;
 
 	if (isCut) {
-		addRect(raster, bounds, transform, ownMask, false);
+		Common::Rect32 inner = bounds;
+		if (g_director->getVersion() >= 1100)
+			inner.grow(-TextField::kMargin);
+		addRect(raster, inner, transform, ownMask, false);
 		raster.setMask(ownMask);
 	}
-	drawText(raster, field.getRuns(), own, colors, mask);
+
+	drawText(raster, field.getVisibleRuns(), own, colors, mask);
+	const Common::Array<Common::Rect32> areas = hasFocus && !mask ? field.getSelection() : Common::Array<Common::Rect32>();
+	if (field._anchor != field._caret && !areas.empty()) {
+		// White on black
+		const uint fieldMask = raster.getMask(), selected = raster.addMask();
+		for (auto &area : areas)
+			addRect(raster, area, own, selected, false);
+
+		raster.setMask(selected);
+		addRect(raster, bounds, transform, raster.addColor(0xff000000), false);
+		Common::Array<TextRun> runs = field.getVisibleRuns();
+		for (auto &run : runs)
+			run.color = 0xffffffff;
+
+		drawText(raster, runs, own, ColorTransform(), 0);
+		raster.setMask(fieldMask);
+	} else if (!areas.empty() && style.isInput) {
+		// It blinks in the original, but without any rhythm
+		const Common::Point32 top(areas[0].left, areas[0].top), bottom(areas[0].left, areas[0].bottom);
+		ShapeCurve line;
+		line.push_back(own.apply(makeSegment(top, top, bottom, true)));
+		raster.addStroke(line, own.getThickness(1), raster.addColor(colors.apply(field.getFormat(field._caret).color)));
+	}
+
 	raster.setMask(outerMask);
 }
 
@@ -1225,7 +1568,7 @@ void Player::drawContent(Raster &raster, const Clip &clip, const Transform &tran
 	if (clip.drawing)
 		drawShape(raster, clip.drawing->shape, nullptr, 0, transform, colors, mask);
 	if (clip.text)
-		drawTextField(raster, *clip.text, transform, colors, mask);
+		drawTextField(raster, *clip.text, &clip == _focus.get(), transform, colors, mask);
 }
 
 // With a mask it is no picture, but the place where the others are seen
@@ -1302,6 +1645,10 @@ bool Player::hitClip(Raster &raster, const Common::SharedPtr<Clip> &clip, Transf
 			hit = clip;
 
 		return hit;
+	} else if (clip->text) {
+		// Those which cannot be selected let the buttons below them through
+		if (clip->text->_style.isSelectable && clip->text->getBounds().contains(own.getInverse().apply(Common::Point32(x, y), 0x3ffffff)))
+			hit = clip;
 	} else if (clip->character && isButton(*clip)) {
 		for (auto &part : clip->character->parts) {
 			if (!(part.states & kButtonHitArea) || !part.placement.character)

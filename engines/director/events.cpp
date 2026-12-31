@@ -251,7 +251,7 @@ bool Movie::leaveField() {
 	for (uint i = 1; sprite->isAutoTab() && i < channels.size(); i++) {
 		const uint id = (current + i) % channels.size();
 		Channel *next = channels[id];
-		if (!next->_sprite->_cast || !next->_visible || !next->_sprite->getEditable())
+		if (!next->_visible || !TextXtra::isTabStop(next))
 			continue;
 
 		if (next->_sprite->_cast->_type == kCastText && next->_widget) {
@@ -271,6 +271,11 @@ bool Movie::leaveField() {
 
 // The scripts have passed the key on
 void Movie::typeKey(const Common::KeyState &key) {
+	if (_isTabUnused) {
+		TextXtra::leaveSprite();
+		return;
+	}
+
 	if (key.keycode == Common::KEYCODE_TAB && leaveField())
 		return;
 
@@ -335,10 +340,12 @@ static uint16 getKeySprite() {
 }
 
 void Movie::sendKeyToMembers(const Common::KeyState &key, bool isDown) {
+	const uint16 focus = getKeySprite();
+	_isTabUnused = false;
 	for (uint i = 1; i < _score->_channels.size(); i++) {
 		Channel *channel = _score->_channels[i];
 		if (channel->_sprite->_cast)
-			channel->_sprite->_cast->trackKey(channel, key, isDown);
+			channel->_sprite->_cast->trackKey(channel, key, isDown, i == focus);
 	}
 }
 

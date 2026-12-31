@@ -33,6 +33,7 @@
 #include "director/lingo/lingo-values.h"
 #include "director/lingo/xtras-cast/flashobject.h"
 #include "director/lingo/xtras-cast/flashxtra.h"
+#include "director/lingo/xtras-cast/textxtra.h"
 #include "director/lingo/xtras-cast/vectorshapextra.h"
 
 /**************************************************
@@ -80,7 +81,7 @@ Sprite methods, also as method(sprite n, ...)
 - play([from, to]), stop(), hold(), rewind(), fullPause() (since D8), goToFrame(number or label), callFrame(number or label)
   (since D8.5), which runs the actions of that frame
 - findLabel(label), getFrameLabel(number) (both since D8), frameReady(number or label)
-- stageToFlash(point), flashToStage(point), hitTest(point): #background #normal #button #editText (stub: #background)
+- stageToFlash(point), flashToStage(point), hitTest(point): #background #normal #button #editText
 - getVariable(name [, asText = TRUE]), setVariable(name, value) (since D8, always texts), createVariable(name, value)
   (since D9)
 - getFlashProperty(target, property), setFlashProperty(target, property, value) (since D8): #posX #posY #scaleX #scaleY
@@ -279,7 +280,7 @@ void m_flashHitTest(int nargs) {
 		return;
 	}
 
-	static const char *const names[] = { "background", "normal", "button" };
+	static const char *const names[] = { "background", "normal", "button", "editText" };
 	const int hit = call.member ? call.member->hitTest(call.channel, call.args[1].asPoint()) : FlashCastMember::kHitNothing;
 	Datum result{Common::String(names[hit])};
 	result.type = SYMBOL;
@@ -582,6 +583,18 @@ FlashSpriteState &FlashCastMember::update(Channel *channel) {
 	if (!state.isPaused)
 		player.runTimers();
 
+	// The text cursor goes with the keys, and some begin with the first text when they come
+	if (g_director->getVersion() >= 900 && player.hasEditText()) {
+		const Common::Array<Channel *> &channels = g_director->getCurrentMovie()->getScore()->_channels;
+		const int focus = g_director->getCurrentMovie()->_keyboardFocusSprite;
+		const bool hasFocus = focus > 0 && focus < (int)channels.size() && channels[focus] == channel;
+		if (!hasFocus && state.hadFocus)
+			player.leaveTexts();
+		else if (hasFocus && !state.hadFocus && !player.getFocus() && g_director->getVersion() < 1150)
+			player.tab(false);
+
+		state.hadFocus = hasFocus;
+	}
 	return state;
 }
 
@@ -672,11 +685,118 @@ static int getWindowsKey(const Common::KeyState &key) {
 	return key.keycode >= Common::KEYCODE_0 && key.keycode <= Common::KEYCODE_9 ? key.keycode : 0;
 }
 
-void FlashCastMember::trackKey(Channel *channel, const Common::KeyState &key, bool isDown) {
+// What a key does in a text
+static Flash::TextKey getTextKey(const Common::KeyState &key, char &letter) {
+	letter = 0;
+	const int version = g_director->getVersion();
+	const bool is115 = version >= 1150 && version < 1200;
+
+	// Keys without a picture still replace what is selected
+	const bool hasEmptyLetters = (version >= 900 && version < 1100) || is115;
+
+	switch (key.keycode) {
+	case Common::KEYCODE_LEFT:
+		return Flash::kTextLeft;
+
+	case Common::KEYCODE_RIGHT:
+		return Flash::kTextRight;
+
+	case Common::KEYCODE_UP:
+		return Flash::kTextUp;
+
+	case Common::KEYCODE_DOWN:
+		return Flash::kTextDown;
+
+	case Common::KEYCODE_BACKSPACE:
+		return Flash::kTextBackspace;
+
+	case Common::KEYCODE_DELETE:
+		return Flash::kTextDelete;
+
+	case Common::KEYCODE_TAB:
+		return Flash::kTextTab;
+
+	case Common::KEYCODE_RETURN:
+		return version < 1100 || is115 ? Flash::kTextEnter : Flash::kTextNothing;
+
+	default:
+		break;
+	}
+
+	const bool isControl = key.flags & (Common::KBD_CTRL | Common::KBD_META);
+
+	if (version < 900) {
+		// The movie takes the characters of these keys for its own numbers of others
+		switch (key.keycode) {
+		case Common::KEYCODE_HOME:
+			return Flash::kTextLeft;
+		case Common::KEYCODE_KP_ENTER:
+			return Flash::kTextHome;
+		case Common::KEYCODE_END:
+			return Flash::kTextEnd;
+		case Common::KEYCODE_INSERT:
+			return Flash::kTextInsert;
+		case Common::KEYCODE_PAGEUP:
+			return Flash::kTextPaste;
+		case Common::KEYCODE_PAGEDOWN:
+			return Flash::kTextSelectAll;
+		default:
+			break;
+		}
+	} else if (key.keycode == Common::KEYCODE_HOME || key.keycode == Common::KEYCODE_END || key.keycode == Common::KEYCODE_INSERT ||
+			key.keycode == Common::KEYCODE_PAGEUP || key.keycode == Common::KEYCODE_PAGEDOWN || key.keycode == Common::KEYCODE_KP_ENTER) {
+		return hasEmptyLetters ? Flash::kTextLetter : Flash::kTextNothing;
+	} else if (isControl) {
+		switch (is115 ? Common::KEYCODE_INVALID : key.keycode) {
+		case Common::KEYCODE_a:
+			return Flash::kTextSelectAll;
+		case Common::KEYCODE_c:
+			return Flash::kTextCopy;
+		case Common::KEYCODE_v:
+			return Flash::kTextPaste;
+		case Common::KEYCODE_x:
+			return Flash::kTextCut;
+		default:
+			return Flash::kTextNothing;
+		}
+	}
+
+	if (key.keycode >= Common::KEYCODE_F1 && key.keycode <= Common::KEYCODE_F15)
+		return hasEmptyLetters ? Flash::kTextLetter : Flash::kTextNothing;
+
+	letter = isControl && key.keycode >= Common::KEYCODE_a && key.keycode <= Common::KEYCODE_z ? key.keycode : key.ascii < 256 ? key.ascii : 0;
+
+	return (byte)letter < ' ' ? Flash::kTextNothing : Flash::kTextLetter;
+}
+
+void FlashCastMember::trackKey(Channel *channel, const Common::KeyState &key, bool isDown, bool hasFocus) {
 	FlashSpriteState &state = update(channel);
+	if (state.isPaused || !state.player.hasStarted())
+		return;
+
 	const int code = getWindowsKey(key);
-	if (code && !state.isPaused && state.player.hasStarted())
+	if (code)
 		state.player.pressKey(code, key.ascii < 256 ? key.ascii : 0, isDown);
+	if (!isDown || !hasFocus)
+		return;
+
+	char letter;
+	const Flash::TextKey textKey = getTextKey(key, letter);
+	const bool isExtended = key.flags & Common::KBD_SHIFT;
+	if (textKey != Flash::kTextTab)
+		state.player.typeKey(textKey, letter, key.flags & Common::KBD_CTRL, isExtended);
+	else
+		g_director->getCurrentMovie()->_isTabUnused = !state.player.tab(isExtended) && state.hasAutoTab;
+}
+
+bool FlashCastMember::takesKey(const Common::KeyState &key) {
+	const int version = g_director->getVersion();
+	const bool isArrow = key.keycode == Common::KEYCODE_LEFT || key.keycode == Common::KEYCODE_RIGHT || key.keycode == Common::KEYCODE_UP || key.keycode == Common::KEYCODE_DOWN;
+	return (version >= 900 && key.keycode == Common::KEYCODE_TAB) || (isArrow && version >= 900 && (version < 1000 || version >= 1100));
+}
+
+bool FlashCastMember::canUseKeys(Channel *channel) {
+	return static_cast<FlashSpriteState &>(*getState(channel)).player.hasEditText();
 }
 
 // The first frame comes with the next step of the playhead
@@ -764,8 +884,8 @@ Common::SharedPtr<Flash::Clip> FlashCastMember::findButton(FlashSpriteState &sta
 
 FlashCastMember::Hit FlashCastMember::hitTest(Channel *channel, const Common::Point &pos) {
 	bool isOnPicture = false;
-	if (findButton(update(channel), channel, pos, &isOnPicture))
-		return kHitButton;
+	if (const Common::SharedPtr<Flash::Clip> clip = findButton(update(channel), channel, pos, &isOnPicture))
+		return clip->text ? kHitText : kHitButton;
 	return isOnPicture ? kHitPicture : kHitNothing;
 }
 
@@ -777,16 +897,16 @@ bool FlashCastMember::getMouseTest(Channel *channel, const Common::Point &pos, b
 	return true;
 }
 
-void FlashCastMember::pressButton(FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool isDown) {
+void FlashCastMember::pressButton(FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool isDown, bool isDoubleClick) {
 	state.mousePos = pos;
 	if (state.isPaused || !getChannelProp(channel, "buttonsEnabled").asInt())
 		return;
 
 	trackMovie(state, channel, pos, isDown);
-	state.player.trackMouse(findButton(state, channel, pos), isDown);
+	state.player.trackMouse(findButton(state, channel, pos), isDown, isDoubleClick);
 	state.wasButton = state.player.hasButton();
 	state.wasLeft = !state.wasButton && !isDown;
-	state.isButtonHeld = state.wasButton && isDown;
+	state.isButtonHeld = (state.wasButton || state.player.isSelecting()) && isDown;
 }
 
 // Scripts of the movie know where the mouse is, also outside of the sprite
@@ -808,9 +928,9 @@ void FlashCastMember::moveMouse(FlashSpriteState &state, Channel *channel) {
 		pressButton(state, channel, pos, state.isButtonHeld);
 	} else {
 		state.mousePos = pos;
-		state.isButtonHeld = false;
+		state.isButtonHeld &= state.player.isSelecting();	// That goes on outside
 		trackMovie(state, channel, pos, g_director->_wm->_mouseDown);
-		state.player.trackMouse(Common::SharedPtr<Flash::Clip>(), false);
+		state.player.trackMouse(Common::SharedPtr<Flash::Clip>(), state.isButtonHeld);
 	}
 }
 
@@ -856,6 +976,9 @@ void FlashCastMember::openLinks(FlashSpriteState &state, Channel *channel) {
 
 void FlashCastMember::runEvents() {
 	_step++;
+	if (g_director->getVersion() >= 700)
+		TextXtra::getKeyboardFocus();	// The first sprite with a text gets the keys
+
 	Score *score = g_director->getCurrentMovie()->getScore();
 	for (uint i = 1; i < score->_channels.size(); i++) {
 		Channel *channel = score->_channels[i];
@@ -866,9 +989,12 @@ void FlashCastMember::runEvents() {
 
 bool FlashCastMember::handleMouse(Channel *channel, const Common::Point &pos, bool isDown) {
 	FlashSpriteState &state = update(channel);
+	const Movie *movie = g_director->getCurrentMovie();
+	const bool isDoubleClick = isDown && g_director->getVersion() >= 1150 && movie->_lastClickTime - movie->_lastClickTime2 <= 25;	// See kTheDoubleClick
 	if (isDown)	// A button has to see the mouse before it can be pressed
 		pressButton(state, channel, pos, false);
-	pressButton(state, channel, pos, isDown);
+
+	pressButton(state, channel, pos, isDown, isDoubleClick);
 	const bool isButton = state.wasButton && (isDown || !state.wasLeft);
 	openLinks(state, channel);
 	const Common::String mode = getChannelProp(channel, "eventPassMode").asString();

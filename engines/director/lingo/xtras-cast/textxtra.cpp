@@ -43,6 +43,7 @@
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
+#include "director/lingo/xtras-cast/flashxtra.h"
 #ifdef USE_DIRECTOR_3D
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
 #include "director/lingo/xtras-cast/shockwave3dxtra.h"
@@ -2061,6 +2062,8 @@ static bool canUseKeys(Channel *channel) {
 		return false;
 	if (getTextMember(channel) || channel->_sprite->_cast->_type == kCastText)
 		return channel->_sprite->getEditable();
+	if (FlashCastMember *flash = dynamic_cast<FlashCastMember *>(channel->_sprite->_cast))
+		return flash->canUseKeys(channel);
 #ifdef USE_DIRECTOR_3D
 	return dynamic_cast<Shockwave3DXtraCastMember *>(channel->_sprite->_cast) != nullptr;
 #else
@@ -2107,6 +2110,25 @@ static bool isField(const Channel *channel) {
 	return channel && channel->_sprite->_cast && channel->_sprite->_cast->_type == kCastText;
 }
 
+bool TextXtra::isTabStop(Channel *channel) {
+	CastMember *member = channel->_sprite->_cast;
+	return member && (dynamic_cast<FlashCastMember *>(member) || member->_type == kCastText || getTextMember(channel)) && canUseKeys(channel);
+}
+
+// The next text which can be edited gets the keys
+void TextXtra::leaveSprite() {
+	Movie *movie = g_director->getCurrentMovie();
+	const Common::Array<Channel *> &channels = movie->getScore()->_channels;
+	for (uint i = 1; i < channels.size(); i++) {
+		const uint next = (movie->_keyboardFocusSprite + i) % channels.size();
+		if (!isTabStop(channels[next]))
+			continue;
+
+		setKeyboardFocus(next, true);
+		break;
+	}
+}
+
 // Something else than a field gets the keys
 bool TextXtra::hasKeyboardFocus() {
 	Movie *movie = g_director->getCurrentMovie();
@@ -2130,10 +2152,18 @@ int TextXtra::getKeyboardFocus() {
 		return movie->_keyboardFocusSprite;
 
 	for (uint i = 1; i < score->_channels.size(); i++) {
-		if (canUseKeys(score->_channels[i]) && !isField(score->_channels[i])) {	// See Score::openEditableField()
-			setKeyboardFocus(i, true);
-			return i;
+		if (!canUseKeys(score->_channels[i]))
+			continue;
+
+		if (isField(score->_channels[i])) {
+			if (score->_channels[i]->_visible)
+				break;	// Score::openEditableField() gives it the keys
+
+			continue;
 		}
+
+		setKeyboardFocus(i, true);
+		return i;
 	}
 
 	setKeyboardFocus(-1, false);
@@ -2852,19 +2882,7 @@ bool TextXtraCastMember::handleKey(const Common::KeyState &key) {
 
 	case Common::KEYCODE_TAB:
 		if (_settings[TextXtra::kAutoTab]) {
-			// The next text which can be edited gets the keys
-			Movie *movie = g_director->getCurrentMovie();
-			const Common::Array<Channel *> &channels = movie->getScore()->_channels;
-			for (uint i = 1; i < channels.size(); i++) {
-				const uint next = (movie->_keyboardFocusSprite + i) % channels.size();
-				CastMember *member = channels[next]->_sprite->_cast;
-				if (!member || !channels[next]->_sprite->getEditable() || (member->_type != kCastText && !getTextMember(channels[next])))
-					continue;
-
-				TextXtra::setKeyboardFocus(next, true);
-				break;
-			}
-
+			TextXtra::leaveSprite();
 			return true;
 		}
 

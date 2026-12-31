@@ -48,7 +48,7 @@ public:
 	void layout();
 	const Common::Rect32 &getBounds() { layout(); return _bounds; }
 	void setSize(int width, int height);
-	const Common::Array<TextRun> &getRuns() { layout(); return _runs; }
+	Common::Array<TextRun> getVisibleRuns();	// Only the lines and letters which fit into the box
 	Common::Point32 getOffset();		// Of the texts, it can be scrolled
 	int getTextWidth() { layout(); return _textWidth; }
 	int getTextHeight() { layout(); return _textHeight; }
@@ -56,18 +56,41 @@ public:
 	int getBottomLine();				// The last one which can be seen, from 1
 	int getMaxScroll();
 
+	// Somebody types, or selects letters. The selection is between the anchor and the caret
+	void select(int anchor, int caret);	// Scrolls to the caret
+	void selectWord(uint position);
+	uint getSelectionStart() const { return MIN(_anchor, _caret); }
+	uint getSelectionEnd() const { return MAX(_anchor, _caret); }
+	uint getCaretAt(const Common::Point32 &place);
+	uint getNextWord(uint position, bool isForward) const;
+	uint getNextLine(uint position, int lines);	// The same column there
+	uint getLineStart(uint position) { const uint line = findLine(position); return line < _lines.size() ? _lines[line].start : 0; }
+	uint getLineEnd(uint position);
+	void type(const Common::U32String &text, const Common::U32String *allowed, bool isOverwriting);	// As much as there is room for
+	Common::Array<Common::Rect32> getSelection();	// Its letters, or the caret without a width. Relative to getOffset()
+
 	static const int kMargin = 2 * 20;	// On each side
 
 	EditText _style;		// What changes needs _isChanged
 	TextFormat _newFormat;
 	int _scroll = 1;		// The first line, from 1
 	int _sideScroll = 0;
+	uint _anchor = 0, _caret = 0;
 	bool _isChanged = true;
 
 private:
 	struct Line {
-		int top, height, ascent;
+		int top, height, ascent, descent;
+		uint start, end;	// Of its letters
+		int left;
 	};
+
+	void measure(const TextFormat &format, int &ascent, int &descent) const;	// Makes them bigger
+	uint skip(uint position, bool isForward, bool isWord) const;
+	uint findLine(uint position);
+	int getPlace(uint line, uint position) const;	// From the left
+	int getMaxSideScroll() const;
+	void showCaret();
 
 	bool _isMade = false;
 	const Movie &_movie;
@@ -75,7 +98,8 @@ private:
 	Common::Array<TextFormat> _formats;	// For each letter
 	Common::Rect32 _bounds;
 	Common::Array<TextRun> _runs;
-	Common::Array<Line> _lines;
+	Common::Array<Line> _lines;		// One of them also without a text
+	Common::Array<int> _widths;		// Of each letter
 	int _textWidth = 0, _textHeight = 0;
 };
 

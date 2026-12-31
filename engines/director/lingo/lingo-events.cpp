@@ -894,8 +894,14 @@ void Movie::queueInputEvent(LEvent event, int targetId, Common::Point pos) {
 	// The scripts decide about it when all their lines have run, also those after a "go"
 	if (event == kEventKeyDown)
 		queue.push(LingoEvent(event, _nextEventId, kFieldHandler, true, pos));
+
+	CastMember *target = event == kEventKeyDown && targetId ? _score->_channels[targetId]->_sprite->_cast : nullptr;
+	const bool isTaken = target && target->takesKey(_vm->_pressedKeyState);
 	while (!queue.empty()) {
 		LingoEvent el = queue.pop();
+		if (isTaken && (el.eventHandlerSourceType == kSpriteHandler || el.eventHandlerSourceType == kCastHandler))
+			continue;
+
 		el.key = _vm->_pressedKey;
 		el.keyCode = _vm->_pressedKeyCode;
 		el.keyState = _vm->_pressedKeyState;

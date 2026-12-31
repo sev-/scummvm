@@ -37,6 +37,27 @@ enum ButtonState {
 	kButtonOutDown		// It was pressed, but the mouse went away
 };
 
+// What the keys do in a text
+enum TextKey {
+	kTextNothing,
+	kTextLetter,
+	kTextLeft,
+	kTextRight,
+	kTextHome,
+	kTextEnd,
+	kTextInsert,	// Typed letters replace others, or not
+	kTextDelete,
+	kTextBackspace,
+	kTextCut,
+	kTextCopy,
+	kTextPaste,
+	kTextSelectAll,
+	kTextEnter,
+	kTextUp,
+	kTextDown,
+	kTextTab
+};
+
 // Scripts count depths from here on, what a timeline places is below
 const int kScriptDepth = 16384;
 
@@ -114,11 +135,12 @@ public:
 	void queueActions(const Common::SharedPtr<Clip> &clip, int frame);
 	void runActions();
 
-	// Which is at this point of the raster, or null. It can be invisible
+	// Which is at this point of the raster, or a text whose letters can be selected, or null. It can be invisible
 	Common::SharedPtr<Clip> findButton(Raster &raster, const Transform &transform, int x, int y);
 	bool isHit(Raster &raster, const Transform &transform, int x, int y);	// If something is drawn there
-	// The mouse is above this button, or none
-	void trackMouse(const Common::SharedPtr<Clip> &button, bool isDown);
+	// The mouse is above this button or text, or none
+	void trackMouse(const Common::SharedPtr<Clip> &clip, bool isDown, bool isDoubleClick = false);
+	bool isSelecting() const { return _isSelecting; }
 	bool hasEditText() const { return _hasEditText; }	// It was defined in one of the frames so far
 	bool hasButton() const { return _button && !_button->isRemoved; }	// Which follows the mouse
 
@@ -149,6 +171,13 @@ public:
 	void setMouse(const Common::Point32 &place, bool isDown);	// In the space of the movie
 	Common::Point32 getMouse(const Clip &clip) const { return getGlobalTransform(clip).getInverse().apply(_mouse, 0x3ffffff); }
 	void pressKey(int code, int ascii, bool isDown);	// The codes are those of Windows
+	void typeKey(TextKey key, char letter, bool isControl, bool isExtended);	// Into the text which has the focus
+	bool tab(bool isBack);		// To the next text or button. False if there is no other one
+	void leaveTexts();		// The keys go somewhere else
+	Common::SharedPtr<Clip> getFocus() const { return _focus && !_focus->isRemoved ? _focus : Common::SharedPtr<Clip>(); }
+	void setFocus(const Common::SharedPtr<Clip> &clip, bool isAllSelected);	// Null for none
+	Common::SharedPtr<Clip> findText(const Common::SharedPtr<Clip> &from, const Common::String &path);	// With this variable
+	bool isButton(const Clip &clip);
 	bool isKeyDown(int code) const { return _keys.contains(code); }
 	void stopSounds();
 	uint startSound(const Character &sound, double offset, int loops, int volume, int pan, TargetObject *object);
@@ -184,7 +213,9 @@ private:
 	void sendEvent(const Common::SharedPtr<Clip> &clip, ClipEvent event);	// At once
 	void sendToAll(ClipEvent event, const char *source);
 	void construct(const Common::SharedPtr<Clip> &clip);
-	bool isButton(const Clip &clip);
+	void trackText(const Common::SharedPtr<Clip> &clip, bool isDown, bool isDoubleClick);
+	void sendTyping(const Common::SharedPtr<Clip> &clip);
+	int getTabWeight(const Clip &clip) const;
 	bool isMenu(const Clip &clip);	// It follows the mouse also if that was pressed elsewhere
 	void moveDragged();
 	void setButtonState(Clip &button, ButtonState state);
@@ -197,7 +228,7 @@ private:
 	void drawShape(Raster &raster, const Common::SWFShape &shape, const Common::SWFShape *endShape, uint16 ratio, const Transform &transform, const ColorTransform &colors, uint mask);
 	uint addFill(Raster &raster, const Common::SWFFillStyle &style, const Transform &transform, const ColorTransform &colors);
 
-	void drawTextField(Raster &raster, TextField &field, const Transform &transform, const ColorTransform &colors, uint mask);
+	void drawTextField(Raster &raster, TextField &field, bool hasFocus, const Transform &transform, const ColorTransform &colors, uint mask);
 	void drawContent(Raster &raster, const Clip &clip, const Transform &transform, const ColorTransform &colors, uint mask);
 	void drawClip(Raster &raster, const Clip &clip, const Transform &transform, ColorTransform colors, uint mask = 0);
 	uint drawChild(Raster &raster, const Clip &parent, uint index, const Transform &transform, const ColorTransform &colors);
@@ -214,6 +245,11 @@ private:
 	Common::Array<Common::SharedPtr<Clip> > _textFields;	// With a variable
 	Common::Point32 _mouse;
 	bool _isMouseDown = false;
+	Common::SharedPtr<Clip> _focus, _lastStop;	// Has the keys, and where the next tab begins if there is none
+	bool _isSelecting = false;		// With the mouse
+	bool _isOverwriting = false;
+	bool _hadFocus = false;
+	bool _isFocusSet = false;		// By the scripts for the last key
 	Common::SharedPtr<Clip> _dragged;
 	Common::Point32 _dragOffset;
 	bool _isDragLimited = false;

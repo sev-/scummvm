@@ -195,6 +195,8 @@ void dragMouse(uint16 spriteId, const Common::Point &location);
 int getKeyboardFocus();
 bool hasKeyboardFocus();
 void setKeyboardFocus(int spriteId, bool isAllSelected);
+bool isTabStop(Channel *channel);
+void leaveSprite();
 
 inline bool isLineBreak(uint32 c) { return c == '\r' || c == '\n'; }
 

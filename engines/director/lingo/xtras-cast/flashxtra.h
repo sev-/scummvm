@@ -69,6 +69,7 @@ struct FlashSpriteState : public AssetSpriteState {
 	bool isPaused = false;	// With all its sprites
 	bool isWaiting = false;	// It was paused at the start
 	bool isButtonHeld = false;
+	bool hadFocus = false;
 	bool wasButton = false, wasLeft = false;	// At the last click: a button was there, or it was released outside of it
 	Common::Point mousePos;	// Where the movie saw the mouse last
 	bool isRewound = false;
@@ -82,7 +83,6 @@ struct FlashSpriteState : public AssetSpriteState {
 
 } // End of namespace AssetXtra
 
-// shortcut: nobody can type into texts
 class FlashCastMember : public AssetXtraCastMember {
 public:
 	FlashCastMember(Cast *cast, uint16 castId, XtraCastMember &source, const AssetXtra::AssetInfo *asset) : AssetXtraCastMember(cast, castId, source, asset) {}
@@ -97,7 +97,8 @@ public:
 	bool canBeTurned() override { return true; }
 	bool usesMouse() override { return true; }
 	bool handleMouse(Channel *channel, const Common::Point &pos, bool isDown) override;
-	void trackKey(Channel *channel, const Common::KeyState &key, bool isDown) override;
+	bool takesKey(const Common::KeyState &key) override;
+	void trackKey(Channel *channel, const Common::KeyState &key, bool isDown, bool hasFocus) override;
 	bool getMouseTest(Channel *channel, const Common::Point &pos, bool &isInside) override;
 
 	bool hasProp(const Common::String &propName) override;
@@ -124,9 +125,10 @@ public:
 	Datum getFlashProperty(Channel *channel, const Common::String &path, int property);	// Numbered as in Flash::clipProperties
 	void setFlashProperty(Channel *channel, const Common::String &path, int property, const Datum &value);
 	Datum convertPoint(Channel *channel, const Datum &point, bool isToStage);
-	enum Hit { kHitNothing, kHitPicture, kHitButton };
+	enum Hit { kHitNothing, kHitPicture, kHitButton, kHitText };
 	Hit hitTest(Channel *channel, const Common::Point &pos);
 	const Flash::Movie &getMovie() { load(); return *_movie; }
+	bool canUseKeys(Channel *channel);	// It has texts, also if nobody can type into them
 	Datum getRoot(Channel *channel);	// Its main timeline as an object
 
 	Common::String _error;	// The symbol for getError()
@@ -138,7 +140,7 @@ protected:
 
 private:
 	Common::SharedPtr<Flash::Clip> findButton(AssetXtra::FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool *isOnPicture = nullptr);
-	void pressButton(AssetXtra::FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool isDown);
+	void pressButton(AssetXtra::FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool isDown, bool isDoubleClick = false);
 	void trackMovie(AssetXtra::FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool isDown);
 	void openLinks(AssetXtra::FlashSpriteState &state, Channel *channel);
 	void moveMouse(AssetXtra::FlashSpriteState &state, Channel *channel);

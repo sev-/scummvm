@@ -205,6 +205,7 @@ public:
 	CastMemberID _currentKeyDownCastID;
 	CastMemberID _currentKeyDownSpriteScriptID;
 	int _keyboardFocusSprite = -1;	// See TextXtra::getKeyboardFocus()
+	bool _isTabUnused = false;	// By the Flash sprite with the keys
 	uint32 _lastEventTime;
 	uint32 _lastRollTime;
 	uint32 _lastClickTime;
