@@ -45,6 +45,7 @@ enum {
 	kModeCopy = 0,
 	kModeOr = 1,
 	kModeXor = 2,
+	kModeNotXor = 6,
 	kModePatCopy = 8,
 	kModeBlend = 32,
 	kModeAddPin = 33,
@@ -477,7 +478,7 @@ void PICTDecoder::o_bits(Common::SeekableReadStream &stream) {
 
 	const Common::Rect srcRect = readRect(stream);
 	const Common::Rect dstRect = readRect(stream);
-	const uint mode = stream.readUint16BE() & ~0x40; // Without dithering
+	uint mode = stream.readUint16BE() & ~0x40; // Without dithering
 
 	Region clip = _clip;
 	if (_opcode & 1) {
@@ -489,6 +490,16 @@ void PICTDecoder::o_bits(Common::SeekableReadStream &stream) {
 	Graphics::Surface *pixels = readPixels(stream, pixMap, srcRect, _opcode >= 0x0098);
 	if (!pixels)
 		return;
+
+	// With 256 colors the bits of the index are combined. On white, which is 0, they get inverted
+	const bool isInverted = mode == kModeNotXor && !_outputSurface && pixels->format.isCLUT8() && palette.size() == 256;
+	if (isInverted) {
+		for (int y = 0; y < pixels->h; y++)
+			for (int x = 0; x < pixels->w; x++)
+				pixels->setPixel(x, y, pixels->getPixel(x, y) ^ 0xff);
+
+		mode = kModeCopy;
+	}
 
 	const Common::Rect dst = toSurface(dstRect);
 	const Common::Rect all = toSurface(_frame);
@@ -505,6 +516,9 @@ void PICTDecoder::o_bits(Common::SeekableReadStream &stream) {
 		_pixMapRect = dst;
 		_pixMapMode = mode;
 		_pixMapClip = clip;
+		if (isInverted && (pixels->w != dst.width() || pixels->h != dst.height()))
+			prepareSurface();	// Such files are wider than their frame
+
 		return;
 	} else if (prepareSurface()) {
 		if (isBitMap)
