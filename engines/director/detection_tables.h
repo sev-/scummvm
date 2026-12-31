@@ -6610,6 +6610,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("trekguidetng", "v1.1", "TNG Episode Guide/TNG Episodes", "r:1c2e5371b835680e7c1ca8bcea008bef", 519893, 404),
 	WINGAME1("trekguidetng", "v1.1", "OMNI2/OMNI_TNG.EXE", "0049d72e2d5869408fc33860ec4b5c1f", 794201, 400),
+	WINGAME1t("trekguidetng", "v1.1", "SOURCE/OMNI_TNG.EXE", "2c3e7becf77cac8b9f4422b1fc1a1a1f", 794201, 404),
+	WINGAME1t("trekguidetng", "v1.1", "OMNI_TNG.EXE", "2c3e7becf77cac8b9f4422b1fc1a1a1f", 794201, 404),
 
 	MACGAME1("trekomni", "v1.00",		   "Omnipedia",   "r:b7e69c37b7355022d400c14aa97c5d54", 516535, 404),
 	MACGAME1("trekomni", "v1.1.2 Upgrade", "Omnipedia 2", "r:b7e69c37b7355022d400c14aa97c5d54", 612997, 404),
