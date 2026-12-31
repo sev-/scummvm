@@ -869,6 +869,58 @@ static Value clipGetVersion(Script &script, const Value &self, const Values &arg
 	return clip && clip->movie ? clip->movie->_version : -1;	// Only of loaded ones
 }
 
+// The target of a loader is a clip, its path or the number of a level
+static bool getLoaderTarget(Script &script, const Value &value, Common::SharedPtr<Clip> &clip, int &level) {
+	level = value.type == Value::kNumber ? script.toInt(value) : -1;
+	clip = level >= 0 ? script._player.findLevel(Common::String::format("_level%d", level), true) : value.type ? script.toClip(value) : Common::SharedPtr<Clip>();
+	return level >= 0 || (clip && clip->frames);
+}
+
+static Value makeLoader(Script &script, const Value &self, const Values &args) {
+	if (!self.object)
+		return Value();
+	addBroadcaster(script, self.object);
+	Values listener;
+	listener.push_back(self);
+	script.callMethod(self, "addListener", listener);
+	return Value();
+}
+
+static Value loaderLoad(Script &script, const Value &self, const Values &args) {
+	if (args.size() < 2)
+		return Value();
+
+	Common::SharedPtr<Clip> clip;
+	int level;
+	if (!getLoaderTarget(script, args[1], clip, level))
+		return false;
+
+	script._player.startLoading(clip, level, script.toString(args[0]), false, self.object);
+	return true;
+}
+
+static Value loaderUnload(Script &script, const Value &self, const Values &args) {
+	Common::SharedPtr<Clip> clip;
+	int level;
+	if (!getLoaderTarget(script, args.get(0), clip, level))
+		return false;
+	script._player.startLoading(clip, level, "");
+	return true;
+}
+
+static Value loaderGetProgress(Script &script, const Value &self, const Values &args) {
+	Common::SharedPtr<Clip> clip;
+	int level;
+	if (!getLoaderTarget(script, args.get(0), clip, level) || !clip)
+		return Value();
+
+	Object *progress = script.createObject();
+	const Value target(script.getClipObject(clip));
+	progress->set("bytesLoaded", clipGetBytes<false>(script, target, Values()), 0);
+	progress->set("bytesTotal", clipGetBytes<true>(script, target, Values()), 0);
+	return Value(progress);
+}
+
 static Value clipLoadVariables(Script &script, const Value &self, const Values &args) {
 	if (self.object && self.object->kind == Object::kClip)
 		script.startLoading(self, script.toString(args.get(0)));
@@ -1993,10 +2045,13 @@ void addMovieClasses(Script &script) {
 
 	for (const NativeMethod *it = functions; it->name; it++)
 		script._global->set(it->name, Value(script.createFunction(it->native)));
-	static const NativeMethod loaderMethods[] = { { "load", missing }, { "send", missing }, { "sendAndLoad", missing }, { "loadClip", missing }, { "connect", missing }, { "start", missing }, { "get", missing }, { nullptr, nullptr } };
-	static const char *const loaderNames[] = { "MovieClipLoader", "NetConnection", "NetStream", "LocalConnection", "XMLSocket", "ContextMenu", "ContextMenuItem", "PrintJob", "Camera", "Microphone" };
+	static const NativeMethod loaderMethods[] = { { "load", missing }, { "send", missing }, { "sendAndLoad", missing }, { "connect", missing }, { "start", missing }, { "get", missing }, { nullptr, nullptr } };
+	static const char *const loaderNames[] = { "NetConnection", "NetStream", "LocalConnection", "XMLSocket", "ContextMenu", "ContextMenuItem", "PrintJob", "Camera", "Microphone" };
 	for (const char *name : loaderNames)
 		addClass(script, name, makeNothing, loaderMethods, loaderMethods);
+
+	static const NativeMethod clipLoaderMethods[] = { { "loadClip", loaderLoad }, { "unloadClip", loaderUnload }, { "getProgress", loaderGetProgress }, { nullptr, nullptr } };
+	addClass(script, "MovieClipLoader", makeLoader, clipLoaderMethods);
 	if (isFlash8(script))
 		addFlash8(script);
 }
