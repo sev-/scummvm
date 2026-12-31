@@ -697,6 +697,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "explorespace5",		"Explore Space: Space Missions" },
 	{ "flw",				"The Ultimate Frank Lloyd Wright: America's Architect" },
 	{ "frequency",			"frEQuency" },
+	{ "fullcircle",			"Full Circle: A Journey by Elizabeth Hinkle-Turner" },
 	{ "fusion",				"Harnessing the Energy of the Stars" },
 	{ "futureview",			"FutureView: The 1990s and Beyond" },
 	{ "ghetto",				"Stories from the Warsaw Ghetto" },
@@ -727,6 +728,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "laughingbird",		"The Laughing Bird Restaurant" },
 	{ "leapfrogmath1",		"Larson's Leapfrog Math: Elementary 1" },
 	{ "leapfrogmath2",		"Larson's Leapfrog Math: Elementary 2" },
+	{ "leapfrogmath3",		"Larson's Leapfrog Math: Elementary 3" },
 	{ "learninternet",		"Video Professor: Learn to Use the Internet" },
 	{ "learnworks95",		"Video Professor: Learn Works for Windows 95" },
 	{ "leonardo",			"Leonardo the Inventor" },
@@ -7515,6 +7517,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACDEMO1("franklm", "Demo", "xn--Franklin Learns Math Info.-", "f637b7b88b82c0772082f84a0b2cf628", 705417, 500),
 	WINDEMO1("franklm", "Demo", "FLMINFO.EXE", "2e62abdad839e42068afdcd0644d7dcf", 1119725, 500),
 
+	MACGAME1("fullcircle", "", "Full Circle/Full Circle CD-ROM", "e79636f72b28891e704d48b65b46fbf5", 703153, 500),
+	MACGAME1("fullcircle", "", "Full Circle CD-ROM", "e79636f72b28891e704d48b65b46fbf5", 703153, 500),
+
 	// Released by Remus
 	WINGAME1_l("funquiz", "", "PRG/FUNQUIZ.EXE", "t:fcb30a24c59a89bb006ccb12070c323f", 2184545, Common::DE_DEU, 501),
 
@@ -8575,6 +8580,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("leapfrogmath2", "Windows 95", "STR951.EXE", "709e113613fd2148e8069bd7e6bcd9ec", 1410704, Common::ES_ESP, 501),
 	WINGAME1t_l("leapfrogmath2", "Windows 3.1", "STR311.EXE", "26cdbd039b0d90f03ef26e7e815f78d2", 1034112, Common::ES_ESP, 501),
 	MACGAME1_l("leapfrogmath2", "", "Primaria 2", "2d2ac01320f4c2dce8e156cda5c73fe8", 718993, Common::ES_ESP, 501),
+
+	WINGAME1t("leapfrogmath3", "Windows 95", "STA952.EXE", "8429dd75ee53e46d84e4e276e2478eb0", 1410704, 501),
+	WINGAME1t("leapfrogmath3", "Windows 3.1", "STA312.EXE", "1594264cc9b15a99f912fc8fe46cfba0", 1034112, 501),
+	MACGAME1("leapfrogmath3", "", "START2", "cf48379e508270d842e37b90ccc1cc80", 716731, 501),
 
 	WINDEMO1t("musicbox", "v1.1 Demo", "MBOXDEMO.EXE", "fcad89ce7132cee0703d5c0cac68ef3b", 1091967, 500),
 
