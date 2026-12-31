@@ -76,6 +76,11 @@ public:
 		return fsNode.createReadStream();
 	}
 
+	Common::SeekableReadStream *createReadStreamForMemberAltStream(const Common::Path &path, Common::AltStreamType altStreamType) const override {
+		AdvancedMetaEngineDetectionBase::FileMap::const_iterator it = _fileMap.find(path);
+		return it == _fileMap.end() ? nullptr : it->_value.createReadStreamForAltStream(altStreamType);
+	}
+
 private:
 	const AdvancedMetaEngineDetectionBase::FileMap &_fileMap;
 };
