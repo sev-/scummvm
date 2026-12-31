@@ -45,6 +45,8 @@
 #include "director/archive.h"
 #include "director/movie.h"
 #include "director/lingo/lingo.h"
+#include "director/lingo/lingo-object.h"
+#include "director/lingo/xtras/f/fileio.h"
 
 namespace Director {
 
@@ -1040,7 +1042,7 @@ Common::Path findAbsolutePath(const Common::String &path, bool directory, const 
 }
 
 // Paths without any name, like "@:", "C:\" or "."
-static bool isGameFolder(const Common::String &folder) {
+bool isGameFolder(const Common::String &folder) {
 	if (folder.size() == 2 && folder[1] == ':' && g_director->getPlatform() == Common::kPlatformWindows)
 		return true;
 	for (char c : convertPath(folder))
@@ -1095,16 +1097,22 @@ Common::StringArray listFolder(const Common::String &folder, Common::FSNode::Lis
 		}
 	}
 
-	// It is not known in which folder a file was saved, so it can be in a missing one
+	// For most saved files it is not known in which folder they were, so they can be in a missing one
 	Common::Archive *saved = SearchMan.getArchive(kSavedFilesArchive);
 	if (saved && mode != Common::FSNode::kListDirectoriesOnly) {
 		Common::ArchiveMemberList files;
 
 		saved->listMatchingMembers(files, path.append(path.empty() ? "*" : "/*", '/'), true);
 
+		Common::StringArray savedNames;
 		for (auto &fi : files) {
-			fileNameList.push_back(Common::lastPathComponent(fi->getName(), '/'));
+			const Common::String name = Common::lastPathComponent(fi->getName(), '/');
+			if (name != kSavedPaths)
+				savedNames.push_back(name);
 		}
+
+		FileIOXtra::filterSavedNames(folder, savedNames);
+		fileNameList.push_back(savedNames);
 	}
 
 	// Next, mix in files from the game filesystem (if they exist)
@@ -1124,6 +1132,14 @@ Common::StringArray listFolder(const Common::String &folder, Common::FSNode::Lis
 		SearchMan.listMatchingMembers(files, path.append("/*", '/'), true);
 		for (auto &fi : files)
 			fileNameList.push_back(Common::lastPathComponent(fi->getName(), '/'));
+	}
+
+	const Common::String start = folder.empty() ? folder : FileIOXtra::addSeparator(folder);
+	for (uint i = 0; i < fileNameList.size();) {
+		if (FileIOXtra::isRemoved(start + fileNameList[i]))
+			fileNameList.remove_at(i);
+		else
+			i++;
 	}
 
 	// Sort files alphabetically

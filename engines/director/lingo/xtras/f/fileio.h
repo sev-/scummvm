@@ -120,6 +120,9 @@ bool moveFolder(const Common::String &from, const Common::String &to);
 bool isVirtualFolder(const Common::String &path);
 bool copyFolder(const Common::String &from, const Common::String &to, bool recursive = true, const Common::String &pattern = "*");
 // Names without the folder. The pattern has the wildcards of Windows.
+// The names are those of all saved games, only those which can be in the folder stay
+void filterSavedNames(const Common::String &folder, Common::StringArray &names);
+bool isRemoved(const Common::String &path);
 Common::StringArray listFiles(const Common::String &folder, const Common::String &pattern = "*");
 Common::StringArray listFolders(const Common::String &folder, const Common::String &pattern = "*");
 // Full paths, folder by folder
