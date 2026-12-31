@@ -999,7 +999,8 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		if (proto->prop == kBoneTransform)
 			return Datum(new TransformObject(bones.boneTransforms[_index]));
 
-		return Datum(new TransformObject(w.getWorldTransform(node()) * bones.skeleton->getTransforms(bones.boneTransforms)[_index]));
+		// Despite its name it knows nothing about the parents of the model
+		return Datum(new TransformObject(node().transform * bones.skeleton->getTransforms(bones.boneTransforms)[_index]));
 	}
 
 	case kLodProp:
