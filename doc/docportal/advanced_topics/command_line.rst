@@ -161,11 +161,13 @@ Short options are listed where they are available.
         ``--detect``,,"Displays a list of games with their game id from the current or specified directory. This does not add the game to the games list. Use ``--path=PATH`` before ``--detect`` to specify a directory.",
         ``--dirtyrects``,, Enables dirty rectangles optimisation in software renderer,true
     	``--disable-display``,,Disables any graphics output. Use for headless events playback by `Event Recorder <https://wiki.scummvm.org/index.php/Event_Recorder>`_ ,false
+        ``--dump-archive=FILE``,,"Extracts all files of an archive or installer to the folder ``dumps/FILE``, or to the existing one given by ``--path=PATH``. The format is detected automatically, see ``--expose-archive``. The resource forks and Finder information of Mac files are saved as ``.rsrc`` and ``.finfo`` files.",
         ``--dump-midi``,, "Dumps MIDI events to 'dump.mid' while game is running. Overwrites file if it already exists.",false
         ``--dump-scripts``,``-u``,"Enables script dumping if a directory called 'dumps' exists in the current directory",false
         ``--enable-gs``,,":ref:`Enables Roland GS mode for MIDI playback <gs>`",false
         ``--engine=ID``,,"In combination with ``--list-games`` or ``--list-all-games`` only lists games for this engine",
         ``--engine-speed=NUM``,,"Sets frame-per-second limit for Grim Fandango or Escape from Monkey Island. 0 is no limit. Allowed values 0 - 100", 60
+        ``--expose-archive=FILE``,,"Shows the format of an archive or installer: ARJ, Clickteam, Gentee, Installer VISE, InstallShield 3, InstallShield cabinet, StuffIt or ZIP.",
         ``--extrapath=PATH``,,":ref:`Extra path to additional game data <extra>`",
         ``--filtering``,,":ref:`Forces filtered graphics mode <filtering>`",false
         ``--fullscreen``,``-f``,":ref:`Forces full-screen mode <fullscreen>`",false

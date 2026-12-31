@@ -30,6 +30,7 @@
 #include "base/plugins.h"
 #include "base/version.h"
 
+#include "common/compression/any_archive.h"
 #include "common/config-manager.h"
 #include "common/fs.h"
 #include "common/macresman.h"
@@ -268,6 +269,9 @@ static const char HELP_STRING4[] =
 	"  --md5-engine=ENGINE_ID   Used with --md5 to specify the engine for which number of bytes\n"
 	"                           to be hashed must be calculated. This option overrides --md5-length\n"
 	"                           if used along with it. Use --list-engines to find all engineIds\n"
+	"  --dump-archive=FILE      Extract all files of an archive or installer to the folder\n"
+	"                           dumps/FILE, or to the one given by --path=PATH\n"
+	"  --expose-archive=FILE    Show the format of an archive or installer\n"
 	"\n"
 	"The meaning of boolean long options can be inverted by prefixing them with\n"
 	"\"no-\", e.g. \"--no-aspect-ratio\".\n"
@@ -733,6 +737,24 @@ Common::String parseCommandLine(Common::StringMap &settings, int argc, const cha
 
 			DO_LONG_COMMAND("auto-detect")
 			END_COMMAND
+
+			DO_LONG_OPTION_OPT("dump-archive", s2)
+				if (option == s2)
+					i++;
+				if (!option)
+					usage("Option '%s' requires an argument", "--dump-archive");
+				ensureFirstCommand(command, "dump-archive");
+				command = "dump-archive";
+			END_OPTION
+
+			DO_LONG_OPTION_OPT("expose-archive", s2)
+				if (option == s2)
+					i++;
+				if (!option)
+					usage("Option '%s' requires an argument", "--expose-archive");
+				ensureFirstCommand(command, "expose-archive");
+				command = "expose-archive";
+			END_OPTION
 
 			DO_LONG_COMMAND("md5")
 			END_COMMAND
@@ -1761,6 +1783,36 @@ static int recAddGames(const Common::FSNode &dir, const Common::String &engineId
 	return count;
 }
 
+/** Show the format of an archive or installer, and extract its files if they are wanted. */
+static Common::Error useArchive(const Common::FSNode &file, bool isDump, Common::Path destination) {
+	const Common::String name = file.getPath().toString(Common::Path::kNativeSeparator);
+	if (!file.exists() || file.isDirectory()) {
+		printf("File '%s' not found\n", name.c_str());
+		return Common::kPathDoesNotExist;
+	}
+
+	Common::String type;
+	Common::ScopedPtr<Common::Archive> archive(Common::openAnyArchive(file, type));
+	if (!archive) {
+		printf("%s: unknown format\n", name.c_str());
+		return Common::kUnknownError;
+	}
+
+	printf("%s: %s\n", name.c_str(), type.c_str());
+	if (!isDump)
+		return Common::kNoError;
+
+	if (destination.empty())
+		destination = Common::Path("dumps").appendComponent(file.getFileName());
+	const Common::Error error = archive->dumpArchive(destination);
+	if (error.getCode() == Common::kNoError)
+		printf("Extracted to '%s'\n", destination.toString(Common::Path::kNativeSeparator).c_str());
+	else
+		printf("Not all files could be extracted: %s\n", error.getDesc().c_str());
+
+	return error;
+}
+
 static void calcMD5(Common::FSNode &path, int32 length) {
 	if (!path.exists()) {
 		usage("File '%s' does not exist", path.getName().c_str());
@@ -2199,6 +2251,10 @@ bool processSettings(Common::String &command, Common::StringMap &settings, Commo
 		Common::Path path(Common::Path::fromConfig(settings["path"]));
 		addGames(path, gameOption.engineId, gameOption.gameId, settings["recursive"] == "true");
 		return cmdDoExit;
+	} else if (command == "dump-archive" || command == "expose-archive") {
+		err = useArchive(Common::FSNode(Common::Path::fromCommandLine(settings[command])),
+			command == "dump-archive", Common::Path::fromConfig(settings["path"]));
+		return cmdDoExit;
 	} else if (command == "md5" || command == "md5mac") {
 		Common::String filename = settings.getValOrDefault("md5-path", "scummvm");
 		// Assume '/' separator except on Windows if the path contain at least one `\`
@@ -2340,6 +2396,8 @@ bool processSettings(Common::String &command, Common::StringMap &settings, Commo
 	static const char * const skipSettings[] = {
 		"recursive",
 		"exit",
+		"dump-archive",
+		"expose-archive",
 		"md5-engine",
 		"md5-length",
 		"md5-path",

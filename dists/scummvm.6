@@ -241,6 +241,11 @@ without adding it to the configuration file.
 Use
 .Fl -path= Ns Ar PATH
 to specify a directory.
+.It Fl -dump-archive= Ns Ar FILE
+Extract all files of an archive or installer to the folder
+.Pa dumps/FILE ,
+or to the one given by
+.Fl -path= Ns Ar PATH .
 .It Fl -dump-midi
 Dump MIDI events to
 .Pa dump.mid
@@ -267,6 +272,8 @@ In combination with commands that exit after running, like
 or
 .Fl -list-engines ,
 toggle opening the launcher instead of exiting.
+.It Fl -expose-archive= Ns Ar FILE
+Show the format of an archive or installer.
 .It Fl -extrapath= Ns Ar PATH
 Set the extra path to additional game and ScummVM data.
 .It Fl - Ns Oo Cm no- Oc Ns Cm filtering
