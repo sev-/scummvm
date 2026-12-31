@@ -174,6 +174,8 @@ String MacResManager::computeResForkMD5AsString(uint32 length, bool tail, Progre
 
 SeekableReadStream *MacResManager::openAppleDoubleWithAppleOrOSXNaming(Archive& archive, const Path &fileName) {
 	SeekableReadStream *stream = archive.createReadStreamForMember(constructAppleDoubleName(fileName));
+	if (!stream && fileName.punycodeIsEncoded())
+		stream = archive.createReadStreamForMember(constructAppleDoubleName(fileName.punycodeDecode()).punycodeEncode());
 	if (stream)
 		return stream;
 
@@ -208,7 +210,7 @@ SeekableReadStream *MacResManager::openAppleDoubleWithAppleOrOSXNaming(Archive& 
 		Common::Path newPath = Common::Path::joinComponents(newComponents);
 		stream = archive.createReadStreamForMember(newPath);
 
-		if (!stream) {
+		if (!stream && !newComponents.back().contains('/')) {	// Mac names can have one
 			Common::FSNode fsn(newPath);
 			if (fsn.exists()) {
 				stream = fsn.createReadStream();
@@ -226,7 +228,16 @@ SeekableReadStream *MacResManager::openAppleDoubleWithAppleOrOSXNaming(Archive& 
 		delete stream;
 	}
 
-	return nullptr;
+	const Path realName = fileName.punycodeDecode();
+	return realName != fileName ? openAppleDoubleWithAppleOrOSXNaming(archive, realName) : nullptr;
+}
+
+// The name can be an encoded one, then what is added to it is encoded as well
+static SeekableReadStream *openWithExtension(Archive &archive, const Path &fileName, const char *extension) {
+	SeekableReadStream *stream = archive.createReadStreamForMember(fileName.append(extension));
+	if (!stream && fileName.punycodeIsEncoded())
+		stream = archive.createReadStreamForMember(fileName.punycodeDecode().append(extension).punycodeEncode());
+	return stream;
 }
 
 bool MacResManager::open(const Path &fileName) {
@@ -259,7 +270,7 @@ bool MacResManager::open(const Path &fileName, Archive &archive) {
 	}
 
 	// Prefer standalone files first, starting with raw forks
-	stream = archive.createReadStreamForMember(fileName.append(".rsrc"));
+	stream = openWithExtension(archive, fileName, ".rsrc");
 
 	if (stream) {
 		// Some programs actually store AppleDouble there. Check it
@@ -279,7 +290,7 @@ bool MacResManager::open(const Path &fileName, Archive &archive) {
 	delete stream;
 
 	// Check .bin for MacBinary next
-	stream = archive.createReadStreamForMember(fileName.append(".bin"));
+	stream = openWithExtension(archive, fileName, ".bin");
 	if (stream && loadFromMacBinary(stream)) {
 		_baseFileName = fileName;
 		return true;
@@ -413,7 +424,8 @@ SeekableReadStream * MacResManager::openFileOrDataFork(const Path &fileName, Arc
 
 	if (mayBeMacBinary) {
 		// Check .bin for MacBinary next
-		stream = archive.createReadStreamForMember(fileName.append(".bin"));
+		stream = openWithExtension(archive, fileName, ".bin");
+
 		if (stream && isMacBinary(*stream)) {
 			stream->seek(MBI_DFLEN);
 			uint32 dataSize = stream->readUint32BE();
@@ -595,7 +607,8 @@ bool MacResManager::exists(const Path &fileName) {
 	if (tempFile.open(constructAppleDoubleName(fileName)) && tempFile.readUint32BE() == 0x00051607)
 		return true;
 
-	return false;
+	const Path realName = fileName.punycodeDecode();
+	return realName != fileName && exists(realName);
 }
 
 bool MacResManager::getFileFinderInfo(const Path &fileName, Archive &archive, MacFinderInfo &outFinderInfo) {
@@ -640,7 +653,7 @@ bool MacResManager::getFileFinderInfo(const Path &fileName, Archive &archive, Ma
 
 	// Might have AppleDouble in the resource file
 	stream.reset();
-	stream.reset(archive.createReadStreamForMember(fileName.append(".rsrc")));
+	stream.reset(openWithExtension(archive, fileName, ".rsrc"));
 
 	if (stream) {
 		bool appleDouble = (stream->readUint32BE() == 0x00051607);
@@ -652,7 +665,7 @@ bool MacResManager::getFileFinderInfo(const Path &fileName, Archive &archive, Ma
 
 	// Check .bin for MacBinary next
 	stream.reset();
-	stream.reset(archive.createReadStreamForMember(fileName.append(".bin")));
+	stream.reset(openWithExtension(archive, fileName, ".bin"));
 	if (stream && getFinderInfoFromMacBinary(stream.get(), outFinderInfo, outFinderExtendedInfo))
 		return true;
 

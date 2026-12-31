@@ -1,8 +1,27 @@
 #include <cxxtest/TestSuite.h>
 
+#include "common/archive.h"
+#include "common/hashmap.h"
 #include "common/macresman.h"
 #include "common/memstream.h"
 #include "common/system.h"
+#include "../system/null_osystem.h"
+
+// Files in memory. Folders of files compare the real names, detection the encoded ones
+template<class Hash, class EqualTo>
+class MacTestArchive : public Common::Archive {
+public:
+	Common::HashMap<Common::Path, Common::Array<byte>, Hash, EqualTo> _files;
+
+	bool hasFile(const Common::Path &path) const override { return _files.contains(path); }
+	int listMembers(Common::ArchiveMemberList &list) const override { return 0; }
+	const Common::ArchiveMemberPtr getMember(const Common::Path &path) const override {
+		return hasFile(path) ? Common::ArchiveMemberPtr(new Common::GenericArchiveMember(path, *this)) : Common::ArchiveMemberPtr();
+	}
+	Common::SeekableReadStream *createReadStreamForMember(const Common::Path &path) const override {
+		return hasFile(path) ? new Common::MemoryReadStream(_files[path].data(), _files[path].size()) : nullptr;
+	}
+};
 
 class MacResManTestSuite : public CxxTest::TestSuite {
 	typedef Common::MacResManager::NewResource NewResource;
@@ -68,5 +87,39 @@ public:
 		resources[0].data.resize(0x1000000);
 		Common::MemoryWriteStreamDynamic fork(DisposeAfterUse::YES);
 		TS_ASSERT(!Common::MacResManager::writeResFork(fork, resources));
+	}
+
+	template<class TestArchive>
+	void checkEncodedName(const char *forkName, bool found) {
+		Common::Array<NewResource> resources;
+		resources.push_back(makeResource(MKTAG('V', 'W', 'C', 'I'), 1024, "", "first"));
+		Common::MemoryWriteStreamDynamic fork(DisposeAfterUse::YES);
+		TS_ASSERT(Common::MacResManager::writeResFork(fork, resources));
+
+		TestArchive archive;
+		archive._files["xn--Fgel-qoa"].push_back(1);
+		archive._files[forkName] = Common::Array<byte>(fork.getData(), fork.size());
+		Common::MacResManager manager;
+		TS_ASSERT(manager.open("xn--Fgel-qoa", archive));
+		TS_ASSERT_EQUALS(manager.hasResFork(), found);
+
+		// Looks like an encoded one, but is none
+		TS_ASSERT(!manager.open("xn--?", archive));
+	}
+
+	void test_encoded_name() {
+#if NULL_OSYSTEM_IS_AVAILABLE
+		Common::install_null_g_system();
+
+		typedef MacTestArchive<Common::Path::IgnoreCaseAndMac_Hash, Common::Path::IgnoreCaseAndMac_EqualTo> RealNames;
+		typedef MacTestArchive<Common::Path::IgnoreCase_Hash, Common::Path::IgnoreCase_EqualTo> EncodedNames;
+		checkEncodedName<RealNames>("F\xc3\xa5gel.rsrc", true);
+		checkEncodedName<RealNames>("xn--Fgel-qoa.rsrc", true);
+		checkEncodedName<RealNames>("Other.rsrc", false);
+		checkEncodedName<EncodedNames>("xn--Fgel.rsrc-52a", true);
+		checkEncodedName<EncodedNames>("Other.rsrc", false);
+
+		Common::uninstall_null_g_system();
+#endif
 	}
 };
