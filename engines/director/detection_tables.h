@@ -2782,6 +2782,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	                                      "MAINMENU.DIR",   "d:f7b1af165c42e487df55a8be7195ade7", 2057392, 400),
 	WINGAME2f("gustown", "Golden Master",  "CTOWN.EXE",      "t:9e9e9324fa36ab84f5ca333e248172a7", 703915,
 	                                      "MAINMENU.DIR",   "d:9a4551a60f683646c167460af27dbf9d", 2135060, 400, GF_DESKTOP|GF_640x480),
+	MACGAME2("gustown", "Retail",         "GUS",            "7f443f2e63fd497a9ad85b10dc880a91",   384206,
+										  "StartUp",        "r:a2784ae6cdec45d36e8ab284b0260980", 15046, 310),
+	MACGAME2("gustown", "Golden Master",  "Gus Goes to CyberTown", "r:67f572196550aedb1f9523d782022be0", 483490,
+										  "MainMenu.DIR",   "d:9a4551a60f683646c167460af27dbf9d", 2135060, 404),
 	MACDEMO1("gustown", "Demo",           "CyberTown Demo", "7f443f2e63fd497a9ad85b10dc880a91",   384223,  313),
 
 	MACGAME1("hawaiihigh", "", "Click for Adventure! (8mb)", "rt:2a37313361f96a8232feb27db3593d7c", 383286, 310),
@@ -4581,7 +4585,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("gusbuds", "",		"MMVDEMOS.EXE",					  "d:71d4ad9e9dc92a81561476d4d9813492", 692037, 404),
 
 	MACGAME2("guscarn", "", "Gus Goes to the Kooky Carnival", "r:e6833f1ce3b022f0128e4c80a55bcd46", 285310,
-				"Title.dxr", "t:ceadd61bd30a8602a6ed112a2cc31366", 202112, 404),
+							"Title.dir",  "d:37d29d32d71559bee6a4f72ffff59ff7", 199242, 404),
+	MACGAME2("guscarn", "Golden Master", "Gus Goes to the Kooky Carnival", "r:e6833f1ce3b022f0128e4c80a55bcd46", 288518,
+							"Title.dir",  "d:e94c56526343fcd34cc5624ad012df14", 252062, 404),
 	WINGAME2("guscarn", "", "CARNIVAL.EXE", "t:d0babe1503cdec2b3c45674f91911c13", 690553,
 				"TITLE.DIR", "t:182a0b3a7491f3d7816fe61cc7e6c20f", 199242, 404),
 	MACGAME2_l("guscarn", "", "Guus in het Pretpark", "r:e6833f1ce3b022f0128e4c80a55bcd46", 285310,
