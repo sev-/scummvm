@@ -106,12 +106,19 @@ void DynamicsBody::applyPending() {
 		return;
 	}
 
-	const bool isSleeping = !isActive && !isPushed;
+	const bool isSleeping = !isActive && !isPushed, wasPushed = isPushed;
 	if (isMoved && !isPinned)
 		activate();
 	isPushed = isMoved = false;
 	if (isSleeping)
 		return;
+
+	// A push of zero keeps it awake as well
+	if (wasPushed && !isPinned) {
+		activate();
+		restTime = 0;
+	}
+
 	if (impulse == Vec() && angularImpulse == Vec() && waitingForce == Vec() && waitingTorque == Vec())
 		return;
 
@@ -203,29 +210,63 @@ bool DynamicsWorld::canCollide(const PhysicsBody &a, const PhysicsBody &b) {
 	return !hasPair(disabledPairs, a, b);
 }
 
-bool DynamicsWorld::isResting(PhysicsBody &body, float step) {
+void DynamicsWorld::countRest(PhysicsBody &body, float step) {
 	const DynamicsBody &it = static_cast<DynamicsBody &>(body);
 	bool isSlow;
 	if (it.values[kValueSleepMode])
 		isSlow = body.linearVelocity.length() < it.sleepVelocity && body.angularVelocity.length() < kSleepAngularVelocity;
 	else
 		isSlow = (Vec::dotProduct(body.linearVelocity, body.linearVelocity) * body.mass + Vec::dotProduct(body.angularVelocity, body.getAngularMomentum())) * 0.5f <= it.sleepEnergy;
-
 	body.restTime = isSlow ? body.restTime + step : 0;
+}
 
-	const float limit = kSleepTime + step * 0.5f;
-	if (body.restTime <= limit)
-		return false;
+// Bodies which are joined or touch each other only fall asleep together
+void DynamicsWorld::fallAsleep() {
+	PairList pairs;
+	for (auto &it : joints)
+		pairs.push_back(Pair(it->bodies[0].get(), it->bodies[1].get()));
+	for (auto &it : _contacts)
+		pairs.push_back(Pair(it.bodies[0], it.bodies[1]));
 
-	// Bodies which are joined fall asleep together
-	for (auto &joint : joints) {
-		const DynamicsBody *a = joint->bodies[0].get(), *b = joint->bodies[1].get();
-		const DynamicsBody *other = a == &body ? b : b == &body ? a : nullptr;
-		if (other && other->canMove() && other->isActive && other->restTime + step <= limit)
-			return false;
+	Common::Array<const PhysicsBody *> restless;
+	for (auto &it : _bodies)
+		if (it->canMove() && it->isActive && it->restTime < kSleepTime)
+			restless.push_back(it.get());
+
+	for (uint i = 0; i < restless.size(); i++) {
+		for (auto &it : pairs) {
+			const PhysicsBody *other = it.bodies[0] == restless[i] ? it.bodies[1] : it.bodies[1] == restless[i] ? it.bodies[0] : nullptr;
+			if (other && other->canMove() && other->isActive && Common::find(restless.begin(), restless.end(), other) == restless.end())
+				restless.push_back(other);
+		}
 	}
 
-	return true;
+	for (auto &it : _bodies) {
+		if (!it->canMove() || !it->isActive || Common::find(restless.begin(), restless.end(), it.get()) != restless.end())
+			continue;
+
+		it->isActive = false;
+		it->stop();
+	}
+}
+
+void DynamicsWorld::wakeTouching(DynamicsBody &body, const DynamicsBody *partner) {
+	body.updateWorld();
+
+	for (auto &it : _bodies) {
+		if (it->isFixed == body.isFixed || (partner && it.get() != partner) || !canCollide(*it, body))
+			continue;
+
+		Common::Array<PhysicsContact> contacts;
+		it->updateWorld();
+		collide(*it, body, 0, contacts);
+		if (!contacts.empty())
+			(body.isFixed ? *it.staticCast<DynamicsBody>() : body).isPushed = true;
+	}
+}
+
+static bool isSurfaceValue(int index) {
+	return index == kValueFriction || index == kValueRestitution || index == kValueContactTolerance;
 }
 
 // Lingo
@@ -363,7 +404,7 @@ Datum DynamicsBodyObject::getProp(const Common::String &propName) {
 	case kBodyIsPinned:
 		return Datum(body.isPinned);
 	case kBodyIsSleeping:
-		return Datum(body.isFixed || !body.isActive);
+		return Datum(body.isFixed || body.isShownAsleep);
 	case kBodyProperties:
 		return makeShapeProps(*body.shape);
 	case kBodyShape:
@@ -389,13 +430,16 @@ void DynamicsBodyObject::setProp(const Common::String &propName, const Datum &va
 	const int prop = findName(bodyProps, propName);
 	switch (prop) {
 	case kBodyPosition:
-	case kBodyOrientation:
+	case kBodyOrientation: {
+		const Vec position = body.position;
+		const Math::Quaternion rotation = body.rotation;
 		if (prop == kBodyPosition ? !getVector(value, body.position) : !getRotation(value, body.rotation))
 			break;
 
-		body.isMoved = true;
+		body.isMoved |= position != body.position || !(rotation == body.rotation);
 		body.updateModel(*_world->models);
 		break;
+	}
 
 	case kBodyMass:
 		if (isNumber(value)) {
@@ -454,13 +498,15 @@ void DynamicsBodyObject::setProp(const Common::String &propName, const Datum &va
 			body.isPinned = isStopped;
 		} else {
 			body.isStopping = isStopped;
-			if (isStopped || body.isPinned)
-				break;
+			body.isPushed |= !isStopped;
+			body.isStirred |= !isStopped && body.isPinned;
+			break;
 		}
 
 		if (isStopped) {
 			body.stop();
 			body.isActive = false;
+			body.isStirred = true;
 		} else {
 			body.activate();
 		}
@@ -486,8 +532,11 @@ void DynamicsBodyObject::setProp(const Common::String &propName, const Datum &va
 		const int index = findName(valueNames, propName);
 		float number;
 		if (index >= 0 && getValue(index, value, number)) {
+			const bool isChanged = body.values[index] != number;
 			body.setValue(index, number);
 			body.isOwnValue[index] = true;
+			if (isChanged && isSurfaceValue(index))
+				_world->wakeTouching(body);
 		}
 		break;
 	}
@@ -701,8 +750,9 @@ void PhysicsXtraCastMember::setProp(const Common::String &propName, const Datum 
 	bool isAutomatic;
 	switch (findName(worldProps, propName)) {
 	case kWorldGravity:
-		if (_world)
-			getVector(value, _world->_gravity);
+		if (_world && getVector(value, _world->_gravity))
+			for (auto &it : _world->_bodies)
+				it.staticCast<DynamicsBody>()->isPushed = true;
 		break;
 
 	case kWorldTimeStep:
@@ -727,9 +777,17 @@ void PhysicsXtraCastMember::setProp(const Common::String &propName, const Datum 
 			XtraCastMember::setProp(propName, value, force);
 		} else if (_world && getValue(index, value, number)) {
 			_world->values[index] = number;
-			for (auto &it : _world->_bodies)
-				if (!it.staticCast<DynamicsBody>()->isOwnValue[index])
-					it.staticCast<DynamicsBody>()->setValue(index, number);
+
+			for (auto &it : _world->_bodies) {
+				DynamicsBody &body = *it.staticCast<DynamicsBody>();
+				if (body.isOwnValue[index])
+					continue;
+
+				const bool isChanged = body.values[index] != number;
+				body.setValue(index, number);
+				if (isChanged && isSurfaceValue(index))
+					_world->wakeTouching(body);
+			}
 		}
 		break;
 	}
@@ -803,6 +861,7 @@ static void m_destroy(int nargs) {
 Common::Array<DynamicsReport> DynamicsWorld::simulate(float duration, int count) {
 	for (auto &it : _bodies)
 		it.staticCast<DynamicsBody>()->applyPending();
+	fallAsleep();
 
 	Common::Array<DynamicsReport> reports;
 	for (int step = 0; step < count; step++) {
@@ -840,6 +899,9 @@ Common::Array<DynamicsReport> DynamicsWorld::simulate(float duration, int count)
 	time += duration;
 
 	for (auto &it : _bodies) {
+		DynamicsBody &body = *it.staticCast<DynamicsBody>();
+		body.isShownAsleep = !body.isActive && !body.isStirred;
+		body.isStirred = false;
 		it->force = it->torque = Vec();
 		if (!it->isFixed)
 			it->updateModel(*models);
@@ -1001,7 +1063,7 @@ static void m_getRigidBodies(int nargs) {
 	Datum list = makeList();
 	if (world)
 		for (auto &it : world->_bodies)
-			if (!it.staticCast<DynamicsBody>()->terrain && (!isSleeping || it->isFixed || !it->isActive))
+			if (!it.staticCast<DynamicsBody>()->terrain && (!isSleeping || it->isFixed || it.staticCast<DynamicsBody>()->isShownAsleep))
 				list.u.farr->arr.push_back(makeBody(world, it));
 
 	g_lingo->push(list);
@@ -1099,6 +1161,12 @@ static void m_setPairs(int nargs) {
 				reportError("Error");
 				return;
 			}
+		}
+
+		if (isAdded && pairs == &DynamicsWorld::disabledPairs) {
+			for (auto &it : world->_bodies)
+				if (!bodies[0] || it.get() == bodies[0].get())
+					world->wakeTouching(*it.staticCast<DynamicsBody>(), bodies[1].get());
 		}
 
 		world->setPairs((*world).*pairs, bodies[0].get(), bodies[1].get(), isAdded);

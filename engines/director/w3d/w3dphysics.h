@@ -299,13 +299,13 @@ protected:
 	virtual void applyActions(uint collection, float time) {}
 	// The joints, this and the next one are only used by kPhysicsImplicit
 	virtual void addRows(Common::Array<PhysicsRow> &rows) {}
-	virtual bool isResting(PhysicsBody &body, float time) { return false; }
+	virtual void countRest(PhysicsBody &body, float time) {}
+	void collide(PhysicsBody &a, PhysicsBody &b, float margin, Common::Array<PhysicsContact> &contacts) const;
 
 private:
 	bool isInFront(const PhysicsBody &body, uint face, const Math::Vector3d &point) const;
 	// The first body is the sphere
 	void collideSphere(PhysicsBody &a, PhysicsBody &b, float margin, Common::Array<PhysicsContact> &contacts) const;
-	void collide(PhysicsBody &a, PhysicsBody &b, float margin, Common::Array<PhysicsContact> &contacts) const;
 	void collideShapes(PhysicsBody &a, PhysicsBody &b, float margin, Common::Array<PhysicsContact> &contacts) const;
 	// Also returns the two velocities of each body to move with, or nothing if they are the ones it has
 	Common::Array<Math::Vector3d> solve(float time, const Common::Array<PhysicsRow> &rows);

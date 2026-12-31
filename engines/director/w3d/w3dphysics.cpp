@@ -2838,12 +2838,9 @@ void PhysicsSpace::step(float time) {
 			body.turn(moves.empty() ? body.linearVelocity : moves[2 * i], moves.empty() ? body.angularVelocity : moves[2 * i + 1], time);
 	}
 
-	for (auto &body : _bodies) {
-		if (body->canMove() && body->isActive && isResting(*body, time)) {
-			body->isActive = false;
-			body->stop();
-		}
-	}
+	for (auto &body : _bodies)
+		if (body->canMove() && body->isActive)
+			countRest(*body, time);
 }
 
 } // End of namespace Director

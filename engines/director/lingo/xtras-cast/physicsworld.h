@@ -61,6 +61,8 @@ struct DynamicsBody : public PhysicsBody {
 	Math::Vector3d impulse, angularImpulse, waitingForce, waitingTorque;	// Until the next simulate()
 	bool isPushed = false, isMoved = false;	// Since the last simulate(), these wake it up
 	bool isStopping = false;		// It sleeps then
+	bool isStirred = false;			// A pinned body looks awake then
+	bool isShownAsleep = false;		// What Lingo sees, as it was after the last simulate()
 	Datum userData, collisionGroup = Datum(0);
 	bool axisAffinity = true;		// Only kept
 
@@ -186,12 +188,17 @@ struct DynamicsWorld : public PhysicsSpace {
 	bool showCloths();		// The same
 	void clear();
 	void setPairs(PairList &list, const DynamicsBody *a, const DynamicsBody *b, bool isAdded) const;	// nullptr for all
+	// What stands on something fixed, if one of the two is this body (and the other one the partner)
+	void wakeTouching(DynamicsBody &body, const DynamicsBody *partner = nullptr);
 	Common::Array<DynamicsReport> simulate(float duration, int count);
 
 protected:
 	bool canCollide(const PhysicsBody &a, const PhysicsBody &b) override;
 	void addRows(Common::Array<PhysicsRow> &rows) override;
-	bool isResting(PhysicsBody &body, float step) override;
+	void countRest(PhysicsBody &body, float step) override;
+
+private:
+	void fallAsleep();
 };
 
 typedef Common::SharedPtr<DynamicsWorld> DynamicsWorldPtr;
