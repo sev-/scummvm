@@ -3982,32 +3982,23 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 			obj.u.parr->arr.push_back(PCell(prop, val));
 		}
 		g_debugger->propWriteHook(propName);
-	} else if (obj.type == POINT) {
-		if (propName.equalsIgnoreCase("locH")) {
-			obj.u.farr->arr[0] = val.asInt();
-		} else if (propName.equalsIgnoreCase("locV")) {
-			obj.u.farr->arr[1] = val.asInt();
-		} else {
-			g_lingo->lingoError("Lingo::setObjectProp: Point <%s> has no property '%s'", obj.asString(true).c_str(), propName.c_str());
-		}
-		g_debugger->propWriteHook(propName);
-		return;
-	} else if (obj.type == RECT) {
-		if (propName.equalsIgnoreCase("left")) {
-			obj.u.farr->arr[0] = val.asInt();
-		} else if (propName.equalsIgnoreCase("top")) {
-			obj.u.farr->arr[1] = val.asInt();
-		} else if (propName.equalsIgnoreCase("right")) {
-			obj.u.farr->arr[2] = val.asInt();
-		} else if (propName.equalsIgnoreCase("bottom")) {
-			obj.u.farr->arr[3] = val.asInt();
-		} else if (propName.equalsIgnoreCase("width")) {
-			obj.u.farr->arr[2] = obj.u.farr->arr[0].asInt() + val.asInt();
-		} else if (propName.equalsIgnoreCase("height")) {
-			obj.u.farr->arr[3] = obj.u.farr->arr[1].asInt() + val.asInt();
-		} else {
-			g_lingo->lingoError("Lingo::setObjectProp: Rect <%s> has no property '%s'", obj.asString(true).c_str(), propName.c_str());
-		}
+	} else if (obj.type == POINT || obj.type == RECT) {
+		static const char *const pointProps[] = { "locH", "locV" };
+		static const char *const rectProps[] = { "left", "top", "right", "bottom" };
+		const char *const *props = obj.type == POINT ? pointProps : rectProps;
+
+		const uint count = obj.type == POINT ? ARRAYSIZE(pointProps) : ARRAYSIZE(rectProps);
+		uint i = 0;
+		while (i < count && !propName.equalsIgnoreCase(props[i]))
+			i++;
+
+		if (i == count)
+			g_lingo->lingoError("Lingo::setObjectProp: <%s> has no property '%s' which can be set", obj.asString(true).c_str(), propName.c_str());
+		else if (val.type != INT && val.type != FLOAT && !val.isVoid())
+			g_lingo->lingoError("Integer expected");
+		else	// Whole numbers before Director 7
+			obj.u.farr->arr[i] = g_director->getVersion() >= 700 ? val : Datum(val.asInt());
+
 		g_debugger->propWriteHook(propName);
 		return;
 	} else if (obj.type == CASTREF) {

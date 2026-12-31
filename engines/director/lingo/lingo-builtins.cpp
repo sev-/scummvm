@@ -5506,6 +5506,8 @@ void LB::b_updateFrame(int nargs) {
 // Points and rects keep the fractions of their arguments in D7+
 static Datum popCoordinate() {
 	const Datum d = g_lingo->pop();
+	if (d.type != INT && d.type != FLOAT && !d.isVoid() && g_director->getVersion() >= 400)
+		g_lingo->lingoError("Integer expected, not %s", d.type2str());
 	return g_director->getVersion() >= 700 && d.type == FLOAT ? d : Datum(d.asInt());
 }
 
