@@ -317,6 +317,9 @@ void EventRecorder::processScreenUpdate() {
 				// Script input is not skipped over, pollEvent() delivers it
 				if (_nextEvent.recordedtype == Common::kRecorderEventTypeRawInput)
 					return;
+				if (_nextEvent.recordedtype == Common::kRecorderEventTypeTimeDate)
+					_lastTimeDate = _nextEvent.timeDate;
+
 				_nextEvent = _playbackFile->getNextEvent();
 				if (_nextEvent.type == Common::EVENT_QUIT) {
 					postPlaybackQuit();
