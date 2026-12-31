@@ -9,6 +9,7 @@ MODULE_OBJS := \
 	installshield_cab.o \
 	installshieldv3_archive.o \
 	packice.o \
+	pcinstall.o \
 	powerpacker.o \
 	rnc_deco.o \
 	stuffit.o \

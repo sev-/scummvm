@@ -167,7 +167,7 @@ Short options are listed where they are available.
         ``--enable-gs``,,":ref:`Enables Roland GS mode for MIDI playback <gs>`",false
         ``--engine=ID``,,"In combination with ``--list-games`` or ``--list-all-games`` only lists games for this engine",
         ``--engine-speed=NUM``,,"Sets frame-per-second limit for Grim Fandango or Escape from Monkey Island. 0 is no limit. Allowed values 0 - 100", 60
-        ``--expose-archive=FILE``,,"Shows the format of an archive or installer: ARJ, Clickteam, Gentee, Installer VISE, Installer VISE for Windows, InstallShield 3, InstallShield cabinet, StuffIt or ZIP.",
+        ``--expose-archive=FILE``,,"Shows the format of an archive or installer: ARJ, Clickteam, Gentee, Installer VISE, Installer VISE for Windows, InstallShield 3, InstallShield cabinet, PC-Install, StuffIt or ZIP.",
         ``--extrapath=PATH``,,":ref:`Extra path to additional game data <extra>`",
         ``--filtering``,,":ref:`Forces filtered graphics mode <filtering>`",false
         ``--fullscreen``,``-f``,":ref:`Forces full-screen mode <fullscreen>`",false

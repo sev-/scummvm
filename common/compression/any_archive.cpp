@@ -31,6 +31,7 @@
 #include "common/compression/gentee_installer.h"
 #include "common/compression/installshield_cab.h"
 #include "common/compression/installshieldv3_archive.h"
+#include "common/compression/pcinstall.h"
 #include "common/compression/stuffit.h"
 #include "common/compression/unarj.h"
 #include "common/compression/unzip.h"
@@ -105,6 +106,11 @@ static Archive *openMacVISE(const FSNode &node, const Path &name) {
 static Archive *openWindowsVISE(const FSNode &node, const Path &) {
 	SeekableReadStream *stream = node.createReadStream();
 	return stream ? createWindowsVISEArchive(stream) : nullptr;
+}
+
+static Archive *openPCInstall(const FSNode &node, const Path &) {
+	SeekableReadStream *stream = node.createReadStream();
+	return stream ? createPCInstallArchive(stream) : nullptr;
 }
 
 static Archive *openClickteam(const FSNode &node, const Path &) {
@@ -187,6 +193,7 @@ Archive *openAnyArchive(const FSNode &node, String &type) {
 		{ "StuffIt", openStuffIt },
 		{ "Installer VISE", openMacVISE },
 		{ "Installer VISE for Windows", openWindowsVISE },
+		{ "PC-Install", openPCInstall },
 		{ "Clickteam", openClickteam },
 		{ "ZIP", openZip },
 		{ "Gentee", openGentee },
