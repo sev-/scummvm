@@ -142,6 +142,7 @@ static const int kMaxMeshSize = 1 << 20;
 #define NODES (TYPE(kCamera) | TYPE(kGroup) | TYPE(kLight) | TYPE(kModel))
 #define INKERS (TYPE(kInker) | TYPE(kToon))
 #define PAINTERS (TYPE(kShader) | TYPE(kToon))
+#define LINES (TYPE(kShader) | INKERS)
 #define OVERLAYS (TYPE(kOverlay) | TYPE(kBackdrop))
 #define LODS (TYPE(kLod) | TYPE(kResourceLod))
 #define PLAYERS (TYPE(kKeyframePlayer) | TYPE(kBonesPlayer))
@@ -244,13 +245,13 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kSubdivision),		"tension",				kTension, false },
 	{ TYPE(kSubdivision),		"error",				kError, false },
 	{ TYPE(kSubdivision),		"subdivision",			kSubdivisionMode, false },
-	{ INKERS,					"lineColor",			kLineColor, false },
-	{ INKERS,					"silhouettes",			kSilhouettes, false },
-	{ INKERS,					"creases",				kCreases, false },
+	{ LINES,					"lineColor",			kLineColor, false },
+	{ LINES,					"silhouettes",			kSilhouettes, false },
+	{ LINES,					"creases",				kCreases, false },
 	{ INKERS,					"creaseAngle",			kCreaseAngle, false },
-	{ INKERS,					"boundary",				kBoundary, false },
-	{ INKERS,					"lineOffset",			kLineOffset, false },
-	{ INKERS,					"useLineOffset",		kUseLineOffset, false },
+	{ LINES,					"boundary",				kBoundary, false },
+	{ LINES,					"lineOffset",			kLineOffset, false },
+	{ LINES,					"useLineOffset",		kUseLineOffset, false },
 	{ PAINTERS,					"style",				kPaintStyle, false },
 	{ PAINTERS,					"colorSteps",			kColorSteps, false },
 	{ PAINTERS,					"shadowPercentage",		kShadowPercentage, false },
@@ -675,9 +676,12 @@ W3DLight *Shockwave3DObject::getLight() const {
 }
 
 // Which shaders have the properties of only some types
-bool Shockwave3DObject::isShaderProp(int prop, const Common::String &type) {
+bool Shockwave3DObject::isShaderProp(int prop, W3DShader &shader) {
+	const Common::String type = shader.type;
 	if (prop >= kPaintStyle && prop <= kHighlightStrength)
-		return type == "painter";
+		return shader.getPainter() != nullptr;
+	if (prop >= kLineColor && prop <= kUseLineOffset)
+		return shader.getLines() != nullptr;
 	if (prop == kHatchRotation)
 		return type == "engraver";
 	if (prop == kMultiTexturing || prop == kAlphaSort || (prop >= kTextureRepeatU && prop <= kTextureCoordGenMode))
@@ -692,7 +696,7 @@ const Shockwave3DObject::PropProto *Shockwave3DObject::findProp(const Common::St
 	else if (type == kModelResource && static_cast<const W3DModelResource &>(*_item).type == kW3DResourceMesh)
 		type = kMesh;
 	for (const PropProto *p = _props; p->name; p++)
-		if ((p->types & ((uint64)1 << type)) && (type != kShader || isShaderProp(p->prop, static_cast<const W3DShader &>(*_item).type)) && (propName.equalsIgnoreCase(p->name) ||
+		if ((p->types & ((uint64)1 << type)) && (type != kShader || isShaderProp(p->prop, static_cast<W3DShader &>(*_item))) && (propName.equalsIgnoreCase(p->name) ||
 				(p->isLayer && propName.equalsIgnoreCase(Common::String(p->name) + "List"))))
 			return p->prop == kParticleBlend && g_director->getVersion() < 1150 ? nullptr : p;
 
@@ -1174,7 +1178,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 	case kTransparent:
 		return Datum((int)shader.transparent);
 	case kShaderType:
-		return makeSymbol(shader.type);
+		return makeSymbol(shader.getType());
 	case kDiffuseLightMap:
 	case kReflectionMap:
 	case kGlossMap:
@@ -1389,16 +1393,43 @@ float *Shockwave3DObject::getParticleNumber(int prop, float &scale) const {
 	}
 }
 
+// The parts of the shaders which inker and toon of a model have the properties of
+void Shockwave3DObject::getEffects(Common::Array<W3DPainter *> &painters, Common::Array<W3DLines *> &lines) {
+	Common::Array<W3DShader *> shaders;
+	if (_type == kShader) {
+		shaders.push_back(&static_cast<W3DShader &>(*_item));
+	} else if (_type != kSubdivision) {
+		for (auto &name : node().shaders) {
+			const int index = W3DWorld::find(_world->_shaders, name);
+			if (index >= 0)
+				shaders.push_back(_world->_shaders[index].get());
+		}
+	}
+
+	for (auto &shader : shaders) {
+		if (shader->getPainter())
+			painters.push_back(shader->getPainter());
+		if (shader->getLines())
+			lines.push_back(shader->getLines());
+	}
+}
+
 Datum Shockwave3DObject::getStyleProp(int prop) {
 	const W3DShader *shader = _type == kShader ? &static_cast<const W3DShader &>(*_item) : nullptr;
 	const W3DModelResource *resource = shader ? nullptr : getResource();
-	if (!shader && !resource) {	// The model has lost it
+	Common::Array<W3DPainter *> painters;
+	Common::Array<W3DLines *> allLines;
+	getEffects(painters, allLines);
+	const bool isPainter = prop >= kPaintStyle && prop <= kHighlightStrength, isLines = prop >= kLineColor && prop <= kUseLineOffset && prop != kCreaseAngle;
+
+	// The model has lost its resource, or got another shader
+	if ((!shader && !resource) || (isPainter && painters.empty()) || (isLines && allLines.empty())) {
 		g_lingo->lingoError("Property not found");
 		return Datum();
 	}
 
-	if (prop >= kPaintStyle) {
-		const W3DPainter &painter = shader ? shader->painter : resource->inker.painter;
+	if (isPainter) {
+		const W3DPainter &painter = *painters[0];
 		switch (prop) {
 		case kPaintStyle:
 			return makeSymbol(paintStyleNames[painter.style]);
@@ -1410,44 +1441,48 @@ Datum Shockwave3DObject::getStyleProp(int prop) {
 			return makeFloat(painter.shadowStrength);
 		case kHighlightPercentage:
 			return Datum(painter.highlightPercentage);
-		case kHighlightStrength:
+		default:
 			return makeFloat(painter.highlightStrength);
-		case kBrightness:
-			return makeFloat(shader->brightness);
-		case kDensity:
-			return makeFloat(shader->density);
-		default:	// Director only knows its sine
-			return makeFloat(Math::rad2deg(asinf(sinf(Math::deg2rad(shader->rotation)))));
 		}
 	}
 
-	const W3DSubdivision &subdivision = resource->subdivision;
-	const W3DInker &inker = resource->inker;
+	if (isLines) {
+		const W3DLines &lines = *allLines[0];
+		switch (prop) {
+		case kLineColor:
+			return makeColor(lines.color.x(), lines.color.y(), lines.color.z());
+		case kSilhouettes:
+			return Datum(lines.silhouettes);
+		case kCreases:
+			return Datum(lines.creases);
+		case kBoundary:
+			return Datum(lines.boundary);
+		case kLineOffset:
+			return makeFloat(lines.offset);
+		default:
+			return Datum(lines.useOffset);
+		}
+	}
+
 	switch (prop) {
-	case kSubdivided:
-		return Datum(subdivision.enabled);
-	case kDepth:
-		return Datum(subdivision.depth);
-	case kTension:
-		return makeFloat(subdivision.tension);
-	case kError:
-		return makeFloat(subdivision.error);
-	case kSubdivisionMode:
-		return makeSymbol(subdivision.isAdaptive ? "adaptive" : "uniform");
-	case kLineColor:
-		return makeColor(inker.lineColor.x(), inker.lineColor.y(), inker.lineColor.z());
-	case kSilhouettes:
-		return Datum(inker.silhouettes);
-	case kCreases:
-		return Datum(inker.creases);
+	case kBrightness:
+		return makeFloat(shader->brightness);
+	case kDensity:
+		return makeFloat(shader->density);
+	case kHatchRotation:	// Director only knows its sine
+		return makeFloat(Math::rad2deg(asinf(sinf(Math::deg2rad(shader->rotation)))));
 	case kCreaseAngle:
-		return makeFloat(inker.creaseAngle);
-	case kBoundary:
-		return Datum(inker.boundary);
-	case kLineOffset:
-		return makeFloat(inker.lineOffset);
+		return makeFloat(resource->inker.creaseAngle);
+	case kSubdivided:
+		return Datum(resource->subdivision.enabled);
+	case kDepth:
+		return Datum(resource->subdivision.depth);
+	case kTension:
+		return makeFloat(resource->subdivision.tension);
+	case kError:
+		return makeFloat(resource->subdivision.error);
 	default:
-		return Datum(inker.useLineOffset);
+		return makeSymbol(resource->subdivision.isAdaptive ? "adaptive" : "uniform");
 	}
 }
 
@@ -1455,18 +1490,23 @@ Datum Shockwave3DObject::getStyleProp(int prop) {
 void Shockwave3DObject::setStyleProp(int prop, const Datum &value) {
 	W3DShader *shader = _type == kShader ? &static_cast<W3DShader &>(*_item) : nullptr;
 	W3DModelResource *resource = shader ? nullptr : getResource();
-	if (!shader && !resource) {	// The model has lost it
+	Common::Array<W3DPainter *> painters;
+	Common::Array<W3DLines *> allLines;
+	getEffects(painters, allLines);
+
+	// The model has lost its resource, or got another shader
+	if ((!shader && !resource) || (prop >= kPaintStyle && prop <= kHighlightStrength && painters.empty()) ||
+			(prop >= kLineColor && prop <= kUseLineOffset && prop != kCreaseAngle && allLines.empty())) {
 		g_lingo->lingoError("Property not found");
 		return;
 	}
 
 	W3DSubdivision *subdivision = _type == kSubdivision ? &resource->subdivision : nullptr;
-	W3DInker *inker = _type == kInker || _type == kToon ? &resource->inker : nullptr;
-	W3DPainter *painter = shader ? &shader->painter : inker ? &inker->painter : nullptr;
 
 	switch (prop) {
 	case kLineColor:
-		getColor(value, inker->lineColor);
+		for (auto &lines : allLines)
+			getColor(value, lines->color);
 		return;
 
 	case kSubdivisionMode:
@@ -1484,7 +1524,8 @@ void Shockwave3DObject::setStyleProp(int prop, const Datum &value) {
 
 		for (int i = 0; paintStyleNames[i]; i++)
 			if (value.u.s->equalsIgnoreCase(paintStyleNames[i]))
-				painter->style = (W3DPainter::Style)i;
+				for (auto &painter : painters)
+					painter->style = (W3DPainter::Style)i;
 
 		return;
 
@@ -1516,56 +1557,68 @@ void Shockwave3DObject::setStyleProp(int prop, const Datum &value) {
 		break;
 
 	case kSilhouettes:
-		inker->silhouettes = integer;
+		for (auto &lines : allLines)
+			lines->silhouettes = integer;
 		break;
 
 	case kCreases:
-		inker->creases = integer;
+		for (auto &lines : allLines)
+			lines->creases = integer;
 		break;
 
 	case kBoundary:
-		inker->boundary = integer;
+		for (auto &lines : allLines)
+			lines->boundary = integer;
 		break;
 
 	case kUseLineOffset:
-		inker->useLineOffset = integer;
+		for (auto &lines : allLines)
+			lines->useOffset = integer;
 		break;
 
 	case kCreaseAngle:
 		if (number >= -1 && number <= 1)
-			inker->creaseAngle = number;
+			resource->inker.creaseAngle = number;
 		break;
 
 	case kLineOffset:
 		if (number >= -100 && number <= 100)
-			inker->lineOffset = number;
+			for (auto &lines : allLines)
+				lines->offset = number;
 		break;
 
 	case kColorSteps:
 		if (integer >= 2)
-			painter->colorSteps = integer < 4 ? 2 : integer < 8 ? 4 : integer < 16 ? 8 : 16;
+			for (auto &painter : painters)
+				painter->colorSteps = integer < 4 ? 2 : integer < 8 ? 4 : integer < 16 ? 8 : 16;
 		break;
 
 	case kShadowPercentage:
-		if (isPercentage) {
-			painter->shadowPercentage = integer;
-			painter->highlightPercentage = MIN(painter->highlightPercentage, 100 - integer);
+		for (auto &painter : painters) {
+			if (isPercentage) {
+				painter->shadowPercentage = integer;
+				painter->highlightPercentage = MIN(painter->highlightPercentage, 100 - integer);
+			}
 		}
 		break;
 
 	case kHighlightPercentage:
-		if (isPercentage) {
-			painter->highlightPercentage = integer;
-			painter->shadowPercentage = MIN(painter->shadowPercentage, 100 - integer);
+		for (auto &painter : painters) {
+			if (isPercentage) {
+				painter->highlightPercentage = integer;
+				painter->shadowPercentage = MIN(painter->shadowPercentage, 100 - integer);
+			}
 		}
 		break;
 
 	case kShadowStrength:
-		painter->shadowStrength = number;
+		for (auto &painter : painters)
+			painter->shadowStrength = number;
 		break;
 
 	case kHighlightStrength:
-		painter->highlightStrength = number;
+		for (auto &painter : painters)
+			painter->highlightStrength = number;
 		break;
 
 	case kBrightness:
@@ -3746,6 +3799,19 @@ static void m_changeModifier(int nargs) {
 			resource->inker = W3DInker();
 			resource->inker.attached = isAdd;
 			resource->inker.isToon = isToon;
+
+			for (auto &name : node.shaders) {
+				const int index = W3DWorld::find(getMe()->world()._shaders, name);
+				if (index < 0)
+					continue;
+
+				W3DShader &shader = *getMe()->world()._shaders[index];
+				if (isAdd)
+					shader.addEffect(isToon);
+				else
+					shader.removeEffect(isToon);
+			}
+
 			isChanged = true;
 		}
 	} else if (type.asString().equalsIgnoreCase("lod")) {

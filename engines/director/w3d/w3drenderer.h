@@ -155,7 +155,7 @@ private:
 	void drawNormalMapped(DrawCall &call, const W3DWorld &world, const Part &part, const Math::Matrix4 &view, const W3DMaterial &material);
 	bool getCoords(const W3DMesh &mesh, const W3DTextureLayer &layer, const Math::Matrix4 &modelView, Common::Array<Math::Vector2d> &coords) const;
 	void drawFaces(DrawCall &call, W3DBlendMode blend);
-	void drawLines(const Part &part, const Math::Matrix4 &view, bool isWritingDepth);
+	void drawLines(const Part &part, const W3DLines &style, const Math::Matrix4 &view, bool isWritingDepth);
 	void useImage(DrawCall &call, const Common::Array<byte> &pixels, int width, int height);
 	bool getLight(const Part &part, Common::Array<float> &amounts) const;
 	void drawParticles(const W3DWorld &world, const Part &part, const Math::Matrix4 &view);

@@ -305,12 +305,11 @@ const Common::Array<W3DMesh> &W3DSubdivision::subdivide(const Common::Array<cons
 	return _result;
 }
 
-void W3DInker::findLines(const W3DMesh &mesh, const Math::Vector3d &eye, bool isDirection, Common::Array<uint32> &lines) const {
+void W3DLines::find(const W3DMesh &mesh, const Math::Vector3d &eye, bool isDirection, float creaseAngle, Common::Array<uint32> &lines) const {
 	struct Edge {
 		uint32 vertices[2]{};
 		int faces[2] = { -1, -1 };
 	};
-
 	Welder welder;
 	Common::Array<uint32> points;
 	for (auto &it : mesh.positions)
@@ -325,7 +324,6 @@ void W3DInker::findLines(const W3DMesh &mesh, const Math::Vector3d &eye, bool is
 		if (normal.getSquareMagnitude() > 0)
 			normal.normalize();
 		normals.push_back(normal);
-
 		for (int j = 0; j < 3; j++) {
 			const uint32 a = v[j], b = v[(j + 1) % 3];
 			const Pair ends(points[a], points[b]);
@@ -355,7 +353,6 @@ void W3DInker::findLines(const W3DMesh &mesh, const Math::Vector3d &eye, bool is
 				isDrawn = silhouettes && Math::Vector3d::dotProduct(look, a) * Math::Vector3d::dotProduct(look, b) <= 0;
 			}
 		}
-
 		if (isDrawn) {
 			lines.push_back(edge.vertices[0]);
 			lines.push_back(edge.vertices[1]);

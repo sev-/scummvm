@@ -180,7 +180,8 @@ private:
 	W3DParticles &particles() const { return static_cast<W3DModelResource &>(*_item).particles; }
 	// Returns nullptr for the ones which are not a number. The value is "scale" times the number.
 	float *getParticleNumber(int prop, float &scale) const;
-	static bool isShaderProp(int prop, const Common::String &type);
+	static bool isShaderProp(int prop, W3DShader &shader);
+	void getEffects(Common::Array<W3DPainter *> &painters, Common::Array<W3DLines *> &lines);
 	Datum getStyleProp(int prop);	// How surfaces and lines are drawn
 	void setStyleProp(int prop, const Datum &value);
 	Datum getParticleProp(int prop);

@@ -1438,6 +1438,43 @@ void W3DWorld::deleteNode(uint index) {
 			node->parent.clear();
 }
 
+void W3DShader::addEffect(bool isToon) {
+	for (auto &effect : effects)
+		if (effect.isToon == isToon)
+			return;
+	if (isToon)	// It is drawn instead of everything before it
+		for (auto &effect : effects)
+			effect.hasLines = false;
+
+	effects.push_back(W3DShaderEffect());
+	effects.back().isToon = isToon;
+}
+
+void W3DShader::removeEffect(bool isToon) {
+	for (uint i = effects.size(); i-- > 0;)
+		if (effects[i].isToon == isToon)
+			effects.remove_at(i);
+}
+
+const char *W3DShader::getType() const {
+	return strcmp(type, "standard") || effects.empty() ? type : effects[0].isToon ? "painter" : "inker";
+}
+
+W3DPainter *W3DShader::getPainter() {
+	if (!strcmp(type, "painter"))
+		return &painter;
+	for (auto &effect : effects)
+		if (effect.isToon)
+			return &effect.painter;
+	return nullptr;
+}
+
+W3DLines *W3DShader::getLines() {
+	if (!strcmp(type, "inker"))
+		return &lines;
+	return effects.empty() ? nullptr : &effects[0].lines;
+}
+
 W3DMaterial *W3DWorld::getMaterial(const W3DShader &shader) {
 	for (auto &material : _materials)
 		if (material.name.equalsIgnoreCase(shader.material))

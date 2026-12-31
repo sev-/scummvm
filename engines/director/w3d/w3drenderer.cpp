@@ -984,7 +984,7 @@ void W3DRenderer::drawNormalMapped(DrawCall &call, const W3DWorld &world, const 
 	drawFaces(call, kW3DDrawOpaque);
 }
 
-void W3DRenderer::drawLines(const Part &part, const Math::Matrix4 &view, bool isWritingDepth) {
+void W3DRenderer::drawLines(const Part &part, const W3DLines &style, const Math::Matrix4 &view, bool isWritingDepth) {
 	const Math::Matrix4 modelView = view * part.transform;
 	Math::Matrix4 toModel = modelView;
 	if (!toModel.inverse())
@@ -992,12 +992,12 @@ void W3DRenderer::drawLines(const Part &part, const Math::Matrix4 &view, bool is
 
 	const bool isDirection = _projection(3, 3) != 0;	// Without perspective
 	Common::Array<uint32> lines;
-	part.inker->findLines(*part.mesh, isDirection ? transformed(toModel, Math::Vector3d(0, 0, -1), false) : toModel.getPosition(), isDirection, lines);
+	style.find(*part.mesh, isDirection ? transformed(toModel, Math::Vector3d(0, 0, -1), false) : toModel.getPosition(), isDirection, part.inker->creaseAngle, lines);
 	if (lines.empty())
 		return;
 
 	// The depths of a line and of the faces next to it are not exactly the same
-	const float offset = (part.inker->useLineOffset ? part.inker->lineOffset * 1e-6f : 0) - 1e-4f;
+	const float offset = (style.useOffset ? style.offset * 1e-6f : 0) - 1e-4f;
 	DrawCall call;
 	call.projection = _projection;
 	for (int col = 0; col < 4; col++)
@@ -1009,15 +1009,23 @@ void W3DRenderer::drawLines(const Part &part, const Math::Matrix4 &view, bool is
 	call.indices = lines.data();
 	call.count = lines.size();
 
-	const Math::Vector3d &color = part.inker->lineColor;
+	const Math::Vector3d &color = style.color;
 	call.color = Math::Vector4d(color.x(), color.y(), color.z(), 1);
 	call.isWritingDepth = isWritingDepth;
 	drawFaces(call, kW3DDrawOpaque);
 }
 
-// Shaders of these types never use textures
+// Added by the modifier toon
+static const W3DPainter *getToon(const W3DShader &shader) {
+	for (auto &effect : shader.effects)
+		if (effect.isToon)
+			return &effect.painter;
+	return nullptr;
+}
+
+// The others never use textures
 static bool isStandard(const W3DShader &shader) {
-	return !strcmp(shader.type, "standard") || !strcmp(shader.type, "inker");
+	return !getToon(shader) && (!strcmp(shader.type, "standard") || !strcmp(shader.type, "inker"));
 }
 
 // The indices of the vertices, the farthest face is the first one
@@ -1102,8 +1110,8 @@ bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	if (hasColors)
 		call.diffuseColors = mesh.colors.data();
 
-	const bool isPainted = part.inker && part.inker->isToon;
-	const bool isPlain = !isPainted && isStandard(*part.shader);
+	const W3DPainter *toon = getToon(*part.shader);
+	const bool isPlain = isStandard(*part.shader);
 	bool isTransparent = isPlain && part.shader->transparent && (material->opacity < 1 || hasAlpha);
 	call.isWritingDepth = !isTransparent;
 	call.visibility = part.visibility;
@@ -1113,10 +1121,10 @@ bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	if (!isPlain) {
 		call.diffuseColors = nullptr;
 
-		if (!isPainted && isNormalMapped(*part.shader))
+		if (!toon && isNormalMapped(*part.shader))
 			drawNormalMapped(call, world, part, view, *material);
-		else if (isPainted || !strcmp(part.shader->type, "painter"))
-			drawPainted(call, part, isPainted ? part.inker->painter : part.shader->painter, *material);
+		else if (toon || !strcmp(part.shader->type, "painter"))
+			drawPainted(call, part, toon ? *toon : part.shader->painter, *material);
 		else
 			drawHatched(call, part, view, *material);
 
@@ -1557,15 +1565,24 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 			bool isTransparent = material && material->opacity < 1;
 			for (auto &layer : part.shader->layers)
 				isTransparent |= getTexture(world, layer.texture).hasAlpha;
-			const bool isPlain = isStandard(*part.shader) && !(part.inker && part.inker->isToon);
+			const bool isPlain = isStandard(*part.shader);
 			(isTransparent && isPlain && part.shader->transparent ? transparent : opaque).push_back(part);
 		}
 	}
 
+	auto drawAllLines = [&](const Part &part, bool isWritingDepth) {
+		if (!part.inker)
+			return;
+		if (!strcmp(part.shader->type, "inker") && !getToon(*part.shader))
+			drawLines(part, part.shader->lines, view, isWritingDepth);
+		for (auto &effect : part.shader->effects)
+			if (effect.hasLines)
+				drawLines(part, effect.lines, view, isWritingDepth);
+	};
+
 	for (auto &part : opaque) {
 		const bool isWritingDepth = drawPart(world, part, view);
-		if (part.inker)
-			drawLines(part, view, isWritingDepth);
+		drawAllLines(part, isWritingDepth);
 	}
 
 	Common::sort(transparent.begin(), transparent.end());
@@ -1577,8 +1594,7 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 		}
 
 		const bool isWritingDepth = drawPart(world, part, view);
-		if (part.inker)
-			drawLines(part, view, isWritingDepth);
+		drawAllLines(part, isWritingDepth);
 	}
 
 	finishCamera();

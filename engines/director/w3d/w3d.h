@@ -167,6 +167,8 @@ enum W3DRenderStyle {
 };
 
 // Draws with a few colors, which depend on the light
+struct W3DMesh;
+
 struct W3DPainter {
 	enum Style {
 		kToon,
@@ -180,12 +182,33 @@ struct W3DPainter {
 	float shadowStrength = 1, highlightStrength = 1;
 };
 
+// The lines which inker and toon draw
+struct W3DLines {
+	Math::Vector3d color;
+	int silhouettes = 1, creases = 1, boundary = 1, useOffset = 0;
+	float offset = -2;	// Negative values are closer to the camera
+
+	// Gets pairs of vertices. eye is in the space of the model.
+	void find(const W3DMesh &mesh, const Math::Vector3d &eye, bool isDirection, float creaseAngle, Common::Array<uint32> &lines) const;
+};
+
+// What the modifiers inker and toon of a model add to its shaders. Other models with
+// the shader get it too, but only the ones with such a modifier have lines.
+struct W3DShaderEffect {
+	bool isToon = false;
+	W3DPainter painter;		// Only for toon, it is drawn instead of the shader
+	bool hasLines = true;
+	W3DLines lines;
+};
+
 struct W3DShader : public W3DItem {
 	const char *type = "standard";	// Or painter, engraver, newsprint, inker, normalMap, parallaxMap
 	Common::String material;
 	Common::Array<W3DTextureLayer> layers;
 
 	W3DPainter painter;
+	W3DLines lines;				// Only of the type inker
+	Common::Array<W3DShaderEffect> effects;	// In the order of adding, at most one for inker and one for toon
 	// Of engravers and newsprints. The brightness is in percent, the rotation in degrees.
 	float brightness = 0, density = 40, rotation = 0;
 
@@ -195,6 +218,13 @@ struct W3DShader : public W3DItem {
 	byte multiTexturing = 1;	// Only kept, all layers are drawn in one pass
 	int alphaSort = 0;			// Whether to draw the transparent faces from back to front
 	W3DRenderStyle renderStyle = kW3DRenderFill;
+
+	void addEffect(bool isToon);
+	void removeEffect(bool isToon);
+	const char *getType() const;
+	// The ones which Lingo gets, nullptr if there are none. More than one can be drawn.
+	W3DPainter *getPainter();
+	W3DLines *getLines();
 };
 
 enum W3DLightType {
@@ -275,7 +305,6 @@ private:
 	const W3DMotion *findMotion(const W3DSkeleton *skeleton, int bone, int below) const;
 };
 
-struct W3DMesh;
 struct W3DBoneWeight;
 
 struct W3DBone {
@@ -474,14 +503,7 @@ private:
 // The modifiers inker and toon, which draw lines. A toon is also painted.
 struct W3DInker {
 	bool attached = false, isToon = false;
-	W3DPainter painter;		// Only for toon
-	Math::Vector3d lineColor;
-	int silhouettes = 1, creases = 1, boundary = 1, useLineOffset = 0;
 	float creaseAngle = 0.01f;	// The cosine of the angle between the faces
-	float lineOffset = -2;	// Negative values are closer to the camera
-
-	// Gets pairs of vertices. eye is in the space of the model.
-	void findLines(const W3DMesh &mesh, const Math::Vector3d &eye, bool isDirection, Common::Array<uint32> &lines) const;
 };
 
 // A texture in front of or behind the picture of a camera
