@@ -1272,6 +1272,15 @@ Common::Path findMoviePath(const Common::String &path, bool currentFolder, bool 
 	return result;
 }
 
+// A movie with the same name beside the movie is not the cast in the searchPath
+Common::Path findCastPath(const Common::String &path) {
+	const char *extsD5[] = { ".CST", ".CXT", nullptr };
+	const char *extsD6[] = { ".CST", ".CCT", ".CXT", nullptr };
+
+	const Common::Path result = findPath(path, true, true, false, g_director->getVersion() < 600 ? extsD5 : extsD6);
+	return result.empty() ? findMoviePath(path) : result;
+}
+
 Common::Path findXLibPath(const Common::String &path, bool currentFolder, bool searchPaths) {
 	const char *extsD3[] = { ".DLL", nullptr };
 	const char *extsD5[] = { ".DLL", ".X16", ".X32", nullptr };

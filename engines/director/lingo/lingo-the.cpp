@@ -3375,7 +3375,7 @@ void Lingo::setTheCastLib(Datum &id1, int field, Datum &d) {
 				break;
 
 			const Common::String name = d.asString();
-			Common::Path castPath = findMoviePath(name);
+			Common::Path castPath = findCastPath(name);
 
 			// Scripts compare it with the path they have set
 			if (movie->loadCastLibFrom(id1.u.i, castPath) && isAbsolutePath(name) && hasExtension(name))

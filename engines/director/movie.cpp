@@ -229,7 +229,7 @@ void Movie::loadCastLibMapping(Common::SeekableReadStreamEndian &stream) {
 		Common::SharedPtr<Archive> castArchive = _movieArchive;
 		bool isExternal = !path.empty();
 		if (isExternal) {
-			Common::Path archivePath = findMoviePath(path);
+			Common::Path archivePath = findCastPath(path);
 			castArchive = loadExternalCastFrom(archivePath);	// Without its file, the library is empty
 		}
 
@@ -628,7 +628,7 @@ void Movie::loadSharedCastsFrom(Common::Path &filename) {
 
 // Returns the number of the new library, 0 without the file
 int Movie::addExternalCast(const Common::String &name, const Common::String &path) {
-	Common::Path filename = findMoviePath(path);
+	Common::Path filename = findCastPath(path);
 	int libId = DEFAULT_CAST_LIB;
 	while (_casts.contains(libId))
 		libId++;

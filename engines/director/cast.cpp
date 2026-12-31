@@ -906,7 +906,7 @@ void Cast::loadCastReferences(Common::SeekableReadStreamEndian &stream) {
 				castLib = 0;
 
 				const Common::String name = stream.readPascalString();
-				const Common::Path path = findMoviePath(name);
+				const Common::Path path = findCastPath(name);
 				for (auto &it : *_movie->getCasts()) {
 					if (it._value->_isExternal && it._value->getArchive() && it._value->getArchive()->getPathName() == path
 							&& (!castLib || it._key < castLib))
