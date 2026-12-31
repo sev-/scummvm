@@ -284,6 +284,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "jmmg",				"Just Me & My Grandpa" },
 	{ "js123",				"JumpStart Numbers" },
 	{ "jsabc",				"JumpStart ABC's" },
+	{ "jsexplorers",		"JumpStart Explorers" },
 	{ "jsmusic",			"JumpStart Music" },
 	{ "jsspanish",			"JumpStart Spanish" },
 	{ "jsworld1",			"JumpStart World: First Grade" },
@@ -306,6 +307,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "kidstorypirate",		"The Kidstory Series: The Pirate Who Wouldn't Wash" },
 	{ "kidstorymilly",		"The Kidstory Series: Milly Fitzwilly's Mouse Catcher" },
 	{ "kingandi",			"The King and I: Animated Thinking Adventure" },
+	{ "kingsolomon",		"King Solomon's Trivia Challenge" },
 	{ "korkydragons",		"Dragons!" },
 	{ "kothhoot",			"King of the Hill: Hootenany" },
 	{ "koththunt",			"King of the Hill: Texas Hunting" },
@@ -361,6 +363,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "milomagical",		"Milo and the Magical Stones" },
 	{ "minorityreport",		"Minority Report: Prevent the Crime"},
 	{ "mirage",				"Mirage" },
+	{ "missing",			"Missing: Since January" },
 	{ "missionplanetx",		"Mission To Planet X: Internet Coach for Kids" },
 	{ "mmalgebra",			"Multimedia Algebra" },
 	{ "mmiqtest",			"Multimedia IQ Test" },
@@ -432,6 +435,10 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "perdido",			"Lost in the Amazon" },
 	{ "peterrabbit",		"The Adventures of Peter Rabbit and Benjamin Bunny" },
 	{ "pennyhorse",			"Penny Horse" },
+	{ "phonicskills1",		"Phonics Skills Builder 1" },
+	{ "phonicskills2",		"Phonics Skills Builder 2" },
+	{ "phonicskills3",		"Phonics Skills Builder 3" },
+	{ "phonicskills5",		"Phonics Skills Builder 5" },
 	{ "phonicsquest",		"Disney Phonics Quest" },
 	{ "physicus",			"Physicus: Save the World with Science!" },
 	{ "pingu1",				"Pingu: A Barrel of Fun!" },
@@ -502,6 +509,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "smartsteps3rd",		"Smart Steps 3rd Grade" },
 	{ "snh",				"A Silly Noisy House" },
 	{ "snow7han",			"Snow White and the Seven Hansels: The Fairy Tale Game" },
+	{ "soliuminfernum",		"Solium Infernum" },
 	{ "spacestationalpha",	"Space Station Alpha: The Encounter" },
 	{ "spellingbee",		"Arc Media Spelling Bee" },
 	{ "spyclub",			"Spy Club" },
@@ -516,6 +524,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "teamxtreme2",		"Operation: Eco-Nightmare" },
 	{ "teazle",				"Teazle" },
 	{ "the7colors",			"The Seven Colors: Legend of PSY・S City" }, // English fan translation
+	{ "thefool",			"The Fool and his Money" },
 	{ "thequest",			"The Quest" },
 	{ "thomastim",			"Thomas & Tim" },
 	{ "timewarrior",		"Time Warrior - The Armageddon Device" },
@@ -10456,6 +10465,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("janoschpanama", "", "Setup/WinRoot/JanoschPanama/panama.exe", "25d1a9fb6c8067953888719e07dc29bd", 2384444, Common::DE_DEU, 800),
 	WINGAME1t_l("janoschverkehr", "", "Setup/WinRoot/JanoschVerkehr/verkehr.exe", "fa749c7798f69f4aa615d35b2b991348", 2294886, Common::DE_DEU, 851),
 
+	WINGAME1t("jsexplorers", "v1.0.1c", "Explorer/JSExplorers.exe", "211109b84746b3fd9b3d648800dee82a", 3187560, 800),
+
 	WINGAME1("pcformat", "PCF132 CD 02/02", "PCF132.exe", "e24d4bab978b1a5c2326d2c56cf4d781", 4722596, 800),
 
 	WINGAME1t("pennyhorse", "", "PennyHorse.exe", "3aa62f6efd4616c3cc6b935411c1f8a7", 4780197, 851),
@@ -10481,6 +10492,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 									"AAA_MOOV/dlia.mov", "f:23c8cfcda5128d9fcd3f9dd617d008e6", 1156049, Common::PL_POL, 800),
 	WINGAME2_l("peppi", "",			"PIPPI.EXE",		 "t:acf172e5effe2f5c15e50f3c781aef40", 1274514,
 									"AAA_MOOV/dlia.mov", "f:e6f6ef6ba73332210aee3f9d9cf408fd",  480186, Common::RU_RUS, 800),
+
+	WINGAME1t("phonicskills5", "", "Npsb5.exe", "c53b88478018f1aa03ba876b2d9c77ea", 4774742, 800),
 
 	// "Piposh" series developed by Guillotine, published by Hed Arzi Multimedia
 	WINGAME2_l("piposh1", "", "piposh.exe",			  "t:9d33c0d6a4cfb70c33f87f6e8a1f23fd", 5665996,
@@ -10871,6 +10884,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("mats3", "", "Mats und das ratselhafte Tier", "9ba96b315646d5f62be9ab5597d2e0d7", 176978, Common::DE_DEU, 901),
 	WINGAME1_l("mats3", "", "Mats3.exe", "4b89dba499aefda5201eef3d27963d01", 2187308, Common::DE_DEU, 900),
 
+	WINGAME1t("missing", "", "Missing.exe", "f00cf82f06abfae7788445fb6cf0b509", 2187102, 900),
+
 	// Classic Mac OS and Windows executables are D8
 	MACGAME1("nobel100", "OS X", "data/MacOSX/Mac OSX Start", "332aaddc1bc68a89277ef016466a7140", 1295390, 900),
 
@@ -10885,6 +10900,12 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Original filenames are Spökmaskinen (OS X) and Spökmaskinen.exe
 	MACGAME1_l("pettson4", "", "Spokmaskinen (OS X)", "d483e955df901222145267d2ad729ea2", 284153, Common::SV_SWE, 900),
 	WINGAME1_l("pettson4", "", "Spokmaskinen.exe", "627d23c658a36a3b6d0053a6dcda1a37", 2330628, Common::SV_SWE, 900),
+
+	WINGAME1t("phonicskills1", "", "Npsb1.exe", "6d9bb02c1dc2e4e9b09154e46659e930", 4833026, 900),
+
+	WINGAME1t("phonicskills2", "", "Npsb2.exe", "6d9bb02c1dc2e4e9b09154e46659e930", 4833026, 900),
+
+	WINGAME1t("phonicskills3", "", "Npsb3.exe", "6d9bb02c1dc2e4e9b09154e46659e930", 4833026, 900),
 
 	MACGAME1_l("pixeline9", "", "Pixeline - I Det Vilde Westen", "bb6be483050bd1524c5440229b595f7a", 236019, Common::DA_DNK, 900),
 	MACGAME1_l("pixeline9", "OS X", "Pixeline - Mac OS X", 		 "4a522e1da5d5b8570e3ab625945b19cf", 234733, Common::DA_DNK, 900),
@@ -11164,6 +11185,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME2("sinkha2", "OS X 10.1-10.4", "START.osx",	"5af79c7672a0db0bc2ddacb9dee4d86c", 3121400,
 										  "ME/MAA.cxt", "d:26f7dcd7a5690910f2116205f54cb44b", 759494, 1000),
 
+	WINGAME1t("soliuminfernum", "Windowed", "Solium Infernum Windowed.exe", "6fc045bcc427f71411c21bbab616f7bc", 2795420, 1010),
+	WINGAME1t("soliuminfernum", "", "Solium Infernum.exe", "7c4cfb1f267e5d2449191a902119d4c7", 2795412, 1010),
+
 	// 2006 remaster originally released on GameTap, also released on Steam
 	WINGAME1t("spelunx", "", "Spelunx.exe", "965e31ec421fa6dfe8ea157ef38ebd42", 2800981, 1010),
 
@@ -11191,6 +11215,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("ispymystery", "Mini Game", "ISPYMystery.app/Contents/MacOS/ISPYMystery", "t:3323c22e02d06c5c4ab7786bad3beedf", 8772984, 1150),
 	WINGAME1("ispymystery", "Mini Game", "ISPYMystery.exe",							   "t:6a8a1cf2f7a34de7e6b3dfc928b4d895", 7672342, 1150),
 
+	WINGAME1t("kingsolomon", "", "King Solomons Trivia Challenge.exe", "adb1ad7733d9e164128d422e5e474d3b", 49162091, 1150),
+
 	WINGAME1("mentalmaths", "", "Mental Maths.exe", "b162d633891f0ab2e2fc6ba6164df337", 5017068, 1100),
 
 	WINGAME1_l("pixelineskolevik", "", "Pixeline - Vikingerne.exe",	"5a8596277cab40345b3266dce3b54c1a", 2816536, Common::DA_DNK, 1100),
@@ -11212,6 +11238,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 										  "ME/MAA.cxt",						"d:26f7dcd7a5690910f2116205f54cb44b", 759494, 1100),
 	WINGAME2("sinkha2", "XP SP2 - Vista", "START_(Win_XP_sp2-Vista).exe",   "3d6ccc7532d94fa518988e9685e45ba9", 4355622,
 										  "ME/MAA.cxt",						"26f7dcd7a5690910f2116205f54cb44b", 759494, 1100),
+
+	WINGAME1t("thefool", "v3", "The Fool and his Money.exe", "9e0e7c8f4c4983f5d3d1590e17511236", 143447859, 1100),
 
 	{ AD_TABLE_END_MARKER, GID_GENERIC, 0 }
 
