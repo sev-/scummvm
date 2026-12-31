@@ -3935,6 +3935,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("backpacker", "", "BACKPACK.EXE", "t:8e6fb18a41a9baff740aecd4ce68e100", 698999, Common::SV_SWE, 404),
 	// Contains English, Swedish and Danish
 	WINDEMO1t("backpacker", "Demo", "BP_DEMO.EXE", "438cd4d2e69ec06020d553f8eb301197", 697183, 404),
+	MACGAME1("backpacker", "", "BackPacker", "0c7bbb4b24823e5ab871cb4c1d6f3710", 505527, 404),
+	WINDEMO1t("backpacker", "Demo", "DATA/BPDEMO_E/BPDEMO_E.EXE", "511c83685a71947747a1a3ef2426b1d0", 696849, 404),
+	WINDEMO1t("backpacker", "Demo", "BPDEMO_E.EXE", "511c83685a71947747a1a3ef2426b1d0", 696849, 404),
 
 	// Both Mac and Win english versions require installation to extract executable
 	// Russian version appears to be identical with only assets replaced
@@ -4435,6 +4438,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("elroybug", "1.0", "BUGZERK.EXE", "t:ce2739427840ffc3bdc1d59d38f3c80d", 1521691, Common::DE_DEU, 404),
 	MACDEMO1("elroybug", "Demo", "Elroy Goes Bugzerk Demo", "bcd3c718db258701496b3c5bcb827ef2", 498394, 404),
 	WINDEMO1("elroybug", "Demo", "ELRYDEMO.EXE", "cb2d86ea52d81d12d1fe8eadfb4a118c", 2438763, 404),
+	WINDEMO1t("elroybug", "Demo", "BUGZDEMO.EXE", "9ad8aad0db00f2d45ea1a04a79278539", 3643341, 404),
 
 	// Developed and published by Headbone Interactive, Seattle
 	// Demo contains Apparelizer 1.0 minigame; Found on Disc Inferno from APC magazine (Australia), Dec 1999
@@ -4447,6 +4451,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACDEMO1("elroypave", "Demo", "Pavement Demo", "17efee018a660458fae80de4364021ac", 520880, 404),
 	WINDEMO2("elroypave", "Demo", "PAVEDEMO.EXE",			 "073eb1dd818796efe9513b11a8a4bb2d", 802180,
 								  "PAVEDEMO/P12/SHARED.DXR", "7fe5e2fa28260cbfa2d8675d948401b8", 112470, 404),
+
+	WINDEMO1t("elroypave", "Demo", "PAVEDEMO.EXE", "e9f22e3fec3d90265e7018764e789102", 758495, 404),
 
 	// Separate binaries for English or French, 68K or PowerPC
 	MACGAME1("emme", "", "The Keys to Knowledge PowerMac", "6d6772c4177764f6b556ba7c88f9b949", 60649, 404),
@@ -6528,6 +6534,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1t("trektech", "Demo", "TREK_WIN.EXE", "e2f2951b83acf5b15e4d325aa3980872", 4061175, 404),
 	MACGAME1("trektech", "Run from CD", "ALT-Run From CD Tech Manual", "da61a96a720dbd5f987d86e9eb4b7a09", 537671, 404),
 	MACGAME1("trektech", "Run from CD", "xn--ALT-Run From CD Tech ManualPPC-xba68l", "a9bd9f3a82fcde6e4d151868e256aec7", 525690, 404),
+	WINDEMO1t("trektech", "Demo", "TREKDEMO.EXE", "c4fda6d4e3a12f38e5a3bef086d3e247", 4509701, 404),
 
 	MACGAME1_l("truegolf1", "", "TrueGolf PartI", "9fcf36bf9966574b13e459eb9b94a814", 481862, Common::JA_JPN, 403),
 
@@ -8419,6 +8426,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("girltechhomepage", "",	"MYHOMEPG.EXE", "t:1d74092e20738ed5661ea5d68c0c0c36", 1410487, 501),
 	MACGAME1("girltechhomepage", "",	"My Home Page", "r:6b82167b30f99bdfa6ee64fbde0b83fd", 718097, 501),
 
+	MACGAME1("gondwana", "", "MAC_MOVI.E", "06ed90580400cd9e263525f84c8075fd", 705417, 501),
+
 	MACGAME2("gusbuds", "Demos", "MMVDemos", "r:e87cd5797c8d538c57a566ccc2f24def", 705329,
 							   "MainMenu.DIR", "d:9a4551a60f683646c167460af27dbf9d", 2135060, 501),
 	MACGAME2("gusbuds", "Demos", "MMV Demos", "r:e87cd5797c8d538c57a566ccc2f24def", 705329,
@@ -9022,6 +9031,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("garygadget1", "",	  "DATA/MULLE32.EXE",			  "t:84e4f8f878c279ad8602a3a0b30f803f",  1513417, Common::NL_NLD, 600),
 	WINDEMO1_l("garygadget1", "Demo", "miel.exe",          "t:f8700f728df75744a96b6d7111e5725e", 1512519, Common::NL_NLD, 602),
 	MACDEMO1_l("garygadget1", "Demo", "Miel Monteur demo", "329aab81c0d74c5d3f31ddad26bcc639", 1029165, Common::NL_NLD, 600),
+	MACGAME1_l("garygadget1", "", "Bygg biler med Mulle Mekk", "329aab81c0d74c5d3f31ddad26bcc639", 1028937, Common::NB_NOR, 600),
+	WINGAME1t_l("garygadget1", "", "Data/Mulle32.exe", "5fb816d2aca3b3d102a889fec69f9e54", 1513469, Common::NB_NOR, 600),
+	WINGAME1t_l("garygadget1", "", "Mulle32.exe", "5fb816d2aca3b3d102a889fec69f9e54", 1513469, Common::NB_NOR, 600),
+	WINGAME1t_l("garygadget1", "", "Data/Mulle16.exe", "eb0b641f1d35b741fe55e95e65cace20", 1134544, Common::NB_NOR, 600),
+	WINGAME1t_l("garygadget1", "", "Mulle16.exe", "eb0b641f1d35b741fe55e95e65cace20", 1134544, Common::NB_NOR, 600),
 
 	// Dutch Windows version on same disc is D8
 	MACGAME1_l("garygadget2", "", "Schiffe bauen mit Willy", "r:1eb3e6dd864a8a9bf5fbd63ea2bc8ebc", 1032378, Common::DE_DEU, 602),
@@ -9684,6 +9698,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2_l("terziofall1999", "Windows 95", "data/terzio95.EXE",  "t:f808f4b3d526367fa8a1e32bf463dd64", 1512856,
 									   "data/main.dxr", "f:e7e851e0c527baebe52925eb3f4f141f", 3471497, Common::DE_DEU, 601),
 
+	MACGAME1_l("terziofall1999", "", "Terzio", "d251e21d690ba5ad35509e83d45dd0d0", 1032378, Common::DE_DEU, 602),
+
 	WINGAME2("thesims", "", "maxis.exe",	 "t:a6734b7a04d0c3d8a64796fb314ce576",  1915533,
 							"dir/sims1.dir", "f:8c6ccc894cce347ddec675ebe56505c0", 11132824, 650),
 
@@ -10246,6 +10262,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1_l("polis2", "", "Media/Polis 2.exe", "t:0ca1211f8c76a8b4b09266762edc8fc9", 2678147, Common::SV_SWE, 700),
 	MACGAME1_l("polis2", "", "Kripos 2", "fa52f0136cde568a46249ce74f01a324", 111690, Common::NB_NOR, 700),
 	WINGAME1_l("polis2", "", "Kripos2m.exe", "f790bb1816a6f89567d6f5671b751bf5", 3461770, Common::NB_NOR, 700),
+	WINDEMO1t_l("polis2", "Demo", "Polis 2 - Demo.exe", "09decc60b8d8758f891f73091b820471", 3461574, Common::SV_SWE, 700),
 
 	MACGAME1("poohac", "", "Pooh Activity Center", "0944b962ebb00f4b5d5149d220f8449b", 122576, 702),
 	WINGAME1("poohac", "", "PoohAC.exe", "e40161ef4d2dceb372ee7113adf821aa", 1818138, 702),
