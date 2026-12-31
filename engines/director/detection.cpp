@@ -360,6 +360,66 @@ ADDetectedGame DirectorMetaEngineDetection::fallbackDetect(const FileMap &allFil
 		return game;
 	}
 
+	// Since Director 11 the projectors for Mac OS X are packages, their program has the header in its last 32 bytes
+	Common::FSList programs;
+	for (const Common::FSNode &package : fslist) {
+		Common::FSList files;
+		if (package.isDirectory() && package.getName().hasSuffixIgnoreCase(".app") && package.getChild("Contents").getChild("MacOS").getChildren(files, Common::FSNode::kListFilesOnly))
+			programs.push_back(files);
+	}
+
+	for (const Common::FSNode &program : programs) {
+		Common::File f;
+		if (!f.open(program) || f.size() < 32)
+			continue;
+
+		f.seek(-32, SEEK_END);
+		if (f.readUint32BE() != MKTAG('P', 'J', '0', '1'))
+			continue;
+
+		const Common::FSNode contents = program.getParent().getParent();
+		Common::String version;
+		Common::File plist;
+		if (plist.open(contents.getChild("Info.plist"))) {
+			bool isVersion = false;
+			while (version.empty() && !plist.eos() && !plist.err()) {
+				const Common::String line = plist.readLine();
+				const size_t start = line.find("<string>");
+				if (isVersion && start != Common::String::npos)
+					version = line.substr(start + 8, line.find("</string>") - start - 8);
+				isVersion = line.contains("<key>CFBundleShortVersionString</key>");
+			}
+		}
+
+		const uint major = atoi(version.c_str());
+		const size_t dot = version.find('.');
+		desc->version = major >= 11 && major <= 12 ? major * 100 : 1100;
+		if (dot != Common::String::npos && atoi(version.c_str() + dot + 1) >= 5)
+			desc->version += 50;
+
+		desc->desc.platform = Common::kPlatformMacintosh;
+		const Common::Path path = Common::Path(contents.getParent().getName(), Common::Path::kNoSeparator).join("Contents/MacOS").appendComponent(program.getName());
+		Common::strlcpy(s_fallbackFileNameBuffer, path.toString('/').c_str(), sizeof(s_fallbackFileNameBuffer));
+		desc->desc.filesDescriptions[0].fileName = s_fallbackFileNameBuffer;
+		Common::strlcpy(s_fallbackExtraBuf, version.empty() ? "D11.00" : ("v" + version).c_str(), sizeof(s_fallbackExtraBuf));
+		desc->desc.extra = s_fallbackExtraBuf;
+
+		setFallbackName(desc, extraInfo, program.getName());
+
+		warning("Director fallback detection %s (uses tail MD5)", s_fallbackExtraBuf);
+
+		ADDetectedGame game(&desc->desc);
+		FileMap files;
+		files[path] = program;
+		FileProperties tmp;
+		if (getFileProperties(files, kMD5Tail, path, tmp)) {
+			game.hasUnknownFiles = true;
+			game.matchedFiles[path] = tmp;
+		}
+
+		return game;
+	}
+
 	// Now, if we have --start-movie supplied, let's consider that
 	// the developer knows what they're doing and report Director game
 	if (ConfMan.hasKey("start_movie")) {
