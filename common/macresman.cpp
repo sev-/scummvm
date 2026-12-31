@@ -887,8 +887,13 @@ bool MacResManager::readAndValidateMacBinaryHeader(SeekableReadStream &stream, b
 	CRC_BINHEX crc;
 	uint16 checkSum = crc.crcFast(infoHeader, 124);
 
+	// The first version of the format has no CRC. All it leaves for a check is the resource fork.
+	bool hasCRC = false;
+	for (int i = MBI_FLAGSLOW + 1; i < MBI_INFOHDR; i++)
+		hasCRC |= infoHeader[i] != 0;
+
 	// Sanity check on the CRC. Some movies could look like MacBinary
-	if (checkSum != READ_BE_UINT16(&infoHeader[124]))
+	if (hasCRC && checkSum != READ_BE_UINT16(&infoHeader[124]))
 		return false;
 
 	if (infoHeader[MBI_ZERO1] == 0 && infoHeader[MBI_ZERO2] == 0 &&
@@ -911,6 +916,13 @@ bool MacResManager::readAndValidateMacBinaryHeader(SeekableReadStream &stream, b
 
 	if (resForkOffset < 0)
 		return false;
+
+	if (!hasCRC && checkSum != 0) {
+		const uint32 rsrcSize = READ_BE_UINT32(infoHeader + MBI_RFLEN);
+		SeekableSubReadStream fork(&stream, resForkOffset, resForkOffset + rsrcSize);
+		if (rsrcSize == 0 || !isRawFork(fork))
+			return false;
+	}
 
 	return true;
 }
