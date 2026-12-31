@@ -1580,6 +1580,10 @@ void Channel::replaceWidget(CastMemberID previousCastId, bool force) {
 					text->setSelRange(selStart, selEnd);
 
 				g_director->_wm->setActiveWidget(_widget);
+			} else if (_sprite->_cast->_type == kCastText && g_director->getVersion() >= 700 && static_cast<TextCastMember *>(_sprite->_cast)->_isHilited) {
+				const TextCastMember *member = static_cast<TextCastMember *>(_sprite->_cast);
+				static_cast<Graphics::MacText *>(_widget)->setSelection(member->_selStart, true);
+				static_cast<Graphics::MacText *>(_widget)->setSelection(member->_selEnd, false);
 			}
 
 			_widgetCastId = _sprite->_castId;

@@ -426,6 +426,7 @@ Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Co
 		widget->setScrollPos(_scroll);
 
 	widget->setOwnerDrawnCursor();
+	widget->setSelectionInverted(g_director->getVersion() >= 700 || g_director->getPlatform() == Common::kPlatformWindows);
 	widget->draw();
 
 	return widget;
@@ -579,8 +580,11 @@ void TextCastMember::importRTE(byte *text) {
 void TextCastMember::setRawText(const Common::String &text) {
 	setEdited();
 	// Do nothing if text did not change
-	if (_ptext.equals(Common::U32String(text)))
+	if (_ptext.equals(Common::U32String(text))) {
+		_modified |= _isHilited;
+		_isHilited = false;
 		return;
+	}
 
 	// Director 2 makes the field as high as the text it had at first, not as the new one
 	if (hasFixedHeight() && _type == kCastText && !_loadedTextHeight) {
@@ -601,6 +605,7 @@ void TextCastMember::setRawText(const Common::String &text) {
 	_ftext = getFormatting() + _ptext;
 	updateHeight();
 	_modified = true;
+	_isHilited = false;
 
 	Graphics::MacText *target = getWidget();
 	if (target) {

@@ -134,6 +134,7 @@ public:
 	bool _editable;
 	int _selStart = -1;	// Selection when it was edited last, or made by hilite since then
 	int _selEnd = -1;
+	bool _isHilited = false;	// A sprite shows this selection without being edited
 	int _lineSpacing;
 
 	Common::U32String _ftext;

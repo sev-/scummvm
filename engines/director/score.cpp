@@ -2450,6 +2450,7 @@ void Score::storeFieldSelection() {
 
 	_lastEditedSprite = getSpriteIDOfActiveWidget();
 	TextCastMember *member = static_cast<TextCastMember *>(_channels[_lastEditedSprite]->_sprite->_cast);
+	member->_isHilited = false;
 	member->_selStart = text->getSelectionIndex(true);
 	member->_selEnd = text->getSelectionIndex(false);
 

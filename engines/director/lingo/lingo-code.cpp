@@ -2706,9 +2706,6 @@ void LC::c_hilite() {
 		return;
 	}
 
-	if (start < 0)
-		return;
-
 	Score *score = g_director->getCurrentMovie()->getScore();
 
 	// Several sprites can show it, only one is edited
@@ -2720,15 +2717,33 @@ void LC::c_hilite() {
 
 	Channel *channel = score->getChannelById(spriteId);
 	if (channel->_sprite->_cast && channel->_sprite->_cast->_type == kCastText && channel->_widget) {
-		((Graphics::MacText *)channel->_widget)->setSelection(start, true);
-		((Graphics::MacText *)channel->_widget)->setSelection(end, false);
+		Graphics::MacText *text = (Graphics::MacText *)channel->_widget;
+		TextCastMember *member = static_cast<TextCastMember *>(channel->_sprite->_cast);
+		if (start < 0)
+			start = end = member->getRawText().size();	// No such part of the text, takes the old one away
 
-		if (channel->_widget != score->getEditedField()) {
-			// The next time it is edited. Before Director 7 this only takes the old selection away
-			const bool isKept = g_director->getVersion() >= 700;
-			TextCastMember *member = static_cast<TextCastMember *>(channel->_sprite->_cast);
-			member->_selStart = isKept ? start : 0;
-			member->_selEnd = isKept ? end : 0;
+		if (text == score->getEditedField()) {
+			text->setSelection(start, true);
+			text->setSelection(end, false);
+		} else if (g_director->getVersion() >= 700) {
+			// All its sprites show it until the text changes, and it is selected the next time it is edited
+			member->_selStart = start;
+			member->_selEnd = end;
+			member->_isHilited = start != end;
+			member->setModified(true);
+			g_lingo->redrawField(member);
+		} else {
+			// Only painted on the stage, it is gone when the sprite is drawn again
+			member->_selStart = member->_selEnd = 0;
+
+			text->setSelection(start, true);
+			text->setSelection(end, false);
+			text->draw();
+			member->_isHilited = true;
+
+			g_director->getCurrentMovie()->getWindow()->drawMember(member);
+			text->clearSelection();
+			text->draw(true);
 		}
 	}
 }
