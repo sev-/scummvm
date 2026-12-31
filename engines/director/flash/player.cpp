@@ -73,6 +73,7 @@ void Player::clear() {
 
 	_main.reset(new Clip());
 	_levels.clear();
+	_levels.push_back(_main);
 	_loads.clear();
 	_finishedLoads.clear();
 	_movies.clear();
@@ -489,9 +490,7 @@ void Player::step(bool isLooping, bool isMoving) {
 // Other movies
 
 Common::Array<Common::SharedPtr<Clip> > Player::getLevels() const {
-	Common::Array<Common::SharedPtr<Clip> > levels = _levels;
-	levels.insert_at(0, _main);
-	return levels;
+	return _levels;
 }
 
 Common::SharedPtr<Clip> Player::findLevel(const Common::String &name, bool isExact) const {
@@ -631,14 +630,12 @@ Common::SharedPtr<Clip> Player::addLevel(int depth) {
 	uint place = 0;
 	while (place < _levels.size() && _levels[place]->depth < depth)
 		place++;
-	if (depth <= 0)
-		return _main;
 	if (place < _levels.size() && _levels[place]->depth == depth)
 		return _levels[place];
 
 	Common::SharedPtr<Clip> level(new Clip());
 	level->number = ++_clipCount;
-	level->depth = depth;
+	level->depth = level->level = depth;
 	level->frames = getNoFrames();
 	level->frame = 0;
 	level->loading = Clip::kNoMovie;
@@ -673,6 +670,15 @@ void Player::finishLoading(Common::Array<Common::SharedPtr<Clip> > &changed) {
 		if (!movie && !isEmpty && !load.hasVariables && (!load.clip || !load.clip->parent)) {	// The level stays as it is, newer originals crash
 			sendToLoader(load, "onLoadError", "URLNotFound");
 			continue;
+		}
+
+		if (movie && (load.clip ? !load.clip->parent && !load.clip->depth : !load.level)) {	// The new main movie is alone
+			for (auto &level : getLevels())
+				if (level != _main)
+					removeLevel(level);
+
+			_main->depth = 0;
+			load.clip = _main;
 		}
 
 		if (load.clip && !load.clip->parent && load.clip != _main && !load.hasVariables) {	// Always a new one
@@ -1337,8 +1343,8 @@ Common::String Player::getPath(const Common::SharedPtr<Clip> &clip, bool hasSlas
 	const Clip *it = clip.get();
 	for (; it->parent; it = it->parent)
 		path = (hasSlashes ? "/" : ".") + it->name + path;
-	const Common::String level = Common::String::format("_level%d", it->depth);
-	return !hasSlashes || it->depth ? level + path : path.empty() ? "/" : path;
+	const Common::String level = Common::String::format("_level%d", it->level);
+	return !hasSlashes || it->level ? level + path : path.empty() ? "/" : path;
 }
 
 int Player::findFrame(const Common::SharedPtr<Clip> &clip, const Common::String &name) const {
@@ -1423,16 +1429,15 @@ void Player::removeClip(const Common::SharedPtr<Clip> &clip) {
 }
 
 void Player::changeDepth(const Common::SharedPtr<Clip> &clip, int depth) {
-	if (!clip->parent)
-		warning("STUB: Flash::Player::changeDepth(): Levels keep their depth");
-	if (!clip->parent || depth < 0 || clip->depth == depth)
+	if (depth < 0 || clip->depth == depth)
 		return;
 
-	Common::Array<Common::SharedPtr<Clip> > &children = clip->parent->children;
+	Common::Array<Common::SharedPtr<Clip> > &children = clip->parent ? clip->parent->children : _levels;
 	const Common::SharedPtr<Clip> kept = clip;
-	const uint other = findChild(*clip->parent, depth);
-	if (other < children.size() && children[other]->depth == depth)
-		children[other]->depth = clip->depth;
+	for (auto &other : children)
+		if (other->depth == depth)
+			other->depth = clip->depth;
+
 	kept->depth = depth;
 	Common::sort(children.begin(), children.end(), isLower);
 	_changes++;

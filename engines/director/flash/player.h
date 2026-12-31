@@ -103,6 +103,7 @@ struct Clip {
 	int initFrame = 0;		// The ones before have run their first actions
 	bool isRootLocked = false;	// _root of its scripts is this clip
 	uint number = 0;	// Counts all clips
+	int level = 0;		// The number in the name of a level. It stays if the depth changes
 	ButtonState buttonState = kButtonIdle;
 	bool isRemoved = false;
 	bool isLeaving = false;		// Removed as soon as the last actions have run
@@ -291,7 +292,7 @@ private:
 
 	const Movie *_movie = nullptr, *_drawnMovie = nullptr;	// The second one has the bitmaps of the shapes which are drawn now
 	Common::SharedPtr<Clip> _main;
-	Common::Array<Common::SharedPtr<Clip> > _levels;	// Those above the main one, by their depth
+	Common::Array<Common::SharedPtr<Clip> > _levels;	// With the main one, by their depth
 	Common::Array<Load> _loads, _finishedLoads;	// The second ones still tell their loader
 	Common::HashMap<Common::String, Common::SharedPtr<Movie> > _movies;	// Scripts can keep functions of one which is not shown any more
 	bool _hasEditText = false;

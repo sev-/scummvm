@@ -402,7 +402,7 @@ bool getClipProperty(Script &script, const Common::SharedPtr<Clip> &clip, const 
 		const Clip *root = clip.get();
 		while (root->parent && root->url.empty())
 			root = root->parent;
-		value = root->parent || root->depth ? root->url : player._url;
+		value = root->url.empty() ? player._url : root->url;
 		break;
 	}
 
@@ -754,11 +754,20 @@ static Value clipAttachBitmap(Script &script, const Value &self, const Values &a
 }
 
 static Value clipSwapDepths(Script &script, const Value &self, const Values &args) {
-	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	Common::SharedPtr<Clip> clip = getSelf(script, self);
 	if (!clip || args.empty())
 		return Value();
 
-	const Common::SharedPtr<Clip> other = getOther(script, clip, args[0]);
+	Common::SharedPtr<Clip> other = getOther(script, clip, args[0]);
+
+	// Since Director 9 levels can move. The original looks for them by their name, and finds the one which has that depth now
+	if (!clip->parent)
+		clip = g_director->getVersion() < 900 ? Common::SharedPtr<Clip>() : script._player.findLevel(script._player.getPath(clip, false), true);
+	if (other && !other->parent && args[0].object)
+		other = script._player.findLevel(script._player.getPath(other, false), true);
+	if (!clip)
+		return Value();
+
 	if (other && other->parent == clip->parent)
 		script._player.changeDepth(clip, other->depth);
 	else if (!other && args[0].type == Value::kNumber)
