@@ -115,7 +115,8 @@ void W3DRendererTinyGL::startCamera(const W3DNode &camera, const Common::Rect &v
 	// Nothing may be drawn outside of the screen
 	tglScissor(visible.left, _height - visible.bottom, visible.width(), visible.height());
 
-	if (visible == Common::Rect(_contextWidth, _contextHeight))
+	// The camera can be larger than the picture, TinyGL only cuts triangles to the camera
+	if (visible == camera.rect && visible == Common::Rect(_contextWidth, _contextHeight))
 		tglDisable(TGL_SCISSOR_TEST);
 	else
 		tglEnable(TGL_SCISSOR_TEST);
