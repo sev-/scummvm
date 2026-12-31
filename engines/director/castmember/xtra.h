@@ -35,6 +35,8 @@ public:
 	~XtraWidget();
 	void createMask();
 	virtual void paint() {}	// Called before the picture or the mask is used
+	// Changes what is below in its own way instead of using the picture
+	virtual bool drawOver(Graphics::ManagedSurface &dst, const Common::Rect &rect) { return false; }
 
 	Graphics::ManagedSurface *_mask = nullptr;	// How much of each pixel is visible, 0 to 255
 	bool _usesInk = false;	// Drawn like a bitmap, with the ink, the blend and the colors of the sprite

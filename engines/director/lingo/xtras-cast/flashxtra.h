@@ -134,6 +134,9 @@ public:
 
 	Common::String _error;	// The symbol for getError()
 
+	// Changes what is there by the blend modes of the sprite
+	void drawOver(Channel *channel, Graphics::ManagedSurface &dst, const Common::Rect &rect);
+
 protected:
 	void fitToContent() override;
 	Graphics::Surface *getImage() override;
@@ -145,10 +148,9 @@ private:
 	void trackMovie(AssetXtra::FlashSpriteState &state, Channel *channel, const Common::Point &pos, bool isDown);
 	void openLinks(AssetXtra::FlashSpriteState &state, Channel *channel, bool isFrameEvent = false);
 	void moveMouse(AssetXtra::FlashSpriteState &state, Channel *channel);
-	Graphics::Surface *render(Flash::Player &player, const AssetXtra::ShapeView &view);
+	Graphics::Surface *render(Flash::Player &player, const AssetXtra::ShapeView &view, const uint32 *below = nullptr, bool *isMixed = nullptr);
 
 	Common::SharedPtr<Flash::Movie> _movie{new Flash::Movie()};
-	bool _isMixReported = false;
 	uint _step = 0;		// Counts the steps of the playhead
 	bool _isInStep = false;
 };

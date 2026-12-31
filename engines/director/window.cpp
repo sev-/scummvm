@@ -49,6 +49,7 @@
 #include "director/castmember/digitalvideo.h"
 #include "director/castmember/filmloop.h"
 #include "director/castmember/text.h"
+#include "director/castmember/xtra.h"
 #include "director/debugger/debugtools.h"
 #include "graphics/managed_surface.h"
 
@@ -1161,6 +1162,10 @@ void Window::inkBlitFrom(Channel *channel, Common::Rect destRect, Graphics::Mana
 		if (destRect.isEmpty() || !destRect.isValidRect())
 			return;
 	}
+
+	XtraWidget *xtraWidget = dynamic_cast<XtraWidget *>(channel->_widget);
+	if (xtraWidget && xtraWidget->drawOver(*blitTo, destRect))
+		return;
 
 	DirectorPlotData pd = channel->getPlotData();
 	pd.destRect = destRect;

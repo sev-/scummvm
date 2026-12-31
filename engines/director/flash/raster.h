@@ -188,6 +188,8 @@ public:
 
 	// The picture is ARGB. A transparent background gives it an alpha channel, without premultiplied colors
 	void draw(Graphics::Surface &picture, uint32 background);
+	// Onto these colors, one for each pixel of the picture
+	void drawOver(Graphics::Surface &picture, const uint32 *below);
 	// The picture inside of another one
 	void drawLayer(Bitmap &layer);
 	int getWidth() const { return _width / _scale; }
@@ -283,6 +285,8 @@ private:
 	uint _group = 0;			// 0 is the whole picture
 	Common::Array<Group> _groups = Common::Array<Group>(1);
 	uint32 _background = 0;		// Behind the picture, if it is opaque
+	const uint32 *_below = nullptr;	// The same for each pixel
+	uint32 getBackground(int x, int y) const { return _below ? _below[y * getWidth() + x] : _background; }
 
 	Edge _lineEdge = Edge(0, 0, 1);
 	int _thickness = 0;

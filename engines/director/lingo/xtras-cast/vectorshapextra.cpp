@@ -173,8 +173,9 @@ Flash::ColorTransform getColors(const ShapeView &view) {
 	return colors;
 }
 
-Graphics::MacWidget *createShapeWidget(Graphics::Surface *picture, const Common::Rect &bbox, bool isTransparent) {
-	XtraWidget *widget = new XtraWidget(bbox);
+Graphics::MacWidget *createShapeWidget(Graphics::Surface *picture, const Common::Rect &bbox, bool isTransparent, XtraWidget *widget) {
+	if (!widget)
+		widget = new XtraWidget(bbox);
 	widget->_isShape = true;
 	if (isTransparent)
 		widget->createMask();

@@ -1159,21 +1159,22 @@ void FlashCastMember::setSpriteProp(int spriteId, const Common::String &propName
 		g_lingo->lingoError("Property cannot be set: %s", propName.c_str());
 }
 
-Graphics::Surface *FlashCastMember::render(Flash::Player &player, const ShapeView &view) {
+Graphics::Surface *FlashCastMember::render(Flash::Player &player, const ShapeView &view, const uint32 *below, bool *isMixed) {
 	Graphics::Surface *picture = new Graphics::Surface();
 	picture->create(view.width, view.height, Graphics::PixelFormat::createFormatRGBA32());
 	Flash::Raster raster(view.width, view.height, view.points);
 	raster._isFlash8 = _movie->isFlash8();
 
 	player.draw(raster, ShapeTransform(view, _movie->_rect, view.points, 1), getColors(view));
+	if (isMixed)
+		*isMixed = raster.isMixedWithBackground();
+
 	// Texts which can be changed have no transparent colors
 	const bool isTransparent = view.isTransparent && !player.hasEditText();
-	if (isTransparent && !_isMixReported && raster.isMixedWithBackground()) {
-		_isMixReported = true;
-		warning("STUB: FlashCastMember::render(): Blend modes of the transparent member %d do not see the sprites below", _castId);
-	}
-
-	raster.draw(*picture, isTransparent ? 0 : _movie->_backgroundColor);
+	if (below)
+		raster.drawOver(*picture, below);
+	else
+		raster.draw(*picture, isTransparent ? 0 : _movie->_backgroundColor);
 
 	return picture;
 }
@@ -1188,6 +1189,61 @@ Graphics::Surface *FlashCastMember::getImage() {
 	return render(player, getView(nullptr, _initialRect.width(), _initialRect.height()));
 }
 
+// Blend modes see the sprites below, so it is drawn again each time they are
+class FlashMixWidget : public XtraWidget {
+public:
+	FlashMixWidget(FlashCastMember *member, Channel *channel, const Common::Rect &bbox) : XtraWidget(bbox), _member(member), _channel(channel) {}
+
+	bool drawOver(Graphics::ManagedSurface &dst, const Common::Rect &rect) override {
+		_member->drawOver(_channel, dst, rect);
+		return true;
+	}
+
+private:
+	FlashCastMember *_member;
+	Channel *_channel;
+};
+
+void FlashCastMember::drawOver(Channel *channel, Graphics::ManagedSurface &dst, const Common::Rect &rect) {
+	const Common::Rect bbox = channel->getBbox();
+	Common::Rect area(rect);
+	area.clip(dst.getBounds());
+	area.clip(bbox);
+	if (area.isEmpty())
+		return;
+
+	const byte *palette = g_director->getPalette();
+	Common::Array<uint32> below(bbox.width() * bbox.height());
+	for (int y = area.top; y < area.bottom; y++) {
+		for (int x = area.left; x < area.right; x++) {
+			const uint32 pixel = dst.getPixel(x, y);
+			byte r, g, b;
+			if (dst.format.isCLUT8()) {
+				r = palette[pixel * 3];
+				g = palette[pixel * 3 + 1];
+				b = palette[pixel * 3 + 2];
+			} else {
+				dst.format.colorToRGB(pixel, r, g, b);
+			}
+
+			below[(y - bbox.top) * bbox.width() + x - bbox.left] = 0xff000000 | r << 16 | g << 8 | b;
+		}
+	}
+
+	const ShapeView view = getView(channel, bbox.width(), bbox.height());
+	Graphics::Surface *picture = render(static_cast<FlashSpriteState &>(*getState(channel)).player, view, &below[0]);
+	for (int y = area.top; y < area.bottom; y++) {
+		for (int x = area.left; x < area.right; x++) {
+			byte r, g, b;
+			picture->format.colorToRGB(picture->getPixel(x - bbox.left, y - bbox.top), r, g, b);
+			dst.setPixel(x, y, g_director->_wm->findBestColor(r, g, b));
+		}
+	}
+
+	picture->free();
+	delete picture;
+}
+
 Graphics::MacWidget *FlashCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
 	if (!channel)
 		return nullptr;
@@ -1197,8 +1253,18 @@ Graphics::MacWidget *FlashCastMember::createWidget(Common::Rect &bbox, Channel *
 		return nullptr;
 
 	const ShapeView view = getView(channel, bbox.width(), bbox.height());
-	Graphics::Surface *picture = render(state.player, view);
-	return createShapeWidget(picture, bbox, view.isTransparent);
+	bool isMixed = false;
+	Graphics::Surface *picture = render(state.player, view, nullptr, &isMixed);
+	isMixed &= view.isTransparent && !state.player.hasEditText();
+
+	if (isMixed && channel->hasFilters()) {
+		static bool isReported = false;
+		if (!isReported)
+			warning("STUB: FlashCastMember::createWidget(): Blend modes of a transparent sprite with filters do not see the sprites below");
+		isReported = true;
+	}
+
+	return createShapeWidget(picture, bbox, view.isTransparent, isMixed ? new FlashMixWidget(this, channel, bbox) : nullptr);
 }
 
 } // End of namespace Director

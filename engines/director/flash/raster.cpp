@@ -843,7 +843,7 @@ void Raster::goToGroup(uint group, Common::Array<Level> &levels) const {
 
 // Adds the same paints for a part of a row to the sums of its pixels
 void Raster::addSpan(int left, int right, int y, Common::Array<uint32> &sums) {
-	bool isPlain = true, isGrouped = false;
+	bool isPlain = !_below, isGrouped = false;
 	Common::Array<Paint *> stack;	// Down to the first opaque one
 	for (uint i = 0; i < _active.size(); i++) {
 		Paint &paint = _paints[_active[i]];
@@ -868,7 +868,7 @@ void Raster::addSpan(int left, int right, int y, Common::Array<uint32> &sums) {
 		const int pixel = x / _scale, end = MIN((pixel + 1) * _scale, right);
 		if (!isKnown || !isPlain) {
 			if (isGrouped) {
-				const Level stage = { 0, _background };
+				const Level stage = { 0, getBackground(pixel, y) };
 				levels.clear();
 				levels.push_back(stage);
 
@@ -880,7 +880,7 @@ void Raster::addSpan(int left, int right, int y, Common::Array<uint32> &sums) {
 				goToGroup(0, levels);
 				color = levels.back().color;
 			} else {
-				color = _isFlash8 ? _background : 0;
+				color = _isFlash8 ? getBackground(pixel, y) : 0;
 				for (int i = (int)stack.size() - 1; i >= 0; i--)
 					color = mix(*stack[i], pixel, y, left / _scale, color);
 			}
@@ -951,6 +951,9 @@ void Raster::draw(Graphics::Surface &picture, uint32 background) {
 		for (int x = 0; x < width; x++) {
 			const uint32 *sum = &sums[x * 4];
 			uint32 color = (sum[0] / points) << 24 | (sum[1] / points) << 16 | (sum[2] / points) << 8 | sum[3] / points;
+			if (_below)
+				background = getBackground(x, y);
+
 			if (!isTransparent && _isFlash8) {
 				// Each point which is covered has the background in it already
 				const uint32 rest = points - sum[0] / 255;
@@ -974,6 +977,12 @@ void Raster::draw(Graphics::Surface &picture, uint32 background) {
 			picture.setPixel(x, y, picture.format.ARGBToColor(color >> 24, color >> 16 & 0xff, color >> 8 & 0xff, color & 0xff));
 		}
 	}
+}
+
+void Raster::drawOver(Graphics::Surface &picture, const uint32 *below) {
+	_below = below;
+	draw(picture, 0xff000000);
+	_below = nullptr;
 }
 
 bool Raster::isMixedWithBackground() const {

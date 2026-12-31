@@ -104,7 +104,7 @@ struct ShapeTransform : public Flash::Transform {
 Flash::ColorTransform getColors(const ShapeView &view);
 
 // Takes the picture
-Graphics::MacWidget *createShapeWidget(Graphics::Surface *picture, const Common::Rect &bbox, bool isTransparent);
+Graphics::MacWidget *createShapeWidget(Graphics::Surface *picture, const Common::Rect &bbox, bool isTransparent, XtraWidget *widget = nullptr);
 
 // Between the stage and the shape, which has these bounds
 Datum convertShapePoint(const ShapeView &view, const Common::Rect32 &bounds, const Common::Rect &bbox, const Datum &point, bool isToStage, int lostTwips = 0);
