@@ -313,6 +313,9 @@ public:
 	Common::Array<Common::Event> _injectedEvents;
 	uint32 _eventRound = 1;	// Counts the calls of processSysEvents() which have read all events
 
+	// Another program made with Director starts when this one has ended. False if it is something else.
+	bool openProgram(const Common::String &name);
+
 	// game-quirks.cpp
 	bool lingoOpenWrapper(const char *target, Common::Platform platform, const Common::String &whichApplication, const Common::String &whichDocument);
 	void gameQuirks(const char *target, Common::Platform platform);
@@ -418,7 +421,10 @@ private:
 	Graphics::Primitives *_primitives;
 	InverseTable _inverseTable;
 
+	void startNextProgram();
+
 	StartOptions _options;
+	Common::String _nextProgram;
 
 public:
 	const Common::Array<Window *> *getWindowList() { return &_windowList; }

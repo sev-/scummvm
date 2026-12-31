@@ -67,7 +67,7 @@ const char *DirectorEngine::getExtra() {
 }
 
 bool DirectorEngine::hasFeature(EngineFeature f) const {
-	return false;
+	return f == kSupportsQuitDialogOverride && !_nextProgram.empty();	// It starts without a question
 		//(f == kSupportsReturnToLauncher);
 }
 

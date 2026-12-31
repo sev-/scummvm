@@ -473,6 +473,12 @@ Common::Error DirectorEngine::run() {
 	bool loop = true;
 
 	while (loop) {
+		Movie *movie = _stage->getCurrentMovie();
+		if (!_nextProgram.empty() && movie && movie->getScore()->_playState != kPlayStopped) {
+			warning("STUB: DirectorEngine::run(): '%s' does not go on behind the program it has opened", movie->getMacName().c_str());
+			movie->getScore()->_playState = kPlayStopped;
+		}
+
 		if (_stage->getCurrentMovie()) {
 			processSysEvents();
 
@@ -547,7 +553,35 @@ Common::Error DirectorEngine::run() {
 		//_mainArchive->writeToFile(Common::String(""), getCurrentMovie());
 	}
 
+	if (!_nextProgram.empty() && !shouldQuit())
+		startNextProgram();
+
 	return Common::kNoError;
+}
+
+bool DirectorEngine::openProgram(const Common::String &name) {
+	if (getGameGID() == GID_TEST || getGameGID() == GID_TESTALL || debugChannelSet(-1, kDebugFewFramesOnly))
+		return false;
+
+	const Common::Path path = findMoviePath(name);
+	if (path.empty() || !openArchive(path))
+		return false;
+
+	_nextProgram = path.toString(_dirSeparator);
+	return true;
+}
+
+// The game starts again from the beginning, only with the other program
+void DirectorEngine::startNextProgram() {
+	ConfMan.set("start_program", _nextProgram, Common::ConfigManager::kSessionDomain);
+	ChainedGamesMan.clear();
+	ChainedGamesMan.push(ConfMan.getActiveDomainName());
+
+	Common::Event event;
+	event.type = Common::EVENT_RETURN_TO_LAUNCHER;
+	g_system->getEventManager()->pushEvent(event);
+	while (g_system->getEventManager()->pollEvent(event))
+		;
 }
 
 Common::CodePage DirectorEngine::getPlatformEncoding() {
@@ -574,6 +608,13 @@ Common::String DirectorEngine::getEXEName() const {
 
 void DirectorEngine::parseOptions() {
 	_options.startMovie.startFrame = -1;
+
+	// Started by another program of the game
+	if (ConfMan.hasKey("start_program", Common::ConfigManager::kSessionDomain)) {
+		_options.startMovie.startMovie = ConfMan.get("start_program", Common::ConfigManager::kSessionDomain);
+		ConfMan.getDomain(Common::ConfigManager::kSessionDomain)->erase("start_program");
+		return;
+	}
 
 	if (!ConfMan.hasKey("start_movie"))
 		return;
