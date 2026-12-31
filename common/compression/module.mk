@@ -1,6 +1,7 @@
 MODULE := common/compression
 
 MODULE_OBJS := \
+	any_archive.o \
 	clickteam.o \
 	dcl.o \
 	gentee_installer.o \
