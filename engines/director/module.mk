@@ -21,6 +21,7 @@ MODULE_OBJS = \
 	movie.o \
 	overview.o \
 	picture.o \
+	pixel-filter.o \
 	quad.o \
 	resource.o \
 	rte.o \

@@ -23,6 +23,7 @@
 #define DIRECTOR_LINGO_LINGO_FILTER_H
 
 #include "director/lingo/lingo-values.h"
+#include "director/pixel-filter.h"
 
 namespace Director {
 
@@ -39,18 +40,6 @@ enum FilterType {
 };
 
 struct FilterProp;
-
-// 32-bit pixels as ARGB, not premultiplied. The last line is the first one here: the
-// filters count from there, which decides the direction of angles and the like.
-struct FilterImage {
-	FilterImage(int width, int height) : w(width), h(height), pixels(width * height, 0) {}
-
-	uint32 &at(int x, int y) { return pixels[y * w + x]; }
-	uint32 at(int x, int y) const { return pixels[y * w + x]; }
-
-	int w, h;
-	Common::Array<uint32> pixels;
-};
 
 // newColorRatio(), the colors of the gradient filters, D11+
 class ColorRatioObject : public ValueObject<ColorRatioObject> {
@@ -80,7 +69,9 @@ public:
 	// Returns false after an error
 	bool setValue(const Common::String &propName, const Datum &value);
 
-	// Rectangles are left, top, right and bottom in the usual direction
+	// Pixels are not premultiplied. The last line is the first one here: the filters count
+	// from there, which decides the direction of angles and the like. Rectangles are left,
+	// top, right and bottom in the usual direction
 	void apply(FilterImage &image, const Common::Rect &rect) const;
 	// Where the filter draws, if there is a picture in the rectangle
 	Common::Rect growRect(const Common::Rect &rect) const;
@@ -97,15 +88,7 @@ private:
 	double getFloat(const char *propName) const { return get(propName).asFloat(); }
 	uint32 getColor(const char *propName) const;
 	void updateColorMatrix();
-	void getShift(int &x, int &y, int &fractionX, int &fractionY) const;
-	void getMargin(int &x, int &y) const;
-	Common::Array<uint32> getGradient() const;
-
-	void applyBlur(FilterImage &image, const Common::Rect &area) const;
-	void applyShadow(FilterImage &image, const Common::Rect &area) const;
-	void applyBevel(FilterImage &image, const Common::Rect &area) const;
-	void applyColorMatrix(FilterImage &image, const Common::Rect &area) const;
-	void applyConvolution(FilterImage &image, const Common::Rect &area) const;
+	PixelFilter getPixelFilter() const;
 	void applyDisplacement(FilterImage &image, const Common::Rect &area) const;
 
 	Common::Array<Datum> _values;	// Of the properties
