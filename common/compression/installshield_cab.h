@@ -48,8 +48,9 @@ class SeekableReadStream;
  * May return nullptr in case of a failure.
  * 
  * @param baseName The base filename, e.g. the "data" in "data1.cab"
+ * @param flattenTree Whether the files have only their names, without folders
  */
-Archive *makeInstallShieldArchive(const Common::Path &baseName);
+Archive *makeInstallShieldArchive(const Common::Path &baseName, bool flattenTree = true);
 
 /**
  * This factory method creates an Archive instance corresponding to the content
@@ -59,8 +60,9 @@ Archive *makeInstallShieldArchive(const Common::Path &baseName);
  * May return nullptr in case of a failure.
  *
  * @param baseName The base filename, e.g. the "data" in "data1.cab"
+ * @param flattenTree Whether the files have only their names, without folders
  */
-Archive *makeInstallShieldArchive(const Common::Path &baseName, Common::Archive &archive);
+Archive *makeInstallShieldArchive(const Common::Path &baseName, Common::Archive &archive, bool flattenTree = true);
 
 /**
  * This factory method creates an Archive instance corresponding to the content
@@ -69,8 +71,9 @@ Archive *makeInstallShieldArchive(const Common::Path &baseName, Common::Archive 
  * May return nullptr in case of a failure.
  * 
  * @param baseName The base filename, e.g. the "data" in "data1.cab"
+ * @param flattenTree Whether the files have only their names, without folders
  */
-Archive *makeInstallShieldArchive(const Common::FSNode &baseName);
+Archive *makeInstallShieldArchive(const Common::FSNode &baseName, bool flattenTree = true);
 
 /** @} */
 

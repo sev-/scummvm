@@ -120,7 +120,7 @@ public:
 
 class InstallShieldCabinet : public Archive {
 public:
-	InstallShieldCabinet();
+	InstallShieldCabinet(bool flattenTree);
 
 	bool open(const Path *baseName, Common::Archive *archive, const FSNode *node);
 	void close();
@@ -158,6 +158,7 @@ private:
 	};
 
 	int _version;
+	bool _flattenTree;
 	typedef HashMap<Path, FileEntry, Path::IgnoreCase_Hash, Path::IgnoreCase_EqualTo> FileMap;
 	FileMap _map;
 	Path _baseName;
@@ -166,12 +167,13 @@ private:
 
 	static bool readVolumeHeader(SeekableReadStream *volumeStream, VolumeHeader &inVolumeHeader);
 
+	Path readFileName(SeekableReadStream *file, uint32 fileTable, uint32 nameOffset, uint32 directory, const FileEntry &entry) const;
 	Path getHeaderName() const;
 	Path getVolumeName(uint volume) const;
 	SeekableReadStream *createReadStreamForMemberHelper(const Path &path) const;
 };
 
-InstallShieldCabinet::InstallShieldCabinet() : _version(0), _archive(nullptr) {
+InstallShieldCabinet::InstallShieldCabinet(bool flattenTree) : _version(0), _flattenTree(flattenTree), _archive(nullptr) {
 }
 
 bool InstallShieldCabinet::open(const Path *baseName, Common::Archive *archive, const FSNode *node) {
@@ -187,7 +189,7 @@ bool InstallShieldCabinet::open(const Path *baseName, Common::Archive *archive, 
 	}
 
 	String strippedName = _baseName.baseName();
-	if (strippedName.hasSuffix(".cab") || strippedName.hasSuffix(".hdr")) {
+	if (strippedName.hasSuffixIgnoreCase(".cab") || strippedName.hasSuffixIgnoreCase(".hdr")) {
 		strippedName.erase(strippedName.size() - 5, String::npos);
 		_baseName = _baseName.getParent().appendComponent(strippedName);
 	}
@@ -275,7 +277,8 @@ bool InstallShieldCabinet::open(const Path *baseName, Common::Archive *archive, 
 			entry.offset = file->readUint32LE();
 			file->skip(36);
 			uint32 nameOffset = file->readUint32LE();
-			/* uint32 directoryIndex = */ file->readUint16LE();
+			const uint32 directory = file->readUint16LE();
+
 			file->skip(12);
 			/* entry.linkPrev = */ file->readUint32LE();
 			/* entry.linkNext = */ file->readUint32LE();
@@ -287,8 +290,7 @@ bool InstallShieldCabinet::open(const Path *baseName, Common::Archive *archive, 
 				continue;
 
 			// Then let's get the string
-			file->seek(headerHeader.cabDescriptorOffset + fileTableOffset + nameOffset);
-			Path fileName(file->readString(), '\\');
+			const Path fileName = readFileName(file.get(), headerHeader.cabDescriptorOffset + fileTableOffset, nameOffset, directory, entry);
 
 			// Entries can appear in multiple volumes (sometimes erroneously).
 			// We keep the one with the lowest volume ID
@@ -306,7 +308,7 @@ bool InstallShieldCabinet::open(const Path *baseName, Common::Archive *archive, 
 		for (uint32 j = directoryCount; j < fileCount + directoryCount; j++) {
 			file->seek(headerHeader.cabDescriptorOffset + fileTableOffset + fileTableOffsets[j]);
 			uint32 nameOffset = file->readUint32LE();
-			/* uint32 directoryIndex = */ file->readUint32LE();
+			const uint32 directory = file->readUint32LE();
 
 			// First read in data needed by us to get at the file data
 			FileEntry entry;
@@ -340,8 +342,7 @@ bool InstallShieldCabinet::open(const Path *baseName, Common::Archive *archive, 
 			}
 
 			// Then let's get the string
-			file->seek(headerHeader.cabDescriptorOffset + fileTableOffset + nameOffset);
-			Path fileName(file->readString(), '\\');
+			const Path fileName = readFileName(file.get(), headerHeader.cabDescriptorOffset + fileTableOffset, nameOffset, directory, entry);
 
 			if (entry.volume == 0) {
 				warning("Couldn't find the volume for file %s", fileName.toString('\\').c_str());
@@ -359,6 +360,25 @@ bool InstallShieldCabinet::open(const Path *baseName, Common::Archive *archive, 
 	}
 
 	return true;
+}
+
+Path InstallShieldCabinet::readFileName(SeekableReadStream *file, uint32 fileTable, uint32 nameOffset, uint32 directory, const FileEntry &entry) const {
+	file->seek(fileTable + nameOffset);
+	const Path name(file->readString(), '\\');
+	if (_flattenTree)
+		return name;
+
+	// The table begins with the places of the names of all directories
+	file->seek(fileTable + directory * 4);
+	const uint32 directoryOffset = file->readUint32LE();
+	file->seek(fileTable + directoryOffset);
+	const Path path = Path(file->readString(), '\\').join(name);
+
+	// Different languages or systems can have files with the same path
+	Path uniquePath = path;
+	for (int i = 2; _map.contains(uniquePath) && (_map[uniquePath].offset != entry.offset || _map[uniquePath].compressedSize != entry.compressedSize); i++)
+		uniquePath = path.append(String::format("-%d", i));
+	return uniquePath;
 }
 
 void InstallShieldCabinet::close() {
@@ -388,6 +408,8 @@ SeekableReadStream *InstallShieldCabinet::createReadStreamForMember(const Path &
 		return nullptr;
 
 	SeekableReadStream *stream = createReadStreamForMemberHelper(path);
+	if (!stream)
+		return nullptr;
 
 	const FileEntry &entry = _map[path];
 	if (entry.flags & kObfuscated)
@@ -550,12 +572,12 @@ Path InstallShieldCabinet::getVolumeName(uint volume) const {
 
 } // End of anonymous namespace
 
-Archive *makeInstallShieldArchive(const Path &baseName) {
-	return makeInstallShieldArchive(baseName, SearchMan);
+Archive *makeInstallShieldArchive(const Path &baseName, bool flattenTree) {
+	return makeInstallShieldArchive(baseName, SearchMan, flattenTree);
 }
 
-Archive *makeInstallShieldArchive(const Common::Path &baseName, Common::Archive &archive) {
-	InstallShieldCabinet *cab = new InstallShieldCabinet();
+Archive *makeInstallShieldArchive(const Common::Path &baseName, Common::Archive &archive, bool flattenTree) {
+	InstallShieldCabinet *cab = new InstallShieldCabinet(flattenTree);
 	if (!cab->open(&baseName, &archive, nullptr)) {
 		delete cab;
 		return nullptr;
@@ -564,8 +586,8 @@ Archive *makeInstallShieldArchive(const Common::Path &baseName, Common::Archive 
 	return cab;
 }
 
-Archive *makeInstallShieldArchive(const FSNode &baseName) {
-	InstallShieldCabinet *cab = new InstallShieldCabinet();
+Archive *makeInstallShieldArchive(const FSNode &baseName, bool flattenTree) {
+	InstallShieldCabinet *cab = new InstallShieldCabinet(flattenTree);
 	if (!cab->open(nullptr, nullptr, &baseName)) {
 		delete cab;
 		return nullptr;
