@@ -91,7 +91,7 @@ Sprite methods, also as method(sprite n, ...)
 - print([target, bounds]), printAsBitmap([target, bounds]) (since D8, stubs)
 - Since D9: newObject(class, ...), setCallback(object, function, #handler, script): the handler is called instead of the
   function, with VOID instead of the object for functions of all of them. Without the handler nothing is called
-- Since D9, stubs: loadLayer(level, url), clearLayer(level), settingsPanel([tab])
+- Since D9: loadLayer(url, level), clearLayer(level). settingsPanel([tab]) is a stub
 - Since D9 all functions of the main timeline. Objects of ActionScript are values of Lingo, see flashobject.h
 
 Events which the movie sends to the scripts of the sprite
@@ -407,11 +407,27 @@ void m_flashSetCallback(int nargs) {
 }
 
 void m_flashLoadLayer(int nargs) {
-	reportMissing(nargs, "flashLoadLayer", "There are no layers without a player");
+	SpriteCall call(nargs);
+	Flash::Player *player = call.member ? &call.member->update(call.channel).player : nullptr;
+	const int level = call.args[2].asInt();
+	if (player && player->hasStarted() && level > 0) {	// The movie of the member keeps its level
+		player->addLevel(level);
+		player->startLoading(Common::SharedPtr<Flash::Clip>(), level, call.args[1].asString());
+	}
+
+	g_lingo->pushVoid();
 }
 
 void m_flashClearLayer(int nargs) {
-	reportMissing(nargs, "flashClearLayer", "There are no layers without a player");
+	SpriteCall call(nargs);
+	if (call.member && call.member->update(call.channel).player.hasStarted()) {
+		Flash::Player &player = call.member->update(call.channel).player;
+		const Common::SharedPtr<Flash::Clip> level = player.findLevel(Common::String::format("_level%d", call.args[1].asInt()), true);
+		if (level && level != player.getMain())
+			player.removeLevel(level);
+	}
+
+	g_lingo->pushVoid();
 }
 
 } // End of namespace AssetXtra
