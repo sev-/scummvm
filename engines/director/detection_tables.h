@@ -827,6 +827,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "antsafire",			"Ants Afire!" },
 	{ "aolstarwars",		"Star Wars: Episode III: Game, Videos & More!" },
 	{ "arad",				"Animaniacs River Adventure" },
+	{ "arteroids",			"Arteroids" },
 	{ "astroblast",			"AstroBlast" },
 	{ "belcher",			"The Belcher" },
 	{ "bigsound",			"BigSound VW Player" },
@@ -834,9 +835,11 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "bingobuds",			"Bingo Buddies" },
 	{ "bob",				"Bob" },
 	{ "broadwayyb",			"The 2000-2001 Broadway Series Interactive Yearbook" },
+	{ "burninrubber",		"Burnin' Rubber" },
 	{ "catseyeview",		"Cat's Eye View" },
 	{ "childishgambino",	"Capturing Donald Glover's Motion" },
 	{ "chuckaduck",			"Chuck-A-Duck" },
+	{ "clubmarian",			"Club Marian" },
 	{ "colormind",			"ColorMind" },
 	{ "courtneyfilter",		"The Courtney Filter" },
 	{ "crybaby",			"Crying, Screaming Baby" },
@@ -848,6 +851,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "emigre",				"Emigre Signs of Type: Big Cheese" },
 	{ "flingshot",			"The Rugrats Movie: Baby Food Flingshot" },
 	{ "fortuneteller",		"The Fortune Teller" },
+	{ "gokartgonitro",		"GoKartGo! Nitro!" },
 	{ "headhunter",			"HeadHunter" },
 	{ "hoogspelafrekening",	"De Hoog Spel Afrekening" },
 	{ "hurlman",			"Hurlman" },
@@ -876,15 +880,19 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "nykshuffle",			"NYK Shuffle" },
 	{ "nyyankeesyb",		"New York Yankees Interactive Yearbook" },
 	{ "pfarrypuzzle",		"Paul Farry Puzzle" },
+	{ "pokerommew",			"PokéROM: Mew" },
 	{ "popapenguin",		"Pop-a-Penguin" },
 	{ "prangers1",			"PowerRangers Part 1" },
 	{ "prangers2",			"PowerRangers Part 2" },
 	{ "psych",				"Psych: An Interactive Stress Buster!" },
+	{ "raccoonus",			"Thevius Raccoonus" },
 	{ "revdemo",			"Macromedia Director 4.0 Revolution" },  // from CD-ROM Now issue #7 '94
+	{ "ronnieresort",		"Ronnie Resort" },
 	{ "rooked",				"Rooked" },
 	{ "saspurs2001",		"San Antonio Spurs 2001 Broadcast Screensaver" }, // Not a screensaver
 	{ "saspurs2005",		"San Antonio Spurs Internet Hot-links" }, // Not a screensaver
 	{ "scanmon",			"ScanMon" },
+	{ "secretsquirrel",		"The Secret Squirrel Decoder" },
 	{ "seinfeldondvd",		"Seinfeld on DVD" },
 	{ "sensei",				"Sensei" },
 	{ "simpsontrivia",		"The Simpsons Trivia" },
@@ -903,6 +911,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "wmyt",				"What Makes You Tick?" },
 	{ "wonkatrivia",		"Wonka Trivia" },
 	{ "wriggle",			"Wriggle" },
+	{ "yahtzeeamanda",		"Amanda's Yahtzee" },
 
 	// Music videos and enhanced music CDs
 	{ "avrilletgo",			"Avril Lavigne: Let Go" },
@@ -5970,6 +5979,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("robroylotm", "", "Rob Roy",		"rt:0a660f711127b1248af44a6f4119b78e",  483126, 404),
 	WINGAME1("robroylotm", "", "ROBROY.EXE",	"t:6bf95a48f366bdf8af3a198c7b723c77", 29786023, 404),
 
+	WINDEMO1t("ronnieresort", "v1.2 Demo", "RONNIE.EXE", "44e1761160d53cfde4338d7866b162c0", 1698425, 404),
+
 	// Found on MacEasy issue 15
 	MACGAME1("rooked", "v1.1P", "ROOKED v1.1P", "r:58b4e23f8260c100f84232e7b62b74f8", 504455, 404),
 
@@ -6615,6 +6626,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Windows version requires installation, INSTALL.Z, InstallShield v3
 	MACGAME1("y2lgeography", "", "MSWorldGeography", "c5ca29779414b218e7cb8007e6a2c5ed", 550644, 404),
 	WINGAME1("y2lgeography", "", "MS_GEO.EXE", "97bed0dfebc8d7e1fd4547578fe07c3f", 710977, 404),
+
+	WINGAME1t("yahtzeeamanda", "", "AYAHTZEE.EXE", "9adb4e3a6ba14b8b81b83f65308d8e19", 1168841, 404),
 
 	MACGAME1_l("ybr2", "",	   "xn-- YBR2 -",   "r:b797956eb3a4dabcc15bfadf6fc66591", 503897, Common::JA_JPN, 404),
 	WINGAME1_l("ybr2", "",	   "YBR2/YBR2.EXE", "t:6a2cea5a937c41a1076d88759e266926", 860579, Common::JA_JPN, 404),
@@ -8195,6 +8208,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1t("printartist4", "Demo, Windows 95", "PA11W95A.EXE", "10fd2ee7da83e6d0a703aca0533e5ee9", 1400347, 500),
 
 	MACGAME1("qt20anniversary", "", "QuickTime Showcase", "0311ac1abcced42ea1487f584cc98d6b", 719033, 501),
+
+	WINGAME1t("secretsquirrel", "", "DECODER.EXE", "ac309b5f919c37a7d47c92678fa5d588", 1711547, 500),
 
 	WINGAME1t("techlab1", "", "TECHLAB1.EXE", "4d8336f85f14003faa237f7c05922e3b", 932311, 501),
 	MACGAME1("techlab1", "12 MB", "xn--TechLab 01  12Mb-wn6i", "231d3041df162be4a0ddd36a74eb03b6", 719033, 501),
@@ -9866,6 +9881,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO2("planetstrass", "Demo", "Planet.exe", "t:a053c117847a545ef72aecb425fed9e7", 15434606,
 									 "strass.jpg", "d:d76c7387399626e7a3daef54cbcd6451",	39135, 702),
 
+	WINGAME1t("pokerommew", "", "MewSampler.exe", "e6f5d3db7243e3886aa51f495a27322e", 1816410, 702),
+	MACGAME1("pokerommew", "", "Mew Sampler", "0944b962ebb00f4b5d5149d220f8449b", 113486, 702),
+
 	MACGAME1_l("polis2", "", "POLIS 2/POLIS 2", "r:fa52f0136cde568a46249ce74f01a324", 110474, Common::SV_SWE, 700),
 	WINGAME1_l("polis2", "", "Media/Polis 2.exe", "t:0ca1211f8c76a8b4b09266762edc8fc9", 2678147, Common::SV_SWE, 700),
 	MACGAME1_l("polis2", "", "Kripos 2", "fa52f0136cde568a46249ce74f01a324", 111690, Common::NB_NOR, 700),
@@ -10937,6 +10955,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("pixeline9", "OS X", "Pixeline - Mac OS X", 		 "4a522e1da5d5b8570e3ab625945b19cf", 234733, Common::DA_DNK, 900),
 	WINGAME1_l("pixeline9", "", "Pixeline 9 DK.exe",			 "c612aa43e7ef55aa4fd2e1085fb1ef7a", 2816536, Common::DA_DNK, 900),
 
+	WINGAME1t("raccoonus", "", "Thevius Raccoonus.exe", "ad0b8bdc988293c9bcfdd712c90a57f9", 10160258, 900),
+
 	// Published by EMME, only in Germany?
 	// TRAC report #16387
 	WINGAME1_l("rainbowfishjr2", "", "regenbogenfisch jr 2.exe", "t:d2a055700b5410886197c4c72d9edf1f", 2188712, Common::DE_DEU, 900),
@@ -11020,6 +11040,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Game description is based on desktop shortcut after installation
 	WINGAME2("aolstarwars", "", "STARWARS.EXE", 		"bcf64185ce848b7b70858d62945f48a8", 25472412,
 								"VID/TEASER_LARGE.WMV", "11b13d01a656d34a19d01247747478a4", 16763648, 1010),
+
+	WINGAME1t("arteroids", "v3.12", "arteroids312.exe", "d8c921407fed2f749028be8128382c6a", 11214603, 1010),
 
 	// Windows and Mac Classic versions are D8.5
 	// External movies in the 'ME' folder are aliased to ':Cassic OS:ME' (sic)
@@ -11235,6 +11257,12 @@ static const DirectorGameDescription gameDescriptions[] = {
 // Adobe Director v11
 //
 //////////////////////////////////////////////////
+
+	WINGAME1t("burninrubber", "", "BurninRubber.exe", "3d785cc996d6b139af0dc457f19d8010", 12017454, 1150),
+
+	SHKGAME1("clubmarian", "", "ClubMarian.DCR", "a253237f014644682e24a9ae3c5f52a3", 2911609, 1200),
+
+	WINGAME1t("gokartgonitro", "", "GoKartGoNitro.exe", "193643ad3383286531dc5e412d946478", 12239251, 1150),
 
 	// simplified version of I Spy Mystery, packaged with Wendy's Kid's Meal
 	// Full game is Director 10
