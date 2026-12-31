@@ -36,6 +36,7 @@ namespace Director {
 namespace Flash {
 
 struct Clip;
+struct ColorTransform;
 struct Object;
 class Player;
 class Script;
@@ -108,7 +109,9 @@ struct Object {
 		kSound,
 		kTextFormat,
 		kShared,
-		kXML
+		kXML,
+		kColorTransform,	// These are of Flash 8
+		kTransform
 	};
 
 	Object(Kind kind_ = kPlain) : kind(kind_) {}
@@ -148,7 +151,7 @@ struct ClipObject : public Object {
 	Common::SharedPtr<Clip> clip;
 };
 
-// The target of a color or sound, the movie if there is none
+// The target of a color, transform or sound, the movie if there is none
 struct TargetObject : public Object {
 	TargetObject(Kind kind_) : Object(kind_) {}
 	Common::SharedPtr<Clip> clip;
@@ -381,7 +384,17 @@ Common::String getXMLText(Script &script, Object &object);
 Common::String escapeText(const Common::String &text);		// For addresses
 Common::String unescapeText(const Common::String &text);
 void addBroadcaster(Script &script, Object *object);	// It can have listeners
-FunctionObject *addClass(Script &script, const char *name, Native constructor, const NativeMethod *methods, const NativeMethod *statics = nullptr);
+FunctionObject *addClass(Script &script, const char *name, Native constructor, const NativeMethod *methods, const NativeMethod *statics = nullptr, Object *package = nullptr);	// The global object without a package
+void addAccessor(Script &script, Object *object, const char *name, Native getter, Native setter = nullptr);
+
+// The package flash of version 8
+void addGeometry(Script &script, Object *package);
+Value createFlash(Script &script, const char *package, const char *name, const Values &args);	// An object of such a class
+Value createRectangle(Script &script, double x, double y, double width, double height);
+Value createTransform(Script &script, const Common::SharedPtr<Clip> &clip);
+void copyTransform(Script &script, Clip &clip, const Value &source);
+bool readMatrix(Script &script, const Value &value, Common::SWFMatrix &matrix);		// These are false if it is something else
+bool readColors(Script &script, const Value &value, ColorTransform &colors);
 
 } // End of namespace Flash
 

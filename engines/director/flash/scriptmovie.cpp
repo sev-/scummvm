@@ -49,6 +49,11 @@ static int findClipProperty(const Script &script, const Common::String &name) {
 	return -1;
 }
 
+// Newer players have more classes and members, but only movies of their version see them
+static bool isFlash8(const Script &script) {
+	return g_director->getVersion() >= 1100 && script._version >= 8;
+}
+
 static double toPixels(double twips) {
 	return twips / kTwips;
 }
@@ -1407,6 +1412,36 @@ static Value clipStopSounds(Script &script, const Value &self, const Values &arg
 	return Value();
 }
 
+// What changes the picture of a sprite, Flash 8+
+
+static Value clipGetTransform(Script &script, const Value &self, const Values &args) {
+	const Common::SharedPtr<Clip> clip = getSelf(script, self);
+	return clip ? createTransform(script, clip) : Value();
+}
+
+static Value clipSetTransform(Script &script, const Value &self, const Values &args) {
+	if (const Common::SharedPtr<Clip> clip = getSelf(script, self))
+		copyTransform(script, *clip, args.get(0));
+	return Value();
+}
+
+static void addFlash8(Script &script) {
+	Object *flash = script.createObject();
+	script._global->set("flash", Value(flash));
+	static const struct {
+		const char *name;
+		void (*add)(Script &script, Object *package);
+	} packages[] = { { "geom", addGeometry } };
+	for (auto &it : packages) {
+		Object *package = script.createObject();
+		it.add(script, package);
+		flash->set(it.name, Value(package), 0);
+	}
+
+	Object *clip = script.getPrototype("MovieClip");
+	addAccessor(script, clip, "transform", clipGetTransform, clipSetTransform);
+}
+
 static void objectProperty(Script &script, Object *object, const char *name, Native getter) {
 	Property &property = object->make(name, false);
 	property.getter = script.createFunction(getter);
@@ -1603,6 +1638,8 @@ void addMovieClasses(Script &script) {
 	static const char *const loaderNames[] = { "MovieClipLoader", "NetConnection", "NetStream", "LocalConnection", "XMLSocket", "ContextMenu", "ContextMenuItem", "PrintJob", "Camera", "Microphone" };
 	for (const char *name : loaderNames)
 		addClass(script, name, makeNothing, loaderMethods, loaderMethods);
+	if (isFlash8(script))
+		addFlash8(script);
 }
 
 } // End of namespace Flash

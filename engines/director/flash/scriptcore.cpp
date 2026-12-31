@@ -33,7 +33,7 @@ namespace Flash {
 
 // The classes which have nothing to do with the picture
 
-FunctionObject *addClass(Script &script, const char *name, Native constructor, const NativeMethod *methods, const NativeMethod *statics) {
+FunctionObject *addClass(Script &script, const char *name, Native constructor, const NativeMethod *methods, const NativeMethod *statics, Object *package) {
 	FunctionObject *function = script.createFunction(constructor);
 	Object *prototype = script.add(new Object());
 	prototype->prototype = script.getPrototype("Object");
@@ -44,8 +44,15 @@ FunctionObject *addClass(Script &script, const char *name, Native constructor, c
 		prototype->set(methods->name, Value(script.createFunction(methods->native)));
 	for (; statics && statics->name; statics++)
 		function->set(statics->name, Value(script.createFunction(statics->native)));
-	script._global->set(name, Value(function));
+	(package ? package : script._global)->set(name, Value(function));
+
 	return function;
+}
+
+void addAccessor(Script &script, Object *object, const char *name, Native getter, Native setter) {
+	Property &property = object->make(name, false);
+	property.getter = script.createFunction(getter);
+	property.setter = setter ? script.createFunction(setter) : nullptr;
 }
 
 // Object

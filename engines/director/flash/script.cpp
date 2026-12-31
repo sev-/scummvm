@@ -1025,7 +1025,10 @@ Value Script::construct(const Value &function, const Values &args) {
 		object->set("constructor", function);
 	const Value result = call(function, Value(object), args, prototype);
 
-	// The ones of the player make their own kinds of objects
+	// The ones of the player make their own kinds of objects, or none
+	if (constructor.native && result.type == Value::kNull)
+		return Value();
+
 	if (constructor.native && result.type == Value::kObject) {
 		if (!result.object->prototype)
 			result.object->prototype = prototype;

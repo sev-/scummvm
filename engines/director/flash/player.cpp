@@ -1179,6 +1179,15 @@ Transform Player::getGlobalTransform(const Clip &clip) const {
 	return transform;
 }
 
+Transform Player::getPixelTransform(const Clip &clip) const {
+	Transform transform = getGlobalTransform(clip);
+	transform.concat(_toPixels);
+	// Places are known by quarters
+	transform.dx = Transform::roundTo(transform.dx / kTwips, 4);
+	transform.dy = Transform::roundTo(transform.dy / kTwips, 4);
+	return transform;
+}
+
 struct Bounds {
 	void add(const Common::Rect32 &area, const Transform &transform) {
 		const Common::Point32 corners[] = { Common::Point32(area.left, area.top), Common::Point32(area.right, area.top), Common::Point32(area.left, area.bottom), Common::Point32(area.right, area.bottom) };

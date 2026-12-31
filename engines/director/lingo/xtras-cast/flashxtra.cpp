@@ -545,6 +545,8 @@ FlashSpriteState &FlashCastMember::update(Channel *channel) {
 	const bool isFixed = mode.equalsIgnoreCase("fixed"), isLockStep = mode.equalsIgnoreCase("lockStep"), isLooping = getChannelProp(channel, "loop").asInt() != 0;
 	const uint32 delay = MAX<uint32>(isFixed ? 1000 / MAX(fixedRate, 1) : (uint32)(1000 / MAX(_movie->_frameRate, 0.01)), 1);
 	player._areActionsEnabled = getChannelProp(channel, "actionsEnabled").asInt() != 0;
+	if (channel && !channel->getBbox().isEmpty())
+		player._toPixels = ShapeTransform(getView(channel, channel->getBbox().width(), channel->getBbox().height()), _movie->_rect, Flash::kTwips, 1);
 
 	if (count && (!player.hasStarted() || (state.isRewound && state.rewindStep != _step))) {
 		if (player.hasStarted()) {

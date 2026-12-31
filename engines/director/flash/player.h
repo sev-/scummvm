@@ -176,6 +176,7 @@ public:
 	void removeClip(const Common::SharedPtr<Clip> &clip);	// Only which scripts have made
 	void changeDepth(const Common::SharedPtr<Clip> &clip, int depth);
 	Transform getGlobalTransform(const Clip &clip) const;	// To the space of the movie
+	Transform getPixelTransform(const Clip &clip) const;	// To the pixels of the picture
 	Common::Rect32 getClipBounds(const Clip &clip, const Transform &transform) const;	// The transform includes its matrix
 	bool isClipAt(const Common::SharedPtr<Clip> &clip, const Common::Point32 &place);	// In the space of the movie
 	void bindText(const Common::SharedPtr<Clip> &clip, bool isNew = true);	// To its variable
@@ -205,6 +206,7 @@ public:
 	bool _isMuted = false;		// No new ones begin
 	bool _areActionsEnabled = true;
 	uint _changes = 0;		// Counts the changes of the picture
+	Transform _toPixels;	// Where the picture is seen, for scripts. In twips
 	int _keyCode = 0, _keyAscii = 0;
 	Common::String _url;		// Of the movie
 	bool _isMouseShown = true;	// shortcut: only known to scripts, the pointer belongs to Lingo

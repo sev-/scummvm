@@ -69,6 +69,7 @@ MODULE_OBJS = \
 	flash/raster.o \
 	flash/script.o \
 	flash/scriptcore.o \
+	flash/scriptgeom.o \
 	flash/scriptmovie.o \
 	flash/scriptshared.o \
 	flash/scriptxml.o \
