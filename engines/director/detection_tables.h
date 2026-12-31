@@ -1515,6 +1515,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "hypercardlessons",	"HyperCard Lessons" },
 	{ "hypermaterial",		"Hyper Material" },
 	{ "imgimpact",			"Images with Impact!" },
+	{ "infostation",		"情報ステーション Customer Direct Access Machine" },
 	{ "inposition",			"INposition" },
 	{ "intelligentnote",	"インテリジェントノート" },
 	{ "inuchancd",			"いぬちゃんのうたＣＤデモ" }, // Inuchan's Song CD Demo - promoting the CD single released by "Doubutsu Band Meets Reiko Chiba"
@@ -1743,6 +1744,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "cmc",				"Creative Multimedia Catalog" },
 	{ "compuserve",			"CompuServe Demo" },
 	{ "coreltour",			"Corel Product Tour" },
+	{ "cowlesepps",			"Cowles Comprehensive Estate Planning System" },
 	{ "daedalusguide",		"The Official Guide to The Daedalus Encounter" },  // Companion Disc
 	{ "davidsonpp",			"Davidson Product Previews" },
 	{ "davidsonps",			"Davidson Product Sampler" },
@@ -1754,6 +1756,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "edmark",				"Edmark Demo" },
 	{ "emme",				"E.M.M.E. Interactive: The Keys to Knowledge" },
 	{ "eureka",				"Eureka Multimedia Promo" },
+	{ "eyeinthesky",		"Joint STARS: Eye in the Sky" },
 	{ "fppuddlebooks",		"Fisher-Price Read & Play: Puddle Books Demos" },
 	{ "fpready",			"Fisher-Price Ready for School Demo" },		// General preview for Ready for School series. Does not correspond to a specific game.
 	{ "grolier",			"Grolier Products" },
@@ -1761,6 +1764,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "headbone",			"Headbone CD-ROM Sampler" },
 	{ "hoffman",			"H+a Collection" },
 	{ "housejam",			"HouseJam - An excerpt from Meet MediaBand" },
+	{ "hptoolkit",			"HP CD-ROM Toolkit: HP LaserJet Small Office Solutions" },
 	{ "ilearn",				"I-Learn" },
 	{ "imagineers",			"The Imagineers" },
 	{ "imaginopolis",		"Microsoft Imaginopolis" },
@@ -1781,8 +1785,10 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "origin",				"Origin Systems Product Catalog" },
 	{ "playskool",			"Playskool Software Experience CD-ROM Sampler" },
 	{ "poohlearn",			"Disney Learning Winnie the Pooh Demos" },
+	{ "prishells",			"PRI Property Shells" },
 	{ "qt20anniversary",	"QuickTime Showcase for the Twentieth Anniversary Macintosh" },
 	{ "rh",					"Rescue Heroes Demo" },
+	{ "seagatedemo",		"Seagate Software Demo" },
 	{ "sfk",				"Science for Kids Product Demos" },
 	{ "sonywalkman",		"Sony Walkman PRD-155SB / PRD-150" },
 	{ "techiescom",			"techies.com Business Card" },
@@ -1795,6 +1801,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "tivolasummer2000",	"Tivola Demo - Sommer 2000" },
 	{ "tivolafall2004",		"Tivola Demo - Herbst 2004" },
 	{ "tlc",				"The Learning Company Sampler" },
+	{ "tysonrecruit",		"Tyson Foods Recruitment CD-ROM" },
 	{ "ubt",				"Under the Big Top" },
 	{ "vygrpresents",		"Voyager Presents" },
 	{ "wti",				"Workstation Technologies Inc: The Digital Video Company" },
@@ -4934,6 +4941,12 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("incoming", "Preview 2", "iNCOMING",			 "r:01be45e7241194dad07938e7059b88e3", 483467, 404),
 	WINGAME2("incoming", "Preview 2", "INCOMING.EXE",		 "t:66bfffe0023556b08bd71a42dc7ce9c7", 743518,
 									  "BDMASP/BDMASP.DIR",	 "t:99c30ed43c06f8df9df22f458eabee91", 1234328, 404),
+
+	WINDEMO2t_l("infostation", "Demo", "INFOSTN/DEMO.EXE", "9bf2342cc0a807b305a77ad7075170a3", 696795,
+							   "INFOSTN/SAMPLE/A.DIR", "f00a909ba9f10e2f0738ead37520a7a6", 43208, Common::JA_JPN, 404),
+
+	WINDEMO2t_l("infostation", "Demo", "DEMO.EXE", "9bf2342cc0a807b305a77ad7075170a3", 696795,
+							   "SAMPLE/A.DIR", "f00a909ba9f10e2f0738ead37520a7a6", 43208, Common::JA_JPN, 404),
 
 	MACGAME1("insidemacgames", "Volume 1", "IMG CD-ROM", "r:2e2becf3549673a8107c0d2028a08fc1", 353531, 400),
 
@@ -8669,6 +8682,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2("concentration", "ECD", "win95.exe",   "t:7cab96499b68087e682426dc50db1f89", 1703271,
 									 "stub32.dxr",  "f:c835559b5556665bc755350ec9bd8244",   47639, 650),
 
+	WINGAME1t("cowlesepps", "v8.0", "WELCOME.EXE", "3b78c2c20b2fddc8255befeefc9d7523", 10688379, 650),
+
 	WINGAME1t_l("creativenursery", "", "Nursery.exe", "62db2ff1a11e43aeab99efd97620c398", 1798660, Common::ZH_CHN, 602),
 
 	// Improved version of "Croisades. Conspiration au Royaume d'Orient", aka "Crusader: A Conspiracy in the Kingdom of Jerusalem"
@@ -8743,6 +8758,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Mini-game from Microshaft Winblows that can also be launched separately
 	MACGAME1("exploder", "", "Winblows Exploder", "r:089658f6d7d68f07eece8a68e5fdc35e",  115391, 600),
 	WINGAME1("exploder", "", "EXPLODER.EXE",	  "t:ae488c615d7ecb621c96c59b98eccf9b", 4712625, 600),
+
+	MACGAME1("eyeinthesky", "", "EyeSky", "ce02690e392507ade64d6a604f4564c7", 1032378, 602),
+	WINGAME1t("eyeinthesky", "", "EyeSky.exe", "251cea87ac99bfc7e8aeabac1d98ec0f", 2770993, 650),
 
 	WINGAME2f("finklemania", "CD 1", "MANIA.EXE",	  "t:870ffc676c55b1fb7b1b489ce6d17f3e", 1708689,
 			"MAIN.DXR", "f:f16e0cf9386e52d8bd961ddf12c56a69", 7034800, 600, GF_TRUECOLOR),
@@ -8933,6 +8951,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 								   "kogge.dxr",	  "f:282fb842090dfb84b3c99d192e1cdd22", 3739060, Common::DE_DEU, 600),
 
 	WINGAME1t_l("historia", "", "HISTORIA.EXE", "1c213a176ea0441a145ebf6f1f5b9f66", 1508366, Common::SV_SWE, 600),
+
+	WINGAME2t("hptoolkit", "", "start.exe", "2d1c5600183c6e935d12273f3176ccc6", 1514099,
+							   "toolkit.dir", "9a05f3982994142333c85565c06739ab", 11914006, 650),
 
 	WINGAME2t("im7s7s", "", "start.exe", "be7baec9613a6e07c6acdaad2c12a90f", 2931014,
 							"more/seventh.dxr", "8f809a4856310c3fc44ac73be59ee365", 45067836, 650),
@@ -9350,6 +9371,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("poporon", "", " PoPoRon", "68a0694e294e201c167feff1953eb8ce", 118587, Common::JA_JPN, 601),
 	WINGAME1t_l("poporon", "", "POPORON.EXE", "37c0c99d35e762a2f44ef93732bc9337", 1799789, Common::JA_JPN, 601),
 
+	WINGAME1t("prishells", "", "CLICK HERE.exe", "167e96714f674a3da35c4d785c983b0a", 1718587, 650),
+
 	// From Russian "Pyatachok Anthology" DVD, games are Eng/Rus
 	WINGAME1t("pyatachok2", "", "Pig2.exe", "60d9a1a113aff3c5481afdc445e00ac0", 1704003, 602),
 	WINGAME1t("pyatachok3", "", "Pongo 3.exe", "f1363e5fbef1e0450de9d1f74641f980", 1703971, 602),
@@ -9583,6 +9606,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Promotional item produced by Chester Square, London
 	WINGAME2("twine", "", "bond.exe",		 "t:4ad4145cb6f893abb245bf23fb5566fc", 14288637,
 						  "John Smiths.avi", "f:8a301f6efce484c26245c3b37d406e5a", 24573396, 650),
+
+	MACGAME1("tysonrecruit", "", "Start", "47b8dc414c507a479aea5b93d041cb49", 1030169, 650),
+	WINGAME2t("tysonrecruit", "", "START.EXE", "8e34fa2f8085f9463846508d3448d9be", 2123637,
+							   "TYSON.DXR", "701f79fc0c0fb05325143e1cb252d3cf", 666160, 650),
 
 	// Original filename is '海釣り三昧'
 	MACGAME1_l("ukiukiitsudemo", "", "xn--nbkx10ghrq4vg9p1c", "a00a1a1ccf38e246513d66ce47c52bdb", 1033359, Common::JA_JPN, 601),
@@ -10062,6 +10089,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Game is not Director
 	WINGAME2t_l("ronja", "Launcher", "start.exe",	   "6406cc4e3d59440e68717076ffe04f91", 2933829,
 									 "Ronja.exe",	   "42b225e052662197dd8bbb7ff3d4e5bd", 253952, Common::NL_NLD, 700),
+
+	WINDEMO1t("seagatedemo", "May 1999", "ShowDemo.exe", "868c49c4e45639e03dd73e889236f289", 2206072, 700),
 
 	// original filename is a single space
 	MACGAME1("sentence", "", "xn-- -", "0944b962ebb00f4b5d5149d220f8449b", 113458, 702),
