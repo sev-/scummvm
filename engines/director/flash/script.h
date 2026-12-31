@@ -106,7 +106,8 @@ struct Object {
 		kDate,
 		kColor,
 		kSound,
-		kTextFormat
+		kTextFormat,
+		kShared
 	};
 
 	Object(Kind kind_ = kPlain) : kind(kind_) {}
@@ -153,6 +154,13 @@ struct TargetObject : public Object {
 	Common::String sound;	// Its name
 	int volume = 100, pan = 0;
 	uint number = 0;		// For the player of the sounds
+};
+
+// Its data is in a file
+struct SharedObject : public Object {
+	SharedObject() : Object(kShared) {}
+	Common::String name, fileName;
+	Common::Array<byte> saved;	// What the file has, empty without one
 };
 
 typedef Common::Array<byte> Code;
@@ -285,6 +293,8 @@ public:
 	Common::RandomSource _random{"director_flash"};
 	Common::SharedPtr<Host> _host;	// Or null
 	Common::Array<Reference *> _references;
+	Common::Array<SharedObject *> _sharedObjects;	// Each one once
+	void saveSharedObjects();
 	Value _exception;
 	bool _isThrown = false;
 
@@ -354,6 +364,7 @@ extern const char *const clipProperties[22];	// As numbered in the actions
 
 void addCoreClasses(Script &script);
 void addMovieClasses(Script &script);
+void addSharedClass(Script &script);
 void addBroadcaster(Script &script, Object *object);	// It can have listeners
 FunctionObject *addClass(Script &script, const char *name, Native constructor, const NativeMethod *methods, const NativeMethod *statics = nullptr);
 

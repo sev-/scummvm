@@ -438,6 +438,7 @@ Script::Script(Player &player, int version) : _player(player), _version(version)
 	_registers.resize(4);
 	addCoreClasses(*this);
 	addMovieClasses(*this);
+	addSharedClass(*this);
 }
 
 Reference::Reference(Script &script_, Object *object_) : script(&script_), object(object_) {
@@ -459,6 +460,7 @@ Reference::~Reference() {
 }
 
 Script::~Script() {
+	saveSharedObjects();
 	for (Reference *reference : _references) {
 		reference->script = nullptr;
 		reference->object = nullptr;
@@ -505,6 +507,8 @@ void Script::collect() {
 		reach(sound);
 	for (Reference *reference : _references)
 		reach(reference->object);
+	for (Object *shared : _sharedObjects)
+		reach(shared);
 	while (!_reached.empty()) {
 		Object &object = *_reached.back();
 		_reached.pop_back();
