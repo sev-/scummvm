@@ -67,6 +67,7 @@ void Clip::move(const Common::SWFMatrix &newMatrix) {
 
 void Player::clear() {
 	_sounds.reset();
+	_soundLevels = Levels();
 	_script.reset();	// Nobody hears of the end
 	for (auto &level : getLevels())
 		remove(level);
@@ -381,9 +382,9 @@ void Player::startSounds(const Common::SharedPtr<Clip> &clip, int frame) {
 		return;
 	const Frame &current = (*clip->frames)[frame];
 	for (auto &start : current.sounds)
-		_sounds->start(start);
+		_sounds->start(start, clip);
 	if (clip->isPlaying && !current.streamBlock.empty())
-		_sounds->startStream(clip.get(), *clip->frames, frame);
+		_sounds->startStream(clip, *clip->frames, frame);
 }
 
 void Player::queueActions(const Common::SharedPtr<Clip> &clip, int frame) {
@@ -601,8 +602,8 @@ void Player::setContents(const Common::SharedPtr<Clip> &clip, const Common::Shar
 		clip->object->properties.clear();
 		clip->object->index.clear();
 		clip->object->interfaces.clear();
-		clip->object->deleted = 0;
 		clip->object->watches.clear();
+		clip->object->deleted = 0;
 		clip->object->prototype = _script->getPrototype("MovieClip");
 	}
 
@@ -799,7 +800,7 @@ void Player::changeButton(const Common::SharedPtr<Clip> &button, ButtonChange ch
 
 	setButtonState(*button, states[change]);
 	if (_sounds && !_isMuted && change < ARRAYSIZE(button->character->buttonSounds))
-		_sounds->start(button->character->buttonSounds[change]);
+		_sounds->start(button->character->buttonSounds[change], button);
 	const Common::SharedPtr<Clip> timeline = getTimeline(*button);
 	for (auto &action : button->character->buttonActions) {
 		if (!_areActionsEnabled || !timeline || !(action.conditions & 1 << change))
@@ -1637,7 +1638,7 @@ void Player::stopSounds() {
 		_sounds->stop();
 }
 
-uint Player::startSound(const Character &sound, double offset, int loops, int volume, int pan, TargetObject *object) {
+uint Player::startSound(const Character &sound, double offset, int loops, TargetObject *object) {
 	if (!_sounds || _isMuted)
 		return 0;
 
@@ -1645,9 +1646,7 @@ uint Player::startSound(const Character &sound, double offset, int loops, int vo
 	start.sound = &sound.sound;
 	start.start = (uint32)CLIP<double>(offset * 44100, 0, 0x7fffffff);
 	start.loops = loops;
-
-	const uint number = _sounds->start(start);
-	_sounds->setVolume(number, volume, pan);
+	const uint number = _sounds->start(start, object->clip);
 	Common::Array<TargetObject *> &playing = _script->_playingSounds;
 	if (number && Common::find(playing.begin(), playing.end(), object) == playing.end())
 		playing.push_back(object);

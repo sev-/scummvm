@@ -125,6 +125,7 @@ struct Clip {
 	const Common::Array<ClipAction> *clipActions = nullptr;
 	Common::SharedPtr<Drawing> drawing;
 	Common::SharedPtr<TextField> text;
+	Levels levels;
 	Common::SharedPtr<Clip> textTarget;	// Has its variable
 	Common::String textVariable;
 };
@@ -218,12 +219,13 @@ public:
 	bool isButton(const Clip &clip);
 	bool isKeyDown(int code) const { return _keys.contains(code); }
 	void stopSounds();
-	uint startSound(const Character &sound, double offset, int loops, int volume, int pan, TargetObject *object);
+	uint startSound(const Character &sound, double offset, int loops, TargetObject *object);
 	void openLink(const Common::String &url, const Common::String &window);
 	uint32 getTime() const;
 	static Common::Rect32 makeRect(double left, double top, double right, double bottom);	// From pixels, sorted
 
 	Common::SharedPtr<SoundPlayer> _sounds;	// Null if there is nobody to hear them
+	Levels _soundLevels;		// Of all clips together
 	bool _isMuted = false;		// No new ones begin
 	bool _areActionsEnabled = true;
 	uint _changes = 0;		// Counts the changes of the picture

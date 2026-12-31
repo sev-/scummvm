@@ -23,6 +23,7 @@
 #define DIRECTOR_FLASH_SOUND_H
 
 #include "common/array.h"
+#include "common/ptr.h"
 
 namespace Audio {
 class AudioStream;
@@ -89,9 +90,15 @@ struct SoundStart {
 	Common::Array<Level> levels;
 };
 
-// Changes a sound while it plays, 100 is all of it
+// Of all sounds of a clip, 100 is all of it. The first letter is the side where the second one is heard
 struct Levels {
-	int left = 100, right = 100;
+	int ll = 100, lr = 0, rl = 0, rr = 100, volume = 100;
+};
+
+// What the levels of a clip and those around it make of a sound, it can change while that plays
+struct Mix {
+	enum { kOne = 0x1000 };
+	int ll = kOne, lr = 0, rl = 0, rr = kOne;
 };
 
 // The sounds of one performance, each has a channel of Director for itself
@@ -100,16 +107,15 @@ public:
 	SoundPlayer(Window *window) : _window(window) {}
 	~SoundPlayer() { stop(); }
 
-	uint start(const SoundStart &start);	// Its number, or 0
+	uint start(const SoundStart &start, const Common::SharedPtr<Clip> &clip);	// Its number, or 0
 	// The part of a timeline which comes with its frames
-	void startStream(const Clip *clip, const Timeline &frames, int frame);
+	void startStream(const Common::SharedPtr<Clip> &clip, const Timeline &frames, int frame);
 	void stopStream(const Clip *clip);
 	void stop();
-	void stopSound(const Sound *sound) { stop(sound, nullptr); }
+	void stopSounds(const Clip *clip, const Sound *sound);	// Of this clip only, null is none. Without a sound: all but its stream
+	void setLevels(const Levels &levels);	// Those of all clips
 
 	// Of the class Sound. Numbers are never used again, 0 is none
-	void stopNumber(uint number);
-	void setVolume(uint number, int volume, int pan);	// To 100, from -100 to 100
 	uint32 getPosition(uint number) const;			// In milliseconds
 	bool isPlaying(uint number) const;
 
@@ -118,20 +124,23 @@ private:
 		int channel;
 		uint playCount;			// Another number means that others use the channel now
 		const Sound *sound;
-		const Clip *clip;		// Of a stream
+		Common::SharedPtr<Clip> clip;	// Null if a script has started it for none
+		bool isStream;
 		uint number;
 		uint32 begin, length;	// In milliseconds
-		Common::SharedPtr<Levels> levels;
+		Common::SharedPtr<Mix> mix;
 	};
 
 	bool isPlaying(const Voice &voice) const;
-	uint play(Audio::AudioStream *stream, const Sound *sound, const Clip *clip);
+	uint play(Audio::AudioStream *stream, const Sound *sound, const Common::SharedPtr<Clip> &clip, bool isStream);
+	void stop(uint index);
+	void mix(Voice &voice);
 	const Voice *findVoice(uint number) const;	// Or null
-	void stop(const Sound *sound, const Clip *clip);
 
 	Window *_window;	// Its sounds end before its movie
 	Common::Array<Voice> _voices;
 	uint _voiceCount = 0;
+	Levels _levels;
 };
 
 } // End of namespace Flash

@@ -1474,8 +1474,25 @@ static TargetObject *getSound(const Value &self) {
 
 static Value makeSound(Script &script, const Value &self, const Values &args) {
 	TargetObject *sound = script.add(new TargetObject(Object::kSound));
-	sound->clip = args.get(0).isUndefined() ? Common::SharedPtr<Clip>() : script.toClip(args[0]);
+	if (!args.get(0).isUndefined()) {
+		if (args[0].type != Value::kString || !args[0].string.empty())
+			sound->clip = script.toClip(args[0]);
+		sound->isLost = !sound->clip;
+	}
 	return Value(sound);
+}
+
+// They belong to the clip, not to the object
+static Levels *getLevels(Script &script, const Value &self) {
+	TargetObject *sound = getSound(self);
+	if (!sound || sound->isLost || (sound->clip && sound->clip->isRemoved))
+		return nullptr;
+	return sound->clip ? &sound->clip->levels : &script._player._soundLevels;
+}
+
+static void changeLevels(Script &script) {
+	if (script._player._sounds)
+		script._player._sounds->setLevels(script._player._soundLevels);
 }
 
 static Value soundAttach(Script &script, const Value &self, const Values &args) {
@@ -1485,83 +1502,85 @@ static Value soundAttach(Script &script, const Value &self, const Values &args) 
 }
 
 static Value soundStart(Script &script, const Value &self, const Values &args) {
-	TargetObject *sound = getSound(self);
+	TargetObject *sound = getLevels(script, self) ? getSound(self) : nullptr;
 	const Character *character = sound ? script._player.findExport(sound->clip, sound->sound) : nullptr;
 	if (character && character->type == Character::kSound)
-		sound->number = script._player.startSound(*character, script.toNumber(args.get(0)), MAX(script.toInt(args.get(1)), 1), sound->volume, sound->pan, sound);
+		sound->number = script._player.startSound(*character, script.toNumber(args.get(0)), MAX(script.toInt(args.get(1)), 1), sound);
 	return Value();
 }
 
 static Value soundStop(Script &script, const Value &self, const Values &args) {
-	TargetObject *sound = getSound(self);
-	if (!sound)
+	if (!getLevels(script, self) || !script._player._sounds)
 		return Value();
-	const Character *character = args.empty() ? nullptr : script._player.findExport(sound->clip, script.toString(args[0]));
+
+	const Common::SharedPtr<Clip> &clip = getSound(self)->clip;
+	const Character *character = args.empty() ? nullptr : script._player.findExport(clip, script.toString(args[0]));
 	if (character && character->type == Character::kSound)
-		script._player._sounds->stopSound(&character->sound);
-	else if (sound->number)
-		script._player._sounds->stopNumber(sound->number);
-	else if (!sound->clip)
+		script._player._sounds->stopSounds(clip.get(), &character->sound);
+	else if (clip)
+		script._player._sounds->stopSounds(clip.get(), nullptr);
+	else
 		script._player.stopSounds();
 
 	return Value();
 }
 
 static Value soundSetVolume(Script &script, const Value &self, const Values &args) {
-	if (TargetObject *sound = getSound(self)) {
-		sound->volume = script.toInt(args.get(0));
-		script._player._sounds->setVolume(sound->number, sound->volume, sound->pan);
+	if (Levels *levels = getLevels(script, self)) {
+		levels->volume = script.toInt(args.get(0));
+		changeLevels(script);
 	}
 	return Value();
 }
 
 static Value soundGetVolume(Script &script, const Value &self, const Values &args) {
-	return getSound(self) ? Value(getSound(self)->volume) : Value();
+	const Levels *levels = getLevels(script, self);
+	return levels ? Value(levels->volume) : Value();
 }
 
 static Value soundSetPan(Script &script, const Value &self, const Values &args) {
-	if (TargetObject *sound = getSound(self)) {
-		sound->pan = script.toInt(args.get(0));
-		script._player._sounds->setVolume(sound->number, sound->volume, sound->pan);
+	if (Levels *levels = getLevels(script, self)) {
+		const int pan = script.toInt(args.get(0));
+		levels->ll = 100 - MAX(pan, 0);
+		levels->rr = 100 + MIN(pan, 0);
+		levels->lr = levels->rl = 0;
+		changeLevels(script);
 	}
 
 	return Value();
 }
 
 static Value soundGetPan(Script &script, const Value &self, const Values &args) {
-	return getSound(self) ? Value(getSound(self)->pan) : Value();
+	const Levels *levels = getLevels(script, self);
+	return levels ? Value(levels->ll == 100 ? ABS(levels->rr) - 100 : 100 - ABS(levels->ll)) : Value();
 }
 
-// shortcut: a side cannot be heard on the other one
+static const struct {
+	const char *name;
+	int Levels::*level;
+} levelNames[] = { { "ll", &Levels::ll }, { "lr", &Levels::lr }, { "rr", &Levels::rr }, { "rl", &Levels::rl } };
+
 static Value soundSetTransform(Script &script, const Value &self, const Values &args) {
-	TargetObject *sound = getSound(self);
-	if (!sound || !args.get(0).object)
+	Levels *levels = getLevels(script, self);
+	Object *object = args.get(0).object;
+	if (!levels || !object)
 		return Value();
+	for (const auto &it : levelNames)
+		if (script.has(object, it.name))
+			levels->*it.level = script.toInt(script.get(object, it.name));
 
-	const auto take = [&](const char *name, int old) {
-		const Value value = script.get(args[0], name);
-		return value.isUndefined() ? old : ABS(script.toInt(value));
-	};
-
-	if (take("lr", 0) || take("rl", 0))
-		warning("STUB: soundSetTransform(): The channels are not mixed");
-	const int left = take("ll", 100 - MAX(sound->pan, 0)), right = take("rr", 100 + MIN(sound->pan, 0)), most = MAX(left, right);
-	sound->pan = most ? (right - left) * 100 / most : 0;
-	script._player._sounds->setVolume(sound->number, sound->volume * most / 100, sound->pan);
-
+	changeLevels(script);
 	return Value();
 }
 
 static Value soundGetTransform(Script &script, const Value &self, const Values &args) {
-	const TargetObject *sound = getSound(self);
-	if (!sound)
+	const Levels *levels = getLevels(script, self);
+	if (!levels)
 		return Value();
 
 	Object *object = script.createObject();
-	object->set("ll", 100 - MAX(sound->pan, 0));
-	object->set("lr", 0);
-	object->set("rl", 0);
-	object->set("rr", 100 + MIN(sound->pan, 0));
+	for (const auto &it : levelNames)
+		object->set(it.name, levels->*it.level, 0);
 	return Value(object);
 }
 

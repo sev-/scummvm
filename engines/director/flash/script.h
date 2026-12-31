@@ -169,7 +169,7 @@ struct TargetObject : public Object {
 	TargetObject(Kind kind_) : Object(kind_) {}
 	Common::SharedPtr<Clip> clip;
 	Common::String sound;	// Its name
-	int volume = 100, pan = 0;
+	bool isLost = false;	// The clip was never there
 	uint number = 0;		// For the player of the sounds
 };
 
