@@ -327,6 +327,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "madccpk",			"Madeline Classroom Companion: Preschool & Kindergarten" },
 	{ "madpup",				"Madeline and the Magnificent Puppet Show: A Learning Journey" },
 	{ "madtg",				"Madeline Thinking Games" },
+	{ "magice",				"Magic E" },
 	{ "maisybday",			"Happy Birthday, Maisy!" },
 	{ "majestic",			"Majestic Part I: Alien Encounter" },
 	{ "maniacsports",		"Maniac Sports" },
@@ -385,6 +386,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "murdersam",			"Who Killed Sam Rupert?" },
 	{ "murdertaylor",		"Who Killed Taylor French? The Case of the Undressed Reporter" },
 	{ "museumskidslouvre",	"Museums of the World for Kids: The Louvre Museum" },
+	{ "musicbox",			"The Magical Music Box" },
 	{ "myfavmonster",		"My Favourite Monster" },
 	{ "myfirstwords",		"My First Reading & Spelling Words" },
 	{ "mylk",				"Mylk" },
@@ -851,6 +853,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "emigre",				"Emigre Signs of Type: Big Cheese" },
 	{ "flingshot",			"The Rugrats Movie: Baby Food Flingshot" },
 	{ "fortuneteller",		"The Fortune Teller" },
+	{ "genesplicing",		"The Home Gene-Splicing Kit" },
 	{ "gokartgonitro",		"GoKartGo! Nitro!" },
 	{ "headhunter",			"HeadHunter" },
 	{ "hoogspelafrekening",	"De Hoog Spel Afrekening" },
@@ -7294,6 +7297,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1_l("gasbook2", "", "GASBOOK 2", "73b69ba46fc63ad964cd7119e7f04c1b", 723046, Common::JA_JPN, 501),
 
+	WINDEMO1t("genesplicing", "Demo", "GENESPLICE.EXE", "6f00e6d08e6ddf883de82ee21d943449", 1410343, 501),
+
 	// Creators make heads to be used in the full games
 	// Win executable needs extraction (MATHHEAD.Z)
 	MACGAME1("getaheadmath", "",	"HDFiles/Math Heads (PPC)",	  "rt:f26afafaf8817ceb19b6fbd506036ba1", 107217, 501),
@@ -8261,6 +8266,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("girltechhomepage", "",	"MYHOMEPG.EXE", "t:1d74092e20738ed5661ea5d68c0c0c36", 1410487, 501),
 	MACGAME1("girltechhomepage", "",	"My Home Page", "r:6b82167b30f99bdfa6ee64fbde0b83fd", 718097, 501),
 
+	WINDEMO1t("musicbox", "v1.1 Demo", "MBOXDEMO.EXE", "fcad89ce7132cee0703d5c0cac68ef3b", 1091967, 500),
+
 	WINDEMO2t_l("oscar1", "Demo", "START.EXE", "b9780e48dda448a8ddb96a298abb5798", 980607,
 							   "MAIN.DXR", "41199295ce08eb5ff040620afbd77d10", 1091932, Common::DE_DEU, 501),
 
@@ -9009,6 +9016,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACDEMO1("macos85", "Demo", "Mac OS 8.5 Demo", "49cc011560110af5e19d0cd1ee22b821", 1032397, 650),
 
 	WINDEMO1("madtg", "1998 Demo", "MTGDSLID.EXE", "t:84c90c191a840f2419682fbb7dd2ef35", 1317661, 600),
+
+	WINGAME1t("magice", "Windows 95", "Launch95.exe", "0c3642f9966b6da22f35e869d87d15f8", 1715001, 600),
+	WINGAME1t("magice", "Windows 3.1", "Launch3.exe", "506573895edd0d50d510e0ddd2a89e4d", 1336951, 600),
 
 	WINGAME1t("mcdonaldland", "", "McLand.exe", "f15f57b8b90986d6b34f8bf3a5487dfb", 1501901, 602),
 
