@@ -72,6 +72,7 @@ public:
 	// Goes on while the movie waits for the next frame
 	virtual bool isPlayingInIdle() { return false; }
 	virtual void processMouseDown(Channel *channel) {}
+	virtual bool usesMouse() { return false; }	// Also without a script
 	// Comes before the scripts, they only get the event if this is true
 	virtual bool handleMouse(Channel *channel, const Common::Point &pos, bool isDown) { return true; }
 	// Before the scripts, for members which look at all keys

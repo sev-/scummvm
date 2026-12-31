@@ -66,6 +66,7 @@ public:
 	Common::Point getRegistrationOffset() override;
 	Common::Point getRegistrationOffset(int16 currentWidth, int16 currentHeight) override { return scaleRegistrationOffset(currentWidth, currentHeight); }
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
+	bool usesMouse() override { return true; }
 	bool handleMouse(Channel *channel, const Common::Point &pos, bool isDown) override;
 
 	Common::String formatInfo() override;

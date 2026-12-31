@@ -400,7 +400,7 @@ bool Sprite::respondsToMouse(bool ignoreMoveable) {
 	if (_moveable && !ignoreMoveable)
 		return true;
 
-	if (isButton())
+	if (isButton() || (_cast && _cast->usesMouse()))
 		return true;
 
 	// A movie cast member is interactive only when its scripts are enabled:

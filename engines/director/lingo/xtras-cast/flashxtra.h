@@ -95,6 +95,7 @@ public:
 	bool isModified() override;
 	bool isDirectToStage() override { return _props["directToStage"].asInt() != 0; }
 	bool canBeTurned() override { return true; }
+	bool usesMouse() override { return true; }
 	bool handleMouse(Channel *channel, const Common::Point &pos, bool isDown) override;
 	void trackKey(Channel *channel, const Common::KeyState &key, bool isDown) override;
 	bool getMouseTest(Channel *channel, const Common::Point &pos, bool &isInside) override;

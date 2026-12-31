@@ -866,6 +866,8 @@ void FlashCastMember::runEvents() {
 
 bool FlashCastMember::handleMouse(Channel *channel, const Common::Point &pos, bool isDown) {
 	FlashSpriteState &state = update(channel);
+	if (isDown)	// A button has to see the mouse before it can be pressed
+		pressButton(state, channel, pos, false);
 	pressButton(state, channel, pos, isDown);
 	const bool isButton = state.wasButton && (isDown || !state.wasLeft);
 	openLinks(state, channel);
