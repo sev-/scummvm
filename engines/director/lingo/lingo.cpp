@@ -42,6 +42,7 @@
 #include "director/lingo/lingo-codegen.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
+#include "director/lingo/xlibs/m/mmdplay.h"
 
 namespace Director {
 
@@ -370,7 +371,11 @@ void LingoArchive::addFunctionHandlers(const ScriptContext *context) {
 	if (context->_scriptType != kMovieScript && g_director->getVersion() >= 500)
 		return;
 
+	const bool isMMDPlay = g_lingo->_openXLibs.contains("MMDPlay");
 	for (auto &it : context->_functionHandlers) {
+		if (isMMDPlay && MMDPlay::hasHandler(it._key))
+			continue;
+
 		if (functionHandlers.contains(it._key)) {
 			const ScriptContext *other = functionHandlers[it._key].ctx;
 			if (context->_scriptType != kMovieScript || (other && other->_scriptType == kMovieScript && other->_id < context->_id))

@@ -122,6 +122,7 @@
 #include "director/lingo/xlibs/m/misc.h"
 #include "director/lingo/xlibs/m/miscx.h"
 #include "director/lingo/xlibs/m/mmaskxobj.h"
+#include "director/lingo/xlibs/m/mmdplay.h"
 #include "director/lingo/xlibs/m/mmovie.h"
 #include "director/lingo/xlibs/m/moovxobj.h"
 #include "director/lingo/xlibs/m/movemousejp.h"
@@ -540,6 +541,7 @@ static const struct XLibProto {
 	XLIBDEF(Misc,				kXObj,			400),	// D4
 	XLIBDEF(MiscX,				kXObj,			400),	// D4
 	XLIBDEF(MMaskXObj,			kXObj,			400),	// D4
+	XLIBDEF(MMDPlay,			kXObj,			300),	// D3
 	XLIBDEF(MoovXObj,			kXObj,			300),	// D3
 	XLIBDEF(MoveMouseJPXObj,	kXObj,			400),	// D4
 	XLIBDEF(MoveMouseXObj,		kXObj,			400),	// D4

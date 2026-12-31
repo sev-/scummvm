@@ -340,7 +340,18 @@ Common::SharedPtr<Archive> DirectorEngine::openArchive(const Common::Path &path)
 	}
 	if (!result) {
 		result = createArchive();
-		if (!result->openFile(path)) {
+		bool isOpen = result->openFile(path);
+
+		// Players of other companies for Windows 3.1 read the files of the Macintosh
+		if (!isOpen && getPlatform() == Common::kPlatformWindows && getVersion() < 400) {
+			delete result;
+			result = new MacArchive();
+			isOpen = result->openFile(path);
+			if (isOpen && !g_lingo->_openXLibs.contains("MMDPlay"))
+				g_lingo->openXLib("MMDPlay", kXObj, Common::Path());
+		}
+
+		if (!isOpen) {
 			delete result;
 			return nullptr;
 		}

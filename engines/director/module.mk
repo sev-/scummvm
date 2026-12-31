@@ -182,6 +182,7 @@ MODULE_OBJS = \
 	lingo/xlibs/m/misc.o \
 	lingo/xlibs/m/miscx.o \
 	lingo/xlibs/m/mmaskxobj.o \
+	lingo/xlibs/m/mmdplay.o \
 	lingo/xlibs/m/mmovie.o \
 	lingo/xlibs/m/moovxobj.o \
 	lingo/xlibs/m/movemousejp.o \

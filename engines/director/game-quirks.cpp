@@ -40,7 +40,10 @@ public:
 		const byte *data;
 		uint32 size;
 
+		Common::Path realName;	// The file is another one of the game
+
 		InputEntry(Common::String n, const byte *d, uint32 s) : name(n), data(d), size(s) {}
+		InputEntry(Common::String n, const Common::Path &real) : name(n), data(nullptr), size(0), realName(real) {}
 	};
 
 	typedef Common::List<InputEntry> FileInputList;
@@ -56,6 +59,7 @@ private:
 	struct Entry {
 		const byte *data;
 		uint32 size;
+		Common::Path realName;
 	};
 
 	typedef Common::HashMap<Common::Path, Entry, Common::Path::IgnoreCase_Hash, Common::Path::IgnoreCase_EqualTo> FileMap;
@@ -290,6 +294,32 @@ static void quirkReportWholeScreen() {
 
 static void quirkLzone() {
 	SearchMan.addSubDirectoryMatching(g_director->_gameDataDir, "win_data", 0, 2);
+
+	// The player for Windows 3.1 keeps the files of a folder under their numbers in the
+	// list there, and the folders with '_' instead of '-'
+	Common::ArchiveMemberList lists;
+	SearchMan.listMatchingMembers(lists, Common::Path("*/FILELIST"), true);
+
+	CachedArchive::FileInputList files;
+	for (auto &it : lists) {
+		const Common::Path folder = it->getPathInArchive().getParent();
+		Common::String macFolder = folder.toString('/');
+		Common::replace(macFolder.begin(), macFolder.end(), '_', '-');
+		if (!macFolder.empty() && !macFolder.hasSuffix("/"))
+			macFolder += '/';
+
+		Common::ScopedPtr<Common::SeekableReadStream> list(it->createReadStream());
+		if (!list)
+			continue;
+		const int count = atoi(list->readLine().c_str());
+		for (int i = 0; i < count && !list->eos() && !list->err(); i++)
+			files.push_back(CachedArchive::InputEntry(macFolder + list->readLine(), folder.appendComponent(Common::String::format("%04d", i))));
+
+		files.push_back(CachedArchive::InputEntry(macFolder + "SHARED.CST", folder.appendComponent("SHARED.CST")));
+	}
+
+	if (!files.empty())
+		SearchMan.add("lzoneFiles", new CachedArchive(files), 5);
 }
 
 static void quirkMcLuhanWin() {
@@ -543,6 +573,7 @@ CachedArchive::CachedArchive(const FileInputList &files)
 
 		entry.data = i->data;
 		entry.size = i->size;
+		entry.realName = i->realName;
 
 		Common::Path name = i->name;
 		name.toLowercase();
@@ -580,6 +611,9 @@ Common::SeekableReadStream *CachedArchive::createReadStreamForMember(const Commo
 	FileMap::const_iterator fDesc = _files.find(path);
 	if (fDesc == _files.end())
 		return nullptr;
+
+	if (!fDesc->_value.realName.empty())
+		return SearchMan.createReadStreamForMember(fDesc->_value.realName);
 
 	return new Common::MemoryReadStream(fDesc->_value.data, fDesc->_value.size, DisposeAfterUse::NO);
 }

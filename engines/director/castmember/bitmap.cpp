@@ -1124,6 +1124,8 @@ void BitmapCastMember::load() {
 	// itself is not a runtime change: restore the change-tracking state
 	const bool wasChanged = _isChanged, wasPictureChanged = _isPictureChanged;
 	setPicture(*img, true);
+	if (g_lingo->_openXLibs.contains("MMDPlay"))
+		_picture->_surface.flipVertical(Common::Rect(_picture->_surface.w, _picture->_surface.h));	// Its files have the rows of Windows bitmaps
 	_isChanged = wasChanged;
 	_isPictureChanged = wasPictureChanged;
 
