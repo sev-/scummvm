@@ -713,7 +713,10 @@ void LC::c_theentityassign() {
 		g_lingo->setTheEntity(entity, menuRef, field, d);
 	} else {
 		Datum d = g_lingo->pop();
-		g_lingo->setTheEntity(entity, id, field, d);
+		if (entity == kTheSprite && field == kTheVisible && g_director->getVersion() >= 700)
+			g_lingo->setTheSprite(id, field, d);	// The compiler of Director 7 makes "sprite(1).visible" of it
+		else
+			g_lingo->setTheEntity(entity, id, field, d);
 	}
 }
 

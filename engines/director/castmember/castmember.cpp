@@ -370,6 +370,11 @@ void CastMember::setField(int field, const Datum &d) {
 		warning("BUILDBOT: CastMember::setField(): Attempt to set read-only field \"%s\" of cast %d", g_lingo->field2str(field), _castId);
 		return;
 	case kTheHilite:
+		if (g_director->getVersion() >= 700 && (d.type == STRING || d.type == SYMBOL || d.type == ARRAY)) {
+			g_lingo->lingoError("Integer expected");
+			return;
+		}
+
 		_hilite = (bool)d.asInt();
 		setModified(true);
 		return;

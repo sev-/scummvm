@@ -1599,7 +1599,127 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	warning("Lingo::setTheEntity(): Unprocessed setting entity %s", entity2str(entity));
 
 #define setTheEntityReadOnly(entity) \
-	warning("Lingo::setTheEntity: Attempt to set read-only entity %s", entity2str(entity));
+	lingoError("Cannot set this property");
+
+// Strings, symbols and lists are no numbers, unlike in calculations
+static bool isNoNumber(const Datum &d) {
+	switch (d.type) {
+	case STRING:
+	case SYMBOL:
+	case ARRAY:
+	case PARRAY:
+	case POINT:
+	case RECT:
+		return g_director->getVersion() >= 400;
+	default:
+		return false;
+	}
+}
+
+static bool isIntegerEntity(int entity) {
+	switch (entity) {
+	case kTheAllowSaveLocal:
+	case kTheBeepOn:
+	case kTheButtonStyle:
+	case kTheCenterStage:
+	case kTheCheckBoxAccess:
+	case kTheCheckBoxType:
+	case kTheColorDepth:
+	case kTheDebugPlaybackEnabled:
+	case kTheDigitalVideoTimeScale:
+	case kTheEmulateMultiButtonMouse:
+	case kTheEnableInkmodeLimitations:
+	case kTheExitLock:
+	case kTheFixStageSize:
+	case kTheFloatPrecision:
+	case kTheIdleHandlerPeriod:
+	case kTheIdleLoadMode:
+	case kTheIdleLoadPeriod:
+	case kTheIdleLoadTag:
+	case kTheIdleReadChunkSize:
+	case kTheKeyboardFocusSprite:
+	case kThePaletteMapping:
+	case kThePreloadEventAbort:
+	case kThePreLoadRAM:
+	case kTheRandomSeed:
+	case kTheRomanLingo:
+	case kTheSafePlayer:
+	case kTheSearchCurrentFolder:
+	case kTheSelEnd:
+	case kTheSelStart:
+	case kTheSoundEnabled:
+	case kTheSoundKeepDevice:
+	case kTheSoundLevel:
+	case kTheSoundMixMedia:
+	case kTheStageColor:
+	case kTheSwitchColorDepth:
+	case kTheTimeoutKeyDown:
+	case kTheTimeoutLapsed:
+	case kTheTimeoutLength:
+	case kTheTimeoutMouse:
+	case kTheTimeoutPlay:
+	case kTheTimer:
+	case kTheTrace:
+	case kTheTraceLoad:
+	case kTheUpdateLock:
+	case kTheUpdateMovieEnabled:
+	case kTheUseFastQuads:
+		return true;
+	default:
+		return false;
+	}
+}
+
+static bool isIntegerSpriteField(int field) {
+	switch (field) {
+	case kTheBackColor:
+	case kTheBlend:
+	case kTheBlendLevel:
+	case kTheBottom:
+	case kTheCastLibNum:
+	case kTheCastNum:
+	case kTheConstraint:
+	case kTheEditableText:
+	case kTheForeColor:
+	case kTheHeight:
+	case kTheImmediate:
+	case kTheInk:
+	case kTheLeft:
+	case kTheLineSize:
+	case kTheLocH:
+	case kTheLocV:
+	case kTheLocZ:
+	case kTheMemberNum:
+	case kTheMoveableSprite:
+	case kThePuppet:
+	case kTheRight:
+	case kTheScriptNum:
+	case kTheStretch:
+	case kTheTop:
+	case kTheTrails:
+	case kTheTweened:
+	case kTheType:
+	case kTheWidth:
+		return true;
+	default:
+		return false;
+	}
+}
+
+static bool isStringEntity(int entity) {
+	switch (entity) {
+	case kTheItemDelimiter:
+	case kTheKeyDownScript:
+	case kTheKeyUpScript:
+	case kTheMouseDownScript:
+	case kTheMouseUpScript:
+	case kTheTimeoutScript:
+	case kTheTraceLogFile:
+		return true;
+	default:
+		return false;
+	}
+}
 
 void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 	debugC(3, kDebugLingoThe, "Lingo::setTheEntity(%s, %s, %s, %s)", entity2str(entity), id.asString(true).c_str(), field2str(field), d.asString(true).c_str());
@@ -1607,6 +1727,15 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 
 	Movie *movie = _vm->getCurrentMovie();
 	Score *score = movie->getScore();
+
+	if (isNoNumber(d) && (isIntegerEntity(entity) || (entity == kTheSoundEntity && field == kTheVolume))) {
+		lingoError("Integer expected");
+		return;
+	}
+	if (g_director->getVersion() >= 400 && isStringEntity(entity) && d.type != STRING && (isNoNumber(d) || d.isNumeric() || d.isVoid())) {
+		lingoError("String expected");
+		return;
+	}
 
 	switch (entity) {
 	case kTheActive3dRenderer:
@@ -2045,6 +2174,11 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		_vm->getCurrentWindow()->getSoundManager()->setChannelVolume(-1, MAX(0, MIN(d.asInt() * 32, 255)));
 		break;
 	case kTheSprite:
+		if (isNoNumber(d) && (isIntegerSpriteField(field) || field == kTheVisibility || field == kTheVisible)) {
+			lingoError("Integer expected");
+			break;
+		}
+
 		setTheSprite(id, field, d);
 		break;
 	case kTheStage:
@@ -2165,7 +2299,10 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		}
 		break;
 	default:
-		warning("Lingo::setTheEntity(): Unprocessed setting field \"%s\" of entity %s", field2str(field), entity2str(entity));
+		if (g_director->getVersion() >= 400)
+			setTheEntityReadOnly(entity)
+		else
+			warning("Lingo::setTheEntity(): Unprocessed setting field \"%s\" of entity %s", field2str(field), entity2str(entity));
 	}
 	g_debugger->entityWriteHook(entity, field);
 }
@@ -2691,6 +2828,28 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 	if (!sprite->_enabled)
 		sprite->_enabled = true;
 
+	// "sprite(1).locH = x" takes whole numbers in strings, and 1 for all the rest.
+	// Before Director 11 that is a random number (an address)
+	if (isNoNumber(d) && field != kTheBlendLevel && field != kTheLocZ) {
+		if (isIntegerSpriteField(field)) {
+			Datum number(1);
+			if (d.type == STRING) {
+				Common::String text = d.asString();
+				text.trim();
+				char *end = nullptr;
+				const int value = strtol(text.c_str(), &end, 10);
+				if (!text.empty() && !*end)
+					number = Datum(value);
+			}
+
+			setTheSprite(id1, field, number);
+			return;
+		}
+
+		if (field == kTheFlipH || field == kTheFlipV || field == kTheRotation || field == kTheSkew || field == kTheVisibility || field == kTheVisible)
+			return;
+	}
+
 	switch (field) {
 	case kTheScriptList:
 	case kTheSpriteNum:
@@ -2861,6 +3020,8 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 	case kTheCursor:
 		if (d.type == INT) {
 			channel->_cursor.readFromResource(d);
+		} else if (g_director->getVersion() >= 700 && (d.type == STRING || d.type == SYMBOL)) {
+			lingoError("Integer or list expected");
 		} else {
 			channel->_cursor.readFromCast(d);
 		}

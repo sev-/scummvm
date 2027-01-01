@@ -1735,7 +1735,9 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 		warning("BitmapCastMember::setField(): Attempt to set read-only field %s of cast %d", g_lingo->field2str(field), _castId);
 		return;
 	case kTheRegPoint:
-		if (d.type == POINT || (d.type == ARRAY && d.u.farr->arr.size() >= 2)) {
+		if (d.type != POINT && g_director->getVersion() >= 700) {
+			g_lingo->lingoError("Point expected");
+		} else if (d.type == POINT || (d.type == ARRAY && d.u.farr->arr.size() >= 2)) {
 			Score *score = g_director->getCurrentMovie()->getScore();
 			score->invalidateRectsForMember(this);
 			_regX = d.u.farr->arr[0].asInt() + getLingoOrigin().x;
