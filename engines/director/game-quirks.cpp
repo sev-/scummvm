@@ -447,6 +447,7 @@ const struct Quirk {
 	{ "badday", Common::kPlatformMacintosh, &quirkPretend16Bit },
 	{ "vnc", Common::kPlatformWindows, &quirkPretend16Bit },
 	{ "vnc", Common::kPlatformMacintosh, &quirkPretend16Bit },
+	{ "erdisaster", Common::kPlatformUnknown, &quirkPretend16Bit },
 	{ "finkletimes", Common::kPlatformWindows, &quirkPretend16Bit },
 	{ "finkletimes", Common::kPlatformMacintosh, &quirkPretend16Bit },
 	{ "flipper", Common::kPlatformMacintosh, &quirkPretend16Bit },
