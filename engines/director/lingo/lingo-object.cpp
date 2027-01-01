@@ -233,6 +233,7 @@
 #include "director/lingo/xtras/g/glu32.h"
 #include "director/lingo/xtras/h/havasfile.h"
 #include "director/lingo/xtras/j/joystick.h"
+#include "director/lingo/xtras/k/kewlone.h"
 #include "director/lingo/xtras/k/keypoll.h"
 #include "director/lingo/xtras/l/leechprotectionremovalhelp.h"
 #include "director/lingo/xtras/l/lingoskeleton.h"
@@ -542,6 +543,7 @@ static const struct XLibProto {
 	XLIBDEF(JITDraw3XObj,		kXObj,			400),	// D4
 	XLIBDEF(JourneyWareXINIXObj,kXObj,			400),	// D4
 	XLIBDEF(JoystickXtra,			kXtraObj,					500),	// D5
+	XLIBDEF(KewlOneXtra,			kXtraObj,					850),	// D8
 	XLIBDEF(KeypollXtra,		kXtraObj,		500),	// D5
 	XLIBDEF(LabelDrvXObj,		kXObj,			400),	// D4
 	XLIBDEF(LeechProtectionRemovalHelpXtra,			kXtraObj,					850),	// D8
@@ -814,7 +816,7 @@ void Lingo::closeXLib(Common::String name, bool force) {
 	}
 }
 
-// Projectors can contain the Xtras which come with Director, there is no file of them then
+// Projectors can contain Xtras, there is no file of them then
 bool Lingo::openXtraWithHandler(const Common::String &handler) {
 	static const struct {
 		const char *name;
@@ -827,7 +829,8 @@ bool Lingo::openXtraWithHandler(const Common::String &handler) {
 		{ RealMediaSupportXtra::xlibName,	RealMediaSupportXtra::builtins },
 		{ SpeechXtraXtra::xlibName,			SpeechXtraXtra::builtins },
 		{ ActiveXXtra::xlibName,			ActiveXXtra::builtins },
-		{ ActionScriptObjectsXtra::xlibName,	ActionScriptObjectsXtra::builtins }
+		{ ActionScriptObjectsXtra::xlibName,	ActionScriptObjectsXtra::builtins },
+		{ KewlOneXtra::xlibName,			KewlOneXtra::builtins }
 	};
 
 	for (uint i = 0; i < ARRAYSIZE(xtras); i++) {

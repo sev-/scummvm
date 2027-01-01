@@ -303,6 +303,7 @@ MODULE_OBJS = \
 	lingo/xtras/g/glu32.o \
 	lingo/xtras/h/havasfile.o \
 	lingo/xtras/j/joystick.o \
+	lingo/xtras/k/kewlone.o \
 	lingo/xtras/k/keypoll.o \
 	lingo/xtras/l/leechprotectionremovalhelp.o \
 	lingo/xtras/l/lingoskeleton.o \
