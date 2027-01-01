@@ -962,7 +962,9 @@ static Value missing(Script &script, const Value &self, const Values &args) {
 }
 
 static Value systemSetClipboard(Script &script, const Value &self, const Values &args) {
-	g_system->setTextInClipboard(decodeText(script._version, script.toString(args.get(0))));
+	const Common::U32String text = decodeText(script._version, script.toString(args.get(0)));
+	if (args.size() == 1 && !text.empty())
+		g_system->setTextInClipboard(text);
 	return Value();
 }
 
