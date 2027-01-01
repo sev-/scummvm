@@ -49,10 +49,23 @@ SoundCastMember::SoundCastMember(Cast *cast, uint16 castId, SoundCastMember &sou
 	_looping = source._looping;
 	_goesOn = source._goesOn;
 	_fileData = source._fileData;
-
+	_mediaFormat = source._mediaFormat;
+	_mediaPath = source._mediaPath;
+	_mediaId = source._mediaId;
 	if (cast == source._cast)
 		_children = source._children;
-	warning("SoundCastMember(): Duplicating source %d to target %d! This is unlikely to work properly, as the resource loader is based on the cast ID", source._castId, castId);
+
+	if (source._cast) {
+		if (!_mediaId)
+			_mediaId = (uint16)(source._castId + source._cast->_castIDoffset);
+		if (const CastMemberInfo *info = source._cast->getCastMemberInfo(source._castId))
+			if (!info->mediaFormatName.empty())
+				_mediaFormat = info->mediaFormatName;
+
+		const Common::String path = source._cast->getLinkedPath(source._castId);
+		if (!path.empty())
+			_mediaPath = path;
+	}
 }
 
 SoundCastMember::~SoundCastMember() {
@@ -64,6 +77,12 @@ Common::String SoundCastMember::formatInfo() {
 	return Common::String::format(
 		"looping: %d", _looping
 	);
+}
+
+Common::SeekableReadStreamEndian *SoundCastMember::getMedia(const Resource &child) {
+	if (!_mediaArchive)
+		return _cast->getResource(child.tag, child.index);
+	return _mediaArchive->hasResource(child.tag, child.index) ? _mediaArchive->getResource(child.tag, child.index) : nullptr;
 }
 
 void SoundCastMember::load() {
@@ -80,12 +99,13 @@ void SoundCastMember::load() {
 	uint32 sndId = 0;
 
 	MoaSoundFormatDecoder *sndFormat = nullptr;
+	const Common::Array<Resource> &children = _mediaArchive ? _mediaChildren : _children;
 
 	if (_cast->_version < kFileVer400) {
 		tag = MKTAG('S', 'N', 'D', ' ');
-		sndId = (uint16)(_castId + _cast->_castIDoffset);
+		sndId = _mediaId ? _mediaId : (uint16)(_castId + _cast->_castIDoffset);
 	} else if (_cast->_version >= kFileVer400 && _cast->_version < kFileVer600) {
-		for (auto &it : _children) {
+		for (auto &it : children) {
 			if (it.tag == MKTAG('s', 'n', 'd', ' ') || it.tag == MKTAG('S', 'N', 'D', ' ')) {
 				sndId = it.index;
 				tag = it.tag;
@@ -93,30 +113,31 @@ void SoundCastMember::load() {
 			}
 		}
 		if (!sndId) {
-			warning("SoundCastMember::load(): No snd resource found in %d children, falling back to D3", _children.size());
+			warning("SoundCastMember::load(): No snd resource found in %d children, falling back to D3", children.size());
 			tag = MKTAG('S', 'N', 'D', ' ');
-			sndId = (uint16)(_castId + _cast->_castIDoffset);
+			sndId = _mediaId ? _mediaId : (uint16)(_castId + _cast->_castIDoffset);
 		}
 	} else if (_cast->_version >= kFileVer600) {
-		for (auto &it : _children) {
+		for (auto &it : children) {
 			if (it.tag == MKTAG('s', 'n', 'd', ' ')) {
 				sndId = it.index;
 				tag = it.tag;
 			} else if (it.tag == MKTAG('s', 'n', 'd', 'H')) {
-				Common::SeekableReadStreamEndian *sndData = _cast->getResource(it.tag, it.index);
+				Common::SeekableReadStreamEndian *sndData = getMedia(it);
 				if (!sndFormat)
 					sndFormat = new MoaSoundFormatDecoder();
 				sndFormat->loadHeaderStream(*sndData);
 				delete sndData;
 			} else if (it.tag == MKTAG('s', 'n', 'd', 'S')) {
-				Common::SeekableReadStreamEndian *sndData = _cast->getResource(it.tag, it.index);
+				Common::SeekableReadStreamEndian *sndData = getMedia(it);
 				if (!sndFormat)
 					sndFormat = new MoaSoundFormatDecoder();
 				sndFormat->loadSampleStream(*sndData);
 				delete sndData;
 			} else if (it.tag == MKTAG('e', 'd', 'i', 'M')) {
-				Common::SeekableReadStreamEndian *sndData = _cast->getResource(it.tag, it.index);
-				Common::String format =  _cast->getCastMemberInfo(_castId)->mediaFormatName.c_str();
+				Common::SeekableReadStreamEndian *sndData = getMedia(it);
+				const CastMemberInfo *info = _cast->getCastMemberInfo(_castId);
+				Common::String format = _mediaFormat.empty() && info ? info->mediaFormatName : _mediaFormat;
 
 				if (!_audio) {
 					if (MoaStreamDecoder::isSupported(format)) {
@@ -130,7 +151,7 @@ void SoundCastMember::load() {
 				}
 				delete sndData;
 			} else if (it.tag == MKTAG('c', 'u', 'p', 't')) {
-				Common::SeekableReadStreamEndian *sndData = _cast->getResource(it.tag, it.index);
+				Common::SeekableReadStreamEndian *sndData = getMedia(it);
 
 				const int32 numCuePoints = sndData->readSint32BE();
 				for (int i = 0; i < numCuePoints && sndData->pos() + 36 <= sndData->size(); i++) {
@@ -164,15 +185,20 @@ void SoundCastMember::load() {
 		return;
 	}
 
-	Common::SeekableReadStreamEndian *sndData = _cast->getResource(tag, sndId);
+	Resource media;
+	media.tag = tag;
+	media.index = sndId;
+	Common::SeekableReadStreamEndian *sndData = getMedia(media);
 	if (!sndData) {
-		tag = MKTAG('s', 'n', 'd', ' ');
-		sndData = _cast->getResource(tag, sndId);
+		media.tag = tag = MKTAG('s', 'n', 'd', ' ');
+		sndData = getMedia(media);
 	}
 
 	if (sndData == nullptr || sndData->size() == 0) {
 		// audio file is linked, load from the filesystem
 		Common::String res = _fileData.empty() ? _cast->getLinkedPath(_castId) : Common::String();
+		if (res.empty() && _fileData.empty())
+			res = _mediaPath;
 		if (!res.empty() || !_fileData.empty()) {
 
 			debugC(2, kDebugLoading, "****** Loading file '%s', cast id: %d", res.c_str(), sndId);

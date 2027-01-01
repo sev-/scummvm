@@ -63,7 +63,13 @@ public:
 private:
 	void cleanLoop();
 
+	Common::SeekableReadStreamEndian *getMedia(const Resource &child);
+
 	Common::Array<byte> _fileData;
+	// Of the member from which the media are, see _mediaArchive
+	Common::String _mediaFormat;
+	Common::String _mediaPath;
+	uint32 _mediaId = 0;	// Before Director 4
 };
 
 } // End of namespace Director
