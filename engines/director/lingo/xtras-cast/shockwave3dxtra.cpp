@@ -55,6 +55,15 @@ CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra) {
 
 } // End of namespace Shockwave3DXtra
 
+// The properties which Lingo has set for a sprite
+struct World3DSpriteState : public XtraSpriteState {
+	struct Prop {
+		Datum value;
+		uint changes;	// Those of the member until then, see Shockwave3DXtraCastMember::_changes
+	};
+	Common::HashMap<Common::String, Prop, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> props;
+};
+
 static Datum makeSymbol(const char *name) {
 	Datum d{Common::String(name)};
 	d.type = SYMBOL;
@@ -64,13 +73,6 @@ static Datum makeSymbol(const char *name) {
 Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source)
 		: CastMember(cast, castId), _world(new W3DWorld()) {
 	_type = kCastXtra;
-	_spriteProps["antiAliasingEnabled"] = Datum(0);
-	_spriteProps["antiAliasingMode"] = makeSymbol("default");
-	// These are kept, but have no effect
-	_spriteProps["suspendUpdates"] = Datum(0);
-	_spriteProps["targetFrameRate"] = Datum(30.0);
-	_spriteProps["useTargetFrameRate"] = Datum(0);
-
 	if (source.getXtraData().empty())
 		setDefaultProps();
 	else if (!readProps(source.getXtraData()))
@@ -88,7 +90,6 @@ Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, 
 
 	_state = source._state;
 	_props = source._props;
-	_spriteProps = source._spriteProps;
 	_worldProps = source._worldProps;
 	_worldTexture = source._worldTexture;
 	_streamSize = source._streamSize;
@@ -188,6 +189,9 @@ void Shockwave3DXtraCastMember::resetWorld() {
 	W3DEvents::removeAll(*_world);
 	_world->_isReplaced = true;
 	_world = Common::SharedPtr<W3DWorld>(new W3DWorld());
+	for (const char *name : { "bgColor", "cameraPosition", "cameraRotation", "directToStage" })
+		_changes[name]++;
+
 	_world->startClock(g_system->getMillis());
 
 	_loaded = false;
@@ -359,7 +363,9 @@ void Shockwave3DXtraCastMember::startSprite(Channel *channel) {
 	_world->startClock(g_system->getMillis());
 	if (channel->_xtraState)
 		return;
-	channel->_xtraState.reset(new XtraSpriteState());
+
+	channel->_xtraState.reset(new World3DSpriteState());
+	channel->_xtraData = Datum();	// A script can have given the sprite this member
 	if (!_loaded)
 		return;	// Loading sets the same color
 
@@ -392,7 +398,7 @@ Graphics::MacWidget *Shockwave3DXtraCastMember::createWidget(Common::Rect &bbox,
 	// Copy and all other inks draw the background, too
 	const InkType ink = channel->_sprite->_ink;
 	const bool isTransparent = (ink == kInkTypeTransparent || ink == kInkTypeBackgndTrans || ink == kInkTypeBlend) &&
-			!channel->_sprite->_cast->isDirectToStage();
+			!channel->_sprite->_cast->isDirectToStageIn(*channel);
 	if (bbox.width() <= 0 || bbox.height() <= 0 || getCameras(*channel).empty())
 		return nullptr;
 
@@ -406,7 +412,7 @@ Graphics::MacWidget *Shockwave3DXtraCastMember::createWidget(Common::Rect &bbox,
 }
 
 void Shockwave3DXtraCastMember::paintWidget(XtraWidget &widget, Channel &channel) {
-	const bool isAntiAliased = _spriteProps["antiAliasingEnabled"].asInt() != 0;
+	const bool isAntiAliased = getSpriteProp(channel, "antiAliasingEnabled").asInt() != 0;
 	const Common::Rect &dims = widget.getDimensions();
 	Graphics::Surface *picture = widget._mask ? renderTransparent(getCameras(channel), *widget._mask, isAntiAliased) :
 			render(getCameras(channel), dims.width(), dims.height(), false, isAntiAliased);
@@ -677,59 +683,106 @@ Symbol Shockwave3DXtraCastMember::getMethod(const Common::String &methodName) {
 	return sym;
 }
 
-// A sprite starts with the ones of the member, and only keeps its own
-static bool isKeptProp(const Common::String &propName) {
-	return propName.equalsIgnoreCase("bgColor") || propName.equalsIgnoreCase("cameraPosition") || propName.equalsIgnoreCase("cameraRotation");
+// A sprite starts with the ones of the member
+static bool isSharedProp(const Common::String &propName) {
+	return propName.equalsIgnoreCase("bgColor") || propName.equalsIgnoreCase("cameraPosition") || propName.equalsIgnoreCase("cameraRotation") ||
+			propName.equalsIgnoreCase("directToStage");
+}
+
+// The others start with these. The frame rates are kept, but have no effect
+static bool getDefaultProp(const Common::String &propName, Datum &value) {
+	if (propName.equalsIgnoreCase("antiAliasingEnabled") || propName.equalsIgnoreCase("suspendUpdates") || propName.equalsIgnoreCase("useTargetFrameRate"))
+		value = Datum(0);
+	else if (propName.equalsIgnoreCase("antiAliasingMode"))
+		value = makeSymbol("default");
+	else if (propName.equalsIgnoreCase("targetFrameRate"))
+		value = Datum(30.0);
+	else
+		return false;
+
+	return true;
 }
 
 bool Shockwave3DXtraCastMember::hasSpriteProp(const Common::String &propName) {
-	return propName.equalsIgnoreCase("camera") || propName.equalsIgnoreCase("directToStage") || isKeptProp(propName) ||
-			propName.equalsIgnoreCase("antiAliasingSupported") || _spriteProps.contains(propName);
+	Datum value;
+	return propName.equalsIgnoreCase("camera") || isSharedProp(propName) || propName.equalsIgnoreCase("antiAliasingSupported") || getDefaultProp(propName, value);
+}
+
+Datum Shockwave3DXtraCastMember::getSpriteProp(const Channel &channel, const Common::String &propName) {
+	const World3DSpriteState *state = dynamic_cast<const World3DSpriteState *>(channel._xtraState.get());
+	if (state && state->props.contains(propName)) {
+		const World3DSpriteState::Prop &prop = state->props[propName];
+		if (prop.changes == _changes.getValOrDefault(propName))
+			return prop.value;
+	}
+
+	Datum value;
+	return getDefaultProp(propName, value) ? value : getProp(propName);
+}
+
+bool Shockwave3DXtraCastMember::isModifiedIn(const Channel &channel) {
+	return !isDirectToStageIn(channel) || !getSpriteProp(channel, "suspendUpdates").asInt();
+}
+
+bool Shockwave3DXtraCastMember::isDirectToStageIn(const Channel &channel) {
+	return getSpriteProp(channel, "directToStage").asInt() != 0;
 }
 
 Datum Shockwave3DXtraCastMember::getSpriteProp(int spriteId, const Common::String &propName) {
-	if (propName.equalsIgnoreCase("directToStage") || (isKeptProp(propName) && !_spriteProps.contains(propName)))
-		return getProp(propName);
 	if (propName.equalsIgnoreCase("antiAliasingSupported"))
 		return Datum(1);
-	if (_spriteProps.contains(propName))
-		return _spriteProps[propName];
+	if (!propName.equalsIgnoreCase("camera"))
+		return getSpriteProp(*g_director->getCurrentMovie()->getScore()->getChannelById(spriteId), propName);
 
 	load();
-	CameraList cameras = getCameras(*g_director->getCurrentMovie()->getScore()->getChannelById(spriteId));
+	Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(spriteId);
+	startSprite(channel);
+	CameraList cameras = getCameras(*channel);
 	return cameras.empty() ? Datum() : makeCamera(cameras[0]);
 }
 
 void Shockwave3DXtraCastMember::setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) {
-	// shortcut: all sprites of a member share these, until a movie shows a
-	// member twice with different ones
-	if (propName.equalsIgnoreCase("directToStage")) {
-		setProp(propName, value);
-		return;
-	}
+	Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(spriteId);
+	startSprite(channel);
+	Datum own;
+	if (isSharedProp(propName) || getDefaultProp(propName, own)) {
+		if (propName.equalsIgnoreCase("bgColor")) {
+			if (!LingoValues::toColor(value)) {
+				g_lingo->lingoError("Color expected");
+				return;
+			}
 
-	// The cameras do not use the kept ones
-	if (_spriteProps.contains(propName) || isKeptProp(propName)) {
-		if (propName.hasPrefixIgnoreCase("camera") && !LingoValues::toVector(value)) {
-			g_lingo->lingoError("Vector expected");
-			return;
-		}
+			own = value;
+		} else if (propName.hasPrefixIgnoreCase("camera")) {	// The cameras do not use them
+			if (!LingoValues::toVector(value)) {
+				g_lingo->lingoError("Vector expected");
+				return;
+			}
 
-		if (propName.equalsIgnoreCase("antiAliasingMode")) {
+			own = value;
+		} else if (propName.equalsIgnoreCase("antiAliasingMode")) {
 			// Only kept, and only since Director 11.5
 			static const char *const modes[] = { "default", "multiSample2x", "multiSample4x", "multiSample6x", "multiSample8x", "multiSample16x" };
+			own = Datum();
+
 			for (auto &mode : modes)
 				if (g_director->getVersion() >= 1150 && value.type == SYMBOL && value.u.s->equalsIgnoreCase(mode))
-					_spriteProps[propName] = makeSymbol(mode);
-
+					own = makeSymbol(mode);
+			if (own.type == VOID)
+				return;
+		} else if (propName.equalsIgnoreCase("targetFrameRate")) {
+			own = Datum(value.type == STRING ? atof(value.u.s->c_str()) : value.asFloat());
+		} else if (propName.equalsIgnoreCase("useTargetFrameRate")) {
+			own = Datum(value.type == STRING ? atoi(value.u.s->c_str()) : value.asInt());
+		} else if (value.type == STRING || value.type == SYMBOL) {
+			g_lingo->lingoError("Integer expected");
 			return;
+		} else {
+			own = Datum((int)(value.asInt() > 0));
 		}
 
-		if (propName.equalsIgnoreCase("suspendUpdates"))
-			_spriteProps[propName] = Datum((int)(value.asInt() > 0));
-		else
-			_spriteProps[propName] = propName.equalsIgnoreCase("antiAliasingEnabled") ? Datum((int)(value.asInt() != 0)) : value;
-
+		World3DSpriteState *state = static_cast<World3DSpriteState *>(channel->_xtraState.get());
+		state->props[propName] = World3DSpriteState::Prop{own, _changes.getValOrDefault(propName)};
 		return;
 	}
 
@@ -738,15 +791,14 @@ void Shockwave3DXtraCastMember::setSpriteProp(int spriteId, const Common::String
 
 	load();
 	W3DView view;
-	if (value.type != VOID) {
+	if (value.type != VOID && !(value.type == INT && !value.u.i)) {
 		view = toCamera(value);
 		if (!view.camera)
 			return;
 	}
-
-	Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(spriteId);
 	setFirstCamera(*channel, view);
 	if (view.camera) {
+		static_cast<World3DSpriteState *>(channel->_xtraState.get())->props.erase("bgColor");
 		view.camera->rect = Common::Rect(channel->getWidth(), channel->getHeight());
 		setCameraBackColor(*view.camera, _props["bgColor"]);
 	}
@@ -805,6 +857,7 @@ static Shockwave3DXtraCastMember *getSpriteMember(const Datum &sprite, Channel *
 	channel = g_director->getCurrentMovie()->getScore()->getChannelById(sprite.u.i);
 	Shockwave3DXtraCastMember *member = Shockwave3DXtraCastMember::from(channel->_sprite->_cast);
 	member->load();
+	member->startSprite(channel);
 	return member;
 }
 

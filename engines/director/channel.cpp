@@ -1023,7 +1023,7 @@ void Channel::closeVideo() {
 
 bool Channel::isMemberModified() {
 	getVideo();
-	return _sprite->_cast && _sprite->_cast->isModified();
+	return _sprite->_cast && _sprite->_cast->isModifiedIn(*this);
 }
 
 void Channel::updateVideoTime() {
@@ -1032,7 +1032,7 @@ void Channel::updateVideoTime() {
 }
 
 bool Channel::isDirectToStage() {
-	return _sprite->_cast && _sprite->_cast->isDirectToStage();
+	return _sprite->_cast && _sprite->_cast->isDirectToStageIn(*this);
 }
 
 // Before Director 7 a video direct to stage only paints itself when its picture changes.

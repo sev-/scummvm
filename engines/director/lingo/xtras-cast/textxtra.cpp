@@ -964,8 +964,8 @@ void TextXtraCastMember::start3D() {
 	Shockwave3DObject::create(_member3D->_world, Shockwave3DObject::kModel, args);
 }
 
-bool TextXtraCastMember::isDirectToStage() {
-	return _is3D && get3DMember()->isDirectToStage();
+bool TextXtraCastMember::isDirectToStageIn(const Channel &channel) {
+	return _is3D && get3DMember()->isDirectToStageIn(channel);
 }
 #endif
 

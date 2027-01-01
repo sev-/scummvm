@@ -239,7 +239,7 @@ public:
 
 	bool isModified() override { return _is3D || CastMember::isModified(); }
 	bool isTextMember() const override { return !_is3D; }
-	bool isDirectToStage() override;
+	bool isDirectToStageIn(const Channel &channel) override;
 #endif
 	bool isEditable() override { return _settings[TextXtra::kEditable] && !_is3D; }
 	bool canBeTurned() override { return !_is3D && !_settings[TextXtra::kDirectToStage]; }

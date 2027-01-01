@@ -369,8 +369,6 @@ void Shockwave3DXtraCastMember::applyProp(const Common::String &name) {
 		for (auto &node : _world->_nodes)
 			if (node->type == kW3DNodeView)
 				setCameraBackColor(*node, value);
-
-		_spriteProps.erase("bgColor");
 	} else if (name == "ambientColor") {
 		if (const W3DNode *light = getOwnLight("UIAmbient", "ambient"))
 			setLightColor(*light, value);
@@ -449,6 +447,7 @@ void Shockwave3DXtraCastMember::revertToWorldDefaults() {
 	load();
 	for (auto &name : names) {
 		_props[name] = _worldProps[name];
+		_changes[name]++;
 		applyProp(name);
 	}
 }
@@ -598,6 +597,7 @@ void Shockwave3DXtraCastMember::setProp(const Common::String &propName, const Da
 	}
 
 	_props[proto->name] = converted;
+	_changes[proto->name]++;
 	applyProp(proto->name);
 }
 

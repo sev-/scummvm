@@ -70,9 +70,10 @@ public:
 
 	// shortcut: worlds are drawn again on every update of the stage, although
 	// they may be the same. Track the changes if a movie gets too slow.
+	bool isModified() override { return true; }
 	// A sprite drawn direct to the stage keeps its picture with suspendUpdates, others are drawn anyway
-	bool isModified() override { return !isDirectToStage() || !_spriteProps["suspendUpdates"].asInt(); }
-	bool isDirectToStage() override { return _props["directToStage"].asInt() != 0; }
+	bool isModifiedIn(const Channel &channel) override;
+	bool isDirectToStageIn(const Channel &channel) override;
 	Common::Point getRegistrationOffset() override { return _regPoint; }
 	Common::Point getRegistrationOffset(int16 width, int16 height) override;
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
@@ -136,6 +137,7 @@ private:
 	void applyProp(const Common::String &name);
 	void applyShaderProp(const Common::String &name);
 	void applyDirectionalPreset();
+	Datum getSpriteProp(const Channel &channel, const Common::String &propName);
 	static void setCameraBackColor(W3DNode &camera, const Datum &color);
 	W3DNode *getOwnLight(const char *name, const char *type);
 	void setLightColor(const W3DNode &node, const Datum &color);
@@ -147,7 +149,9 @@ private:
 	uint32 _streamSize = 0;
 	Common::Array<byte> _importedWorld;	// A W3D file
 	bool _isShown = false;			// By a sprite in the last frame
-	Common::HashMap<Common::String, Datum, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _spriteProps;
+	// Changes of the properties which sprites have as well, they all take the new value then
+	typedef Common::HashMap<Common::String, uint, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> ChangeMap;
+	ChangeMap _changes;
 
 	Common::Point _regPoint;
 	Common::ScopedPtr<W3DRenderer> _renderer;	// Once it is used

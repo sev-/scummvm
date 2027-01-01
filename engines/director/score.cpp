@@ -1807,7 +1807,7 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 			// Only clean out the channel if we're moving to a different frame
 			if (withClean)
 				channel->setClean(nextSprite);
-			else if (currentSprite->_cast && (currentSprite->_cast->_type == kCastXtra || currentSprite->_cast->_type == kCastBitmap) && currentSprite->_cast->isModified())
+			else if (currentSprite->_cast && (currentSprite->_cast->_type == kCastXtra || currentSprite->_cast->_type == kCastBitmap) && currentSprite->_cast->isModifiedIn(*channel))
 				channel->replaceWidget();	// Changed by prepareFrame, nothing has drawn it yet
 
 			bool invalidCastMember = currentSprite ? (currentSprite->_spriteType == kCastMemberSprite && currentSprite->_cast == nullptr) : false;
@@ -2359,7 +2359,7 @@ void Score::updateWidgets(bool hasVideoPlayback, bool isScriptRunning) {
 
 			const bool isShared = modified.begin(i);
 
-			if (cast->isModified() || channel->hasOldShape() || channel->needsNewWidget()) {
+			if (cast->isModifiedIn(*channel) || channel->hasOldShape() || channel->needsNewWidget()) {
 				channel->replaceWidget();
 				channel->setNeedsDraw();
 

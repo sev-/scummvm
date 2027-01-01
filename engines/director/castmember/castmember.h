@@ -69,6 +69,9 @@ public:
 	bool isTextOrPicture() const { return _type == kCastBitmap || isField() || isTextMember(); }
 	// Drawn in front of the other sprites, whatever its channel is
 	virtual bool isDirectToStage() { return false; }
+	// In this sprite, for members whose sprites have their own properties
+	virtual bool isModifiedIn(const Channel &channel) { return isModified(); }
+	virtual bool isDirectToStageIn(const Channel &channel) { return isDirectToStage(); }
 	// Goes on while the movie waits for the next frame
 	virtual bool isPlayingInIdle() { return false; }
 	virtual void processMouseDown(Channel *channel) {}
