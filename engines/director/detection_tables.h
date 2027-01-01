@@ -5624,9 +5624,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	// Original file name for v1.0 and v1.1 is Meet MediaBand™
 	MACGAME2("mediaband", "v1.0", "xn--Meet MediaBand-yk6h", "17efee018a660458fae80de4364021ac", 483518,
-								  "title", "88e717a623bc2690d84a1246e512eaff", 2646636, 404),
+								  "Main/title", "88e717a623bc2690d84a1246e512eaff", 2646636, 404),
 	MACGAME2("mediaband", "v1.1", "xn--Meet MediaBand-yk6h", "17efee018a660458fae80de4364021ac", 483518,
-								  "title", "14a64b7999d909a23df7842cec65458c", 2752392, 404),
+								  "Main/title", "14a64b7999d909a23df7842cec65458c", 2752392, 404),
 	MACGAME2("mediaband", "v4.2", "Meet MediaBand", "1682231de376e5465240f6e4a7952072", 291988,
 								  "Main/Intro", "6f190b627f696ef29819c71682bd7057", 1055430, 403),
 	WINGAME1t("mediaband", "v1.1", "MEDIABND.EXE", "c18c8e9dfd1101d86ab9e6d00b6c77fe", 717921, 404),
@@ -8666,7 +8666,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("halvanbrandbil", "Windows 3.1", "HALVAN31.EXE", "542341ce6ed717a8741202cae7b1b883", 935229, Common::SV_SWE, 501),
 
 	WINGAME1t("hiabgallery", "Windows 95", "go95.exe", "38e9a6a49e60851d88c428d3cd83781c", 1467983, 500),
-	WINGAME1t("hiabgallery", "Windows 3.1", "go.exe", "0e38c8386e006e39c365ba90c3392ffd", 991645, 500),
+	WINGAME2t("hiabgallery", "Windows 3.1", "go.exe", "0e38c8386e006e39c365ba90c3392ffd", 991645,
+							   "Intro.dir", "21871086a575f67cadb435a1a4c48411", 888492, 500),
 
 	WINGAME1t_l("holtza", "Windows 95", "HOLTZA95.EXE", "e4b34538cbfd2f0ee85ddefe5a10d7f3", 1410437, Common::ES_ESP, 501),
 	WINGAME1t_l("holtza", "Windows 3.1", "HOLTZA31.EXE", "9d5316c282bcc05b6de4658ea20427f3", 932275, Common::ES_ESP, 501),
