@@ -36,6 +36,7 @@ namespace FileXtra {
 
 extern const char *xlibName;
 extern const XlibFileDesc fileNames[];
+extern const BuiltinProto builtins[];
 
 void open(ObjectType type, const Common::Path &path);
 void close(ObjectType type);

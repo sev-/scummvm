@@ -830,7 +830,8 @@ bool Lingo::openXtraWithHandler(const Common::String &handler) {
 		{ SpeechXtraXtra::xlibName,			SpeechXtraXtra::builtins },
 		{ ActiveXXtra::xlibName,			ActiveXXtra::builtins },
 		{ ActionScriptObjectsXtra::xlibName,	ActionScriptObjectsXtra::builtins },
-		{ KewlOneXtra::xlibName,			KewlOneXtra::builtins }
+		{ KewlOneXtra::xlibName,			KewlOneXtra::builtins },
+		{ FileXtra::xlibName,				FileXtra::builtins }
 	};
 
 	for (uint i = 0; i < ARRAYSIZE(xtras); i++) {

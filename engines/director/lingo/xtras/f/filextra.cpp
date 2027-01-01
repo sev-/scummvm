@@ -89,7 +89,7 @@ static const MethodProto xlibMethods[] = {
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
-static const BuiltinProto xlibBuiltins[] = {
+const BuiltinProto FileXtra::builtins[] = {
 	{ "DriveExists", FileXtra::m_DriveExists, 1, 1, 500, HBLTIN },
 	{ "DrivesToList", FileXtra::m_DrivesToList, 0, 0, 500, HBLTIN },
 	{ "DriveFreeSpace", FileXtra::m_DriveFreeSpace, 1, 1, 500, HBLTIN },
@@ -134,7 +134,7 @@ void FileXtra::open(ObjectType type, const Common::Path &path) {
 		g_lingo->_openXtraObjects.push_back(xobj);
 	}
 	g_lingo->exposeXObject(xlibName, xobj);
-	g_lingo->initBuiltIns(xlibBuiltins);
+	g_lingo->initBuiltIns(builtins);
 }
 
 void FileXtra::close(ObjectType type) {
