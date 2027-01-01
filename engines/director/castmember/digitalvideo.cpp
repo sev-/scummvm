@@ -821,7 +821,7 @@ Graphics::MacWidget *DigitalVideoCastMember::createWidget(Common::Rect &bbox, Ch
 
 		if (frame->getPixels()) {
 			// Video should have the dithering palette set, decode using whatever palette we have now
-			_playback->lastFrame = frame->convertTo(g_director->_pixelformat, _playback->ditheringPalette);
+			_playback->lastFrame = frame->convertTo(g_director->_pixelformat, _playback->ditheringPalette, 256, _playback->ditheringPalette, 256);
 		} else {
 			warning("DigitalVideoCastMember::createWidget(): frame has no pixel data");
 		}

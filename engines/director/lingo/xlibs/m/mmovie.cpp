@@ -222,7 +222,10 @@ int MMovieXObject::updateScreen() {
 				if (frame && !_bounds.isEmpty()) {
 					debugC(8, kDebugXObj, "MMovieXObject: rendering movie %s (%d), ticks %d", movie._path.toString().c_str(), _currentMovieIndex, getTicks());
 					Graphics::Surface *temp1 = frame->scale(_bounds.width(), _bounds.height(), false);
-					Graphics::Surface *temp2 = temp1->convertTo(g_director->_pixelformat, movie._video->getPalette());
+
+					// 8-bit frames keep their colors on an 8-bit screen
+					Graphics::Surface *temp2 = temp1->convertTo(g_director->_pixelformat, movie._video->getPalette(), 256,
+							temp1->format.bytesPerPixel > 1 ? g_director->getPalette() : nullptr, g_director->getPaletteColorCount());
 					_lastFrame.copyFrom(*temp2);
 					temp2->free();
 					delete temp2;

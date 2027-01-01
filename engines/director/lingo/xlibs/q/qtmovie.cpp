@@ -118,7 +118,9 @@ void QTMovie::showFrame(Video::VideoDecoder &video, Window *window, const Common
 	if (!frame)
 		return;
 
-	Graphics::Surface *converted = frame->convertTo(g_director->_pixelformat, video.getPalette());
+	// 8-bit frames keep their colors on an 8-bit screen
+	Graphics::Surface *converted = frame->convertTo(g_director->_pixelformat, video.getPalette(), 256,
+			frame->format.bytesPerPixel > 1 ? g_director->getPalette() : nullptr, g_director->getPaletteColorCount());
 	if (rect.width() != converted->w || rect.height() != converted->h) {
 		Graphics::Surface *scaled = converted->scale(rect.width(), rect.height());
 		converted->free();
