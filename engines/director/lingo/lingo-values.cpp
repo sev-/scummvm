@@ -268,6 +268,12 @@ Datum DateObject::getProp(const Common::String &propName) {
 	return Datum(_seconds);
 }
 
+int DateObject::getNumber() const {
+	int year, month, day;
+	splitDay(_day, year, month, day);
+	return year * 10000 + month * 100 + day;
+}
+
 void DateObject::setProp(const Common::String &propName, const Datum &value, bool force) {
 	if (!isOperand(value)) {
 		g_lingo->lingoError("Integer expected");

@@ -101,6 +101,7 @@ public:
 	bool binaryOp(char op, const Datum &d1, const Datum &d2, Datum &result) override;
 
 	int getDay() const { return _day; }
+	int getNumber() const;	// Year, month and day as eight digits
 
 private:
 	int _day;		// Since the start of the year 0

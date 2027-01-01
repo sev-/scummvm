@@ -1334,6 +1334,14 @@ int Datum::asInt() const {
 			res = floatToInt(u.f);
 		}
 		break;
+
+	case OBJECT:
+		if (const DateObject *date = dynamic_cast<const DateObject *>(u.obj)) {	// 20270101
+			res = date->getNumber();
+			break;
+		}
+
+		// fallthrough
 	default:
 		warning("Incorrect operation asInt() for type: %s", type2str());
 	}
