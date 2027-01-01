@@ -44,6 +44,7 @@ protected:
 	void deleteTexture(uint id) override;
 
 private:
+	void destroy();
 	Graphics::Surface getScreen() const;	// The part which is used
 
 	void *_context = nullptr;

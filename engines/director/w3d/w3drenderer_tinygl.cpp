@@ -39,8 +39,16 @@ static void loadMatrix(TGLenum mode, const float *columns) {
 }
 
 W3DRendererTinyGL::~W3DRendererTinyGL() {
-	if (_context)
-		TinyGL::destroyContext((TinyGL::ContextHandle *)_context);
+	destroy();
+}
+
+void W3DRendererTinyGL::destroy() {
+	if (!_context)
+		return;
+	// It can still have something to draw, which asks for the current one
+	TinyGL::setContext((TinyGL::ContextHandle *)_context);
+	TinyGL::destroyContext((TinyGL::ContextHandle *)_context);
+	_context = nullptr;
 }
 
 bool W3DRendererTinyGL::start(uint faces, int width, int height) {
@@ -51,8 +59,7 @@ bool W3DRendererTinyGL::start(uint faces, int width, int height) {
 		return true;
 	}
 
-	if (_context)
-		TinyGL::destroyContext((TinyGL::ContextHandle *)_context);
+	destroy();
 	forgetTextures();
 	// Scripts add models one by one
 	_faces = MAX(faces + faces / 4, _faces);
