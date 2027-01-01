@@ -1277,7 +1277,20 @@ Common::Path findMoviePath(const Common::String &path, bool currentFolder, bool 
 }
 
 // A movie with the same name beside the movie is not the cast in the searchPath
-Common::Path findCastPath(const Common::String &path) {
+Common::Path findCastPath(const Common::String &path, const Common::SharedPtr<Archive> &movie) {
+	// Since Director 7 protected and compressed movies look for such casts first
+	const char *ext = g_director->getVersion() >= 700 ? movie->getCastExtension() : nullptr;
+	if (ext) {
+		const char *exts[] = { ext, nullptr };
+		Common::String name = path;
+		if (name.hasSuffixIgnoreCase(".cst") || name.hasSuffixIgnoreCase(".cct") || name.hasSuffixIgnoreCase(".cxt"))
+			name.erase(name.size() - 4);
+
+		const Common::Path result = findPath(name + ext, true, true, false, exts);
+		if (!result.empty())
+			return result;
+	}
+
 	const char *extsD5[] = { ".CST", ".CXT", nullptr };
 	const char *extsD6[] = { ".CST", ".CCT", ".CXT", nullptr };
 

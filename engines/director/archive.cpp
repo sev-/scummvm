@@ -1229,4 +1229,19 @@ Common::String RIFXArchive::formatArchiveInfo() {
 	return result;
 }
 
+const char *RIFXArchive::getCastExtension() {
+	if (_rifxType == MKTAG('F', 'G', 'D', 'M') || _rifxType == MKTAG('F', 'G', 'D', 'C'))
+		return ".cct";
+
+	Common::SeekableReadStreamEndian *config = getMovieResourceIfPresent(MKTAG('V', 'W', 'C', 'F'));
+	if (!config)
+		config = getMovieResourceIfPresent(MKTAG('D', 'R', 'C', 'F'));
+	bool isProtected = false;
+	if (config && config->seek(58))
+		isProtected = config->readSint16() % 23 == 0 && !config->eos();
+	delete config;
+
+	return isProtected ? ".cxt" : nullptr;
+}
+
 } // End of namespace Director

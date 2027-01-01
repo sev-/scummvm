@@ -142,6 +142,8 @@ public:
 
 	virtual Common::SeekableReadStream *getDataFork() { return nullptr; }
 
+	virtual const char *getCastExtension() { return nullptr; }
+
 	virtual Common::String formatArchiveInfo();
 
 	void listUnaccessedChunks();
@@ -219,6 +221,7 @@ public:
 	Resource getResourceDetail(uint32 tag, uint32 id) override;
 	Common::Array<uint32> getCastList(uint32 libResourceId) override;
 	Common::String formatArchiveInfo() override;
+	const char *getCastExtension() override;
 
 private:
 	/* archive-save.cpp */
