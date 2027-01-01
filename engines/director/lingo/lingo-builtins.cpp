@@ -6152,6 +6152,15 @@ static bool isNoMember(const Datum &d) {
 	return g_director->getVersion() >= 700 && (d.type == VOID || d.type == SYMBOL || d.isArray() || d.type == PARRAY);
 }
 
+// The new style ignores it
+static bool isUnknownCast(const Datum &library) {
+	Movie *movie = g_director->getCurrentMovie();
+	if (g_director->getVersion() < 700 || movie->_executionStyle10)
+		return false;
+	const int id = library.type == STRING ? movie->getCastLibIDByName(library.asString()) : library.isNumeric() ? library.asInt() : 0;
+	return id && !movie->getCasts()->contains(id);
+}
+
 void LB::b_member(int nargs) {
 	CastMemberID res;
 	const int version = g_director->getVersion();
@@ -6181,8 +6190,8 @@ void LB::b_member(int nargs) {
 		if (library.type == SYMBOL && version >= 700)
 			library = Datum(0);		// The first cast
 		castLib = library.isNumeric() ? library.asInt() : 0;
-		const int id = library.type == STRING ? g_director->getCurrentMovie()->getCastLibIDByName(library.asString()) : castLib;
-		if (version >= 700 && id && !g_director->getCurrentMovie()->_executionStyle10 && !g_director->getCurrentMovie()->getCasts()->contains(id)) {
+
+		if (isUnknownCast(library)) {
 			g_lingo->lingoError("Movie cast not found");
 			g_lingo->pushVoid();
 			return;
@@ -6221,24 +6230,34 @@ void LB::b_member(int nargs) {
 
 void LB::b_script(int nargs) {
 	CastMemberID memberID;
+	const int version = g_director->getVersion();
+	if (isNoMember(g_lingo->peek(nargs - 1))) {
+		g_lingo->dropStack(nargs);
+		g_lingo->lingoError(version < 1000 ? "Script cast member not found" : "Cast member name expected");
+		g_lingo->pushVoid();
+		return;
+	}
+
 	if (nargs == 1) {
 		Datum member = g_lingo->pop();
 		if (member.type == OBJECT) {
 			// Also written "the script of object", for an instance or a script
 			ScriptContext *instance = member.u.obj->getObjType() == kScriptObj ? static_cast<ScriptContext *>(member.u.obj) : nullptr;
-			if (!instance || !instance->getCast()) {
-				g_lingo->lingoError("Script cast member not found");
-				g_lingo->push(Datum());
-				return;
-			}
-
-			memberID = CastMemberID(instance->_id, instance->getCast()->_castLibID);
+			if (instance && instance->getCast())
+				memberID = CastMemberID(instance->_id, instance->getCast()->_castLibID);
 		} else {
 			memberID = member.asMemberID();
 		}
 	} else if (nargs == 2) {
 		Datum library = g_lingo->pop();
 		Datum member = g_lingo->pop();
+
+		if (isUnknownCast(library)) {
+			g_lingo->lingoError("Movie cast not found");
+			g_lingo->pushVoid();
+			return;
+		}
+
 		memberID = g_lingo->toCastMemberID(member, library);
 	}
 	CastMember *cast = g_director->getCurrentMovie()->getCastMember(memberID);
@@ -6262,7 +6281,12 @@ void LB::b_script(int nargs) {
 			return;
 		}
 	}
-	warning("b_script(): No script context found for '%s'", memberID.asString().c_str());
+
+	if (version >= 600 && !g_director->getCurrentMovie()->_executionStyle10)
+		g_lingo->lingoError("Script cast member not found");
+	else
+		warning("b_script(): No script context found for '%s'", memberID.asString().c_str());
+
 	g_lingo->push(Datum());
 }
 

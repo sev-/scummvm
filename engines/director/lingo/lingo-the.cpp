@@ -525,7 +525,6 @@ static const struct {
 	{ "floatp",			700, 9999 },
 	{ "maxinteger",		700, 9999 },
 	{ "mouseStillDown",	700, 9999 },
-	{ "netTextresult",	850, 1000 },
 	{ "preload",		800, 9999 },
 	{ "richText",		700, 9999 },
 	{ "rollover",		800, 9999 },
@@ -1632,7 +1631,9 @@ static bool isNoNumber(const Datum &d) {
 	case OBJECT:
 		if (d.u.obj->getObjType() == kWindowObj)
 			return g_director->getVersion() >= 700 && g_director->getVersion() < 1000;
-		return g_director->getVersion() >= 400 && !dynamic_cast<DateObject *>(d.u.obj) && !dynamic_cast<SoundChannelObject *>(d.u.obj);
+
+		return g_director->getVersion() >= 400 && !dynamic_cast<DateObject *>(d.u.obj) &&
+			!(g_director->getVersion() < 800 && dynamic_cast<SoundChannelObject *>(d.u.obj));
 	case CASTLIBREF:
 	case STRING:
 	case SYMBOL:
@@ -3466,6 +3467,11 @@ Datum Lingo::getTheCast(Datum &id1, int field) {
 			// but the ID isn't greater than the biggest cast member ID,
 			// Lingo will not crash, and instead return a VOID.
 			return d;
+		} else if (g_director->getVersion() >= 700 && id.member > 0) {
+			if (field == kTheName)
+				d = Datum("");
+		} else if (g_director->getVersion() >= 600) {
+			g_lingo->lingoError("Cast member not found");
 		} else {
 			g_lingo->lingoError("Lingo::getTheCast(): CastMember %s not found", id1.asString().c_str());
 		}
@@ -4077,9 +4083,9 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 
 		CastMemberID id = *obj.u.cast;
 		CastMember *member = movie->getCastMember(id);
-		if ((!member || member->_erase) && g_director->getVersion() >= 800) {
-			// A gap in the cast is an empty member. Behind the last one only the name, type and numbers are known, everything else is VOID
-			const bool isGap = id.member > 0 && id.member <= getMembersNum(id.castLib);
+		if ((!member || member->_erase) && g_director->getVersion() >= 700) {
+			// A gap in the cast is an empty member. Since Director 8 only the name, type and numbers are known behind the last one, everything else is VOID
+			const bool isGap = g_director->getVersion() < 800 || (id.member > 0 && id.member <= getMembersNum(id.castLib));
 			if (propName.equalsIgnoreCase("name")) {
 				d = Datum("");
 			} else if (propName.equalsIgnoreCase("type") || propName.equalsIgnoreCase("castType")) {
@@ -4113,6 +4119,8 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 				d = Datum(Common::Rect(0, 0, 0, 0));
 			} else if (propName.equalsIgnoreCase("regPoint")) {
 				d = Datum(Common::Point(0, 0));
+			} else if (propName.equalsIgnoreCase("media") && g_director->getVersion() < 800) {
+				g_lingo->lingoError("Cast member not found");
 			} else if (!propName.equalsIgnoreCase("creationDate") && !propName.equalsIgnoreCase("modifiedDate")) {
 				unknownProp(obj, propName);
 			}
@@ -4168,14 +4176,6 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 					} else {
 						d = Datum(id.member);
 					}
-					break;
-				case kTheName:
-				case kTheMemberNum:
-				case kTheCastLibNum:
-					// Of empty sprites
-					emptyAllowed = g_director->getVersion() >= 700 && id.member == 0;
-					if (emptyAllowed)
-						d = _theEntityFields[key]->field == kTheName ? Datum("") : Datum(_theEntityFields[key]->field == kTheMemberNum ? id.member : id.castLib);
 					break;
 				default:
 					emptyAllowed = false;
@@ -4344,7 +4344,18 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 			if (emptyAllowed) {
 				return;
 			}
-			g_lingo->lingoError("Lingo::setObjectProp(): %s not found", id.asString().c_str());
+
+			// Since D7 this does nothing
+			if (_vm->getVersion() >= (id.member < 1 ? 800 : 700)) {
+				warning("Lingo::setObjectProp(): '%s' of empty %s", propName.c_str(), id.asString().c_str());
+				return;
+			}
+
+			if (_vm->getVersion() >= 600)
+				g_lingo->lingoError("Cast member not found");
+			else
+				g_lingo->lingoError("Lingo::setObjectProp(): %s not found", id.asString().c_str());
+
 			return;
 		}
 
@@ -4400,7 +4411,7 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 				unknownSpriteProp(sprite, obj, propName);
 		}
 	} else {
-		g_lingo->lingoError("Lingo::setObjectProp: Invalid object: %s", obj.asString(true).c_str());
+		g_lingo->lingoError("Property not found");
 	}
 }
 

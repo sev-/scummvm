@@ -2433,7 +2433,10 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 				return;
 			}
 
-			g_lingo->lingoError("Call to undefined handler '%s'. Dropping %d stack items", funcSym.name->c_str(), nargs);
+			if (g_lingo->_isMethodCall && nargs && (g_lingo->peek(nargs - 1).isArray() || g_lingo->peek(nargs - 1).type == PARRAY))
+				g_lingo->lingoError("Handler not found in object");
+			else
+				g_lingo->lingoError("Call to undefined handler '%s'. Dropping %d stack items", funcSym.name->c_str(), nargs);
 		} else {
 			g_lingo->lingoError("Call to undefined handler. Dropping %d stack items", nargs);
 		}
