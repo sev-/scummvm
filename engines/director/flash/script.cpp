@@ -748,14 +748,15 @@ void Script::set(Object *object, const Common::String &name, const Value &newVal
 
 	Value value = newValue;
 	Watch *watch = findWatch(object, name);
-	if (watch && watch->depth < (isExact() ? 65 : 1)) {	// Its own changes call it again since version 7
+	const int maxDepth = !isExact() ? 1 : g_director->getVersion() < 1100 ? 64 : 65;	// Its own changes call it again since version 7
+	if (watch && watch->depth < maxDepth) {
 		const Value function = watch->function, data = watch->data;
 		const Property *old = object->find(name, isExact());
 		watch->depth++;
 
 		Values args;
 		args.push_back(old ? old->name : name);
-		args.push_back(get(object, name));
+		args.push_back(old && (old->getter || old->setter) ? old->value : get(object, name));	// The getter is not asked
 		args.push_back(newValue);
 		args.push_back(data);
 		value = call(function, Value(object), args);
@@ -794,6 +795,9 @@ void Script::set(Object *object, const Common::String &name, const Value &newVal
 		if (property && (property->getter || property->setter)) {
 			Values args;
 			args.push_back(value);
+
+			if (own)
+				own->value = value;	// For watch()
 			if (property->setter)
 				call(Value(property->setter), Value(object), args);
 			return;

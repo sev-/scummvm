@@ -116,6 +116,9 @@ static Value objectWatch(Script &script, const Value &self, const Values &args) 
 		return false;
 
 	const Common::String name = script.toString(args[0]);
+	if (name.empty())
+		return false;
+
 	// The own properties of a clip do not tell of a change
 	if (self.object->kind == Object::kClip && !self.object->find(name, script.isExact()) && getClipProperty(script, static_cast<ClipObject *>(self.object)->clip, name, value))
 		return true;
