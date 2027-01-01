@@ -505,7 +505,8 @@ Common::SharedPtr<Clip> Player::findLevel(const Common::String &name, bool isExa
 
 Common::SharedPtr<Clip> Player::getRoot(const Clip &clip) const {
 	const Clip *root = &clip;
-	while (root->parent && !root->isRootLocked)
+	// Old movies can set the lock, but only newer ones around it or inside follow it
+	while (root->parent && !(root->isRootLocked && MAX(getMovie(*root)._version, getMovie(*root->parent)._version) >= 7))
 		root = root->parent;
 	return getShared(root);
 }

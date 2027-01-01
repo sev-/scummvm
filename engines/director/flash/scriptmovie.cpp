@@ -322,7 +322,7 @@ bool getClipProperty(Script &script, const Common::SharedPtr<Clip> &clip, const 
 		return true;
 	}
 
-	if (script._version >= 7 && name == "_lockroot" && clip->frames) {
+	if (Script::compareNames(name, "_lockroot", script.isExact()) && clip->frames) {
 		value = clip->isRootLocked;
 		return true;
 	}
@@ -450,7 +450,7 @@ bool setClipProperty(Script &script, const Common::SharedPtr<Clip> &clip, const 
 	if (!name.hasPrefix("_"))
 		return false;
 
-	if (script._version >= 7 && name == "_lockroot" && clip->frames) {
+	if (Script::compareNames(name, "_lockroot", script.isExact()) && clip->frames) {
 		clip->isRootLocked = script.toBoolean(value);
 		return true;
 	}
@@ -879,8 +879,10 @@ static Value clipGetBytes(Script &script, const Value &self, const Values &args)
 }
 
 static Value clipGetVersion(Script &script, const Value &self, const Values &args) {
+	// Only of loaded ones and what is in them
 	const Common::SharedPtr<Clip> clip = getSelf(script, self);
-	return clip && clip->movie && clip->movie->_version != Movie::kPictureVersion ? clip->movie->_version : -1;	// Only of loaded ones
+	const Movie *movie = clip && clip->loading < Clip::kFailed ? &script._player.getMovie(*clip) : nullptr;
+	return movie && movie != &script._player.getMovie() && movie->_version != Movie::kPictureVersion ? movie->_version : -1;
 }
 
 // The target of a loader is a clip, its path or the number of a level
