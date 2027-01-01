@@ -1078,6 +1078,10 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		switch (field) {
 		case kTheCheckMark:
 			d = g_director->_wm->getMenuItemCheckMark(menuItem);
+
+			// Windows has its own flag there, MF_CHECKED
+			if (d.asInt() && g_director->getPlatform() == Common::kPlatformWindows && g_director->getVersion() >= 600 && g_director->getVersion() < 700)
+				d = 8;
 			break;
 		case kTheEnabled:
 			d = g_director->_wm->getMenuItemEnabled(menuItem);
