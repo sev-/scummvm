@@ -550,6 +550,12 @@ bool FlashCastMember::isModified() {
 	return _movie->_isAnimated || AssetXtraCastMember::isModified();
 }
 
+// Scripts can also change a movie which stands still
+bool FlashCastMember::isModifiedIn(const Channel &channel) {
+	const FlashSpriteState *state = static_cast<const FlashSpriteState *>(channel._xtraState.get());
+	return isModified() || (state && state->player._changes != state->drawnChanges);
+}
+
 // "C:\a\b.swf" is "file:///C|/a/b.swf"
 static Common::String getURL(const Common::String &path) {
 	if (path.contains("://"))
@@ -1277,6 +1283,7 @@ Graphics::MacWidget *FlashCastMember::createWidget(Common::Rect &bbox, Channel *
 	if (!canDraw(bbox, channel) || _movie->_frames.empty())
 		return nullptr;
 
+	state.drawnChanges = state.player._changes;
 	const ShapeView view = getView(channel, bbox.width(), bbox.height());
 	bool isMixed = false;
 	Graphics::Surface *picture = render(state.player, view, nullptr, &isMixed);

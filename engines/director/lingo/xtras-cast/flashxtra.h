@@ -77,6 +77,7 @@ struct FlashSpriteState : public AssetSpriteState {
 	uint rewindStep = 0;
 	uint32 nextTime = 0;
 	uint step = 0;
+	uint drawnChanges = 0;	// Those of the player, when it was drawn
 	Common::SharedPtr<Flash::Clip> target;	// Of tellTarget, or null
 	bool hasAutoTab = true;
 	int propDirectAccess = 1;
@@ -94,6 +95,7 @@ public:
 	void load() override;
 	void runEvents() override;
 	bool isModified() override;
+	bool isModifiedIn(const Channel &channel) override;
 	bool isDirectToStage() override { return _props["directToStage"].asInt() != 0; }
 	bool canBeTurned() override { return true; }
 	bool usesMouse() override { return true; }
