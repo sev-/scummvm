@@ -138,6 +138,7 @@ Score::~Score() {
 
 	for (auto &it : _recordedFrames)
 		delete it;
+	forgetStepSprites();
 
 	for (auto &it : _scoreCache)
 		delete it;

@@ -1957,6 +1957,10 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		if (score->isRecording() && movie->_version >= kFileVer600) {
 			score->_currentFrame->_mainChannels.tempo = kTempoRate;
 			score->_currentFrame->_mainChannels.tempoCuePoint = CLIP(d.asInt(), 1, 999);
+
+			// Before it changes with the next frame
+			if (movie->_version >= kFileVer700)
+				score->setPuppetTempo(CLIP(d.asInt(), 1, 999));
 		} else if (score->isRecording())
 			score->_currentFrame->_mainChannels.tempo = CLIP(d.asInt(), 0, 255);
 		else

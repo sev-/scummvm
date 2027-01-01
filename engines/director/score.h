@@ -388,6 +388,8 @@ private:
 	uint _recordStart = 0;
 	uint _replacedFrames = 0;
 	Common::Array<Frame *> _recordedFrames;
+	Common::Array<Sprite *> _stepSprites;	// of the channels after the last step, before D7
+	void forgetStepSprites();
 
 	DirectorEngine *_vm;
 	Lingo *_lingo;

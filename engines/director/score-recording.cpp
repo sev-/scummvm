@@ -30,6 +30,7 @@
 #include "director/frame.h"
 #include "director/movie.h"
 #include "director/score.h"
+#include "director/sound.h"
 #include "director/sprite.h"
 #include "director/window.h"
 
@@ -48,11 +49,49 @@ static bool isBlankFrame(const Frame &frame) {
 	return true;
 }
 
+// Playing on only changes what is different in the score, like in Frame::readChannels()
+static uint32 getChanges(const Sprite &a, const Sprite &b) {
+	uint32 mask = 0;
+	if (a._scriptId != b._scriptId)
+		mask |= kSCBScriptId;
+	if (a._spriteType != b._spriteType)
+		mask |= kSCBSpriteType;
+	if (a._enabled != b._enabled)
+		mask |= kSCBEnabled;
+	if (a._foreColor != b._foreColor || a._fgColorR != b._fgColorR || a._fgColorG != b._fgColorG || a._fgColorB != b._fgColorB)
+		mask |= kSCBForeColor;
+	if (a._backColor != b._backColor || a._bgColorR != b._bgColorR || a._bgColorG != b._bgColorG || a._bgColorB != b._bgColorB)
+		mask |= kSCBBackColor;
+	if (a._thickness != b._thickness)
+		mask |= kSCBThickness;
+	if (a._inkData != b._inkData || a._ink != b._ink || a._trails != b._trails || a._stretch != b._stretch)
+		mask |= kSCBInk;
+	if (a._pattern != b._pattern)
+		mask |= kSCBPattern;
+	if (a._castId != b._castId)
+		mask |= kSCBCastId;
+	if (a._startPoint != b._startPoint)
+		mask |= kSCBStartPoint;
+	if (a._height != b._height)
+		mask |= kSCBHeight;
+	if (a._width != b._width)
+		mask |= kSCBWidth;
+	if (a._moveable != b._moveable || a._colorcode != b._colorcode)
+		mask |= kSCBMoveable;
+	if (a._blendAmount != b._blendAmount)
+		mask |= kSCBBlendAmount;
+	if (a._angleRot != b._angleRot || a._angleSkew != b._angleSkew)
+		mask |= kSCBAngle;
+
+	return mask;
+}
+
 bool Score::loadCachedFrame(int frameNum, bool loadCast) {
 	if (frameNum < 1 || frameNum > (int)_scoreCache.size())
 		return false;
 
-	const bool isNext = frameNum == (int)_curFrameNumber + 1;
+	const int lastFrame = _curFrameNumber;
+	const bool isNext = frameNum == lastFrame + 1;
 	setCurrentFrameData(new Frame(*_scoreCache[frameNum - 1]), frameNum);
 
 	if (isNext && frameNum > 1) {
@@ -63,33 +102,103 @@ bool Score::loadCachedFrame(int frameNum, bool loadCast) {
 			main.tempo = 0;
 	}
 
+	for (uint i = 0; i < _currentFrame->_sprites.size(); i++) {
+		uint32 mask = lastFrame >= 1 && lastFrame < frameNum ? 0 : static_cast<uint32>(kSCBNoMask);
+		for (int j = lastFrame; !(mask & 1u << 31) && j < frameNum; j++)
+			mask |= getChanges(*_scoreCache[j - 1]->_sprites[i], *_scoreCache[j]->_sprites[i]);
+		_currentFrame->_sprites[i]->_copyBackMask = mask;
+	}
+
 	if (loadCast)
 		setSpriteCasts();
 
 	return true;
 }
 
-// Before D7 the sprites of puppetSprite stay as they are
+// The channel gets an empty sprite, but stays a puppet
+static void clearPuppet(Channel *channel, Frame *frame) {
+	Sprite *sprite = channel->_sprite;
+	Sprite empty(frame);
+	empty._scriptId = sprite->_scriptId;
+	empty._behaviors = sprite->_behaviors;
+	empty._spriteInfo = sprite->_spriteInfo;
+	empty._spriteListIdx = sprite->_spriteListIdx;
+	sprite->_puppet = false;
+	sprite->_autoPuppet = 0;
+
+	channel->replaceSprite(&empty);
+	channel->setDirty();
+	sprite->_puppet = true;
+}
+
 void Score::updateChannels() {
 	for (auto &sprite : _currentFrame->_sprites)
 		sprite->_copyBackMask = static_cast<uint32>(kSCBNoMask);
-	for (auto &channel : _channels) {
-		if (_version >= kFileVer700)
-			channel->_sprite->_puppet = false;
-		channel->_sprite->_autoPuppet = 0;
+
+	Common::Array<bool> puppets;
+	for (uint i = 0; i < _channels.size(); i++) {
+		Sprite *sprite = _channels[i]->_sprite;
+		const bool isPuppet = sprite->_puppet;
+		puppets.push_back(isPuppet);
+
+		if (_version >= kFileVer700) {
+			// They are still puppets, but take the frame
+			sprite->_puppet = false;
+			sprite->_autoPuppet = 0;
+		} else if (_stepSprites.size()) {
+			// What was set since the last step gets lost, also in puppets
+			*sprite = *_stepSprites[i];
+			sprite->_puppet = isPuppet;
+			_channels[i]->setDirty();
+		}
 	}
 
 	updateSprites(kRenderModeNormal, true);
+	for (uint i = 0; i < puppets.size(); i++)
+		_channels[i]->_sprite->_puppet = puppets[i];
+}
+
+void Score::forgetStepSprites() {
+	for (auto &sprite : _stepSprites)
+		delete sprite;
+	_stepSprites.clear();
 }
 
 void Score::reloadFrame(int frameNum) {
-	if (!loadCachedFrame(frameNum, true))
+	const bool isPastEnd = !loadCachedFrame(frameNum, true);
+	if (isPastEnd)
 		loadEmptyFrame(frameNum);
+
+	if (_version >= kFileVer700) {
+		updateChannels();
+		const int16 frameRate = _currentFrame->_mainChannels.getFrameRate(_fileVersion);
+		if (frameRate)
+			setPuppetTempo(frameRate);
+		return;
+	}
+
 	updateChannels();
+	forgetStepSprites();
+
+	for (auto &channel : _channels) {
+		if (isPastEnd && channel->_sprite->_puppet)
+			clearPuppet(channel, _currentFrame);
+		else if (isPastEnd && channel->_sprite->_autoPuppet) {
+			clearPuppet(channel, _currentFrame);
+			channel->_sprite->_puppet = false;
+		}
+
+		_stepSprites.push_back(new Sprite(*channel->_sprite));
+	}
 }
 
 // Shows a frame at once, without events and transitions
 void Score::moveToFrame(int frameNum) {
+	// The tempo of the frameTempo comes with the next frame
+	const int16 frameRate = _currentFrame->_mainChannels.getFrameRate(_fileVersion);
+	if (_version < kFileVer700 && frameRate)
+		_currentFrameRate = frameRate;
+
 	reloadFrame(frameNum);
 
 	_movie->getWindow()->render();
@@ -103,9 +212,10 @@ void Score::beginRecording() {
 	_recordStart = _curFrameNumber;
 	_replacedFrames = 0;
 
-	// Earlier changes by Lingo are not recorded
-	if (_version >= kFileVer700)
-		reloadFrame(_curFrameNumber);
+	// Earlier changes by Lingo are not recorded. Before D7, those of puppets and single properties are
+	reloadFrame(_curFrameNumber);
+	if (_version < kFileVer700)
+		updateStageTempo();
 }
 
 void Score::recordFrame() {
@@ -216,8 +326,33 @@ void Score::endRecording() {
 	if (_version >= kFileVer600)
 		updateSpriteSpans();
 
-	moveToFrame(_version >= kFileVer700 ? _curFrameNumber : lastFrame);
+	reloadFrame(_version >= kFileVer700 ? _curFrameNumber : lastFrame);
 	_recording = false;
+	forgetStepSprites();
+
+	// The sprites of puppets are lost. In Director 7.0 they are still puppets
+	if (_version >= kFileVer700) {
+		for (auto &channel : _channels) {
+			Sprite *sprite = channel->_sprite;
+			if (!sprite->_puppet)
+				continue;
+
+			sprite->_puppet = false;
+			if (_version < kFileVer800)
+				clearPuppet(channel, _currentFrame);
+		}
+	}
+
+	if (_version >= kFileVer800) {
+		_puppetPalette = false;
+		DirectorSound *sound = _movie->getWindow()->getSoundManager();
+		for (int i = 1; i <= 2; i++) {
+			sound->playPuppetSound(i);
+			sound->disablePuppetSound(i);
+		}
+	}
+
+	_movie->getWindow()->render();
 }
 
 void Score::setFrameScript(CastMemberID script) {
