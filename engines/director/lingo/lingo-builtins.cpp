@@ -240,6 +240,7 @@ static const BuiltinProto builtins[] = {
 	{ "printFrom",	 	LB::b_printFrom,	-1,0, 200, CBLTIN },	// D2 c
 	{ "put",			LB::b_put,			-1,0, 200, CBLTIN },	// D2
 		// set														// D2
+	{ "trace",			LB::b_trace,		-1,0, 1000, HBLTIN },	//							D10 h
 	{ "setPref",		LB::b_setPref,		2, 2, 600, CBLTIN },	// 					D6 c
 	{ "showGlobals",	LB::b_showGlobals,	0, 0, 200, CBLTIN },	// D2 c
 	{ "showLocals",		LB::b_showLocals,	0, 0, 200, CBLTIN },	// D2 c
@@ -4074,6 +4075,12 @@ void LB::b_put(int nargs) {
 		debug("-- %s", output.c_str());
 	}
 	g_lingo->dropStack(nargs);
+}
+
+// The name of put in JavaScript, Lingo knows it as well
+void LB::b_trace(int nargs) {
+	b_put(nargs);
+	g_lingo->pushVoid();
 }
 
 // The save file for a text of the folder "Prefs", which is beside the player in the original.

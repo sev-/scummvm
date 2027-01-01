@@ -104,6 +104,7 @@ void b_HMStoFrames(int nargs);
 void b_param(int nargs);
 void b_printFrom(int nargs);
 void b_put(int nargs);
+void b_trace(int nargs);
 void b_setPref(int nargs);
 void b_showGlobals(int nargs);
 void b_showLocals(int nargs);
