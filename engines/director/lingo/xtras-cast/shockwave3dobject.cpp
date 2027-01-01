@@ -2434,6 +2434,24 @@ Common::Array<Datum> Shockwave3DObject::getAllShaders() const {
 	return shaders;
 }
 
+bool Shockwave3DObject::takesIndex(Prop prop) {
+	switch (prop) {
+	case kName:
+	case kRect:
+	case kShaderProp:
+	case kColor:
+	case kRangeStart:
+	case kRangeEnd:
+	case kDiffuseLightMap:
+	case kReflectionMap:
+	case kGlossMap:
+	case kSpecularLightMap:
+		return false;
+	default:
+		return true;
+	}
+}
+
 void Shockwave3DObject::setPropElement(const Common::String &propName, const Datum &index, const Datum &value) {
 	if (_allShadersOf) {
 		for (auto &it : getAllShaders())
@@ -2443,7 +2461,7 @@ void Shockwave3DObject::setPropElement(const Common::String &propName, const Dat
 
 	const PropProto *proto = findProp(propName);
 	int i = toIndex(index);
-	if (proto && proto->isLayer) {
+	if (proto && proto->isLayer && !propName.equalsIgnoreCase(proto->name)) {
 		setLayerProp(proto->prop, i, value);
 	} else if (proto && proto->prop >= kVertexList && proto->prop <= kTexCoordList) {
 		setMeshElement(proto->prop, i, value);
@@ -2463,8 +2481,8 @@ void Shockwave3DObject::setPropElement(const Common::String &propName, const Dat
 			return;
 		}
 
-		if (proto && (proto->types & (TYPE(kParticle) | TYPE(kEmitter)))) {
-			if (list.type == ARRAY && i >= 0 && i < (int)list.u.farr->arr.size()) {
+		if (list.type == ARRAY && (proto->types & (TYPE(kParticle) | TYPE(kEmitter)))) {
+			if (i >= 0 && i < (int)list.u.farr->arr.size()) {
 				list.u.farr->arr[i] = value;
 				setProp(propName, list);
 			} else {
@@ -2473,7 +2491,12 @@ void Shockwave3DObject::setPropElement(const Common::String &propName, const Dat
 
 			return;
 		}
-		g_lingo->lingoError("%s: '%s' is not a list which can be changed", asString().c_str(), propName.c_str());
+
+		// Most others ignore the index
+		if (proto ? !proto->isLayer && takesIndex(proto->prop) : hasProp(propName))
+			setProp(propName, value);
+		else
+			g_lingo->lingoError("%s: '%s' is not a list which can be changed", asString().c_str(), propName.c_str());
 	}
 }
 
@@ -3624,12 +3647,21 @@ static void m_pointAt(int nargs) {
 
 	Math::Vector3d target, up(0, 1, 0);
 	const Shockwave3DObject *other = toObject(args[0]);
-	if (nargs == 3)
+	if (nargs == 3) {
+		for (auto &arg : args) {
+			if (arg.type == STRING || arg.type == SYMBOL) {
+				g_lingo->lingoError("Invalid parameter");
+				return;
+			}
+		}
+
 		target = Math::Vector3d(args[0].asFloat(), args[1].asFloat(), args[2].asFloat());
-	else if (other && other->isNode())
+	} else if (other && other->isNode()) {
 		target = other->world().getWorldTransform(other->node()).getPosition();
-	else if (!getVector(args[0], target))
+	} else if (!getVector(args[0], target)) {
 		return;
+	}
+
 	if (nargs != 2 || args[1].type == VOID || getVector(args[1], up))
 		getMe()->pointAt(target, up);
 }
