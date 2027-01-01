@@ -1196,6 +1196,18 @@ Common::String MacFontManager::getFontName(uint16 id) {
 void MacFontManager::generateFontSubstitute(MacFont &macFont) {
 	Common::String name;
 
+	// A bitmap of this size comes before the outlines of a style, in Mac OS 9 only the small ones
+	const bool isBitmapFirst = !(_mode & kWMModeMacOS9) || macFont.getSize() < 12;
+	if (isBitmapFirst && macFont.getSlant() != kMacFontRegular) {
+		name = getFontName(macFont.getId(), macFont.getSize(), kMacFontRegular);
+
+		if (_fontRegistry.contains(name) && !_fontRegistry[name]->isGenerated()) {
+			generateFONTFont(macFont, *_fontRegistry[name]);
+
+			return;
+		}
+	}
+
 #ifdef USE_FREETYPE2
 	if (!(_mode & MacGUIConstants::kWMModeForceMacFonts)) {
 		// Check if we have TTF data for this font.
@@ -1208,7 +1220,7 @@ void MacFontManager::generateFontSubstitute(MacFont &macFont) {
 #endif
 
 	// Try to see if we have regular font
-	if (macFont.getSlant() != kMacFontRegular) {
+	if (!isBitmapFirst && macFont.getSlant() != kMacFontRegular) {
 		name = getFontName(macFont.getId(), macFont.getSize(), kMacFontRegular);
 
 		if (_fontRegistry.contains(name) && !_fontRegistry[name]->isGenerated()) {
