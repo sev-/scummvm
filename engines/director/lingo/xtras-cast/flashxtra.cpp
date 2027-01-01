@@ -652,6 +652,11 @@ static bool hasRawTexts(const Flash::Script &script) {
 	return script._version < 6 && g_director->getVersion() < 1100;
 }
 
+// But on the Mac those of a text on the stage are converted to the letters of Windows
+static Common::CodePage getRawEncoding(Flash::Player &player, const Common::String &path) {
+	return player.findText(player.getMain(), path) ? Common::kWindows1252 : g_director->getPlatformEncoding();
+}
+
 Common::String FlashCastMember::getVariable(Channel *channel, const Common::String &path) {
 	Flash::Player &player = update(channel).player;
 	if (!player.hasStarted())
@@ -666,7 +671,8 @@ Common::String FlashCastMember::getVariable(Channel *channel, const Common::Stri
 		return "";
 
 	const Common::String text = script.toString(value);
-	return hasRawTexts(script) ? text.decode(g_director->getPlatformEncoding()).encode() : text;
+
+	return hasRawTexts(script) ? text.decode(getRawEncoding(player, path)).encode() : text;
 }
 
 void FlashCastMember::setVariable(Channel *channel, const Common::String &path, const Common::String &value) {
@@ -676,7 +682,7 @@ void FlashCastMember::setVariable(Channel *channel, const Common::String &path, 
 
 	Flash::Script &script = player.getScript();
 	script._isLingo = true;
-	script.setVariable(player.getMain(), path, Flash::Value(hasRawTexts(script) ? value.decode().encode(g_director->getPlatformEncoding()) : value));
+	script.setVariable(player.getMain(), path, Flash::Value(hasRawTexts(script) ? value.decode().encode(getRawEncoding(player, path)) : value));
 	script._isLingo = false;
 	player.runActions();
 }
