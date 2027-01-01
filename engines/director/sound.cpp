@@ -2322,6 +2322,10 @@ bool MoaSoundFormatDecoder::cleanLoopBounds() {
 	end = MIN(end, frames);
 
 	if (g_director->getVersion() < 800) {
+		// Director 7 takes the first frame alone for no loop
+		if (g_director->getVersion() >= 700 && start == 0 && end == 1)
+			return false;
+
 		// All of the sound is repeated without a loop
 		start = MAX<int32>(start, 0);
 		if (end <= start)
