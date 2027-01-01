@@ -237,15 +237,18 @@ static void m_queue(int nargs) {
 static void m_setPlayList(int nargs) {
 	Datum list = g_lingo->pop();
 	g_lingo->pushVoid();
-	if (list.type != ARRAY) {
+	if (list.type != ARRAY && list.type != PARRAY) {
 		g_lingo->lingoError("setPlayList: List expected");
 		return;
 	}
 
+	// A property list empties it, whatever it has
 	Common::Array<QueuedSound> playList;
-	for (auto &it : list.u.farr->arr) {
-		if (!addSound(it, playList))
-			return;
+	if (list.type == ARRAY) {
+		for (auto &it : list.u.farr->arr) {
+			if (!addSound(it, playList))
+				return;
+		}
 	}
 
 	SoundChannel *channel = getSoundChannel();
