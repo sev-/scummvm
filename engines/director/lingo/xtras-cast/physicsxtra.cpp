@@ -1078,13 +1078,18 @@ static Datum makeHit(const DynamicsWorldPtr &world, const PhysicsHit &hit) {
 	return list;
 }
 
+static bool isNearer(const PhysicsHit &a, const PhysicsHit &b) {
+	return a.distance < b.distance;
+}
+
 // Returns [body, point, normal, distance], or a list of these
 template<bool isClosest>
 static void m_rayCast(int nargs) {
 	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
 	const DynamicsWorldPtr world = getWorld();
 	Vec origin, direction;
-	if (args.size() != 2) {
+
+	if (args.size() < 2 || (isClosest && args.size() > 2)) {
 		reportError("Wrong number of parameters");
 		return;
 	}
@@ -1094,9 +1099,34 @@ static void m_rayCast(int nargs) {
 		return;
 	}
 
+	bool isSorted = false;
+	if (args.size() == 3) {	// [#sorted: #distance]
+		if (args[2].type != PARRAY) {
+			g_lingo->pushVoid();
+			return;
+		}
+
+		const Datum *order = nullptr;
+		for (const PCell &it : args[2].u.parr->arr) {
+			if (!order && it.p.asString().equalsIgnoreCase("sorted"))
+				order = &it.v;
+		}
+
+		if (!order || order->type != SYMBOL) {
+			reportError(order ? "Symbol expected" : "Error");
+			return;
+		}
+
+		isSorted = order->u.s->equalsIgnoreCase("distance");
+	}
+
 	Datum list = makeList();
 	if (world) {
-		for (auto &it : world->castRay(origin, direction, isClosest)) {
+		Common::Array<PhysicsHit> hits = world->castRay(origin, direction, isClosest);
+		if (isSorted)
+			Common::sort(hits.begin(), hits.end(), isNearer);
+
+		for (auto &it : hits) {
 			if (isClosest)
 				list = makeHit(world, it);
 			else
