@@ -1897,6 +1897,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "davidsonpp",			"Davidson Product Previews" },
 	{ "davidsonps",			"Davidson Product Sampler" },
 	{ "dewarswl",			"DeWar's \"White Label\"" },
+	{ "discoverypreview",	"Discovery Channel Multimedia Preview" },
 	{ "disneyint",			"Disney Interactive presents Learning & Creativity Sampler Volume I" },
 	{ "disney97",			"Disney's 1997-98 Software Sampler" },
 	{ "disneylearning",		"Disney Interactive Learning Sampler" },
@@ -4556,6 +4557,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACDEMO1_l("dirmacromedia", "v4.0.3J Demo", "Director 4.0 Demo", "e258089af01c8233db77039828cc83f8", 1488951, Common::JA_JPN, 403),
 	MACDEMO1_l("dirmacromedia", "v4.0.4J Demo", "Director 4.0 Demo", "ac3ee6f9e7854e3c1122a3f7cf5f9fd8", 1522370, Common::JA_JPN, 404),
+
+	WINGAME1t("discoverypreview", "1995", "DC_DEMO.EXE", "b53061f188adb097c4afa4ee85c7fe79", 839711, 404),
+	WINGAME1t("discoverypreview", "1995", "DISCOVER/DC_DEMO.EXE", "b53061f188adb097c4afa4ee85c7fe79", 839711, 404),
 
 	MACGAME1("dkmm2", "", "DKSDMac", "8554afe42cffb4add44bf37e48e1d954", 322661, 400),
 	WINGAME1("dkmm2", "", "DKSD2PC.EXE", "t:d43fd79cc7ec54a1b2b55562f4634b49", 862849, 404),
