@@ -30,6 +30,16 @@
 
 namespace Graphics {
 
+/**
+ * Mixes one component of two colors like the smooth text of Mac OS 9.
+ *
+ * @param level the part of the second color, 0 to 255
+ */
+inline byte mixMacLevel(byte from, byte to, byte level) {
+	const int part = (level * 1024 / 255 + 1) / 2;
+	return (from * (512 - part) + to * part) >> 9;
+}
+
 enum ColorDistanceMethod {
 	kColorDistanceEuclidean, ///< Non-Weighted distance
 	kColorDistanceNaive,	 ///< Weighted red 30%, green 50%, blue 20%
@@ -223,6 +233,17 @@ public:
 	 * @return the palette index
 	 */
 	byte findBestColor(byte r, byte g, byte b, ColorDistanceMethod method = kColorDistanceRedmean);
+
+	/**
+	 * @brief This method returns the closest color to a mix of two palette entries
+	 *
+	 * @param from    the palette index of the first color
+	 * @param to      the palette index of the second color
+	 * @param level   the part of the second color, 0 to 255
+	 *
+	 * @return the palette index
+	 */
+	byte findMixedColor(byte from, byte to, byte level);
 
 	/**
 	 * @brief This method creates a map from the given palette

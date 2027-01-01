@@ -30,6 +30,7 @@
 #include "graphics/font.h"
 #include "graphics/surface.h"
 #include "graphics/managed_surface.h"
+#include "graphics/palette.h"
 
 #include "common/ustr.h"
 #include "common/file.h"
@@ -45,6 +46,7 @@
 #include FT_FREETYPE_H
 #include FT_BITMAP_H
 #include FT_GLYPH_H
+#include FT_OUTLINE_H
 #include FT_SFNT_NAMES_H
 #include FT_TRUETYPE_IDS_H
 #include FT_TRUETYPE_TABLES_H
@@ -230,13 +232,22 @@ private:
 
 	bool _fakeBold;
 	bool _fakeItalic;
+	// Of Mac OS 9, see loadMacTTFFont()
+	bool _isMac;
+	MacFontStyle _macStyle;
+	PaletteLookup *_palette;
+	bool _hasDeviceWidths;
+	bool readDeviceWidths(int size) const;
+	bool cacheMacGlyph(Glyph &glyph) const;
+	friend Font *loadMacTTFFont(Common::SeekableReadStream *stream, int size, const MacFontStyle &style, PaletteLookup *palette);
+
 	bool _isUnhinted;	// Only the shape of the glyphs, their width still is the hinted one
 };
 
 TTFFont::TTFFont()
 	: _initialized(false), _stream(), _face(), _ttfFile(0), _width(0), _height(0), _ascent(0),
 	  _descent(0), _glyphs(), _loadFlags(FT_LOAD_TARGET_NORMAL), _renderMode(FT_RENDER_MODE_NORMAL),
-	  _hasKerning(false), _allowLateCaching(false), _fakeBold(false), _fakeItalic(false), _isUnhinted(false),
+	  _hasKerning(false), _allowLateCaching(false), _fakeBold(false), _fakeItalic(false), _isMac(false), _macStyle(), _palette(nullptr), _hasDeviceWidths(false), _isUnhinted(false),
 	  _disposeAfterUse(DisposeAfterUse::NO) {
 }
 
@@ -274,7 +285,9 @@ bool TTFFont::load(Common::SeekableReadStream *ttfFile, DisposeAfterUse::Flag di
 	}
 
 	// Symbol fonts have no Unicode character map
-	if (!_face->charmap)
+	if (_isMac)
+		FT_Select_Charmap(_face, FT_ENCODING_APPLE_ROMAN);
+	else if (!_face->charmap)
 		FT_Select_Charmap(_face, FT_ENCODING_MS_SYMBOL);
 
 	// Check if the fixed font has the requested size
@@ -377,6 +390,19 @@ bool TTFFont::load(Common::SeekableReadStream *ttfFile, DisposeAfterUse::Flag di
 		_ascent = (FT_MulFix(_face->ascender, scale) + 32) >> 6;
 		_descent = (FT_MulFix(_face->descender, scale) + 32) >> 6;
 		_height = _ascent - _descent + ((FT_MulFix(leading, scale) + 32) >> 6);
+	}
+
+	if (_isMac) {
+		_hasDeviceWidths = readDeviceWidths(size);
+		_loadFlags |= FT_LOAD_NO_BITMAP;
+
+		// Smaller than the instructions of the font are made for
+		const TT_Header *head = (const TT_Header *)FT_Get_Sfnt_Table(_face, ft_sfnt_head);
+		if (head && size < head->Lowest_Rec_PPEM)
+			_loadFlags |= FT_LOAD_NO_HINTING;
+		_width += _macStyle.extraWidth;
+		if (_macStyle.outline)
+			_height += _macStyle.outline + 1;
 	}
 
 	if (isExact) {
@@ -860,8 +886,12 @@ void TTFFont::drawCharIntern(Surface * dst, uint32 chr, int x, int y, uint32 col
 
 				for (int cx = 0; cx < w; ++cx) {
 					// We assume a 1Bpp mode is a color indexed mode, thus we can
-					// not take advantage of anti-aliasing here.
-					if (*src >= 0x80)
+					// only take advantage of anti-aliasing with a palette.
+					if (_isMac && dst->format.aBits())	// A mask which keeps the levels
+						*rDst = MAX(*rDst, *src);
+					else if (_palette && *src && *src != 255)
+						*rDst = _palette->findMixedColor(*rDst, color, *src);
+					else if (*src >= 0x80)
 						*rDst = color;
 
 					++rDst;
@@ -870,6 +900,21 @@ void TTFFont::drawCharIntern(Surface * dst, uint32 chr, int x, int y, uint32 col
 
 				dstPos += dst->pitch;
 				srcPos += glyph.image.pitch;
+			}
+		} else if (_isMac) {
+			byte r, g, b, oldR, oldG, oldB;
+			dst->format.colorToRGB(color, r, g, b);
+
+			for (int cy = 0; cy < h; cy++, y++, srcPos += glyph.image.pitch) {
+				for (int cx = 0; cx < w; cx++) {
+					const byte level = srcPos[cx];
+					if (!level)
+						continue;
+
+					dst->format.colorToRGB(dst->getPixel(x + cx, y), oldR, oldG, oldB);
+					dst->setPixel(x + cx, y, level == 255 ? color :
+						dst->format.RGBToColor(mixMacLevel(oldR, r, level), mixMacLevel(oldG, g, level), mixMacLevel(oldB, b, level)));
+				}
 			}
 		} else if (dst->format.bytesPerPixel == 1) {
 			renderGlyph<uint8>(dstPos, dst->pitch, srcPos, glyph.image.pitch, w, h, color, dst->format, transparentColor);
@@ -919,6 +964,124 @@ FT_UInt TTFFont::getSlot(uint32 chr) const {
 	return chr < 0x100 ? FT_Get_Char_Index(_face, 0xF000 + chr) : 0;
 }
 
+// Whether the font has a table with the widths of the hinted characters of this size
+bool TTFFont::readDeviceWidths(int size) const {
+	FT_ULong length = 0;
+	if (FT_Load_Sfnt_Table(_face, MKTAG('h', 'd', 'm', 'x'), 0, nullptr, &length) || length < 8)
+		return false;
+
+	Common::Array<byte> table(length);
+	if (FT_Load_Sfnt_Table(_face, MKTAG('h', 'd', 'm', 'x'), 0, table.data(), &length))
+		return false;
+
+	const uint count = READ_BE_UINT16(&table[2]), recordSize = READ_BE_UINT32(&table[4]);
+	for (uint i = 0; i < count && (uint64)i * recordSize + 8 < length; i++) {
+		if (table[8 + i * recordSize] == size)
+			return true;
+	}
+
+	return false;
+}
+
+bool TTFFont::cacheMacGlyph(Glyph &glyph) const {
+	FT_GlyphSlot slot = _face->glyph;
+	const int size = _face->size->metrics.y_ppem;
+	// 4 x 4 points for each pixel, only one in small text
+	const int scale = size < 12 ? 1 : 4;
+
+	glyph.advance = _hasDeviceWidths ? (slot->advance.x + 32) >> 6 : (slot->linearHoriAdvance + 0x8000) >> 16;
+	glyph.advance += _macStyle.extraWidth;
+
+	if (slot->format != FT_GLYPH_FORMAT_OUTLINE)
+		return false;
+
+	FT_Matrix matrix = { scale << 16, 0, 0, scale << 16 };
+	if (_macStyle.isItalic)
+		matrix.xy = (scale << 16) / (size < 17 ? 3 : size < 23 ? 4 : 5);
+	FT_Outline_Transform(&slot->outline, &matrix);
+	if (FT_Render_Glyph(slot, FT_RENDER_MODE_MONO))
+		return false;
+
+	const FT_Bitmap &bitmap = slot->bitmap;
+
+	// Of the letter, in pixels. The divisions round down also below 0
+	const int shift = scale == 4 ? 2 : 0;
+	int left = slot->bitmap_left >> shift, right = (slot->bitmap_left + (int)bitmap.width + scale - 1) >> shift;
+	int top = (slot->bitmap_top + scale - 1) >> shift, bottom = (slot->bitmap_top - (int)bitmap.rows) >> shift;
+	const bool hasUnderline = _macStyle.hasUnderline && _descent <= -2 && glyph.advance > 0;
+	if (right > left && _macStyle.isBold)
+		right++;
+
+	if (hasUnderline) {
+		// The second row below the letters
+		left = right > left ? MIN(left, 0) : 0;
+		right = MAX(right, glyph.advance);
+		top = MAX(top, 0);
+		bottom = MIN(bottom, -2);
+	}
+
+	const int before = _macStyle.outline ? 1 : 0, after = _macStyle.outline ? _macStyle.outline + 1 : 0;
+	const int w = right > left ? right - left + after : 0, h = top > bottom && w ? top - bottom + after : 0;
+
+	Common::Array<byte> levels(w * h, 0);
+	for (int y = 0; y < (int)bitmap.rows && w; y++) {
+		for (int x = 0; x < (int)bitmap.width; x++) {
+			if (!(bitmap.buffer[y * bitmap.pitch + x / 8] & (0x80 >> (x % 8))))
+				continue;
+
+			byte &level = levels[(((top << shift) - slot->bitmap_top + y) >> shift) * w + ((slot->bitmap_left + x) >> shift) - left];
+			level = MIN(level + (scale == 4 ? 1 : 15), 15);
+		}
+	}
+
+	// The styles combine the bits of the levels
+	if (_macStyle.isBold) {
+		for (int y = 0; y < h; y++) {
+			for (int x = w - 1; x > 0; x--)
+				levels[y * w + x] |= levels[y * w + x - 1];
+		}
+	}
+
+	if (hasUnderline) {
+		// Not where the letter is. One step around it is not a pixel but one of the 4 bits of a level
+		Common::Array<byte> cover(w, 0);
+		for (int y = top; y < MIN(top + 3, h); y++) {
+			for (int x = 0; x < w; x++)
+				cover[x] |= levels[y * w + x];
+		}
+
+		for (int x = -left; x < glyph.advance - left; x++) {
+			const uint bits = (x ? cover[x - 1] << 8 : 0) | cover[x] << 4 | (x + 1 < w ? cover[x + 1] : 0);
+			levels[(top + 1) * w + x] |= ~((bits | bits << 1 | bits >> 1) >> 4) & 15;
+		}
+	}
+
+	glyph.xOffset = left - before;
+	glyph.yOffset = _ascent - top - before;
+	glyph.image.create(w, h, PixelFormat::createFormatCLUT8());
+
+	for (int y = 0; y < h; y++) {
+		for (int x = 0; x < w; x++) {
+			byte level = levels[y * w + x];
+			if (_macStyle.outline) {
+				level = 0;
+
+				for (int dy = MAX(y - after, 0); dy <= y; dy++) {
+					for (int dx = MAX(x - after, 0); dx <= x; dx++)
+						level |= levels[dy * w + dx];
+				}
+
+				if (x && y)
+					level &= ~levels[(y - 1) * w + x - 1];
+			}
+
+			*(byte *)glyph.image.getBasePtr(x, y) = level * 17;
+		}
+	}
+
+	return true;
+}
+
 bool TTFFont::cacheGlyph(Glyph &glyph, uint32 chr) const {
 	FT_UInt slot = getSlot(chr);
 	if (!slot)
@@ -931,6 +1094,9 @@ bool TTFFont::cacheGlyph(Glyph &glyph, uint32 chr) const {
 	// 't' glyph looks like it is cut off on the right side.
 	if (FT_Load_Glyph(_face, slot, _loadFlags))
 		return false;
+
+	if (_isMac)
+		return cacheMacGlyph(glyph);
 
 	// Outlines without hinting have exact widths
 	glyph.advance = _loadFlags & FT_LOAD_NO_HINTING ? (_face->glyph->advance.x + 32) >> 6 : ftCeil26_6(_face->glyph->advance.x);
@@ -1060,6 +1226,20 @@ Font *loadTTFFont(Common::SeekableReadStream *stream, DisposeAfterUse::Flag disp
 	if (!font->load(stream, disposeAfterUse, size, sizeMode, xdpi, ydpi, renderMode, mapping, stemDarkening, 0, fakeBold, fakeItalic)) {
 		delete font;
 		return 0;
+	}
+
+	return font;
+}
+
+Font *loadMacTTFFont(Common::SeekableReadStream *stream, int size, const MacFontStyle &style, PaletteLookup *palette) {
+	TTFFont *font = new TTFFont();
+	font->_isMac = true;
+	font->_macStyle = style;
+	font->_palette = palette;
+
+	if (!font->load(stream, DisposeAfterUse::NO, size, kTTFSizeModeCharacterMac, 0, 0, kTTFRenderModeMonochrome, nullptr, false, 0, false, false)) {
+		delete font;
+		return nullptr;
 	}
 
 	return font;

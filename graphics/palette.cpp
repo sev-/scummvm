@@ -236,6 +236,15 @@ byte PaletteLookup::findBestColor(byte cr, byte cg, byte cb, ColorDistanceMethod
 	return bestColor;
 }
 
+byte PaletteLookup::findMixedColor(byte from, byte to, byte level) {
+	byte a[3], b[3];
+	_palette.get(from, a[0], a[1], a[2]);
+	_palette.get(to, b[0], b[1], b[2]);
+	for (int i = 0; i < 3; i++)
+		a[i] = mixMacLevel(a[i], b[i], level);
+	return findBestColor(a[0], a[1], a[2]);
+}
+
 uint32 *PaletteLookup::createMap(const byte *srcPalette, uint len, ColorDistanceMethod method) {
 	if (len <= _paletteSize && memcmp(_palette.data(), srcPalette, len * 3) == 0)
 		return nullptr;

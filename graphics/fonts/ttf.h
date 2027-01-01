@@ -37,6 +37,7 @@ class Path;
 namespace Graphics {
 
 class Font;
+class PaletteLookup;
 
 /**
  * This specifies the mode in which TTF glyphs are rendered. This, for example,
@@ -128,6 +129,22 @@ enum TTFSizeMode {
  * @return 0 in case loading fails, otherwise a pointer to the Font object.
  */
 Font *loadTTFFont(Common::SeekableReadStream *stream, DisposeAfterUse::Flag disposeAfterUse, int size, TTFSizeMode sizeMode = kTTFSizeModeCharacter, uint xdpi = 0, uint ydpi = 0, TTFRenderMode renderMode = kTTFRenderModeLight, const uint32 *mapping = 0, bool stemDarkening = false, bool fakeBold = false, bool fakeItalic = false);
+
+struct MacFontStyle {
+	bool isBold, isItalic, hasUnderline;
+	int outline;	// 1 for only the outline of the characters, 2 for a shadow as well, 3 for a wider one
+	int extraWidth;	// Added to each character
+};
+
+/**
+ * Loads a TrueType font like Mac OS 9 draws it: with 16 levels for the edges since 12 points.
+ * The characters are those of Mac Roman. The stream stays with the caller.
+ *
+ * @param style   What gets made from the outlines
+ * @param palette For surfaces with palette colors
+ * @return 0 in case loading fails, otherwise a pointer to the Font object.
+ */
+Font *loadMacTTFFont(Common::SeekableReadStream *stream, int size, const MacFontStyle &style, PaletteLookup *palette);
 
 /**
  * Loads a TTF font file from the common fonts archive.
