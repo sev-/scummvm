@@ -472,6 +472,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "rainbowfish2",		"Rainbow Fish and the Whale" },
 	{ "realpool",			"RealPool" },
 	{ "rhem1",				"Rhem" },
+	{ "rhem4",				"Rhem 4: The Golden Fragments" },
 	{ "rhlava",				"Rescue Heroes: Lava Landslide" },
 	{ "rhmeteor",			"Rescue Heroes: Meteor Madness" },
 	{ "robinson",			"Robinson Crusoe" },
@@ -696,6 +697,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "emaths8",			"Heinemann Outcomes: eMaths 8 (CSF II)" },
 	{ "emmeplaylearn",		"Play & Learn (EMME)" },
 	{ "espanatomy",			"Anatomy & Physiology: The Unity of Form and Function" },
+	{ "eurotesttunnel",		"EuroTest: Safe in the Tunnel" },
 	{ "explorers",			"Explorers of the New World" },
 	{ "explorespace1",		"Explore Space: The Solar System" },
 	{ "explorespace2",		"Explore Space: Mars" },
@@ -745,7 +747,9 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "leonardo",			"Leonardo the Inventor" },
 	{ "lewisclark",			"Lewis & Clark Interactive Picture CD" },
 	{ "lifemysteries",		"Bob Winkle Solves Life's Greatest Mysteries" },
+	{ "lifeofchrist",		"The Life of Christ" },
 	{ "lifeuniverse",		"Life in the Universe" },
+	{ "liftoff",			"Liftoff: Space Simulation Series - Part 1" },
 	{ "louvre",				"Le Louvre: The palace & its paintings" },
 	{ "lovedisk",			"Lovedisk 95" },
 	{ "magiciansecrets1",	"Magician's Secrets vol. 1: Cards" },
@@ -806,6 +810,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "servingsentences",	"Serving Up Sentences" },
 	{ "siding",				"Sears Vinyl Siding Estimator" },
 	{ "skyworks",			"Skyworks" },
+	{ "solarexplorer",		"Solar System Explorer" },
 	{ "sonysampler",		"Sony Music Sampler" },  // AKA "Sony CD Extra Sampler" (CPDP-000310)
 	{ "sourcesfaith",		"Sources of Faith: An Interactive Guide to Seven World Faiths" },
 	{ "steinwaytour",		"Steinway & Sons: An Interactive Factory Tour" },
@@ -844,6 +849,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "warplanes",			"Warplanes: Modern Fighting Aircraft" },
 	{ "webmaster",			"Webmaster: Fantastic Adventures in the World of the Internet" },
 	{ "whales",				"World of Whales: An Interactive Voyage of Pure Wonder" },
+	{ "whquestions2",		"Webber Interactive \"WH\" Questions: Level 2" },
 	{ "wildblueyonder1",	"Wild Blue Yonder: Episode 1: 50 Years Of Gs And Jets" },
 	{ "wine",				"Wine" },
 	{ "winecd",				"The Wine CD" },
@@ -851,6 +857,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "womanengineer",		"You Can Be a Woman Engineer" },
 	{ "woodstock25",		"Woodstock: 25th Anniversary CD-ROM: 3 Days of Peace & Music" },
 	{ "wordroot",			"WordRoot: Hidden Meanings in the Heart of Language" },
+	{ "worldhazards",		"World of Natural Hazards" },
 	{ "worldnet",			"AT&T WorldNet Service E-Guide" },
 	{ "wwanimals",			"Wide World of Animals" },
 	{ "xfua",				"The X-Files Unrestricted Access" },
@@ -1204,6 +1211,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "apeodyssey",			"Ape Odyssey 2001" },
 	{ "aramata",			"Aramata's Visual Wonderland: Magic of Perspective" },
 	{ "atmarktown",			"Atmark Town" },
+	{ "azumanga2",			"あずまんが2 CD-ROM「あとのおまつり」" },
 	{ "banddamashii",		"バンド魂" },	// Band Damashii
 	{ "belzerion",			"Belzerion" },	// ベルゼリオン
 	{ "bem",				"妖怪人間ベム 新たなる魂の迷宮" },					// Yokai Ningen Bemu
@@ -1708,12 +1716,14 @@ static const PlainGameDescriptor directorGames[] = {
 	// Turkish titles
 	{ "beyondreality",		"Gerçeğin Ötesinde - Beyond Reality" },
 	{ "galata",				"Galata" },
+	{ "turkfilmi100",		"100 Türk Filmi" },
 
 	// Chinese titles
 	{ "ypl2", 				"勇者泡泡龍2" },							// Yongzhe Paopao Long 2, aka Brave Bubble Dragon 2, aka Bubble Hero 2
 	{ "creativenursery",	"创意学前华文(一)" },						// Creative Nursery Chinese
 	{ "palacemuseum",		"境攬故宮" },						// The National Palace Museum Experience
 
+	{ "nalkorea50",			"국회도서관 개관 50주년 - The 50th Anniversary of the National Assembly Library" },
 	// Korean titles
 	{ "neoguri",			"일곱마리 너구리의 한글교실" }, // Seven Raccoon-Dogs' Hangul Class
 
@@ -6661,6 +6671,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Spanish title is Verdades y Ficciones
 	MACGAME1("truthsfictions", "", "Truths & Fictions", "r:4577dd3eadc467a986ab172d90871b22", 534712, 404),
 
+	WINGAME1t_l("turkfilmi100", "", "YTF.EXE", "9090d315ffb5f44bd4a5fdf44bcc580e", 1009827, Common::TR_TUR, 404),
+
 	WINGAME1t("ugtmk", "", "TUG2MK.EXE", "3612d22c5c2f6bda8449828eaf338173", 692411, 404),
 
 	// Original filenames are 合わせ月の夜 (disc 1), フェンネル (disc 2), いにしえびと (disc 3)
@@ -10737,6 +10749,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("winecd", "", "Start Wine CD", "rt:40cc0f0d9595e19d6e9f78ad29456f02", 109134, 700),
 	WINGAME1("winecd", "", "WineCD.exe", "t:6ac6876f08ef89694b500df9c6d5092f", 6361576, 700),
 
+	WINGAME1tf("worldhazards", "", "MRhazard.exe", "324b07b30c6d91b9bc0b50a35d57a4dd", 1819394, 702, GF_TRUECOLOR),
+	MACGAME1f("worldhazards", "", "MRhazard", "5d3f89e052320f8ce140451c730e232b", 114209, 702, GF_TRUECOLOR),
+
 	MACGAME1_l("xtown2", "", "xn--CROSSTOWN NGELN-n5a/xn--ngeln-xla", "0944b962ebb00f4b5d5149d220f8449b", 116140, Common::SV_SWE, 702),
 	WINGAME2t_l("xtown2", "", "ANGEL.EXE", 		  "ea43a06fe305ceaa2ca2ba16feaee320", 2212330,
 							  "DATA_S/START.DXR", "9e83bf4d2b1606bd0d26ea8949f0e21e", 72799, Common::SV_SWE, 700),
@@ -10837,6 +10852,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 								  "movie.dxr",	   "d:6d0c0712fdd32cf1de489b4c152b2460", 50908119, 800),
 	WINGAME2("avrilletgo", "ECD", "Projector.exe", "e24d4bab978b1a5c2326d2c56cf4d781", 56830,
 								  "movie.dxr",	   "b8dc39b080e4892913c2d302fec39567", 50907991, 800),
+
+	SHKGAME1_l("azumanga2", "", "slot.dcr", "6f6c0fb0eb636a11689716027745b9a0", 167461, Common::JA_JPN, 800),
 
 	// Contains Danish, Finnish, Norwegian and Swedish
 	WINDEMO1t_l("backpacker3", "Demo", "BP3demo.exe", "f3f1652aa3cae358b925f371f0ae2187", 2336608, Common::SV_SWE, 851),
@@ -11210,6 +11227,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1_l("kookkeuken", "", "KOK", "4ea5fc09f79eee6dded94dc40f303779", 194607, Common::NL_NLD, 800),
 	WINGAME1t_l("kookkeuken", "", "KOK.EXE", "7ebe2fe9bdf7126b48b0b1f0248d4451", 5046192, Common::NL_NLD, 800),
+	WINGAME1tf("liftoff", "", "Liftoff.exe", "435518c45d2bf87d02528b19a0839014", 2158506, 851, GF_TRUECOLOR),
+	MACGAME1f("liftoff", "", "Liftoff", "a44511b8ff0e46b4f9c85dd1cb58d458", 178020, 851, GF_TRUECOLOR),
+
+	WINGAME1tf_l("nalkorea50", "", "start.exe", "3dcd2b14df40133855191d7b4ec6b748", 3007272, Common::KO_KOR, 851, GF_TRUECOLOR),
+
 
 	WINGAME1("pcformat", "PCF132 CD 02/02", "PCF132.exe", "e24d4bab978b1a5c2326d2c56cf4d781", 4722596, 800),
 
@@ -11778,6 +11800,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// See notes in D6 entry
 	MACGAME1("checkersvillage", "OS X", "village.osx", "f991fbe24bc002a215fda2c58fbb572f", 5880424, 1010),
 
+	WINGAME1tf("eurotesttunnel", "", "eurotest.exe", "0beac3e4a7fea772d0e99e378e8f2507", 57738968, 1010, GF_TRUECOLOR),
+
 	// Fine Gardening Propagation
 	// Fine Gardening How-To-DVD-ROM series. Propagation Product#041036 FGDVDROM7-2'*
 	// Bugreport #13324
@@ -11945,6 +11969,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME2("sinkha2", "OS X 10.1-10.4", "START.osx",	"5af79c7672a0db0bc2ddacb9dee4d86c", 3121400,
 										  "ME/MAA.cxt", "d:26f7dcd7a5690910f2116205f54cb44b", 759494, 1000),
 
+	WINGAME1tf("solarexplorer", "", "Start.exe", "035c1f9cf2023fa1d1d0d6b87c7d6af1", 20488999, 1010, GF_TRUECOLOR),
+
 	WINGAME1t("soliuminfernum", "Windowed", "Solium Infernum Windowed.exe", "6fc045bcc427f71411c21bbab616f7bc", 2795420, 1010),
 	WINGAME1t("soliuminfernum", "", "Solium Infernum.exe", "7c4cfb1f267e5d2449191a902119d4c7", 2795412, 1010),
 
@@ -11963,6 +11989,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1("virusalert3d", "", "VirusAlert.exe", "t:e1ee328cc8e9fb693072842b7386ff3e", 3085579, 1010),
 
 	WINGAME1_l("wdw2", "", "Welt der Wunder 2.exe", "t:6eaf778af8ac11c3b6f4bcf568798a1e", 2661114, Common::DE_DEU, 1010),
+
+	WINGAME1tf("whquestions2", "", "InteractiveWH/ProjectorFiles/Windows/InteractiveWH.exe", "2a9e913018649ee302f4b1d86cca477f", 2679488, 1010, GF_TRUECOLOR),
 
 //////////////////////////////////////////////////
 //
@@ -11989,12 +12017,17 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1t("kingsolomon", "", "King Solomons Trivia Challenge.exe", "adb1ad7733d9e164128d422e5e474d3b", 49162091, 1150),
 
+	WINGAME1tf("lifeofchrist", "", "LOC.exe", "a9bd6039141bd494aa0a8de6b1de2b6d", 373704, 1150, GF_TRUECOLOR),
+
 	WINGAME1("mentalmaths", "", "Mental Maths.exe", "b162d633891f0ab2e2fc6ba6164df337", 5017068, 1100),
 
 	WINGAME1_l("pixelineskolevik", "", "Pixeline - Vikingerne.exe",	"5a8596277cab40345b3266dce3b54c1a", 2816536, Common::DA_DNK, 1100),
 	WINGAME1_l("pixelineskolevik", "", "Pixeline - Vikingerne.exe",	"b162d633891f0ab2e2fc6ba6164df337", 5909524, Common::DA_DNK, 1100),
 	// Win executable on Mac partition
 	WINGAME1t_l("pixelineskolevik", "", "Pixeline - Vikingerne.exe", "52d593de1aae5db1f2ef1c503af20833", 7568472, Common::DA_DNK, 1100),
+
+	WINGAME1tf("rhem4", "", "RHEM4.exe", "be03278f3c7e7f4b2604f0a14543f60e", 4626612, 1150, GF_TRUECOLOR),
+	MACGAME1f("rhem4", "", "RHEM4.app/Contents/MacOS/START_RHEM4", "t:73b9b14c3e88f695ecc0de47c3e1f2f8", 214528, 1150, GF_TRUECOLOR),
 
 	// Players for newer OSes, available here:
 	// http://www.sinkha.com/dfiles/players/HY_MOSX2.zip
