@@ -168,8 +168,9 @@ struct ClipObject : public Object {
 struct TargetObject : public Object {
 	TargetObject(Kind kind_) : Object(kind_) {}
 	Common::SharedPtr<Clip> clip;
+	Common::String path;	// Of the clip for a Color or Sound, which look for it each time
+	bool isGlobal = false;	// For all sounds
 	Common::String sound;	// Its name
-	bool isLost = false;	// The clip was never there
 	uint number = 0;		// For the player of the sounds
 };
 
@@ -304,7 +305,7 @@ public:
 	Object *getForeignObject(const Reference &source);	// Always the same one
 	ClipObject *getClipObject(const Common::SharedPtr<Clip> &clip);
 	Object *getPrototype(const Common::String &className);
-	Common::SharedPtr<Clip> toClip(const Value &value);	// Also a path, or null
+	Common::SharedPtr<Clip> toClip(const Value &value, bool isFromBase = false);	// Also a path, or null
 	Common::SharedPtr<Clip> getTarget() const;	// Of the actions which run
 
 	static bool compareNames(const Common::String &a, const Common::String &b, bool isExact) { return isExact ? a == b : a.equalsIgnoreCase(b); }

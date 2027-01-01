@@ -1400,21 +1400,25 @@ static Value textReplace(Script &script, const Value &self, const Values &args) 
 
 // Colors
 
-static Common::SharedPtr<Clip> getTarget(const Value &self) {
-	const bool hasTarget = self.object && (self.object->kind == Object::kColor || self.object->kind == Object::kSound);
-	return hasTarget ? static_cast<TargetObject *>(self.object)->clip : Common::SharedPtr<Clip>();
+static Common::SharedPtr<Clip> getTarget(Script &script, const Value &self) {
+	if (!self.object || (self.object->kind != Object::kColor && self.object->kind != Object::kSound))
+		return Common::SharedPtr<Clip>();
+	const Common::String &path = static_cast<TargetObject *>(self.object)->path;
+	return path.empty() ? Common::SharedPtr<Clip>() : script.toClip(path, true);
 }
 
 static Value makeColor(Script &script, const Value &self, const Values &args) {
 	TargetObject *color = script.add(new TargetObject(Object::kColor));
-	color->clip = script.toClip(args.get(0));
+	if (!args.get(0).isUndefined())
+		color->path = script.toString(args[0]);
+	color->set("target", args.get(0).isUndefined() ? Value() : Value(color->path), Property::kHidden | Property::kReadOnly);
 	return Value(color);
 }
 
 static const char *const colorParts[4][2] = { { "aa", "ab" }, { "ra", "rb" }, { "ga", "gb" }, { "ba", "bb" } };
 
 static Value colorSetTransform(Script &script, const Value &self, const Values &args) {
-	const Common::SharedPtr<Clip> clip = getTarget(self);
+	const Common::SharedPtr<Clip> clip = getTarget(script, self);
 	if (!clip || !args.get(0).object)
 		return Value();
 
@@ -1433,7 +1437,7 @@ static Value colorSetTransform(Script &script, const Value &self, const Values &
 }
 
 static Value colorGetTransform(Script &script, const Value &self, const Values &args) {
-	const Common::SharedPtr<Clip> clip = getTarget(self);
+	const Common::SharedPtr<Clip> clip = getTarget(script, self);
 	if (!clip)
 		return Value();
 
@@ -1447,7 +1451,7 @@ static Value colorGetTransform(Script &script, const Value &self, const Values &
 }
 
 static Value colorSetRGB(Script &script, const Value &self, const Values &args) {
-	const Common::SharedPtr<Clip> clip = getTarget(self);
+	const Common::SharedPtr<Clip> clip = getTarget(script, self);
 	if (!clip)
 		return Value();
 
@@ -1464,7 +1468,7 @@ static Value colorSetRGB(Script &script, const Value &self, const Values &args) 
 }
 
 static Value colorGetRGB(Script &script, const Value &self, const Values &args) {
-	const Common::SharedPtr<Clip> clip = getTarget(self);
+	const Common::SharedPtr<Clip> clip = getTarget(script, self);
 	return clip ? Value((clip->colors.sums[1] & 0xff) << 16 | (clip->colors.sums[2] & 0xff) << 8 | (clip->colors.sums[3] & 0xff)) : Value();
 }
 
@@ -1476,20 +1480,19 @@ static TargetObject *getSound(const Value &self) {
 
 static Value makeSound(Script &script, const Value &self, const Values &args) {
 	TargetObject *sound = script.add(new TargetObject(Object::kSound));
-	if (!args.get(0).isUndefined()) {
-		if (args[0].type != Value::kString || !args[0].string.empty())
-			sound->clip = script.toClip(args[0]);
-		sound->isLost = !sound->clip;
-	}
+	sound->isGlobal = args.get(0).isUndefined() && (args.get(0).type == Value::kUndefined || g_director->getVersion() >= 900);
+	if (!sound->isGlobal)
+		sound->path = script.toString(args[0]);
 	return Value(sound);
 }
 
 // They belong to the clip, not to the object
 static Levels *getLevels(Script &script, const Value &self) {
 	TargetObject *sound = getSound(self);
-	if (!sound || sound->isLost || (sound->clip && sound->clip->isRemoved))
+	if (!sound)
 		return nullptr;
-	return sound->clip ? &sound->clip->levels : &script._player._soundLevels;
+	sound->clip = getTarget(script, self);
+	return sound->isGlobal ? &script._player._soundLevels : sound->clip ? &sound->clip->levels : nullptr;
 }
 
 static void changeLevels(Script &script) {
@@ -1498,8 +1501,10 @@ static void changeLevels(Script &script) {
 }
 
 static Value soundAttach(Script &script, const Value &self, const Values &args) {
-	if (TargetObject *sound = getSound(self))
-		sound->sound = script.toString(args.get(0));
+	TargetObject *sound = getLevels(script, self) ? getSound(self) : nullptr;
+	const Common::String name = script.toString(args.get(0));
+	if (sound && script._player.findExport(sound->clip, name))
+		sound->sound = name;
 	return Value();
 }
 
@@ -1519,6 +1524,8 @@ static Value soundStop(Script &script, const Value &self, const Values &args) {
 	const Character *character = args.empty() ? nullptr : script._player.findExport(clip, script.toString(args[0]));
 	if (character && character->type == Character::kSound)
 		script._player._sounds->stopSounds(clip.get(), &character->sound);
+	else if (!args.empty())
+		return Value();	// There is no such sound
 	else if (clip)
 		script._player._sounds->stopSounds(clip.get(), nullptr);
 	else
@@ -1587,7 +1594,7 @@ static Value soundGetTransform(Script &script, const Value &self, const Values &
 }
 
 static Value soundGetDuration(Script &script, const Value &self, const Values &args) {
-	const Character *character = getSound(self) ? script._player.findExport(getSound(self)->clip, getSound(self)->sound) : nullptr;
+	const Character *character = getLevels(script, self) ? script._player.findExport(getSound(self)->clip, getSound(self)->sound) : nullptr;
 	return character && character->type == Character::kSound ? Value(floor(character->sound.count * 1000.0 / character->sound.getRate())) : Value();
 }
 

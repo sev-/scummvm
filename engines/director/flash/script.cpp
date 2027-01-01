@@ -618,7 +618,8 @@ ClipObject *Script::getClipObject(const Common::SharedPtr<Clip> &clip) {
 	return static_cast<ClipObject *>(clip->object);
 }
 
-Common::SharedPtr<Clip> Script::toClip(const Value &value) {
+// A path starts at the clip of the script, or at the one which is the base in spite of tellTarget
+Common::SharedPtr<Clip> Script::toClip(const Value &value, bool isFromBase) {
 	if (value.type == Value::kObject) {
 		if (value.object->kind == Object::kSuper)
 			return toClip(static_cast<SuperObject *>(value.object)->self);
@@ -635,7 +636,8 @@ Common::SharedPtr<Clip> Script::toClip(const Value &value) {
 		return getTarget();
 
 	Common::String name;
-	Object *object = findPath(value.string, _activation ? _activation->target : getClipObject(_player.getMain()), name);
+	Object *object = findPath(value.string, _activation ? (isFromBase ? _activation->base : _activation->target) : getClipObject(_player.getMain()), name);
+
 	return object && !name.empty() ? toClip(get(object, name)) : toClip(Value(object));
 }
 
