@@ -1411,11 +1411,14 @@ static void sortList(Common::Array<Datum> &arr, int first, int last) {
 	sortList(arr, high + 1, last);
 }
 
-// Since D8 a wrong position has the same text as a wrong list
-static void listError(bool isPropList = false, const char *positionText = nullptr) {
+// The functions have the same text for a wrong position as for a wrong list since D8, the methods never
+static void listError(const Datum &list, bool isPropList = false, const char *positionText = nullptr) {
 	const uint16 version = g_director->getVersion();
-	if (positionText && version < 800)
+	const bool isMethodCall = g_lingo->_isMethodCall && version >= 700;
+	if (positionText && (isMethodCall || version < 800))
 		g_lingo->lingoError("%s", positionText);
+	else if (isMethodCall)
+		g_lingo->lingoError(list.isArray() || list.type == PARRAY || list.type == STRING ? "Handler not found in object" : "Object expected");
 	else if (version >= 700)
 		g_lingo->lingoError(isPropList ? "Property list expected for handler" : "List expected for handler");
 	else
@@ -1424,9 +1427,14 @@ static void listError(bool isPropList = false, const char *positionText = nullpt
 
 #define LISTCHECK(condition, isPropList, positionText) \
 	if (!(condition)) { \
-		listError(isPropList, positionText); \
+		listError(list, isPropList, positionText); \
 		return; \
 	}
+
+// Since D7 these count as numbers, VOID as 0
+static bool isPosition(const Datum &d) {
+	return d.isNumeric() || (g_director->getVersion() >= 700 && (d.type == VOID || d.type == SPRITEREF || d.type == CASTREF));
+}
 
 static ScriptContext *getScript(const Datum &obj) {
 	return obj.type == OBJECT && obj.u.obj->getObjType() == kScriptObj ? static_cast<ScriptContext *>(obj.u.obj) : nullptr;
@@ -1520,7 +1528,7 @@ void LB::b_addAt(int nargs) {
 		return;
 
 	LISTCHECK(list.type == ARRAY, false, nullptr);
-	LISTCHECK(indexD.isNumeric(), false, "Integer expected");
+	LISTCHECK(isPosition(indexD), false, "Integer expected");
 	int index = indexD.asInt();
 	if (!LingoFilter::prepareEntry(list, value) || !LingoAudioFilter::checkEntry(list, value))
 		return;
@@ -1591,7 +1599,8 @@ void LB::b_count(int nargs) {
 		LISTCHECK(result.u.i || getScript(list) || getGlobals(list), false, nullptr);
 		break;
 	default:
-		listError();
+		g_lingo->_isMethodCall = false;	// The same text as the function
+		listError(list);
 		return;
 	}
 
@@ -1617,7 +1626,7 @@ void LB::b_deleteAt(int nargs) {
 		return;
 
 	LISTCHECK(list.type == ARRAY || list.type == PARRAY, false, nullptr);
-	LISTCHECK(indexD.isNumeric(), false, "Integer expected");
+	LISTCHECK(isPosition(indexD), false, "Integer expected");
 	int index = indexD.asInt();
 
 	switch (list.type) {
@@ -1710,7 +1719,7 @@ void LB::b_duplicateList(int nargs) {
 
 	Datum list = popList();
 	if (list.type != ARRAY && list.type != PARRAY && list.type != POINT && list.type != RECT) {
-		listError();
+		listError(list);
 		g_lingo->pushVoid();
 		return;
 	}
@@ -1867,14 +1876,14 @@ void LB::b_getaProp(int nargs) {
 		}
 		break;
 	default:
-		listError();
+		listError(list);
 		break;
 	}
 }
 
 // Since D7 a property list also takes a property, list[#a] is compiled to it
 static bool isPropIndex(const Datum &list, const Datum &index) {
-	return g_director->getVersion() >= 700 && (list.type == PARRAY || (list.type == OBJECT && index.type == SYMBOL)) && !index.isNumeric();
+	return g_director->getVersion() >= 700 && (list.type == PARRAY || (list.type == OBJECT && index.type == SYMBOL)) && !isPosition(index);
 }
 
 void LB::b_getAt(int nargs) {
@@ -1897,7 +1906,7 @@ void LB::b_getAt(int nargs) {
 	}
 	Datum list = g_lingo->pop();
 	LISTCHECK(list.isArray() || list.type == PARRAY, false, nullptr);
-	LISTCHECK(indexD.isNumeric(), false, "Integer expected");
+	LISTCHECK(isPosition(indexD), false, "Integer expected");
 	int index = indexD.asInt();
 
 	switch (list.type) {
@@ -1936,7 +1945,7 @@ void LB::b_getLast(int nargs) {
 		}
 		break;
 	default:
-		listError();
+		listError(list);
 	}
 }
 
@@ -1962,7 +1971,7 @@ void LB::b_getOne(int nargs) {
 		break;
 	}
 	default:
-		listError();
+		listError(list);
 	}
 }
 
@@ -2025,7 +2034,7 @@ void LB::b_getProp(int nargs) {
 			g_lingo->push(prop);
 			b_getAt(nargs);
 		} else {
-			listError(true);
+			listError(list, true);
 		}
 		break;
 	case PARRAY: {
@@ -2033,7 +2042,7 @@ void LB::b_getProp(int nargs) {
 		if (index > 0) {
 			g_lingo->push(list.u.parr->arr[index - 1].v);
 		} else {
-			listError(true);
+			listError(list, true);
 		}
 		break;
 	}
@@ -2050,7 +2059,7 @@ void LB::b_getProp(int nargs) {
 		}
 		break;
 	default:
-		listError(true);
+		listError(list, true);
 		break;
 	}
 }
@@ -2373,7 +2382,7 @@ void LB::b_setaProp(int nargs) {
 		}
 		break;
 	default:
-		listError();
+		listError(list);
 	}
 }
 
@@ -2402,7 +2411,7 @@ void LB::b_setAt(int nargs) {
 	}
 
 	LISTCHECK(list.isArray() || list.type == PARRAY, false, nullptr);
-	LISTCHECK(indexD.isNumeric(), false, "Integer expected");
+	LISTCHECK(isPosition(indexD), false, "Integer expected");
 	if (!LingoFilter::prepareEntry(list, value) || !LingoAudioFilter::checkEntry(list, value))
 		return;
 
@@ -2464,7 +2473,7 @@ void LB::b_setProp(int nargs) {
 			if (index > 0) {
 				list.u.parr->arr[index - 1] = PCell(prop, value);
 			} else {
-				listError(true);
+				listError(list, true);
 			}
 		}
 		break;
@@ -2480,7 +2489,7 @@ void LB::b_setProp(int nargs) {
 		}
 		break;
 	default:
-		listError(true);
+		listError(list, true);
 		break;
 	}
 }
@@ -4361,7 +4370,8 @@ void LB::b_duplicate(int nargs) {
 		if (nargs < 1 || g_director->getVersion() < 600)
 			g_lingo->lingoError("Cast member name expected");
 		else
-			listError();
+			listError(g_lingo->peek(nargs - 1));
+
 		g_lingo->dropStack(nargs);
 		g_lingo->pushVoid();
 		return;

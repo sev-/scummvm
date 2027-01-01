@@ -126,6 +126,8 @@ void c_jump();
 void c_jumpifz();
 void c_callcmd();
 void c_callfunc();
+void c_callmethodcmd();
+void c_callmethodfunc();
 
 void call(const Symbol &targetSym, int nargs, bool allowRetVal);
 void call(const Common::String &name, int nargs, bool allowRetVal);
@@ -155,6 +157,7 @@ void cb_unk2();
 
 // bytecode-related instructions
 void cb_call();
+void cb_callmethod();
 void cb_chunkvarrefpush();
 void cb_delete();
 void cb_hilite();

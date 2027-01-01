@@ -107,7 +107,7 @@ static const LingoV4Bytecode lingoV4[] = {
 	{ 0x64, LC::c_stackpeek, 	"b" },
 	{ 0x65, LC::c_stackdrop, 	"b" },
 	{ 0x66, LC::cb_v4theentitynamepush, "bN" },
-	{ 0x67, LC::cb_call,		"bN" }, // D5+ objcall
+	{ 0x67, LC::cb_callmethod,	"bN" }, // D5+ objcall
 	{ 0x6d, LC::cb_chunkvarrefpush, "b" },
 	{ 0x70, LC::cb_objectfieldrefpush, "bN" },
 	{ 0x72, LC::cb_coreobjectpush, "bN" }, // D10+
@@ -147,7 +147,7 @@ static const LingoV4Bytecode lingoV4[] = {
 	{ 0xa4, LC::c_stackpeek, 	"w" },
 	{ 0xa5, LC::c_stackdrop, 	"w" },
 	{ 0xa6, LC::cb_v4theentitynamepush, "wN" },
-	{ 0xa7, LC::cb_call,		"wN" }, // D5+ objcall
+	{ 0xa7, LC::cb_callmethod,	"wN" }, // D5+ objcall
 	{ 0xae, LC::c_intpush,		"W" },
 	{ 0xb0, LC::cb_objectfieldrefpush, "wN" },
 	{ 0xb2, LC::cb_coreobjectpush, "wN" }, // D10+
@@ -579,17 +579,25 @@ void LC::cb_proplist() {
 }
 
 
-void LC::cb_call() {
+static void readAndCall(bool isMethodCall) {
 	Common::String name = g_lingo->readString();
 
 	Datum nargs = g_lingo->pop();
 	if ((nargs.type == ARGC) || (nargs.type == ARGCNORET)) {
+		g_lingo->_isMethodCall = isMethodCall;
 		LC::call(name, nargs.u.i, nargs.type == ARGC);
 
 	} else {
 		warning("cb_call: first arg should be of type ARGC or ARGCNORET, not %s", nargs.type2str());
 	}
+}
 
+void LC::cb_call() {
+	readAndCall(false);
+}
+
+void LC::cb_callmethod() {
+	readAndCall(true);
 }
 
 

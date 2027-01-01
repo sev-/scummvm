@@ -603,6 +603,7 @@ public:
 	TheEntityFieldHash _theEntityFields;
 	typedef Common::HashMap<Common::String, Common::String, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> NameHash;
 	NameHash _ownNames;		// Of Lingo itself
+	bool _isMethodCall = false;	// The last call was list.getAt(1) or list[1], not getAt(list, 1)
 	NameHash _symbolNames;	// The first spelling of each name
 
 	int _objectEntityId;

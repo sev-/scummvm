@@ -81,6 +81,8 @@ static const struct FuncDescr {
 	{ LC::c_assign,			"c_assign",			""  },
 	{ LC::c_callcmd,		"c_callcmd",		"si" },
 	{ LC::c_callfunc,		"c_callfunc",		"si" },
+	{ LC::c_callmethodcmd,	"c_callmethodcmd",	"si" },	// D7+
+	{ LC::c_callmethodfunc,	"c_callmethodfunc",	"si" },	// D7+
 	{ LC::c_charToOf,		"c_charToOf",		"" },	// D3
 	{ LC::c_charToOfRef,	"c_charToOfRef",	"" },	// D3
 	{ LC::c_concat,			"c_concat",			"" },
@@ -145,6 +147,7 @@ static const struct FuncDescr {
 	{ LC::c_wordToOfRef,	"c_wordToOfRef",	"" },	// D3
 	{ LC::c_xpop,			"c_xpop",			""  },
 	{ LC::cb_call,			"cb_call",			"s" },
+	{ LC::cb_callmethod,	"cb_callmethod",	"s" },
 	{ LC::cb_chunkvarrefpush, "cb_chunkvarrefpush", "i" },
 	{ LC::cb_delete,		"cb_delete",		"i" },
 	{ LC::cb_hilite,		"cb_hilite",		"" },
@@ -1944,20 +1947,29 @@ void LC::c_telldone() {
 // Built-in functions
 //************************
 
-void LC::c_callcmd() {
+static void readAndCall(bool allowRetVal, bool isMethodCall) {
 	Common::String name(g_lingo->readString());
 
 	int nargs = g_lingo->readInt();
 
-	LC::call(name, nargs, false);
+	g_lingo->_isMethodCall = isMethodCall;
+	LC::call(name, nargs, allowRetVal);
+}
+
+void LC::c_callcmd() {
+	readAndCall(false, false);
 }
 
 void LC::c_callfunc() {
-	Common::String name(g_lingo->readString());
+	readAndCall(true, false);
+}
 
-	int nargs = g_lingo->readInt();
+void LC::c_callmethodcmd() {
+	readAndCall(false, true);
+}
 
-	LC::call(name, nargs, true);
+void LC::c_callmethodfunc() {
+	readAndCall(true, true);
 }
 
 // Since D7, parts of a text can be used like lists. text.word[2..3] is compiled

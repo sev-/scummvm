@@ -324,8 +324,8 @@ int LingoCompiler::codeInt(int val) {
 	return _currentAssembly->size();
 }
 
-int LingoCompiler::codeCmd(const Common::String &s, int numpar) {
-	int ret = code1(LC::c_callcmd);
+int LingoCompiler::codeCmd(const Common::String &s, int numpar, bool isMethod) {
+	int ret = code1(isMethod ? LC::c_callmethodcmd : LC::c_callcmd);
 
 	codeString(s.c_str());
 
@@ -336,8 +336,8 @@ int LingoCompiler::codeCmd(const Common::String &s, int numpar) {
 	return ret;
 }
 
-int LingoCompiler::codeFunc(const Common::String &s, int numpar) {
-	int ret = code1(LC::c_callfunc);
+int LingoCompiler::codeFunc(const Common::String &s, int numpar, bool isMethod) {
+	int ret = code1(isMethod ? LC::c_callmethodfunc : LC::c_callfunc);
 
 	codeString(s.c_str());
 
@@ -633,7 +633,9 @@ bool LingoCompiler::visitCmdNode(CmdNode *node) {
 		codeInt(node->lineNumber);
 		numargs++;
 	}
-	codeCmd(*node->name, numargs);
+
+	codeCmd(*node->name, numargs, node->isMethod);
+
 	return true;
 }
 
@@ -1365,7 +1367,9 @@ bool LingoCompiler::visitFuncNode(FuncNode *node) {
 	} else {
 		COMPILE_LIST(node->args);
 	}
-	codeFunc(*node->name, node->args->size());
+
+	codeFunc(*node->name, node->args->size(), node->isMethod);
+
 	return true;
 }
 

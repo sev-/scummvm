@@ -185,7 +185,7 @@ static FuncNode *dotPropFunc(Node *node, const char *func) {
 	dot->obj = nullptr;
 	dot->prop = nullptr;
 	delete dot;
-	return new FuncNode(new Common::String(func), args);
+	return new FuncNode(new Common::String(func), args, true);
 }
 
 static Node *dotProp(Node *obj, Common::String *prop) {
@@ -198,7 +198,7 @@ static Node *dotProp(Node *obj, Common::String *prop) {
 
 static Node *dotMethod(Node *obj, Common::String *method, NodeList *args) {
 	args->insert_at(0, dotBase(obj));
-	return new FuncNode(method, args);
+	return new FuncNode(method, args, true);
 }
 
 static Node *dotIndex(Node *obj, Node *start, Node *end) {
@@ -208,7 +208,7 @@ static Node *dotIndex(Node *obj, Node *start, Node *end) {
 	} else {
 		NodeList *args = new NodeList;
 		args->push_back(dotBase(obj));
-		func = new FuncNode(new Common::String("getAt"), args);
+		func = new FuncNode(new Common::String("getAt"), args, true);
 	}
 
 	func->isIndex = true;
@@ -257,7 +257,7 @@ static Node *dotAssign(Node *target, Node *val) {
 	func->args = new NodeList;
 	delete func;
 
-	return new CmdNode(name, args, g_lingo->_compiler->_linenumber - 1);
+	return new CmdNode(name, args, g_lingo->_compiler->_linenumber - 1, true);
 }
 
 // The statement obj.method()
@@ -269,7 +269,8 @@ static Node *dotCmd(Node *node) {
 	}
 
 	FuncNode *func = static_cast<FuncNode *>(node);
-	CmdNode *cmd = new CmdNode(func->name, func->args, g_lingo->_compiler->_linenumber - 1);
+	CmdNode *cmd = new CmdNode(func->name, func->args, g_lingo->_compiler->_linenumber - 1, func->isMethod);
+
 	func->name = nullptr;
 	func->args = new NodeList;
 	delete func;

@@ -324,9 +324,10 @@ struct CmdNode : StmtNode {
 	Common::String *name;
 	NodeList *args;
 	uint lineNumber;
+	bool isMethod; // made from obj.func() or obj[1] = value
 
-	CmdNode(Common::String *nameIn, NodeList *argsIn, uint lineNumberIn)
-		: StmtNode(kCmdNode), name(nameIn), args(argsIn), lineNumber(lineNumberIn) {}
+	CmdNode(Common::String *nameIn, NodeList *argsIn, uint lineNumberIn, bool isMethodIn = false)
+		: StmtNode(kCmdNode), name(nameIn), args(argsIn), lineNumber(lineNumberIn), isMethod(isMethodIn) {}
 	virtual ~CmdNode() {
 		delete name;
 		deleteList(args);
@@ -786,9 +787,10 @@ struct FuncNode : ExprNode {
 	Common::String *name;
 	NodeList *args;
 	bool isIndex; // made from obj[1] or obj.prop[1]
+	bool isMethod; // made from obj.func() or one of these
 
-	FuncNode(Common::String *nameIn, NodeList *argsIn)
-		: ExprNode(kFuncNode), name(nameIn), args(argsIn), isIndex(false) {}
+	FuncNode(Common::String *nameIn, NodeList *argsIn, bool isMethodIn = false)
+		: ExprNode(kFuncNode), name(nameIn), args(argsIn), isIndex(false), isMethod(isMethodIn) {}
 	virtual ~FuncNode() {
 		delete name;
 		deleteList(args);
