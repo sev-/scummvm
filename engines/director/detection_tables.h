@@ -661,6 +661,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "bowie",				"JUMP: The David Bowie Interactive CD-ROM" },
 	{ "boxbasement",		"Pictures from The Box in the Basement" },
 	{ "browser",			"Browser: Artopolis 97" },
+	{ "budapest",			"Images of Budapest" },
 	{ "bugbook",			"The Multimedia Bug Book" },
 	{ "cactus1996",			"Cactus 1996: University of Texas at Austin Yearbook" },
 	{ "calculusart3d",		"3-D Art for Calculus" },
@@ -742,7 +743,9 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "interactivegems",	"Interactive Gems" },
 	{ "inventorlabs",		"InventorLabs" },
 	{ "inventorlabs2",		"InventorLabs: Transportation" },
+	{ "invertzoo1",			"Invertebrate Zoology Multimedia Lab Assistant, Disc 1" },
 	{ "invertzoo2",			"Invertebrate Zoology Multimedia Lab Assistant, Disc 2" },
+	{ "invertzoo3",			"Invertebrate Zoology Multimedia Lab Assistant, Disc 3" },
 	{ "iptr",				"I Photograph to Remember" },
 	{ "isscommerce",		"International Space Station: Space Commercialization" },
 	{ "itc",				"Internet the City: A Guided Tour Through the Internet" },
@@ -1121,6 +1124,8 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "forestiajr",			"Forestia Révoltozoo" },
 	{ "guignols1",			"Les Guignols de l'Info ... LE JEU!" },
 	{ "guignols2",			"Les Guignols de l'Info: Le cauchemar de PPD" },
+	{ "inforoute1",			"L'encyclopédie de l'inforoute, Volume 1" },
+	{ "kenngott",			"Kenngott: Pose de l'escalier" },
 	{ "lvi",				"La Vague Interactive" },
 	{ "madmac",				"Mad Mac Cartoons" },
 	{ "parispromenades",	"Paris, Promenades & Histoire" },
@@ -1172,6 +1177,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "howoge",				"Die Howoge stellt sich vor" },
 	{ "ichsehewas",			"Ich sehe was..." },
 	{ "informaticus",		"Informaticus" },
+	{ "isleofright",		"Isle of Right" },
 	{ "jahrimbild94",		"Das Jahr im Bild 1994" },
 	{ "janoschpanama",		"JANOSCH: Oh, wie schön ist Panama" },
 	{ "janoschverkehr",		"JANOSCH: Tiger und Bär im Straßenverkehr" },
@@ -1683,6 +1689,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "bigmax",				"Revista BigMax" },
 	{ "bpapao",				"A Turma do Bicho-Papão" },
 	{ "divertire",			"Revista Divertire" },
+	{ "esoterica",			"Esotérica" },
 	{ "irpf2002",			"Tutorial do IRPF 2002" },
 	{ "kinderkit",			"Kinder-Kit" },
 	{ "lobomau",			"As Histórias do Lobo Mau" },
@@ -4655,6 +4662,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// From CD Loisirs Nº6
 	MACDEMO1("ephemeralfilms", "Demo", "Ephemeral Films", "77f4098988d5386794d1530065f514cd", 301669, 400),
 
+	WINGAME1t_l("esoterica", "", "ESOTERIC.EXE", "79909da543db25177563cab13f44ac9d", 734943, Common::PT_BRA, 404),
+	MACGAME1_l("esoterica", "68K", "xn--Esotrica 68K (Macintosh)-efc", "c7bb54d701df7e82d97d820da16c7894", 285310, Common::PT_BRA, 404),
+	MACGAME1_l("esoterica", "PowerPC", "xn--Esotrica PPC (Power Mac)-efc", "6c1c0b5a75b2aa011f940a3626055fee", 57802, Common::PT_BRA, 404),
+
 	WINDEMO1("exos", "Demo", "EXOSDEMO.EXE", "e26dc25e9f03c4343375e84521dc0c7d", 4001759, 404),
 
 	MACDEMO1_l("expbooktoolkit2", "1.5 Demo", "T2v1.5 DEMO", "0c7bbb4b24823e5ab871cb4c1d6f3710", 502657, Common::JA_JPN, 404),
@@ -7385,6 +7396,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("browser", "", "Artropolis 97 (PPC)", "b6618c98b209ba70ed7ae7e85e7306ef", 107863, 501),
 	WINGAME1("browser", "", "Artropolis 97.exe", "3460ad87d2ba57104e2810a77b53c220", 1394247, 501),
 
+	MACGAME1("budapest", "PowerPC", "Budapest Program Player", "f5d1590da086b496507871f12382e973", 722289, 501),
+	MACGAME1("budapest", "68K", "Budapest Program Player (68k)", "69fb233163bb95ad917c914e7824f14c", 722201, 501),
+	WINGAME1t("budapest", "Windows 3.1", "START31.exe", "7d7d8220ff61e2f7e0c458545bb8c777", 1918145, 501),
+	WINGAME1t("budapest", "Windows 95", "BUDAPEST.exe", "76cc444b7728144ccc4c742e7d0b707b", 2396307, 501),
+
 	MACGAME1("bvi1997", "", "BVI",		 "r:c148f66ae3511fb88733102aa27efe7e",  718097, 501),
 	WINGAME1("bvi1997", "", "BVI95.EXE", "t:1c707923b31985c818fcf193570d95d3", 9097249, 501),
 	WINGAME1t("bvi1997", "Windows 3.1", "BVI.EXE", "d477d7febdf0a61a6e03f624106fd6c3", 8619087, 500),
@@ -8793,6 +8809,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1tf_l("iloveepson", "", "i_main.exe", "b3b160a157881137289c3c8f8cd22280", 1410849, Common::JA_JPN, 501, GF_TRUECOLOR),
 
+	WINGAME1t_l("inforoute1", "", "Inforout.exe", "a52191781ce7524999a0478fa7884bbf", 1645871, Common::FR_FRA, 501),
+
 	MACGAME1("interactivegems", "", "Interactive Gems", "d0514d56eabc37b41a653ea7d2dc897a", 111177, 500),
 
 	MACDEMO1("inventorlabs", "Demo", "InventorLabs 1 Demo", "6e7e31d05709e1d38d63f4df6a59eec0", 719005, 501),
@@ -8805,6 +8823,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("janicesleepover", "", "and me!/no peeking/Janice's Sleepover", "b4d1db317ad03052c1de5bb2a15ac8fa", 105599, 501),
 	MACGAME1("janicesleepover", "", "Janice's Sleepover", "b4d1db317ad03052c1de5bb2a15ac8fa", 105599, 501),
+
+	WINGAME1t_l("kenngott", "Windows 3.1", "kg31.exe", "faade3b6ab9ed643eaab4e2d457975c7", 1669349, Common::FR_FRA, 501),
+	WINGAME1t_l("kenngott", "Windows 3.1, 8-bit", "kg31_8.exe", "9cc72b1f832c674bc658a56a0d4e42d8", 1772979, Common::FR_FRA, 501),
+	WINGAME1t_l("kenngott", "Windows 95", "kg95.exe", "d4f8698d5f196f8edee2c78ac90c0188", 2147767, Common::FR_FRA, 501),
+	WINGAME1t_l("kenngott", "Windows 95, 8-bit", "kg95_8.exe", "36938046a7477c5726daf9ceeb26e990", 2251405, Common::FR_FRA, 501),
 
 	WINGAME1t("kieffernature", "", "CATALOG.EXE", "dd16a4507fc54a189234c030285465bf", 1535259, 500),
 	MACGAME1("kieffernature", "68K", "KNS Catalog", "fa2cd7750408a72b11c589429b931fed", 718125, 501),
@@ -9640,9 +9663,16 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Contains several languages
 	WINGAME1t("intershop3", "", "IS3.exe", "f3a6638af967c0748ec30138c78a35df", 1519048, 650),
 
+	WINGAME1t("invertzoo1", "", "INVERT1.EXE", "933efd6dc1d16e82ef9b0948456dc8b5", 5817938, 650),
+
 	WINGAME1t("invertzoo2", "", "INVERT2.EXE", "933efd6dc1d16e82ef9b0948456dc8b5", 5800756, 650),
 
+	WINGAME1t("invertzoo3", "", "INVERT3.EXE", "fbc180e4b5900aa0beda3e884d15fd3d", 5935376, 650),
+
 	WINGAME1t("ipc98", "", "IPC98.EXE", "3297657862f99967585ddfd5640f8bc7", 20389732, 650),
+
+	MACGAME1_l("isleofright", "", "IOR", "08cfeb929852e16ed9e449a6d9cb6634", 113503, Common::DE_DEU, 650),
+	WINGAME1t_l("isleofright", "", "IOR.EXE", "e316f6ecea995014fab6b4d83e6819ba", 4748780, Common::DE_DEU, 650),
 
 	// Based on the original I Spy CD-ROM, now with dozens of new challenges
 	// Flemish Edition (c) 2000, Standaard Uitgeverij, Antwerp
@@ -11541,6 +11571,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1tf_l("miacreate", "", "Click&Create/Click&Create.exe", "8c5303bdc24cc01660c677eb4f0c0e5e", 2117158, Common::RU_RUS, 850, GF_TRUECOLOR),
 	WINGAME1tf_l("miacreate", "", "Click&Create.exe", "8c5303bdc24cc01660c677eb4f0c0e5e", 2117158, Common::RU_RUS, 850, GF_TRUECOLOR),
+
+	// Мышка Мия спешит на помощь
+	WINGAME1t_l("miamath", "", "MiaMath.exe", "c915164167588eded572fc2fb4288692", 58580, Common::RU_RUS, 850),
 
 	WINGAME1("pcformat", "PCF132 CD 02/02", "PCF132.exe", "e24d4bab978b1a5c2326d2c56cf4d781", 4722596, 800),
 
