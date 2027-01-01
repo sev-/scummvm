@@ -2466,6 +2466,21 @@ static bool getFrameSprite(int field, Datum &d) {
 	return true;
 }
 
+// The properties of videos are 0 for all other sprites, and errors in Director 6
+static bool isMissingVideo(Channel *channel, int field) {
+	if (field != kTheMovieRate && field != kTheMovieTime && field != kTheStartTime && field != kTheStopTime && field != kTheVolume)
+		return false;
+
+	CastMember *cast = channel->_sprite->_cast;
+	const int version = g_director->getVersion();
+	if (version < 600 || channel->getVideo() || (cast && cast->hasSpriteProp(g_lingo->field2str(field))))
+		return false;
+	if (version < 700 && field != kTheVolume)
+		g_lingo->lingoError("Digital video sprite expected");
+
+	return true;
+}
+
 Datum Lingo::getTheSprite(Datum &id1, int field) {
 	Datum d;
 	int id = 0;
@@ -2496,6 +2511,8 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 	if (!sprite)
 		return d;
 
+	if (isMissingVideo(channel, field))
+		return field == kTheMovieRate ? Datum(0.0) : Datum(0);
 
 	switch (field) {
 	case kTheBackColor:
@@ -2866,6 +2883,9 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 	Sprite *sprite = channel->_sprite;
 	if (!sprite)
+		return;
+
+	if (isMissingVideo(channel, field))
 		return;
 
 	if (!sprite->_enabled)
