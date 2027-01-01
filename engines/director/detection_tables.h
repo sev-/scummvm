@@ -753,6 +753,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "itc",				"Internet the City: A Guided Tour Through the Internet" },
 	{ "inyourface",			"In Your Face: The Best of Interactive Interface Design" },
 	{ "ipc98",				"International Paging Convention 1998: Record of Proceedings" },
+	{ "iskcon",				"ISKCON Interactive" },
 	{ "janicesleepover",	"Janice's Sleepover" },
 	{ "journey2life",		"The Journey to Life" },
 	{ "journey2source",		"Journey to the Source: An Expedition along the Yangtze River" },
@@ -9724,6 +9725,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("invertzoo3", "", "INVERT3.EXE", "fbc180e4b5900aa0beda3e884d15fd3d", 5935376, 650),
 
 	WINGAME1t("ipc98", "", "IPC98.EXE", "3297657862f99967585ddfd5640f8bc7", 20389732, 650),
+
+	WINGAME1t("iskcon", "", "ISKCON Interactive.exe", "71b88bdc3d4bcd3c430d61538f1ceae1", 2079587, 600),
 
 	MACGAME1_l("isleofright", "", "IOR", "08cfeb929852e16ed9e449a6d9cb6634", 113503, Common::DE_DEU, 650),
 	WINGAME1t_l("isleofright", "", "IOR.EXE", "e316f6ecea995014fab6b4d83e6819ba", 4748780, Common::DE_DEU, 650),
