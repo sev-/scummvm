@@ -293,9 +293,15 @@ void Lingo::func_cursor(Datum cursorDatum) {
 }
 
 void Lingo::func_beep(int repeats) {
+	const bool isNew = _vm->getVersion() >= 600;	// shortcut: the 400 ms before it are not measured
+	if (repeats < 0)
+		repeats = 1;
+
 	for (int r = 1; r <= repeats; r++) {
 		_vm->getCurrentWindow()->getSoundManager()->systemBeep();
-		if (r < repeats)
+		if (isNew)
+			g_director->delayMillis(167);	// 10 ticks
+		else if (r < repeats)
 			g_director->delayMillis(400);
 	}
 }
