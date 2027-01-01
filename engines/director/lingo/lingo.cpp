@@ -1320,6 +1320,12 @@ int Datum::asInt() const {
 	case SPRITEREF:	// It counts as its number
 		res = u.i;
 		break;
+
+	case CASTREF:	// The cast library is in the upper half
+		if (g_director->getVersion() >= 600 && u.cast->member > 0)
+			res = (u.cast->castLib << 16) | u.cast->member;
+		break;
+
 	case FLOAT:
 		// D4 to D6 cut the fraction
 		if (g_director->getVersion() < 400 || g_director->getVersion() >= 700) {
