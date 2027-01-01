@@ -460,7 +460,6 @@ void QtvrxtraXtra::m_QTVRIdle(int nargs) {
 
 void QtvrxtraXtra::m_QTVRMouseDown(int nargs) {
 	QtvrxtraXtraObject *me = (QtvrxtraXtraObject *)g_lingo->_state->me.u.obj;
-	const Common::QuickTimeParser::PanoHotSpot *hotspot;
 
 	Common::Event event;
 	bool cont = true;
@@ -534,17 +533,17 @@ void QtvrxtraXtra::m_QTVRMouseDown(int nargs) {
 		g_director->delayMillis(10);
 	}
 
-	hotspot = me->_video->getClickedHotspot();
+	const int hotspotID = me->_video->getClickedHotspotID();
 
-	if (!hotspot) {
-		if (nodeChanged)
-			g_lingo->push(Common::String::format("jump,%d", node));
-		else
-			g_lingo->push(Common::String("pan ,0"));
-		return;
+	if (nodeChanged) {
+		g_lingo->push(Common::String::format("jump,%d", me->_video->getCurrentNodeID()));
+	} else if (!hotspotID) {
+		g_lingo->push(Common::String("pan ,0"));
+	} else {
+		// A hot spot can be in the picture alone
+		const Common::QuickTimeParser::PanoHotSpot *hotspot = me->_video->getHotSpotByID(hotspotID);
+		g_lingo->push(Common::String::format("%s,%d", hotspot ? tag2str((uint32)hotspot->type) : "undf", hotspotID));
 	}
-
-	g_lingo->push(Common::String::format("%s,%d", tag2str((uint32)hotspot->type), hotspot->id));
 }
 
 void QtvrxtraXtra::m_QTVRMouseOver(int nargs) {
@@ -559,10 +558,8 @@ void QtvrxtraXtra::m_QTVRMouseOver(int nargs) {
 	}
 
 	// Execute handler on first call to MouseOver
-	const Common::QuickTimeParser::PanoHotSpot *hotspot = me->_video->getRolloverHotspot();
-
 	if (!me->_rolloverHotSpotHandler.empty()) {
-		g_lingo->push(hotspot ? hotspot->id : 0);
+		g_lingo->push(me->_video->getRolloverHotspotID());
 		g_lingo->executeHandler(me->_rolloverHotSpotHandler, 1);
 	}
 
@@ -597,7 +594,7 @@ void QtvrxtraXtra::m_QTVRMouseOver(int nargs) {
 					break;
 			}
 
-			hotspot = me->_video->getRolloverHotspot();
+			const int hotspotID = me->_video->getRolloverHotspotID();
 
 			if (event.type == Common::EVENT_LBUTTONDOWN) {
 				// MouseDownHandler is processed inside
@@ -615,8 +612,8 @@ void QtvrxtraXtra::m_QTVRMouseOver(int nargs) {
 
 			me->_widget->processEvent(event);
 
-			if (!me->_rolloverHotSpotHandler.empty() && hotspot != me->_video->getRolloverHotspot()) {
-				g_lingo->push(hotspot ? hotspot->id : 0);
+			if (!me->_rolloverHotSpotHandler.empty() && hotspotID != me->_video->getRolloverHotspotID()) {
+				g_lingo->push(me->_video->getRolloverHotspotID());
 
 				g_lingo->executeHandler(me->_rolloverHotSpotHandler, 1);
 
@@ -749,9 +746,7 @@ void QtvrxtraXtra::m_QTVRGetHotSpotID(int nargs) {
 
 	QtvrxtraXtraObject *me = (QtvrxtraXtraObject *)g_lingo->_state->me.u.obj;
 
-	const Common::QuickTimeParser::PanoHotSpot *hotspot = me->_video->getClickedHotspot();
-
-	g_lingo->push(hotspot ? hotspot->id : 0);
+	g_lingo->push(me->_video->getClickedHotspotID());
 }
 
 void QtvrxtraXtra::m_QTVRSetHotSpotID(int nargs) {
