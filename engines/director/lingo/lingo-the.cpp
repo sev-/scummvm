@@ -3911,6 +3911,13 @@ static const Datum &getChunkMember(const Datum &chunk) {
 	return *source;
 }
 
+// Since Director 10 parts of a field have these properties with dot syntax, before none.
+// "the fontSize of word 2 of field x" knows more, and in every version
+static bool isFieldChunkProp(const Common::String &propName) {
+	return g_director->getVersion() >= 1000 && (propName.equalsIgnoreCase("font") || propName.equalsIgnoreCase("fontSize") ||
+		propName.equalsIgnoreCase("fontStyle") || propName.equalsIgnoreCase("color") || propName.equalsIgnoreCase("foreColor"));
+}
+
 // Parts of a text, as in "member.word[2].fontSize"
 Datum Lingo::getChunkProp(Datum &chunk, const Common::String &propName) {
 	int start = chunk.u.cref->start, end = chunk.u.cref->end;
@@ -3919,14 +3926,24 @@ Datum Lingo::getChunkProp(Datum &chunk, const Common::String &propName) {
 		end += src.u.cref->start;
 	}
 
+	if (!isTextXtraRef(chunk)) {
+		if (propName.equalsIgnoreCase("length"))
+			return (int)evalChunkRef(chunk).size();
+		if (isFieldChunkProp(propName))
+			return getTheChunk(chunk, _theEntityFields[Common::String::format("%d%s", kTheChunk, propName.c_str())]->field);
+
+		lingoError("Property not found");
+		return Datum();
+	}
+
 	if (propName.equalsIgnoreCase("text"))
 		return Common::String(evalChunkRef(chunk), Common::kUtf8);
 	if (propName.equalsIgnoreCase("length"))
-		return _vm->getVersion() >= 1000 && !isTextXtraRef(chunk) ? (int)evalChunkRef(chunk).size() : 0;	// really, before only parts of strings had a length
+		return 0;	// really
 
 	if (propName.equalsIgnoreCase("range")) {
 		// A missing part is an empty one behind the text
-		if (chunk.u.cref->start < 0 && isTextXtraRef(chunk))
+		if (chunk.u.cref->start < 0)
 			start = end;
 
 		Datum range;
@@ -3937,24 +3954,15 @@ Datum Lingo::getChunkProp(Datum &chunk, const Common::String &propName) {
 		return range;
 	}
 
-	if (isTextXtraRef(chunk)) {
-		if (propName.equalsIgnoreCase("ref"))
-			return chunk;
+	if (propName.equalsIgnoreCase("ref"))
+		return chunk;
 
-		// Beyond the end it is the last character
-		int first = -1, last;
-		const TextXtraCastMember *member = getTextXtraRange(chunk, first, last);
-		if (!member)
-			member = getTextXtraRange(getChunkMember(chunk), last, first);
-		return member->getStyleProp(first, MAX(first, last), propName);
-	}
-
-	const Common::String key = Common::String::format("%d%s", kTheChunk, propName.c_str());
-	if (!_theEntityFields.contains(key))
-		lingoError("Property not found");
-	else
-		return getTheChunk(chunk, _theEntityFields[key]->field);
-	return Datum();
+	// Beyond the end it is the last character
+	int first = -1, last;
+	const TextXtraCastMember *member = getTextXtraRange(chunk, first, last);
+	if (!member)
+		member = getTextXtraRange(getChunkMember(chunk), last, first);
+	return member->getStyleProp(first, MAX(first, last), propName);
 }
 
 void Lingo::setChunkProp(Datum &chunk, const Common::String &propName, Datum &val) {
@@ -3965,11 +3973,10 @@ void Lingo::setChunkProp(Datum &chunk, const Common::String &propName, Datum &va
 		return;
 	}
 
-	const Common::String key = Common::String::format("%d%s", kTheChunk, propName.c_str());
-	if (!_theEntityFields.contains(key))
-		lingoError("Property not found");
+	if (isFieldChunkProp(propName))
+		setTheChunk(chunk, _theEntityFields[Common::String::format("%d%s", kTheChunk, propName.c_str())]->field, val);
 	else
-		setTheChunk(chunk, _theEntityFields[key]->field, val);
+		lingoError("Property not found");
 }
 
 static bool isMemberChunk(const Datum &obj) {
