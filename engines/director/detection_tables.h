@@ -2170,6 +2170,7 @@ namespace Director {
 #define MACDEMO1f_l(t,e,f,m,s,l,v,fl) GENGAME1_(t,e,f,m,s,l,Common::kPlatformMacintosh,((fl)|ADGF_MACRESFORK|ADGF_DEMO),v)
 #define PIPDEMO1_l(t,e,f,m,s,l,v) GENGAME1_(t,e,f,m,s,l,Common::kPlatformPippin,(ADGF_MACRESFORK|ADGF_DEMO),v)
 #define WINDEMO1_l(t,e,f,m,s,l,v) GENGAME1_(t,e,f,m,s,l,Common::kPlatformWindows,ADGF_DEMO,v)
+#define WINDEMO1f_l(t,e,f,m,s,l,v,fl) GENGAME1_(t,e,f,m,s,l,Common::kPlatformWindows,((fl)|ADGF_DEMO),v)
 #define WINDEMO1t_l(t,e,f,m,s,l,v) GENGAME1t_(t,e,f,m,s,l,Common::kPlatformWindows,ADGF_DEMO,v)
 #define WINDEMO1tf_l(t,e,f,m,s,l,v,fl) GENGAME1t_(t,e,f,m,s,l,Common::kPlatformWindows,((fl)|ADGF_DEMO),v)
 
@@ -5277,7 +5278,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// The MacRoman filename should have been Buried in Time™ Demo
 	MACGAME1("jman2", "", "Buried in Time PowerPC", "71287376e445ab9c98f0d150bb0ed175", 80078, 400),
 	MACGAME1_l("jman2", "", "Buried in Time PowerPC", "71287376e445ab9c98f0d150bb0ed175", 86068, Common::DE_DEU, 400),
-	MACDEMO1("jman2", "Demo", "Buried in Time Demo", "1ae45c23586b41997ba52e2e7c771c4c", 437487, 400),
+	MACDEMO1f_l("jman2", "Demo", "Buried in Time Demo", "1ae45c23586b41997ba52e2e7c771c4c", 437487, Common::EN_ANY, 400, GF_TRUECOLOR),
 	MACDEMO1("jman2", "06/22/94 Demo", "Buried in Time Demo", "cdb27c916044ae4dceb4b7326063fa03", 328639, 400),
 	MACDEMO1("jman2", "06/22/94 Demo 2", "xn--Buried in Time Demo-yp97h", "cdb27c916044ae4dceb4b7326063fa03", 329595, 400),
 	MACDEMO1("jman2", "06/22/94 Demo 2", "xn--Buried in Time Demo-eo0l", "cdb27c916044ae4dceb4b7326063fa03", 329595, 400),
@@ -10246,7 +10247,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("abcpacovska", "", "30Mo", "0944b962ebb00f4b5d5149d220f8449b", 115966, Common::FR_FRA, 702),
 	WINGAME1t_l("abcpacovska", "", "Alphabet.exe", "c14f54671c5274accf32d2558510cdbb", 1812440, Common::FR_FRA, 702),
 
-	WINDEMO1("artus1", "Demo", "artus.exe", "7c18c9a6af2694156bf09ed195c1ab09", 2595828, 702),
+	WINDEMO1f_l("artus1", "Demo", "artus.exe", "7c18c9a6af2694156bf09ed195c1ab09", 2595828, Common::EN_ANY, 702, GF_TRUECOLOR),
 
 	MACGAME1("atvrally", "", "atvmac", "0944b962ebb00f4b5d5149d220f8449b", 111194, 702),
 	WINGAME1("atvrally", "", "ATVwin.exe", "7c18c9a6af2694156bf09ed195c1ab09", 1815336, 702),
@@ -10610,8 +10611,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO2("planetstrass", "Demo", "Planet.exe", "t:a053c117847a545ef72aecb425fed9e7", 15434606,
 									 "strass.jpg", "d:d76c7387399626e7a3daef54cbcd6451",	39135, 702),
 
-	WINGAME1t("pokerommew", "", "MewSampler.exe", "e6f5d3db7243e3886aa51f495a27322e", 1816410, 702),
-	MACGAME1("pokerommew", "", "Mew Sampler", "0944b962ebb00f4b5d5149d220f8449b", 113486, 702),
+	WINGAME1tf("pokerommew", "", "MewSampler.exe", "e6f5d3db7243e3886aa51f495a27322e", 1816410, 702, GF_TRUECOLOR),
+	MACGAME1f("pokerommew", "", "Mew Sampler", "0944b962ebb00f4b5d5149d220f8449b", 113486, 702, GF_TRUECOLOR),
 
 	MACGAME1_l("polis2", "", "POLIS 2/POLIS 2", "r:fa52f0136cde568a46249ce74f01a324", 110474, Common::SV_SWE, 700),
 	WINGAME1_l("polis2", "", "Media/Polis 2.exe", "t:0ca1211f8c76a8b4b09266762edc8fc9", 2678147, Common::SV_SWE, 700),
@@ -10625,7 +10626,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("powertochange", "", "Power to Change", "0944b962ebb00f4b5d5149d220f8449b", 115504, Common::AR_ARB, 702),
 	WINGAME1t_l("powertochange", "", "Power.exe", "65c0e537a79153c962ed79f22cc3fa92", 1632980, Common::AR_ARB, 700),
 
-	WINGAME1("princerave", "", "The_Artist.exe", "7c18c9a6af2694156bf09ed195c1ab09", 2596022, 702),
+	WINGAME1f("princerave", "", "The_Artist.exe", "7c18c9a6af2694156bf09ed195c1ab09", 2596022, 702, GF_TRUECOLOR),
 
 	WINGAME2("princessfashion", "", "Disney.exe", "t:dc3ce7812712e8618814a0432b3e9f3f", 172782,
 									"Intro.dir",  "d:9d7efd0385ea7de5c62ce810a363745d",  69826, 702),
@@ -10727,8 +10728,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("tomlisaindiens", "", "Tom en Lisa", "19f92df0c7cb7a17b02ed5c73b1ee4c1", 32849, Common::NL_NLD, 702),
 	WINGAME1_l("tomlisaindiens", "", "TOM ET LISA.EXE", "7c18c9a6af2694156bf09ed195c1ab09", 783498, Common::NL_NLD, 702),
 
-	WINGAME1t("trekship2", "", "Warp2.exe", "d855dcd24913d6db75ad38410c247ab8", 3878902, 702),
-	WINGAME1t("trekship2", "Mission Creator", "Mission Creator.exe", "82bd56e0c294377b3665c3ce4197ae8a", 2987480, 702),
+	WINGAME1tf("trekship2", "", "Warp2.exe", "d855dcd24913d6db75ad38410c247ab8", 3878902, 702, GF_TRUECOLOR),
+	WINGAME1tf("trekship2", "Mission Creator", "Mission Creator.exe", "82bd56e0c294377b3665c3ce4197ae8a", 2987480, 702, GF_TRUECOLOR),
 
 	WINGAME1t("trektech", "v2.0", "ITMprogram/NCC1701D.exe", "1fae5d1c10e9ab7eb4b134d8ad09390c", 1928608, 702),
 	MACGAME1("trektech", "v2.0", "NCC1701D", "0944b962ebb00f4b5d5149d220f8449b", 140595, 702),
@@ -11652,7 +11653,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1("albert5", "", "ernest5.exe", "t:da020ce2648e6459327a86250ffaa0e0", 2186682, 900),
 
-	WINDEMO1("barbpauper", "Demo", "PPDemo.exe", "dde8ac96c47b16cb802a38feb1f1df19", 2519617, 900),
+	WINDEMO1f_l("barbpauper", "Demo", "PPDemo.exe", "dde8ac96c47b16cb802a38feb1f1df19", 2519617, Common::EN_ANY, 900, GF_TRUECOLOR),
 
 	WINGAME1("barbswanlake", "",   "SwanLake/SwanLake.exe", "d:be6587a9f4b3598f057680efe71d2d09", 4096651, 900),
 	WINGAME1_l("barbswanlake", "", "SwanLake/SwanLake.exe", "d:310659620631c126edb6943af1f83e38", 4096651, Common::FR_FRA, 900),
@@ -11965,7 +11966,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2("jsworld2t", "",		 "TeacherPanel.exe",	 "t:473f57fe3a52cb158dfe681af446bc08", 3142911,
 									 "TeacherHub.dcr",		 "f:95a9c2e05fac3181cafc22da932dae2a",  270371, 1000),
 
-	WINGAME1t_l("kapteinsabel", "", "StartGame.exe", "ed96db0959934c8a63b3975e31a5360e", 2345732, Common::NB_NOR, 1010),
+	WINGAME1tf_l("kapteinsabel", "", "StartGame.exe", "ed96db0959934c8a63b3975e31a5360e", 2345732, Common::NB_NOR, 1010, GF_TRUECOLOR),
 
 	// Original filename is Límit 0.exe
 	// Requires installation from D8 app limit0inici
@@ -12050,7 +12051,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 	//Technicus: Ten Hours Left
 	WINGAME1_l("technicus", "", "Ten Hours Left.exe", "t:fe934e38a583deacaaa9e2326c272d9f", 2652522, Common::DE_DEU, 1010),
 
-	WINDEMO1_l("tokimemotypegs", "Demo", "tkmkgstype.exe", "1d1646000633ab994404ac38fb350553", 2716404, Common::JA_JPN, 1000),
+	WINDEMO1f_l("tokimemotypegs", "Demo", "tkmkgstype.exe", "1d1646000633ab994404ac38fb350553", 2716404, Common::JA_JPN, 1000, GF_TRUECOLOR),
 
 	// http://virusalert3d.com
 	// Developed by Left Brain Games
