@@ -2157,7 +2157,7 @@ static void pushExtreme(int nargs, int sign) {
 
 	// D8 and later ignore everything after a list. An empty one is only a value there
 	const bool isOld = g_director->getVersion() < 800;
-	if (args[0].type == ARRAY && (isOld ? nargs == 1 : !args[0].u.farr->arr.empty())) {
+	if (isOld ? args[0].type == ARRAY && nargs == 1 : args[0].isArray() && !args[0].u.farr->arr.empty()) {
 		const Common::Array<Datum> values = args[0].u.farr->arr;
 		if (args[0].u.farr->_sorted && !values.empty()) {
 			g_lingo->push(sign > 0 ? values.back() : values.front());
