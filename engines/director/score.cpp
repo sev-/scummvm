@@ -3286,7 +3286,7 @@ SpriteInfo Score::loadSpriteInfo(int spriteId, bool skipLog) {
 
 	stream = getSpriteDetailsStream(spriteId + 2);
 	if (stream) {
-		info.name = stream->readString();
+		info.name = _movie->getCast()->decodeString(stream->readString()).encode(Common::kUtf8);
 		delete stream;
 	}
 
