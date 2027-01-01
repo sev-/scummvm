@@ -523,7 +523,7 @@ static const MethodInfo flashMethods[] = {
 	{ "showProps",		m_flashShowProps,		0, 0, false },
 	{ "stream",			m_flashStream,			0, 1, false },
 	{ "callFrame",		m_flashCallFrame,		2, 2, true },
-	{ "clearLayer",		m_flashClearLayer,		2, 2, true },	// D9
+	{ "clearLayer",		m_flashClearLayer,		1, 2, true },	// D9
 	{ "convert",		m_flashConvert,			3, -1, true },	// D11
 	{ "createVariable",	m_flashCreateVariable,	3, 3, true },	// D9
 	{ "dumpProps",		m_flashShowProps,		1, 1, true },
@@ -538,7 +538,7 @@ static const MethodInfo flashMethods[] = {
 	{ "goToFrame",		m_flashGoToFrame,		2, 2, true },
 	{ "hitTest",		m_flashHitTest,			2, 2, true },
 	{ "hold",			m_flashHold,			1, 1, true },
-	{ "loadLayer",		m_flashLoadLayer,		3, 3, true },	// D9
+	{ "loadLayer",		m_flashLoadLayer,		1, 3, true },	// D9
 	{ "newObject",		m_flashNewObject,		2, -1, true },	// D9
 	{ "play",			m_flashPlay,			1, 3, true },
 	{ "print",			m_flashPrint,			1, 3, true },

@@ -131,6 +131,23 @@ struct SpriteCall {
 	int getFrame() const {
 		return args[1].type == STRING ? member->findLabel(channel, args[1].asString()) : args[1].asInt() - 1;
 	}
+
+	// The number of a level is the last argument which counts
+	bool getLevel(uint index, int &level) const {
+		if (args.size() <= index) {
+			g_lingo->lingoError("Wrong number of parameters");
+			return false;
+		}
+
+		if (args[index].type != INT && args[index].type != FLOAT && args[index].type != VOID) {
+			g_lingo->lingoError("Integer expected");
+			return false;
+		}
+
+		level = args[index].asInt();
+
+		return true;
+	}
 };
 
 static FlashCastMember *getFlashMember() {
@@ -416,26 +433,36 @@ void m_flashSetCallback(int nargs) {
 
 void m_flashLoadLayer(int nargs) {
 	SpriteCall call(nargs);
+	g_lingo->pushVoid();
+	int level;
+	if (!call.getLevel(2, level))
+		return;
+
+	if (call.args[1].type != STRING) {
+		g_lingo->lingoError("String expected");
+		return;
+	}
+
 	Flash::Player *player = call.member ? &call.member->update(call.channel).player : nullptr;
-	const int level = call.args[2].asInt();
 	if (player && player->hasStarted() && level > 0) {	// The movie of the member keeps its level
+		const Common::SharedPtr<Flash::Clip> old = player->findLevel(Common::String::format("_level%d", level), true);
+		if (old)
+			player->removeLevel(old);
 		player->addLevel(level);
 		player->startLoading(Common::SharedPtr<Flash::Clip>(), level, call.args[1].asString());
 	}
-
-	g_lingo->pushVoid();
 }
 
 void m_flashClearLayer(int nargs) {
 	SpriteCall call(nargs);
-	if (call.member && call.member->update(call.channel).player.hasStarted()) {
+	g_lingo->pushVoid();
+	int number;
+	if (call.getLevel(1, number) && call.member && call.member->update(call.channel).player.hasStarted()) {
 		Flash::Player &player = call.member->update(call.channel).player;
-		const Common::SharedPtr<Flash::Clip> level = player.findLevel(Common::String::format("_level%d", call.args[1].asInt()), true);
+		const Common::SharedPtr<Flash::Clip> level = player.findLevel(Common::String::format("_level%d", number), true);
 		if (level && level != player.getMain())
 			player.removeLevel(level);
 	}
-
-	g_lingo->pushVoid();
 }
 
 } // End of namespace AssetXtra
