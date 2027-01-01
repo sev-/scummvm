@@ -42,6 +42,7 @@
 #include "director/castmember/text.h"
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-code.h"
+#include "director/lingo/lingo-sound.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
 #include "director/lingo/xtras-cast/shockwave3dservices.h"
@@ -360,9 +361,6 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"startTime",	kTheStartTime,	300 },//		D3.1 p
 	{ kTheSprite,	"stopTime",		kTheStopTime,	300 },//		D3.1 p
 	{ kTheCast,		"timeScale",	kTheTimeScale,	500 },//					D5 p
-	{ kTheSprite,	"trackNextSampleTime",	kTheTrackNextSampleTime, 500 },//	D5 p
-	{ kTheSprite,	"trackPreviousKeyTime",	kTheTrackPreviousKeyTime, 500 },//	D5 p
-	{ kTheSprite,	"trackPreviousSampleTime",	kTheTrackPreviousKeyTime, 500 },//D5 p
 	{ kTheCast,		"video",		kTheVideo,		400 },//				D4 p
 	{ kTheSprite,	"volume",		kTheVolume,		300 },//		D3.1 p
 	// track, scontains track type, seems to be unused
@@ -1603,9 +1601,14 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 #define setTheEntityReadOnly(entity) \
 	lingoError("Cannot set this property");
 
-// Strings, symbols and lists are no numbers, unlike in calculations
+// Strings, symbols, lists and most objects are no numbers, unlike in calculations
 static bool isNoNumber(const Datum &d) {
 	switch (d.type) {
+	case OBJECT:
+		if (d.u.obj->getObjType() == kWindowObj)
+			return g_director->getVersion() >= 700 && g_director->getVersion() < 1000;
+		return g_director->getVersion() >= 400 && !dynamic_cast<DateObject *>(d.u.obj) && !dynamic_cast<SoundChannelObject *>(d.u.obj);
+	case CASTLIBREF:
 	case STRING:
 	case SYMBOL:
 	case ARRAY:
@@ -1620,26 +1623,42 @@ static bool isNoNumber(const Datum &d) {
 
 static bool isIntegerEntity(int entity) {
 	switch (entity) {
+	case kTheAllowCustomCaching:
+	case kTheAllowGraphicMenu:
 	case kTheAllowSaveLocal:
+	case kTheAllowTransportControl:
+	case kTheAllowVolumeControl:
+	case kTheAllowZooming:
 	case kTheBeepOn:
 	case kTheButtonStyle:
 	case kTheCenterStage:
 	case kTheCheckBoxAccess:
 	case kTheCheckBoxType:
 	case kTheColorDepth:
+	case kTheCpuHogTicks:
 	case kTheDebugPlaybackEnabled:
 	case kTheDigitalVideoTimeScale:
+	case kTheDisableImagingTransformation:
+	case kTheEditShortCutsEnabled:
 	case kTheEmulateMultiButtonMouse:
 	case kTheEnableInkmodeLimitations:
 	case kTheExitLock:
 	case kTheFixStageSize:
 	case kTheFloatPrecision:
+	case kTheFramePalette:
+	case kTheFrameScript:
+	case kTheFrameSound1:
+	case kTheFrameSound2:
+	case kTheFrameTempo:
+	case kTheFrameTransition:
 	case kTheIdleHandlerPeriod:
 	case kTheIdleLoadMode:
 	case kTheIdleLoadPeriod:
 	case kTheIdleLoadTag:
 	case kTheIdleReadChunkSize:
+	case kTheInlineImeEnabled:
 	case kTheKeyboardFocusSprite:
+	case kTheNetThrottleTicks:
 	case kThePaletteMapping:
 	case kThePreloadEventAbort:
 	case kThePreLoadRAM:
@@ -1723,6 +1742,10 @@ static bool isStringEntity(int entity) {
 	}
 }
 
+static bool isListEntity(int entity) {
+	return entity == kTheActorList || entity == kTheSearchPath || entity == kTheSearchPaths || entity == kTheWindowList;
+}
+
 void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 	debugC(3, kDebugLingoThe, "Lingo::setTheEntity(%s, %s, %s, %s)", entity2str(entity), id.asString(true).c_str(), field2str(field), d.asString(true).c_str());
 	debugC(3, kDebugLingoExec, "Lingo::setTheEntity(%s, %s, %s, %s)", entity2str(entity), id.asString(true).c_str(), field2str(field), d.asString(true).c_str());
@@ -1730,12 +1753,19 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 	Movie *movie = _vm->getCurrentMovie();
 	Score *score = movie->getScore();
 
-	if (isNoNumber(d) && (isIntegerEntity(entity) || (entity == kTheSoundEntity && field == kTheVolume))) {
+	if (isNoNumber(d) && (isIntegerEntity(entity) || (entity == kTheSoundEntity && field == kTheVolume) ||
+			(entity == kTheMenuItem && (field == kTheCheckMark || field == kTheEnabled)))) {
 		lingoError("Integer expected");
 		return;
 	}
-	if (g_director->getVersion() >= 400 && isStringEntity(entity) && d.type != STRING && (isNoNumber(d) || d.isNumeric() || d.isVoid())) {
+
+	if (g_director->getVersion() >= 400 && d.type != STRING && (isStringEntity(entity) || (entity == kTheMenuItem && (field == kTheName || field == kTheScript)))) {
 		lingoError("String expected");
+		return;
+	}
+
+	if (g_director->getVersion() >= 400 && d.type != ARRAY && isListEntity(entity)) {
+		lingoError("List expected");
 		return;
 	}
 
@@ -1745,7 +1775,7 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		break;
 
 	case kTheActiveCastLib:
-		_activeCastLib = d;
+		setTheEntityReadOnly(kTheActiveCastLib);
 		break;
 
 	case kTheActorList:
@@ -1762,10 +1792,7 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 	case kTheEditShortCutsEnabled:
 	case kTheInlineImeEnabled:
 	case kTheDebugPlaybackEnabled:
-		if (d.isNumeric() || d.isVoid())
-			_settings[entity] = d.asInt() != 0;
-		else
-			lingoError("Wrong type");
+		_settings[entity] = d.asInt() != 0;
 		break;
 
 	case kTheBgStageColor:
@@ -1773,7 +1800,7 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		break;
 
 	case kTheAlertHook:
-		if (d.type == OBJECT || (d.type == INT && !d.u.i) || d.type == VOID)
+		if (d.type == OBJECT || (d.type == INT && !d.u.i))
 			g_lingo->_alertHook = d.type == OBJECT ? d : Datum(0);
 		else
 			g_lingo->lingoError("Object expected");
@@ -2008,7 +2035,10 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		// No op, we always smooth on network operations
 		break;
 	case kThePerFrameHook:
-		_perFrameHook = d;
+		if (d.type == OBJECT || (d.type == INT && !d.u.i) || d.type == VOID)
+			_perFrameHook = d;
+		else
+			lingoError("Object expected");
 		break;
 
 	case kTheMouseLoc:
@@ -2307,11 +2337,7 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		}
 		break;
 	case kTheWindowList:
-		if (d.type == ARRAY) {
-			g_lingo->_windowList = d;
-		} else {
-			warning("Lingo::setTheEntity(): kTheWindowList must be a list");
-		}
+		g_lingo->_windowList = d;
 		break;
 	default:
 		if (g_director->getVersion() >= 400)
@@ -3039,7 +3065,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 	case kTheCursor:
 		if (d.type == INT) {
 			channel->_cursor.readFromResource(d);
-		} else if (g_director->getVersion() >= 700 && (d.type == STRING || d.type == SYMBOL)) {
+		} else if (g_director->getVersion() >= 600 && !d.isNumeric() && d.type != ARRAY && d.type != CASTREF && d.type != VOID) {
 			lingoError("Integer or list expected");
 		} else {
 			channel->_cursor.readFromCast(d);
@@ -4161,7 +4187,7 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 		Common::String key = Common::String::format("%d%s", kTheSprite, propName.c_str());
 		if (_theEntityFields.contains(key)) {
 			d = getTheSprite(obj, _theEntityFields[key]->field);
-		} else if (propName.equalsIgnoreCase("movie") && _vm->getVersion() >= 1000) {
+		} else if ((propName.equalsIgnoreCase("movie") || propName.equalsIgnoreCase("_movie")) && _vm->getVersion() >= 1000) {
 			Score *score = _vm->getCurrentMovie()->getScore();
 			score->beginFilmLoops();	// It may be new in this frame
 
