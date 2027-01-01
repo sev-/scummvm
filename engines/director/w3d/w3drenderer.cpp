@@ -42,17 +42,17 @@ static Graphics::Surface *decodeJPEG(const Common::Array<byte> &data, const Grap
 	return decoder.getSurface()->convertTo(format);
 }
 
-// Alpha without losses, the lowest row first: width, height, for packed rows
-// also their size, and the rows
+// Alpha or colors without losses, the lowest row first: width, height, for packed
+// rows also their size, and the rows
 static Graphics::Surface *decodeRows(byte type, const Common::Array<byte> &data, const Graphics::PixelFormat &format) {
-	const uint32 headerSize = type == kW3DTextureZlib8 ? 12 : 8;
+	const uint32 headerSize = type == kW3DTextureZlib8 ? 12 : 8, depth = type == kW3DTextureRaw32 ? 4 : type == kW3DTextureRaw24 ? 3 : 1;
 	if (data.size() < headerSize)
 		return nullptr;
 	const uint32 width = READ_LE_UINT32(&data[0]), height = READ_LE_UINT32(&data[4]);
 	if (!width || !height || width > 4096 || height > 4096)
 		return nullptr;
 
-	Common::Array<byte> rows(width * height);
+	Common::Array<byte> rows(width * height * depth);
 	if (type == kW3DTextureZlib8) {
 		unsigned long size = rows.size();
 		if (!Common::inflateZlib(rows.data(), &size, data.data() + headerSize, data.size() - headerSize) || size != rows.size())
@@ -67,9 +67,10 @@ static Graphics::Surface *decodeRows(byte type, const Common::Array<byte> &data,
 	Graphics::Surface *result = new Graphics::Surface();
 	result->create(width, height, format);
 	for (uint y = 0; y < height; y++) {
-		const byte *row = &rows[(height - 1 - y) * width];
-		for (uint x = 0; x < width; x++)
-			result->setPixel(x, y, format.RGBToColor(row[x], row[x], row[x]));
+		const byte *pixel = &rows[(height - 1 - y) * width * depth];
+		for (uint x = 0; x < width; x++, pixel += depth)
+			result->setPixel(x, y, depth == 1 ? format.RGBToColor(pixel[0], pixel[0], pixel[0]) :
+				format.ARGBToColor(depth == 4 ? pixel[3] : 255, pixel[0], pixel[1], pixel[2]));
 	}
 
 	return result;
@@ -235,9 +236,10 @@ Graphics::Surface *W3DTexture::decodeImage(bool &hasAlpha) const {
 
 	case kW3DTextureRaw24:
 	case kW3DTextureRaw32:
-		// The original doesn't show them either
-		warning("W3DTexture::decode(): Texture '%s' has uncompressed colors, it is not shown", name.c_str());
-		return nullptr;
+		result = decodeRows(type, data, format);
+		if (result && type == kW3DTextureRaw32)
+			reduceAlpha(*result, usedFormat, hasAlpha);
+		break;
 
 	case kW3DTextureDeclaration:
 		// Only announced. A grey one, which has just the channel of alpha, is white
@@ -262,7 +264,7 @@ Graphics::Surface *W3DTexture::decodeImage(bool &hasAlpha) const {
 		return nullptr;
 	}
 
-	if (alphaType && type == kW3DTextureJpeg24) {
+	if (alphaType && (type == kW3DTextureJpeg24 || type == kW3DTextureRaw24)) {
 		Graphics::Surface *alpha = decodeAlpha(*this, format);
 		if (alpha && alpha->w == result->w && alpha->h == result->h) {
 			for (int y = 0; y < result->h; y++) {
