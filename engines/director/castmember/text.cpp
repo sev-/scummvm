@@ -712,12 +712,8 @@ void TextCastMember::setScroll(int scroll) {
 }
 
 int TextCastMember::getLineCount() {
-	Graphics::MacText *target = getWidget();
-	if (target) {
-		return target->getRowCount();
-	}
-	warning("TextCastMember::getLineCount(): no widget available, returning 0");
-	return 0;
+	Common::SharedPtr<Graphics::MacText> layout;
+	return getStyledText(layout)->getRowCount();
 }
 
 int TextCastMember::getLineHeight(int line) {
