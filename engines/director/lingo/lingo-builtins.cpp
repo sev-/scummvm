@@ -3362,8 +3362,8 @@ void LB::b_do(int nargs) {
 
 	ScriptContext *sc = g_lingo->_compiler->compileAnonymous(code, flags);
 	if (!sc) {
-		// Director 4 and 5 are not measured
-		if (g_director->getVersion() >= 600) {
+		// Older versions are not measured
+		if (g_director->getVersion() >= 400) {
 			g_lingo->lingoError("Syntax error: %s", code.c_str());
 
 			// The script always ends, but the hook is only called since Director 8
@@ -3390,6 +3390,8 @@ void LB::b_do(int nargs) {
 		return;
 
 	LC::call(sym, 0, false);
+	if (g_director->getVersion() >= 400 && g_director->getVersion() < 500)
+		g_lingo->_state->callstack.back()->isDo = true;
 }
 
 void LB::b_finishIdleLoad(int nargs) {

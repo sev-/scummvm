@@ -305,6 +305,7 @@ struct CFrame {	/* proc/func call stack frame */
 	Window			*retWindow = nullptr;	/* window to restore on return */
 	Common::SharedPtr<PendingCalls> pendingCalls;	/* go on after the return */
 	bool			ignoreErrors = false;	/* an error only ends this frame, its value is VOID */
+	bool			isDo = false;		/* the text of a "do" in Director 4 */
 	bool			isRun = false;		/* the same, but the error is reported, except one in this frame if it also ignores them */
 };
 

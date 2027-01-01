@@ -960,7 +960,10 @@ int Lingo::getRunStart(bool *isSilent) const {
 	bool isIgnored = false;
 	for (int i = top; i >= 0; i--) {
 		const CFrame *frame = _state->callstack[i];
-		if (start < 0 && (frame->ignoreErrors || frame->isRun))
+
+		// Director 4 only notices the error at the next statement of the "do", and forgets it if there is none
+		const bool isForgotten = i && _state->callstack[i - 1]->isDo && (*frame->retScript)[frame->retPC] == LC::c_procret;
+		if (start < 0 && (frame->ignoreErrors || frame->isRun || isForgotten))
 			start = i;
 		if (frame->ignoreErrors && (!frame->isRun || i == top))
 			isIgnored = true;
