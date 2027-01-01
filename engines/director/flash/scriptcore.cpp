@@ -423,20 +423,65 @@ static Value boxToString(Script &script, const Value &self, const Values &args) 
 	return value.type == Value::kObject ? Value("[object Object]") : Value(script.toString(value));
 }
 
+// Bytes which are no UTF-8 give other letters than elsewhere, and an incomplete one at the end is left out
+static Common::U32String decodeUTF8(const Common::String &text) {
+	const bool isChecked = g_director->getVersion() < 1150;
+	Common::U32String result;
+	for (uint i = 0, count; i < text.size(); i += count) {
+		const byte first = text[i];
+		count = first < 0xc0 ? 1 : first < 0xe0 ? 2 : first < 0xf0 ? 3 : first < 0xf8 ? 4 : first < 0xfc ? 5 : 6;
+		if (i + count > text.size())
+			break;
+
+		uint32 code = first;
+		bool isValid = count < (isChecked ? 4 : 5);
+		for (uint j = 1; j < count; j++) {
+			const byte next = text[i + j];
+			code = (code << 6) + next;
+			isValid = isValid && (!isChecked || (next & 0xc0) == 0x80);
+		}
+
+		static const uint32 kOffsets[] = { 0, 0x3080, 0xe2080, 0x3c82080 };
+		code = isValid ? code - kOffsets[count - 1] : 0xfffd;
+
+		if (count == 4 && isValid) {	// Two letters for the scripts
+			code -= 0x10000;
+			result += (Common::u32char_type_t)(0xd800 + (code >> 10 & 0x3ff));
+			code = 0xdc00 + (code & 0x3ff);
+		}
+
+		result += (Common::u32char_type_t)(code & 0xffff);
+	}
+
+	return result;
+}
+
+static Common::String encodeUTF8(const Common::U32String &text) {
+	Common::U32String result;
+	for (uint i = 0; i < text.size(); i++) {
+		const uint32 code = text[i];
+		const bool isPair = code >> 10 == 0x36 && i + 1 < text.size() && text[i + 1] >> 10 == 0x37;
+		result += (Common::u32char_type_t)(isPair ? 0x10000 + ((code & 0x3ff) << 10) + (text[++i] & 0x3ff) : code);
+	}
+	return result.encode();
+}
+
 Common::U32String decodeText(int version, const Common::String &text) {
-	return text.decode(version >= 6 ? Common::kUtf8 : Common::kWindows1252);
+	return version >= 6 ? decodeUTF8(text) : text.decode(Common::kWindows1252);
 }
 
 Common::String encodeText(int version, const Common::U32String &text) {
-	return text.encode(version >= 6 ? Common::kUtf8 : Common::kWindows1252);
+	return version >= 6 ? encodeUTF8(text) : text.encode(Common::kWindows1252);
 }
 
+// Old movies see the bytes, not the letters which Windows has for them
 static Common::U32String getText(Script &script, const Value &self) {
-	return decodeText(script._version, script.toString(unbox(self)));
+	const Common::String text = script.toString(unbox(self));
+	return script._version >= 6 ? decodeUTF8(text) : text.decode(Common::kISO8859_1);
 }
 
 static Value makeText(Script &script, const Common::U32String &text) {
-	return encodeText(script._version, text);
+	return script._version >= 6 ? encodeUTF8(text) : text.encode(Common::kISO8859_1);
 }
 
 static Value stringLength(Script &script, const Value &self, const Values &args) {
@@ -850,7 +895,8 @@ static Value escapeValue(Script &script, const Value &self, const Values &args) 
 }
 
 static Value unescapeValue(Script &script, const Value &self, const Values &args) {
-	return unescapeText(script.toString(args.get(0)));
+	const Common::String text = unescapeText(script.toString(args.get(0)));
+	return script._version >= 6 ? encodeUTF8(decodeUTF8(text)) : text;
 }
 
 static Value makeError(Script &script, const Value &self, const Values &args) {
