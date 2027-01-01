@@ -298,12 +298,44 @@ struct W3DRenderer::Part {
 	const W3DInker *inker = nullptr;	// If lines are drawn
 	Math::Matrix4 transform;
 	uint visibility;
+	bool isBackOfBoth = false;		// The front comes later
 	bool hasDepth;
-	float distance;
-
-	// For drawing the farthest ones first
-	bool operator<(const Part &other) const { return distance > other.distance; }
 };
+
+// A model with something transparent
+struct W3DRenderer::Model {
+	float distance;		// Square
+	Common::Array<Part> parts;
+};
+
+// The farthest ones come first. With the same distance as others, the place depends on the model which was added before
+void W3DRenderer::addTransparent(Common::Array<Model> &models, const Model &model, uint &last) {
+	uint place = 0;
+	if (!models.empty() && model.distance > models[last].distance) {
+		place = last;
+		while (place > 0 && model.distance >= models[place - 1].distance)
+			place--;
+	} else if (!models.empty()) {
+		place = last + 1;
+		while (place < models.size() && model.distance <= models[place].distance)
+			place++;
+	}
+
+	models.insert_at(place, model);
+	last = place;
+}
+
+typedef Common::HashMap<Common::String, W3DWorld::List<W3DNode>, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> ChildMap;
+
+// Children come right behind their parents
+static void listModels(ChildMap &children, const Common::SharedPtr<W3DNode> &node, W3DWorld::List<W3DNode> &models) {
+	const W3DWorld::List<W3DNode> list = children.getValOrDefault(node->name);
+	children.erase(node->name);		// In damaged files nodes can be their own parents
+	if (node->type == kW3DNodeModel)
+		models.push_back(node);
+	for (auto &child : list)
+		listModels(children, child, models);
+}
 
 void W3DRenderer::getColumns(const Math::Matrix4 &matrix, float *columns) {
 	for (int col = 0; col < 4; col++)
@@ -621,6 +653,7 @@ void W3DRenderer::drawFaces(DrawCall &call, W3DBlendMode blend) {
 		call.fogColor = _fogColor;
 
 	draw(call);
+	call.isFirst = false;
 }
 
 // How much of the light each vertex gets, from 0 to 1
@@ -904,7 +937,8 @@ void W3DRenderer::drawNormalMapped(DrawCall &call, const W3DWorld &world, const 
 
 	const uint limit = MAX<int>(sqrtf(_smallFaces / mesh.faces.size()), 1);
 	const uint steps = part.shader->renderStyle == kW3DRenderFill ? CLIP<uint>(ceilf(length / 2), 1, limit) : 1;
-	_smallFaces -= MIN<uint>(_smallFaces, mesh.faces.size() * steps * steps);
+	if (!part.isBackOfBoth)		// The same number for the front
+		_smallFaces -= MIN<uint>(_smallFaces, mesh.faces.size() * steps * steps);
 
 	const float exponent = CLIP<float>(material.reflectivity, 0, 1) * 64;
 	Common::Array<Math::Vector3d> positions;
@@ -1118,6 +1152,7 @@ bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 
 	call.isTestingDepth = part.hasDepth;
 	call.isWritingDepth = !isTransparent && part.hasDepth;
+	call.isFirst = true;
 	call.visibility = part.visibility;
 	call.isFlat = part.shader->flat;
 	call.renderStyle = part.shader->renderStyle;
@@ -1139,6 +1174,8 @@ bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	if (isTransparent && part.shader->alphaSort) {
 		sorted = sortFaces(mesh, call.modelView);
 		call.indices = sorted.data();
+		if (part.isBackOfBoth)	// Director draws the front of sorted faces twice
+			call.visibility = 3;
 	}
 
 	// Only one texture is used at a time. The first layer is drawn together with
@@ -1202,13 +1239,6 @@ bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 		call.ambient = call.diffuse = call.emission = Math::Vector4d(0, 0, 0, material->opacity);
 		call.specular = specular;
 		drawFaces(call, isTransparent ? kW3DDrawAddedAlpha : kW3DDrawAdded);
-	}
-
-	// Director draws the front of sorted faces a second time
-	if (!sorted.empty() && part.visibility == 3) {
-		Part front = part;
-		front.visibility = 1;
-		drawPart(world, front, view);
 	}
 
 	return !isTransparent && part.hasDepth;
@@ -1495,10 +1525,26 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 	const Common::SharedPtr<W3DNode> root = world.getRootNode(camera);
 	findLights(world, root.get());
 
-	Common::Array<Part> opaque, transparent;
-	W3DWorld::List<W3DMesh> changedMeshes;
+	ChildMap children;
 	for (auto &node : world._nodes) {
-		if (node->type != kW3DNodeModel || !node->visibility || !root || !world.isAncestor(*root, *node))
+		W3DWorld::List<W3DNode> &list = children.getOrCreateVal(node->parent);
+		uint i = list.size();
+		while (i > 0 && list[i - 1]->order > node->order)
+			i--;
+		list.insert_at(i, node);
+	}
+
+	W3DWorld::List<W3DNode> nodes;
+	if (root)
+		listModels(children, root, nodes);
+
+	Common::Array<Part> opaque;
+	Common::Array<Model> transparent;
+	uint lastTransparent = 0;
+	const Math::Vector3d cameraPlace = world.getWorldTransform(camera).getPosition();
+	W3DWorld::List<W3DMesh> changedMeshes;
+	for (auto &node : nodes) {
+		if (!node->visibility)
 			continue;
 
 		int index = W3DWorld::find(world._modelResources, node->resource, node->resourceIndex);
@@ -1512,12 +1558,14 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 		part.transform = world.getWorldTransform(*node);
 		model.updateBounds();
 		Math::Vector3d center = model.boundingCenter;
-		(view * part.transform).transform(&center, true);
-		part.distance = -center.z();
+		part.transform.transform(&center, true);
+		Model used;
+		used.distance = (center - cameraPlace).getSquareMagnitude();
 
 		if (model.type == kW3DResourceParticle) {
 			part.particles = &model.particles;
-			transparent.push_back(part);
+			used.parts.push_back(part);
+			addTransparent(transparent, used, lastTransparent);
 			continue;
 		}
 
@@ -1559,12 +1607,13 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 		}
 
 		part.inker = model.inker.attached ? &model.inker : nullptr;
-		for (uint i = 0; i < meshes.size(); i++) {
-			int shader = W3DWorld::find(world._shaders, i < node->shaders.size() ? node->shaders[i] : Common::String("DefaultShader"));
+		Common::Array<Part> parts, transparentParts;
+		for (uint i = meshes.size(); i > 0; i--) {
+			int shader = W3DWorld::find(world._shaders, i <= node->shaders.size() ? node->shaders[i - 1] : Common::String("DefaultShader"));
 			if (shader < 0)
 				continue;
 
-			part.mesh = meshes[i];
+			part.mesh = meshes[i - 1];
 			part.shader = world._shaders[shader].get();
 
 			const W3DMaterial *material = world.getMaterial(*part.shader);
@@ -1572,8 +1621,24 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 			for (auto &layer : part.shader->layers)
 				isTransparent |= getTexture(world, layer.texture).hasAlpha;
 			const bool isPlain = isStandard(*part.shader);
-			(isTransparent && isPlain && part.shader->transparent && part.hasDepth ? transparent : opaque).push_back(part);
+			(isTransparent && isPlain && part.shader->transparent && part.hasDepth ? transparentParts : parts).push_back(part);
 		}
+
+		parts.push_back(transparentParts);
+
+		// The back of all meshes comes before the front of all
+		Common::Array<Part> &drawn = transparentParts.empty() ? opaque : used.parts;
+		const bool isBoth = part.visibility == 3;
+		for (uint side = isBoth ? 2 : part.visibility; side; side = isBoth && side == 2 ? 1 : 0) {
+			for (Part it : parts) {
+				it.visibility = side;
+				it.isBackOfBoth = isBoth && side == 2;
+				drawn.push_back(it);
+			}
+		}
+
+		if (!transparentParts.empty())
+			addTransparent(transparent, used, lastTransparent);
 	}
 
 	auto drawAllLines = [&](const Part &part, bool isWritingDepth) {
@@ -1586,22 +1651,22 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 				drawLines(part, effect.lines, view, isWritingDepth);
 	};
 
-	for (auto &part : opaque) {
-		const bool isWritingDepth = drawPart(world, part, view);
-		drawAllLines(part, isWritingDepth);
-	}
-
-	Common::sort(transparent.begin(), transparent.end());
-
-	for (auto &part : transparent) {
+	auto drawAll = [&](const Part &part) {
 		if (part.particles) {
 			drawParticles(world, part, view);
-			continue;
+			return;
 		}
 
 		const bool isWritingDepth = drawPart(world, part, view);
-		drawAllLines(part, isWritingDepth);
-	}
+		if (!part.isBackOfBoth)
+			drawAllLines(part, isWritingDepth);
+	};
+
+	for (auto &part : opaque)
+		drawAll(part);
+	for (auto &model : transparent)
+		for (auto &part : model.parts)
+			drawAll(part);
 
 	finishCamera();
 	for (auto &image : _images)

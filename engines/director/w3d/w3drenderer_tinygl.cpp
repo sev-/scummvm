@@ -255,6 +255,9 @@ void W3DRendererTinyGL::draw(const DrawCall &call) {
 	}
 
 	setEnabled(TGL_DEPTH_TEST, call.isTestingDepth);
+
+	// In the software renderer of Director the first mesh stays if another one has the same depth, graphics cards show the last one
+	tglDepthFunc(call.isFirst ? TGL_LESS : TGL_LEQUAL);
 	setEnabled(TGL_CULL_FACE, call.visibility != 3);
 	tglCullFace(call.visibility == 1 ? TGL_BACK : TGL_FRONT);
 	tglShadeModel(call.isFlat ? TGL_FLAT : TGL_SMOOTH);

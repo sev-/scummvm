@@ -97,6 +97,7 @@ protected:
 		int renderStyle = 0;	// As in W3DShader
 		bool isTestingDepth = true;
 		bool isWritingDepth = true;
+		bool isFirst = false;	// Of the layers of a mesh
 		W3DBlendMode blend = kW3DDrawOpaque;
 		Math::Vector3d fogColor;
 	};
@@ -137,6 +138,7 @@ private:
 	W3DRenderer &operator=(const W3DRenderer &);
 
 	struct Part;
+	struct Model;
 
 	struct Texture {
 		bool isSmooth = false;
@@ -150,6 +152,7 @@ private:
 	void drawCamera(const W3DWorld &world, const W3DNode &camera, bool isFirst);
 	void drawOverlays(const W3DWorld &world, const W3DNode &camera, bool isBackdrop);
 	void findLights(const W3DWorld &world, const W3DNode *root);
+	static void addTransparent(Common::Array<Model> &models, const Model &model, uint &last);
 	bool drawPart(const W3DWorld &world, const Part &part, const Math::Matrix4 &view);
 	void drawPainted(DrawCall &call, const Part &part, const W3DPainter &painter, const W3DMaterial &material);
 	void drawHatched(DrawCall &call, const Part &part, const Math::Matrix4 &view, const W3DMaterial &material);
