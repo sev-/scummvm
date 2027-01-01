@@ -617,6 +617,8 @@ void Player::setContents(const Common::SharedPtr<Clip> &clip, const Common::Shar
 	for (auto &child : children)
 		retire(*clip, child);
 	clip->drawing.reset();
+	clip->maskDepth = 0;
+
 	if (clip->object) {
 		clip->object->properties.clear();
 		clip->object->index.clear();
