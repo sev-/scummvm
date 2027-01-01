@@ -2381,6 +2381,8 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 		} else {
 			if (g_lingo->_builtinCmds.contains(name)) {
 				funcSym = g_lingo->_builtinCmds[name];
+			} else if (g_lingo->_builtinListHandlers.contains(name) && nargs >= 1) {
+				funcSym = g_lingo->_builtinListHandlers[name];	// Raises the error for the wrong list
 			}
 		}
 	}

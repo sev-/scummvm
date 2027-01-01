@@ -1411,6 +1411,78 @@ static void sortList(Common::Array<Datum> &arr, int first, int last) {
 	sortList(arr, high + 1, last);
 }
 
+// Since D8 a wrong position has the same text as a wrong list
+static void listError(bool isPropList = false, const char *positionText = nullptr) {
+	const uint16 version = g_director->getVersion();
+	if (positionText && version < 800)
+		g_lingo->lingoError("%s", positionText);
+	else if (version >= 700)
+		g_lingo->lingoError(isPropList ? "Property list expected for handler" : "List expected for handler");
+	else
+		g_lingo->lingoError("Handler not defined");
+}
+
+#define LISTCHECK(condition, isPropList, positionText) \
+	if (!(condition)) { \
+		listError(isPropList, positionText); \
+		return; \
+	}
+
+static ScriptContext *getScript(const Datum &obj) {
+	return obj.type == OBJECT && obj.u.obj->getObjType() == kScriptObj ? static_cast<ScriptContext *>(obj.u.obj) : nullptr;
+}
+
+// getAt, getProp, setAt and setProp reach the last ancestor of an instance,
+// getaProp, setaProp, getPropAt and count only the instance itself
+Datum LB::getLastAncestor(Datum obj, bool anyValue) {
+	for (int i = 0; i < 100; i++) {	// They could be a ring
+		const ScriptContext *script = getScript(obj);
+		if (!script)
+			break;
+
+		const Datum ancestor = script->getOwnProp("ancestor");
+		if (ancestor.isVoid() || (!getScript(ancestor) && !anyValue && !ancestor.isArray() && ancestor.type != PARRAY))
+			break;
+
+		obj = ancestor;
+	}
+
+	return obj;
+}
+
+static AbstractObject *getGlobals(const Datum &obj) {
+	return obj.type == OBJECT ? dynamic_cast<GlobalsObject *>(obj.u.obj) : nullptr;
+}
+
+// An instance whose last ancestor is a list can be used like that list
+static Datum popList() {
+	return LB::getLastAncestor(g_lingo->pop());
+}
+
+static const char *const kPointAndRectProps[] = { "locH", "locV", "left", "top", "right", "bottom" };
+
+static bool isPointOrRect(const Datum &list) {
+	return list.type == POINT || list.type == RECT;
+}
+
+// The index of a property of a point or a rect, or -1 with an error
+static int getPointOrRectProp(const Datum &list, const Datum &prop) {
+	if (prop.type != SYMBOL && (prop.type != STRING || g_director->getVersion() < 1000)) {
+		g_lingo->lingoError("Symbol expected");
+		return -1;
+	}
+
+	const int first = list.type == POINT ? 0 : 2;
+	for (int i = first; i < (first ? 6 : 2); i++) {
+		if (prop.asString().equalsIgnoreCase(kPointAndRectProps[i]) && i - first < (int)list.u.farr->arr.size())
+			return i - first;
+	}
+
+	g_lingo->lingoError("Property not found");
+
+	return -1;
+}
+
 // The list can be the one with the behaviors of a sprite
 static void updateBehaviorSpriteNums(const Datum &list, const Datum &value) {
 	Movie *movie = g_director->getCurrentMovie();
@@ -1420,9 +1492,11 @@ static void updateBehaviorSpriteNums(const Datum &list, const Datum &value) {
 
 void LB::b_add(int nargs) {
 	Datum value = g_lingo->pop();
-	Datum list = g_lingo->pop();
+	Datum list = popList();
 
-	TYPECHECK(list, ARRAY);
+	if (isPointOrRect(list))
+		return;
+	LISTCHECK(list.type == ARRAY, false, nullptr);
 	if (!LingoFilter::prepareEntry(list, value) || !LingoAudioFilter::checkEntry(list, value))
 		return;
 
@@ -1440,19 +1514,19 @@ void LB::b_add(int nargs) {
 void LB::b_addAt(int nargs) {
 	Datum value = g_lingo->pop();
 	Datum indexD = g_lingo->pop();
-	Datum list = g_lingo->pop();
+	Datum list = popList();
 
-	TYPECHECK2(indexD, INT, FLOAT);
+	if (isPointOrRect(list))
+		return;
+
+	LISTCHECK(list.type == ARRAY, false, nullptr);
+	LISTCHECK(indexD.isNumeric(), false, "Integer expected");
 	int index = indexD.asInt();
-	TYPECHECK(list, ARRAY);
 	if (!LingoFilter::prepareEntry(list, value) || !LingoAudioFilter::checkEntry(list, value))
 		return;
 
 	int size = list.u.farr->arr.size();
-	if (index < 1) {
-		g_lingo->lingoError("%s: index out of bounds (%d of %d)", __FUNCTION__, index, size);
-		return;
-	}
+	LISTCHECK(index > 0, false, "Index is not positive");
 	if (index > size) {
 		for (int i = 0; i < index - size - 1; i++)
 			list.u.farr->arr.push_back(Datum(0));
@@ -1474,17 +1548,19 @@ static void addPropEntry(Datum &list, const Datum &prop, const Datum &value) {
 void LB::b_addProp(int nargs) {
 	Datum value = g_lingo->pop();
 	Datum prop = g_lingo->pop();
-	Datum list = g_lingo->pop();
+	Datum list = popList();
 
-	TYPECHECK(list, PARRAY);
+	LISTCHECK(list.type == PARRAY, true, nullptr);
 	addPropEntry(list, prop, value);
 }
 
 void LB::b_append(int nargs) {
 	Datum value = g_lingo->pop();
-	Datum list = g_lingo->pop();
+	Datum list = popList();
 
-	TYPECHECK(list, ARRAY);
+	if (isPointOrRect(list))
+		return;
+	LISTCHECK(list.type == ARRAY, false, nullptr);
 	if (!LingoFilter::prepareEntry(list, value) || !LingoAudioFilter::checkEntry(list, value))
 		return;
 
@@ -1512,17 +1588,21 @@ void LB::b_count(int nargs) {
 		break;
 	case OBJECT:
 		result.u.i = list.u.obj->getPropCount();
+		LISTCHECK(result.u.i || getScript(list) || getGlobals(list), false, nullptr);
 		break;
 	default:
-		TYPECHECK3(list, ARRAY, PARRAY, OBJECT);
+		listError();
+		return;
 	}
 
 	g_lingo->push(result);
 }
 
 void LB::b_deleteAll(int nargs) {
-	Datum list = g_lingo->pop();
-	TYPECHECK2(list, ARRAY, PARRAY);
+	Datum list = popList();
+	if (isPointOrRect(list))
+		return;
+	LISTCHECK(list.type == ARRAY || list.type == PARRAY, false, nullptr);
 
 	if (list.type == ARRAY)
 		list.u.farr->arr.clear();
@@ -1532,21 +1612,21 @@ void LB::b_deleteAll(int nargs) {
 
 void LB::b_deleteAt(int nargs) {
 	Datum indexD = g_lingo->pop();
-	Datum list = g_lingo->pop();
-	TYPECHECK2(indexD, INT, FLOAT);
-	TYPECHECK2(list, ARRAY, PARRAY);
+	Datum list = popList();
+	if (isPointOrRect(list))
+		return;
+
+	LISTCHECK(list.type == ARRAY || list.type == PARRAY, false, nullptr);
+	LISTCHECK(indexD.isNumeric(), false, "Integer expected");
 	int index = indexD.asInt();
 
 	switch (list.type) {
 	case ARRAY:
-		ARRBOUNDSCHECK(index, list);
+		LISTCHECK(index > 0 && index <= (int)list.u.farr->arr.size(), false, "Index out of range");
 		list.u.farr->arr.remove_at(index - 1);
 		break;
 	case PARRAY:
-		if (index < 1 || index > (int)list.u.parr->arr.size()) {
-			g_lingo->lingoError("%s: index out of bounds (%d of %d)", __FUNCTION__, index, list.u.parr->arr.size());
-			return;
-		}
+		LISTCHECK(index > 0 && index <= (int)list.u.parr->arr.size(), false, "Index out of range");
 		list.u.parr->arr.remove_at(index - 1);
 		break;
 	default:
@@ -1556,19 +1636,24 @@ void LB::b_deleteAt(int nargs) {
 
 void LB::b_deleteOne(int nargs) {
 	Datum val = g_lingo->pop();
-	Datum list = g_lingo->pop();
-	TYPECHECK2(list, ARRAY, PARRAY);
+	Datum list = popList();
+	LISTCHECK(list.isArray() || list.type == PARRAY, false, nullptr);
 
 	int index = 0;
 	switch (list.type) {
-	case ARRAY: {
+	case ARRAY:
+	case POINT:
+	case RECT: {
 		g_lingo->push(list);
 		g_lingo->push(val);
 		b_getPos(nargs);
 		index = g_lingo->pop().asInt();
 
 		if (index > 0) {
-			list.u.farr->arr.remove_at(index - 1);
+			if (isPointOrRect(list))
+				warning("STUB: deleteOne() leaves a point or rect as it is");
+			else
+				list.u.farr->arr.remove_at(index - 1);
 		}
 		break;
 	}
@@ -1589,8 +1674,10 @@ void LB::b_deleteOne(int nargs) {
 
 void LB::b_deleteProp(int nargs) {
 	Datum prop = g_lingo->pop();
-	Datum list = g_lingo->pop();
-	TYPECHECK2(list, ARRAY, PARRAY);
+	Datum list = popList();
+	if (isPointOrRect(list))
+		return;
+	LISTCHECK(list.type == ARRAY || list.type == PARRAY, false, nullptr);
 
 	switch (list.type) {
 	case ARRAY:
@@ -1620,9 +1707,10 @@ void LB::b_duplicateList(int nargs) {
 	}
 
 	g_lingo->dropStack(nargs - 1);
-	Datum list = g_lingo->pop();
+
+	Datum list = popList();
 	if (list.type != ARRAY && list.type != PARRAY && list.type != POINT && list.type != RECT) {
-		g_lingo->lingoError("duplicate: List expected, not %s", list.type2str());
+		listError();
 		g_lingo->pushVoid();
 		return;
 	}
@@ -1633,17 +1721,17 @@ void LB::b_duplicateList(int nargs) {
 
 void LB::b_findPos(int nargs) {
 	// Since D7 it is getPos for linear lists. Before it takes an index and tells whether that exists
-	if (g_director->getVersion() >= 700 && g_lingo->peek(1).isArray()) {
+	if (g_director->getVersion() >= 700 && getLastAncestor(g_lingo->peek(1)).isArray()) {
 		b_getPos(nargs);
 		return;
 	}
 
 	Datum prop = g_lingo->pop();
-	Datum list = g_lingo->pop();
+	Datum list = popList();
 	Datum d(g_lingo->getVoid());
-	TYPECHECK2(list, ARRAY, PARRAY);
+	LISTCHECK(list.isArray() || list.type == PARRAY, false, nullptr);
 
-	if (list.type == ARRAY) {
+	if (list.isArray()) {
 		if (list.u.farr->_sorted) {
 			int index = LC::compareArrays(LC::eqDataStrict, list, prop, true).u.i;
 			if (index > 0)
@@ -1651,6 +1739,11 @@ void LB::b_findPos(int nargs) {
 			else
 				d = 0;
 		} else {
+			if (!prop.isNumeric()) {
+				g_lingo->lingoError("Integer expected");
+				return;
+			}
+
 			if (prop.asInt() > 0 && prop.asInt() <= (int)list.u.farr->arr.size())
 				d = prop.asInt();
 			else
@@ -1668,9 +1761,9 @@ void LB::b_findPos(int nargs) {
 
 void LB::b_findPosNear(int nargs) {
 	Datum prop = g_lingo->pop();
-	Datum list = g_lingo->pop();
+	Datum list = popList();
 	Datum res;
-	TYPECHECK2(list, PARRAY, ARRAY);
+	LISTCHECK(list.isArray() || list.type == PARRAY, false, nullptr);
 
 	// Sorted lists give the position where the value would be inserted.
 	// Others need an exact match.
@@ -1680,12 +1773,18 @@ void LB::b_findPosNear(int nargs) {
 		if (index > 0) {
 			res = index;
 		}
-	} else if (list.type == ARRAY) {
+	} else {
 		if (!list.u.farr->_sorted) {
-			if (g_director->getVersion() < 700)
+			if (g_director->getVersion() < 700) {
+				if (!prop.isNumeric()) {
+					g_lingo->lingoError("Integer expected");
+					return;
+				}
+
 				res = prop;	// Not a position, even if there is one
-			else
+			} else {
 				res = MAX(LC::compareArrays(LC::eqDataStrict, list, prop, true).u.i, 0);
+			}
 		} else {
 			uint index = findSortedPos(list.u.farr->arr, prop);
 			// Director 4 gives the entry before that
@@ -1695,32 +1794,6 @@ void LB::b_findPosNear(int nargs) {
 	}
 
 	g_lingo->push(res);
-}
-
-static ScriptContext *getScript(const Datum &obj) {
-	return obj.type == OBJECT && obj.u.obj->getObjType() == kScriptObj ? static_cast<ScriptContext *>(obj.u.obj) : nullptr;
-}
-
-// getAt, getProp, setAt and setProp reach the last ancestor of an instance,
-// getaProp, setaProp, getPropAt and count only the instance itself
-Datum LB::getLastAncestor(Datum obj) {
-	for (int i = 0; i < 100; i++) {	// They could be a ring
-		const ScriptContext *script = getScript(obj);
-		if (!script)
-			break;
-
-		const Datum ancestor = script->getOwnProp("ancestor");
-		if (!getScript(ancestor) && ancestor.type != ARRAY && ancestor.type != PARRAY)
-			break;
-
-		obj = ancestor;
-	}
-
-	return obj;
-}
-
-static AbstractObject *getGlobals(const Datum &obj) {
-	return obj.type == OBJECT ? dynamic_cast<GlobalsObject *>(obj.u.obj) : nullptr;
 }
 
 // The name of the property for a symbol or a number, empty with an error
@@ -1761,6 +1834,15 @@ void LB::b_getaProp(int nargs) {
 		g_lingo->push(d);
 		break;
 	}
+
+	case POINT:
+	case RECT: {
+		const int index = getPointOrRectProp(list, prop);
+		if (index >= 0)
+			g_lingo->push(list.u.farr->arr[index]);
+		break;
+	}
+
 	case OBJECT:
 		{
 			Datum d;
@@ -1785,7 +1867,7 @@ void LB::b_getaProp(int nargs) {
 		}
 		break;
 	default:
-		TYPECHECK3(list, ARRAY, PARRAY, OBJECT);
+		listError();
 		break;
 	}
 }
@@ -1800,6 +1882,8 @@ void LB::b_getAt(int nargs) {
 		return;
 
 	Datum indexD = g_lingo->pop();
+	g_lingo->push(popList());
+
 	if (getScript(g_lingo->peek(0))) {
 		g_lingo->push(indexD);
 		b_getProp(nargs);
@@ -1811,31 +1895,33 @@ void LB::b_getAt(int nargs) {
 		b_getaProp(nargs);
 		return;
 	}
-
-	TYPECHECK2(indexD, INT, FLOAT);
 	Datum list = g_lingo->pop();
+	LISTCHECK(list.isArray() || list.type == PARRAY, false, nullptr);
+	LISTCHECK(indexD.isNumeric(), false, "Integer expected");
 	int index = indexD.asInt();
 
 	switch (list.type) {
 	case ARRAY:
 	case POINT:
 	case RECT:
-		ARRBOUNDSCHECK(index, list);
+		LISTCHECK(index > 0 && index <= (int)list.u.farr->arr.size(), false, "Index out of range");
 		g_lingo->push(list.u.farr->arr[index - 1]);
 		break;
 	case PARRAY:
-		ARRBOUNDSCHECK(index, list);
+		LISTCHECK(index > 0 && index <= (int)list.u.parr->arr.size(), false, "Index out of range");
 		g_lingo->push(list.u.parr->arr[index - 1].v);
 		break;
 	default:
-		TYPECHECK4(list, ARRAY, PARRAY, POINT, RECT);
+		break;
 	}
 }
 
 void LB::b_getLast(int nargs) {
-	Datum list = g_lingo->pop();
+	Datum list = popList();
 	switch (list.type) {
 	case ARRAY:
+	case POINT:
+	case RECT:
 		if (list.u.farr->arr.empty()) {
 			g_lingo->pushVoid();
 		} else {
@@ -1850,16 +1936,18 @@ void LB::b_getLast(int nargs) {
 		}
 		break;
 	default:
-		TYPECHECK(list, ARRAY);
+		listError();
 	}
 }
 
 void LB::b_getOne(int nargs) {
 	Datum val = g_lingo->pop();
-	Datum list = g_lingo->pop();
+	Datum list = popList();
 
 	switch (list.type) {
 	case ARRAY:
+	case POINT:
+	case RECT:
 		g_lingo->push(list);
 		g_lingo->push(val);
 		b_getPos(nargs);
@@ -1874,17 +1962,19 @@ void LB::b_getOne(int nargs) {
 		break;
 	}
 	default:
-		TYPECHECK2(list, ARRAY, PARRAY);
+		listError();
 	}
 }
 
 void LB::b_getPos(int nargs) {
 	Datum val = g_lingo->pop();
-	Datum list = g_lingo->pop();
-	TYPECHECK2(list, ARRAY, PARRAY);
+	Datum list = popList();
+	LISTCHECK(list.isArray() || list.type == PARRAY, false, nullptr);
 
 	switch (list.type) {
-	case ARRAY: {
+	case ARRAY:
+	case POINT:
+	case RECT: {
 		Datum d(0);
 		int index = LC::compareArrays(LC::eqDataStrict, list, val, true).u.i;
 		if (index > 0) {
@@ -1915,7 +2005,13 @@ void LB::b_getProp(int nargs) {
 	Datum list = g_lingo->pop();
 
 	if (getScript(list)) {
-		g_lingo->push(getLastAncestor(list));
+		const Datum ancestor = getLastAncestor(list);
+		if (isPointOrRect(ancestor)) {
+			g_lingo->pushVoid();
+			return;
+		}
+
+		g_lingo->push(ancestor);
 		g_lingo->push(prop);
 		b_getaProp(nargs);
 		return;
@@ -1929,7 +2025,7 @@ void LB::b_getProp(int nargs) {
 			g_lingo->push(prop);
 			b_getAt(nargs);
 		} else {
-			g_lingo->lingoError("BUILDBOT: b_getProp: Attempted to call on an ARRAY");
+			listError(true);
 		}
 		break;
 	case PARRAY: {
@@ -1937,7 +2033,7 @@ void LB::b_getProp(int nargs) {
 		if (index > 0) {
 			g_lingo->push(list.u.parr->arr[index - 1].v);
 		} else {
-			g_lingo->lingoError("BUILDBOT: b_getProp: Property %s not found", prop.asString().c_str());
+			listError(true);
 		}
 		break;
 	}
@@ -1954,7 +2050,7 @@ void LB::b_getProp(int nargs) {
 		}
 		break;
 	default:
-		g_lingo->lingoError("BUILDBOT: b_getProp: list arg should be of type ARRAY, PARRAY, or OBJECT, not %s", list.type2str());
+		listError(true);
 		break;
 	}
 }
@@ -1965,15 +2061,17 @@ void LB::b_getPropAt(int nargs) {
 
 	Datum indexD = g_lingo->pop();
 	Datum list = g_lingo->pop();
-	TYPECHECK2(indexD, INT, FLOAT);
+	LISTCHECK(isPointOrRect(list) || list.type == PARRAY || list.type == OBJECT, true, nullptr);
+	if (!indexD.isNumeric()) {
+		g_lingo->lingoError("Integer expected");
+		return;
+	}
+
 	int index = indexD.asInt();
 	switch (list.type) {
 	case PARRAY:
 		{
-			if ((index <= 0) || (index > (int)list.u.parr->arr.size())) {
-				g_lingo->lingoError("b_getPropAt(): index out of range");
-				return;
-			}
+			LISTCHECK(index > 0 && index <= (int)list.u.parr->arr.size(), true, "Index out of range");
 			g_lingo->push(list.u.parr->arr[index - 1].p);
 		}
 		break;
@@ -1989,9 +2087,18 @@ void LB::b_getPropAt(int nargs) {
 			g_lingo->push(result);
 		}
 		break;
-	default:
-		TYPECHECK2(list, PARRAY, OBJECT);
+
+	default: {
+		if (index <= 0 || index > (list.type == POINT ? 2 : 4)) {
+			g_lingo->lingoError("Index out of range");
+			return;
+		}
+
+		Datum result = Common::String(kPointAndRectProps[list.type == POINT ? index - 1 : index + 1]);
+		result.type = SYMBOL;
+		g_lingo->push(result);
 		break;
+	}
 	}
 
 }
@@ -2037,7 +2144,7 @@ void LB::b_listP(int nargs) {
 static void pushExtreme(int nargs, int sign) {
 	Common::Array<Datum> args;
 	for (int i = 0; i < nargs; i++)
-		args.insert_at(0, g_lingo->pop());
+		args.insert_at(0, popList());
 
 	// D8 and later ignore everything after a list. An empty one is only a value there
 	const bool isOld = g_director->getVersion() < 800;
@@ -2234,6 +2341,14 @@ void LB::b_setaProp(int nargs) {
 		}
 		break;
 	}
+
+	case POINT:
+	case RECT: {
+		const int index = getPointOrRectProp(list, prop);
+		if (index >= 0)
+			list.u.farr->arr[index] = value;
+		break;
+	}
 	case OBJECT:
 		{
 			if (ScriptContext *script = getScript(list)) {
@@ -2258,7 +2373,7 @@ void LB::b_setaProp(int nargs) {
 		}
 		break;
 	default:
-		TYPECHECK2(list, ARRAY, PARRAY);
+		listError();
 	}
 }
 
@@ -2268,7 +2383,7 @@ void LB::b_setAt(int nargs) {
 
 	Datum value = g_lingo->pop();
 	Datum indexD = g_lingo->pop();
-	Datum list = g_lingo->pop();
+	Datum list = popList();
 
 	if (getScript(list)) {
 		g_lingo->push(list);
@@ -2286,8 +2401,8 @@ void LB::b_setAt(int nargs) {
 		return;
 	}
 
-	TYPECHECK2(indexD, INT, FLOAT);
-	TYPECHECK4(list, ARRAY, PARRAY, POINT, RECT);
+	LISTCHECK(list.isArray() || list.type == PARRAY, false, nullptr);
+	LISTCHECK(indexD.isNumeric(), false, "Integer expected");
 	if (!LingoFilter::prepareEntry(list, value) || !LingoAudioFilter::checkEntry(list, value))
 		return;
 
@@ -2295,10 +2410,10 @@ void LB::b_setAt(int nargs) {
 
 	switch (list.type) {
 	case ARRAY:
-		if (index < 1) {
-			g_lingo->lingoError("%s: index out of bounds (%d of %d)", __FUNCTION__, index, list.u.farr->arr.size());
-			return;
-		}
+	case POINT:
+	case RECT:
+		LISTCHECK(index > 0, false, "Index is not positive");
+
 		if ((uint)index <= list.u.farr->arr.size()) {
 			list.u.farr->arr[index - 1] = value;
 		} else {
@@ -2311,13 +2426,8 @@ void LB::b_setAt(int nargs) {
 		updateBehaviorSpriteNums(list, value);
 		break;
 	case PARRAY:
-		ARRBOUNDSCHECK(index, list);
+		LISTCHECK(index > 0 && index <= (int)list.u.parr->arr.size(), false, "Index out of range");
 		list.u.parr->arr[index - 1].v = value;
-		break;
-	case POINT:
-	case RECT:
-		ARRBOUNDSCHECK(index, list);
-		list.u.farr->arr[index-1] = value;
 		break;
 	default:
 		break;
@@ -2336,7 +2446,11 @@ void LB::b_setProp(int nargs) {
 	Datum list = g_lingo->pop();
 
 	if (getScript(list)) {
-		g_lingo->push(getLastAncestor(list));
+		const Datum ancestor = getLastAncestor(list);
+		if (ancestor.type == PARRAY && LC::compareArrays(LC::eqDataStrict, ancestor, prop, true).u.i <= 0)
+			return;		// Nothing is added there
+
+		g_lingo->push(ancestor);
 		g_lingo->push(prop);
 		g_lingo->push(value);
 		b_setaProp(nargs);
@@ -2350,7 +2464,7 @@ void LB::b_setProp(int nargs) {
 			if (index > 0) {
 				list.u.parr->arr[index - 1] = PCell(prop, value);
 			} else {
-				g_lingo->lingoError("b_setProp: Property not found");
+				listError(true);
 			}
 		}
 		break;
@@ -2366,7 +2480,7 @@ void LB::b_setProp(int nargs) {
 		}
 		break;
 	default:
-		TYPECHECK2(list, PARRAY, OBJECT);
+		listError(true);
 		break;
 	}
 }
@@ -2376,7 +2490,7 @@ void LB::b_sort(int nargs) {
 	// property list is sorted alphabetically by properties
 	// once the list is sorted, it maintains its sort order even when we add new variables using add command
 	// see b_append to get more details.
-	Datum list = g_lingo->pop();
+	Datum list = popList();
 
 	if (list.type == ARRAY) {
 		if (list.u.farr->_sorted)
@@ -2396,7 +2510,7 @@ void LB::b_sort(int nargs) {
 		list.u.parr->_sorted = true;
 
 	} else {
-		warning("LB::b_sort can not handle argument of type %s", list.type2str());
+		LISTCHECK(isPointOrRect(list), false, nullptr);
 	}
 }
 
@@ -3918,7 +4032,7 @@ void LB::b_ilk(int nargs) {
 		// Single-argument mode returns the type of the item as a symbol.
 		// D4 is inconsistent about what types this variant is allowed to work with; e.g. #integer is fine,
 		// but #proplist is not. For now, give a response for all types.
-		Datum item = g_lingo->pop();
+		Datum item = popList();
 		res = Datum(getIlk(item));
 		res.type = SYMBOL;
 		g_lingo->push(res);
@@ -3932,7 +4046,7 @@ void LB::b_ilk(int nargs) {
 
 	// Two argument mode checks the type of the item against a symbol.
 	Datum type = g_lingo->pop();
-	Datum item = g_lingo->pop();
+	Datum item = popList();
 	if (type.type != SYMBOL) {
 		warning("b_ilk: expected a symbol for second arg");
 	} else {
@@ -4238,8 +4352,16 @@ void LB::b_duplicate(int nargs) {
 	Datum from;
 	Movie *movie = g_director->getCurrentMovie();
 
+	if (nargs == 1 && isList(getLastAncestor(g_lingo->peek(0)))) {
+		b_duplicateList(nargs);
+		return;
+	}
+
 	if (nargs < 1 || g_lingo->peek(nargs - 1).type != CASTREF) {
-		g_lingo->lingoError("Cast member name expected");
+		if (nargs < 1 || g_director->getVersion() < 600)
+			g_lingo->lingoError("Cast member name expected");
+		else
+			listError();
 		g_lingo->dropStack(nargs);
 		g_lingo->pushVoid();
 		return;
