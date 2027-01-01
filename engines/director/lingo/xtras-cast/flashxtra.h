@@ -124,6 +124,7 @@ public:
 	Common::String getVariable(Channel *channel, const Common::String &path);
 	void setVariable(Channel *channel, const Common::String &path, const Common::String &value);
 	Datum getFlashProperty(Channel *channel, const Common::String &path, int property);	// Numbered as in Flash::clipProperties
+	int getFlashCursor(Channel *channel);
 	void setFlashProperty(Channel *channel, const Common::String &path, int property, const Datum &value);
 	Datum convertPoint(Channel *channel, const Datum &point, bool isToStage);
 	enum Hit { kHitNothing, kHitPicture, kHitButton, kHitText };

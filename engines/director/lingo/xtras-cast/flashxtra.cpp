@@ -86,7 +86,8 @@ Sprite methods, also as method(sprite n, ...)
   (since D9)
 - getFlashProperty(target, property), setFlashProperty(target, property, value) (since D8): #posX #posY #scaleX #scaleY
   #currentFrame #totalFrames #alpha #visible #width #height #rotation #target #lastframeLoaded #name #dropTarget #url
-  #highQuality #focusRect #spriteSoundBufferTime
+  #highQuality #focusRect #spriteSoundBufferTime, and since D9 #cursor (only get, whatever the target is): 0 hidden,
+  1 arrow, 2 above a button, 4 above a text
 - tellTarget(target), endTellTarget() (since D8.5)
 - print([target, bounds]), printAsBitmap([target, bounds]) (since D8, stubs)
 - Since D9: newObject(class, ...), setCallback(object, function, #handler, script): the handler is called instead of the
@@ -333,6 +334,13 @@ static int findFlashProperty(const Datum &name) {
 
 void m_flashGetFlashProperty(int nargs) {
 	SpriteCall call(nargs);
+
+	// Director 9 has it, but its movies have the version of 8.5
+	if (g_director->getVersion() >= 850 && call.member && call.args[2].asString().equalsIgnoreCase("cursor")) {
+		g_lingo->push(call.member->getFlashCursor(call.channel));
+		return;
+	}
+
 	const int property = findFlashProperty(call.args[2]);
 	g_lingo->push(property >= 0 && call.member ? call.member->getFlashProperty(call.channel, call.args[1].asString(), property) : Datum());
 }
@@ -687,6 +695,23 @@ Datum FlashCastMember::getFlashProperty(Channel *channel, const Common::String &
 	const double number = name == "_focusrect" ? 1 : script.toNumber(value);
 
 	return number == (int)number ? Datum((int)number) : Datum(number);
+}
+
+int FlashCastMember::getFlashCursor(Channel *channel) {
+	enum { kNone, kArrow, kButton, kHand, kIBeam };		// The hand moves an enlarged movie, which Director has not
+	FlashSpriteState &state = update(channel);
+	const Common::SharedPtr<Flash::Clip> clip = findButton(state, channel, state.mousePos);
+	if (clip && clip->text)
+		return kIBeam;
+	if (!state.player._isMouseShown)
+		return kNone;
+	if (!clip)
+		return kArrow;
+
+	Flash::Script &script = state.player.getScript();
+	const Flash::Value useHand = clip->object ? script.get(clip->object, "useHandCursor") : Flash::Value();
+
+	return useHand.isUndefined() || script.toBoolean(useHand) ? kButton : kArrow;
 }
 
 void FlashCastMember::setFlashProperty(Channel *channel, const Common::String &path, int property, const Datum &value) {
