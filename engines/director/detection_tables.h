@@ -717,6 +717,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "explorespace4",		"Explore Space: The Galaxy" },
 	{ "explorespace5",		"Explore Space: Space Missions" },
 	{ "findingbalance",		"Finding the Balance" },
+	{ "fishtreewater",		"Fish-Tree-Water Blues: Enhanced CD-ROM" },
 	{ "flw",				"The Ultimate Frank Lloyd Wright: America's Architect" },
 	{ "frequency",			"frEQuency" },
 	{ "fullcircle",			"Full Circle: A Journey by Elizabeth Hinkle-Turner" },
@@ -806,6 +807,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "oceanlife5",			"OceanLife Volume 5: The Caribbean" },
 	{ "oncomedia",			"OncoMedia: Volume 1 - Medical Oncology" },
 	{ "ondeestamos",		"Onde Estamos?" },
+	{ "onlinegaming",		"The Online Gaming Starter Kit" },
 	{ "otfoundations",		"Old Testament Foundations with Philip Yancey" },
 	{ "ozonehole",			"Data Discovery: Ozone Hole" },
 	{ "painters",			"Emile de Antonio's Painters Painting" },
@@ -824,6 +826,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "potala",             "1000 Years Potala" },
 	{ "powertochange",		"Power to Change" },
 	{ "princetonsat98",		"The Princeton Review: Inside the SAT '98" },
+	{ "reallife",			"Silver Spurs and Cowboys: Real Life" },
 	{ "realscience3",		"Real Science! Volume 3: Careers in the Physical Sciences" },
 	{ "realscience4",		"Real Science! Volume 4: Careers in the Health Sciences" },
 	{ "remodeling",			"Remodeling Your Home" },
@@ -1202,6 +1205,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "mathica",			"Mathica ... und Mathematik wird zum Abenteuer" },
 	{ "mats3",				"Mats und das rätselhafte Tier" },
 	{ "maus2",				"Die CD-ROM mit der Maus 2" },
+	{ "mmprofile",			"M+M: Short Profile" },
 	{ "mrmore",				"Mr. More Interaktive" },
 	{ "otelo",				"o.tel.o Online 01011" },
 	{ "physicus2",			"Physicus: Die Rückkehr" },
@@ -7664,6 +7668,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1t("engagegames", "", "Engage/engage.exe", "edcadcb023192b0a902d980fef7cc771", 1420437, 501),
 	WINGAME1t("engagegames", "", "engage.exe", "edcadcb023192b0a902d980fef7cc771", 1420437, 501),
+	WINGAME1t("engagegames", "", "RUNME.EXE", "edcadcb023192b0a902d980fef7cc771", 1420437, 501),
 
 	MACGAME1_l("epson96", "", "EPSON'96", "c7de2891be2a39e6552807db386faae6", 703181, Common::JA_JPN, 500),
 	WINGAME1t_l("epson96", "", "EPSON96.EXE", "f535d4df97b64fcefa85667ce59012de", 2264365, Common::JA_JPN, 500),
@@ -8255,6 +8260,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// SETUP32/_SETUP.1, InstallShield v3
 	WINGAME2f("nine", "", "nine_95.exe",			"t:9ad7cf866f886d30da20f1f0bceae082", 1555823,
 						 "LR_DATA/LR_MENU.DIR", "f:2bf898b9439c33ea03d5edfbdd3e4b99", 7094072, 501, GF_640x480),
+	// SETUP16/_SETUP.1, InstallShield v3
+	WINGAME2f("nine", "Windows 3.1", "nine_31.exe",	"t:1a784cc3a5b83191737bcddaaef4c597", 1077661,
+						 "LR_DATA/LR_MENU.DIR", "f:2bf898b9439c33ea03d5edfbdd3e4b99", 7094072, 501, GF_640x480),
 	// USA release
 	WINGAME2f("nine", "", "NINE.EXE",			"t:9ad7cf866f886d30da20f1f0bceae082", 1554473,
 						 "LR_DATA/LR_MENU.DIR", "f:511b38690e3a358df4f9b2ffbd9fc727", 7076132, 501, GF_640x480),
@@ -8816,10 +8824,16 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACDEMO1("inventorlabs", "Demo", "InventorLabs 1 Demo", "6e7e31d05709e1d38d63f4df6a59eec0", 719005, 501),
 	WINDEMO1t("inventorlabs", "Demo, Windows 3.1", "IL1DEMO/IL1DEM16.EXE", "a28d6bcfbf0825dd4147e5165526f95b", 3809453, 501),
 	WINDEMO1t("inventorlabs", "Demo, Windows 95", "IL1DEMO/IL1DEM32.EXE", "2e40be649b866469df3d055096425f2d", 4287615, 501),
+	MACGAME1("inventorlabs", "Technology", "InventorLabs", "231d3041df162be4a0ddd36a74eb03b6", 719005, 501),
+	WINGAME1t("inventorlabs", "Technology, Windows 3.1", "WIN3_1/INVENT.EXE", "64549ab407fe2cf00e418e51bf6fc1ab", 933985, 501),
+	WINGAME1t("inventorlabs", "Technology, Windows 95", "WIN95/INVENT.EXE", "0f2cc80fa8cc7ff04238a1bf402f80bf", 1412131, 501),
 
 	MACGAME1("inventorlabs2", "", "InventorLabs Transportation", "1a352eb1a1c0b1e1b6ac041d58c50cbc", 745371, 501),
 	WINGAME1t("inventorlabs2", "Windows 3.1", "BUILDERS/INSTALL/16BIT/BUILDERS.EXE", "1a0ca335eca6dd8cf9328e08920c7bb4", 936933, 501),
 	WINGAME1t("inventorlabs2", "Windows 95", "BUILDERS/INSTALL/32BIT/BUILDERS.EXE", "5104f4dc5f428e7371c1b0de1aa5ec68", 1415095, 501),
+	MACDEMO1("inventorlabs2", "Demo", "InventorLabs 2 Demo", "6e7e31d05709e1d38d63f4df6a59eec0", 719005, 501),
+	WINDEMO1t("inventorlabs2", "Demo, Windows 3.1", "IL2DEMO/IL2DEM16.EXE", "c22c7af33337456e4b4cdb1215c9897e", 3945061, 501),
+	WINDEMO1t("inventorlabs2", "Demo, Windows 95", "IL2DEMO/IL2DEM32.EXE", "413c385abfcb92a47fa3337d0d098332", 4423223, 501),
 
 	MACGAME1("janicesleepover", "", "and me!/no peeking/Janice's Sleepover", "b4d1db317ad03052c1de5bb2a15ac8fa", 105599, 501),
 	MACGAME1("janicesleepover", "", "Janice's Sleepover", "b4d1db317ad03052c1de5bb2a15ac8fa", 105599, 501),
@@ -8852,6 +8866,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("leapfrogmath3", "Windows 3.1", "STR312.EXE", "1594264cc9b15a99f912fc8fe46cfba0", 1034112, Common::ES_ESP, 501),
 	MACGAME1_l("leapfrogmath3", "", "Primaria 3", "2d2ac01320f4c2dce8e156cda5c73fe8", 718993, Common::ES_ESP, 501),
 
+	WINGAME1t_l("mmprofile", "Windows 3.1", "MM311.EXE", "65876911a826584c797575d429ae5365", 1004481, Common::DE_DEU, 500),
+	WINGAME1t_l("mmprofile", "Windows 95", "MM95.EXE", "fccc873bc2be1818ab035609beef9f77", 1480851, Common::DE_DEU, 500),
+
 	WINGAME1t("mmshowcase6", "", "RT/SHOW95.EXE", "c55a74098f14a4c1bde9aa2196486fa2", 1416763, 501),
 	MACGAME1("mmshowcase6", "", "Macromedia Showcase 6.0", "6e7e31d05709e1d38d63f4df6a59eec0", 859969, 501),
 
@@ -8871,6 +8888,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("ondeestamos", "Windows 95", "ONDE32.EXE", "3735f6335ade7e53e321fcacd6fb3e83", 2670421, Common::PT_BRA, 500),
 	WINGAME1t_l("ondeestamos", "Windows 3.1", "DIR311/ONDE16.EXE", "076afe4125326ceb238785c4fbf9a899", 1957243, Common::PT_BRA, 500),
 	WINGAME1t_l("ondeestamos", "Windows 3.1", "ONDE16.EXE", "076afe4125326ceb238785c4fbf9a899", 1957243, Common::PT_BRA, 500),
+
+	MACGAME1("onlinegaming", "", "Launch Me", "6e7e31d05709e1d38d63f4df6a59eec0", 716741, 501),
+	WINGAME1t("onlinegaming", "", "LAUNCHME.EXE", "0307de4d3ec3dfdaa7b4148d454ef0a9", 1535607, 501),
 
 	WINDEMO2t_l("oscar1", "Demo", "START.EXE", "b9780e48dda448a8ddb96a298abb5798", 980607,
 							   "MAIN.DXR", "41199295ce08eb5ff040620afbd77d10", 1091932, Common::DE_DEU, 501),
@@ -9434,6 +9454,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 			"MAIN.DXR", "f:f16e0cf9386e52d8bd961ddf12c56a69", 7034800, 600, GF_TRUECOLOR),
 	WINGAME2f("finklemania", "CD 2", "MANIA.EXE",	  "t:870ffc676c55b1fb7b1b489ce6d17f3e", 1708689,
 			"MAIN.DXR", "f:027b5108850dd528bcee19c2a5ef4624", 7047084, 600, GF_TRUECOLOR),
+
+	MACGAME1("fishtreewater", "", "Click Here", "f72bd68bd55947c9ab02360ca282a9dc", 113475, 650),
+	WINGAME1t("fishtreewater", "", "ClickMe.exe", "cbc363dade9c6d765468f78e9be17671", 2396113, 650),
 
 	MACGAME1("flingshot", "", "FlingShot", "769cbb727ae2dda3f8ab6682d65ab439", 1031461, 650),
 
@@ -10145,6 +10168,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("pyatachok2", "", "Pig2.exe", "60d9a1a113aff3c5481afdc445e00ac0", 1704003, 602),
 	WINGAME1t("pyatachok3", "", "Pongo 3.exe", "f1363e5fbef1e0450de9d1f74641f980", 1703971, 602),
 	WINGAME1t("pyatachok4", "", "Pig4.exe", "e267270ccb1f1c985cbbd02a3f4e3030", 1703949, 602),
+
+	MACGAME1("reallife", "", "Real Life", "f26885badb07dcf3a79defda517d4ddb", 1032397, 650),
+	WINGAME1t("reallife", "", "Real Life.exe", "bf9907698b03c723c957a3f86dbde875", 1714599, 650),
 
 	// Original file name is RealPool™
 	MACGAME1("realpool", "", "xn--RealPool-on5d", "269b100b24bda808238eb6feb183781f", 114791, 600),
@@ -11971,6 +11997,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("garygadget5", "OS X", "ToHD/Miel5 OSX", "rt:1542056986f8b8513ab20c41bf9d26cd", 283760, Common::NL_NLD, 900),
 	WINGAME1_l("garygadget5", "",     "ToHD/Miel5.exe", "t:3f7dd6fdf8cb96202c8841e2e72e7836", 4253422, Common::NL_NLD, 900),
 	WINGAME1_l("garygadget5", "",     "Setup/WinRoot/Terzio/WillyRaumschiff/WillyRaumschiff.exe", "t:1f914ca6b4bbf8b452df0e80b0fafee2", 2185322, Common::DE_DEU, 900),
+	// Utforsk rommet med Mulle Mekk
+	WINGAME1t_l("garygadget5", "", "ToHD/Mullerom.exe", "c375c820aee0de8974a9985e18e3ca7b", 3403556, Common::NB_NOR, 900),
 
 	MACGAME2("gp2006", "", "CLICK ME",		   "r:d483e955df901222145267d2ad729ea2", 233544,
 						   "SOURCE/Intro.cxt", "d:976a238d9dce0ea4a6544cf1fd2bd2fc", 673416, 900),
@@ -12152,6 +12180,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// German Win version is D9
 	// Installer & uninstaller also use Director
 	MACGAME1_l("garygadget5", "", "ToHD/WillyRaumschiff OSX", "r:b7181d7af306a3d336e5cc70cc77c641", 318532, Common::DE_DEU, 1010),
+	// Utforsk rommet med Mulle Mekk
+	MACGAME1_l("garygadget5", "", "ToHD/Mullerom OSX", "c876d13801ab884330b5c650e17448ce", 317443, Common::NB_NOR, 1000),
 
 	MACGAME1_l("geograficus", "Classic", "Geograficus.classic", "r:dcd7467138d0aabbcef83d2337e1be62", 219361, Common::DE_DEU, 1010),
 	MACGAME1_l("geograficus", "OS X",	 "Geograficus.osx", 	"r:098b345655e60b22ba7ebe9c4a4093bb", 270277, Common::DE_DEU, 1010),
