@@ -809,6 +809,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "ondeestamos",		"Onde Estamos?" },
 	{ "onlinegaming",		"The Online Gaming Starter Kit" },
 	{ "otfoundations",		"Old Testament Foundations with Philip Yancey" },
+	{ "outthere",			"Out There: Telepathy" },
 	{ "ozonehole",			"Data Discovery: Ozone Hole" },
 	{ "painters",			"Emile de Antonio's Painters Painting" },
 	{ "paris",				"Paris: History and Splendour" },
@@ -1255,6 +1256,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "ironmask",			"The Iron Mask" },
 	{ "lunes",				"I Lunes e la sfera di Lasifer" },					// Lunes & the sphere of Lasifer
 	{ "magicanti",			"I Magicanti e i 3 elementi" },						// The Magicanti & the 3 elements
+	{ "omniaarte",			"Enciclopedia Omnia: Arte" },
 	{ "robidoc",			"Robi & Doc: L'isola della Scienza" },
 	{ "tuttoscienze97",		"TuttoScienze 97" },
 	{ "viafrancigena",		"La Via Francigena in Toscana" },
@@ -6108,6 +6110,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1t("otfoundations", "", "INSTALDI/OLDTEST.EXE", "f0232034fdd7e0deca4c4ae170e00208", 723059, 404),
 
+	MACGAME1("outthere", "5 MB", "OutThere.5Mb", "67f572196550aedb1f9523d782022be0", 502108, 404),
+	MACGAME1("outthere", "8 MB", "OutThere.8Mb", "67f572196550aedb1f9523d782022be0", 502108, 404),
+	WINGAME1t("outthere", "", "OUTTHERE.EXE", "9c93ae7a46fe14ffbc459cb84b6d4b97", 697093, 404),
+
 	MACGAME1("painters", "", "Painters Painting",	  "r:0a81aee4106eec4ffc0cc564a7c15a23", 288518, 404),
 	WINGAME1("painters", "", "PAINTERS/PAINTERS.EXE", "t:85812843bd70c38f5d304b7dfc461265", 895727, 404),
 
@@ -10863,6 +10869,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME2("nyknicks2000", "", "KNICKS.exe", "c1a2e8b7e41fa204009324a9c7db1030", 2834311,
 								 "Garden.dxr", "fe309424e95c3f0435c8f8a6e9a7883f", 322042, 700),
+
+	WINGAME1t_l("omniaarte", "Disc 1", "DATA/Arte_1.exe", "43c9c8f90c3f8258d0a7bcf03180f4e0", 1817286, Common::IT_ITA, 702),
+	WINGAME1t_l("omniaarte", "Disc 2", "Arte2.exe", "83dc360d122049f8dbf27d40879698eb", 7018458, Common::IT_ITA, 702),
 
 	// Korean title is 올리의 그림 동화 만들기
 	WINDEMO1_l("orly", "Director Demo", "Orlydemo.exe", "t:191f9410b357d81d6fb183a5a968c8a7", 12936499, Common::KO_KOR, 702),
