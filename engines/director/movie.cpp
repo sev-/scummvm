@@ -379,11 +379,21 @@ bool Movie::loadArchive() {
 	// (i.e. still at the 1x1 default from createWindow).
 	// An embedded movie borrows the host's window and must never resize it.
 	bool windowSizeIsDefault = (_window->getSurface()->w <= 1 && _window->getSurface()->h <= 1);
+
+	// Until the first drawing the picture of the movie before stays, Director 11 clears it
+	const bool keepsPicture = !windowSizeIsDefault && g_director->getVersion() < 1100;
 	if (!_isEmbedded && (_window == _vm->getStage() || windowSizeIsDefault)) {
 		if (_window->getSurface()->w != _movieRect.width() || _window->getSurface()->h != _movieRect.height()) {
 			// A new window has a title bar, only then it gets its type
 			const Common::Point minSize = _window->getMinSize(), firstMinSize = _window->getFirstMinSize();
+			Graphics::ManagedSurface oldPicture;
+			oldPicture.copyFrom(*_window->getSurface());
 			_window->resizeInner(MAX<int>(_movieRect.width(), MAX(minSize.x, firstMinSize.x)), MAX<int>(_movieRect.height(), MAX(minSize.y, firstMinSize.y)));
+
+			if (keepsPicture) {
+				_window->getSurface()->clear(_vm->_wm->_colorWhite);
+				_window->getSurface()->simpleBlitFrom(oldPicture);
+			}
 
 			if (_window == _vm->getStage()) {
 				recenter = true;
@@ -417,6 +427,8 @@ bool Movie::loadArchive() {
 		_window->setStageColor(_stageColor, true);
 	if (!_isEmbedded && _cast->_D7stageColorIsRGB)
 		_window->setBgColor(ColorObject(_cast->_D7stageColorR, _cast->_D7stageColorG, _cast->_D7stageColorB));
+	if (!_isEmbedded && !keepsPicture)
+		_window->getSurface()->clear(_window->getStageColor());
 
 	// Score
 	r = _movieArchive->getMovieResourceIfPresent(MKTAG('V', 'W', 'S', 'C'));
