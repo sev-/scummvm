@@ -116,7 +116,9 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 		w += getOverhang(_text[curLine].chunks[i]);
 	MacFontRun added = *chunk;
 	added.text = str;
-	const int runWidth = maxWidth - getOverhang(added);
+
+	// Mac OS 9 fills a line completely, see wrapRun()
+	const int runWidth = maxWidth - getOverhang(added) + (isMacOS9Line(curLine) ? 1 : 0);
 	D(9, "** chopChunk before wrap \"%s\"", Common::toPrintable(str.encode()).c_str());
 
 	wrapRun(*chunk, str, runWidth, text, lineContinuations, w, _wm->_wordWrapMode);
@@ -884,7 +886,7 @@ void MacTextCanvas::render(int from, int to, ManagedSurface *target, uint32 fill
 		}
 
 		int xOffset = getAlignOffset(i) + _text[i].indent + _text[i].firstLineIndent;
-		if (!isWindowsLine(i))
+		if (!isWindowsLine(i) && !isMacOS9Line(i))
 			xOffset++;
 
 		int start = 0, end = _text[i].chunks.size();
@@ -1274,33 +1276,44 @@ void MacTextCanvas::recalcDims() {
 	_textMaxHeight = MIN<int>(y, kMaxTextHeight);
 }
 
+bool MacTextCanvas::isMacOS9Line(int line) {
+	return (_wm->_mode & kWMModeMacOS9) && !isWindowsLine(line);
+}
+
 int MacTextCanvas::getAlignOffset(int row) {
 	int alignOffset = 0;
+	const bool isMacOS9 = isMacOS9Line(row);
+	const bool isWrapped = row + 1 < (int)_text.size() && !_text[row].paragraphEnd && !_text[row].wordContinuation;
+
+	// The blanks at the end of the line
+	int blanks = 0;
+	Common::Array<MacFontRun> &chunks = _text[row].chunks;
+	bool blank = true;
+	for (int i = chunks.size() - 1; i >= 0 && blank; i--) {
+		for (int j = chunks[i].text.size() - 1; j >= 0 && blank; j--) {
+			blank = chunks[i].text[j] == ' ';
+			if (blank)
+				blanks += chunks[i].getFont()->getCharWidth(' ');
+		}
+	}
+
 	if (_textAlignment == kTextAlignRight) {
 		int width = getLineWidth(row);
 
-		// On the Mac, the blanks at the end of the line do not count
-		if (!isWindowsLine(row)) {
-			width++;
-
-			Common::Array<MacFontRun> &chunks = _text[row].chunks;
-			bool blank = true;
-			for (int i = chunks.size() - 1; i >= 0 && blank; i--) {
-				for (int j = chunks[i].text.size() - 1; j >= 0 && blank; j--) {
-					blank = chunks[i].text[j] == ' ';
-					if (blank)
-						width -= chunks[i].getFont()->getCharWidth(' ');
-				}
-			}
-		}
+		// On the Mac, the blanks at the end of the line do not count. In Mac OS 9 those of a paragraph do
+		if (isMacOS9)
+			width -= isWrapped ? blanks : 0;
+		else if (!isWindowsLine(row))
+			width += 1 - blanks;
 
 		alignOffset = MAX<int>(0, _maxWidth - width);
 	} else if (_textAlignment == kTextAlignCenter) {
 		int width = getLineWidth(row);
-		const MacTextLine &line = _text[row];
 
-		// The space where the line was wrapped is not in our text, but it counts
-		if (row + 1 < (int)_text.size() && !line.paragraphEnd && !line.wordContinuation)
+		// The space where the line was wrapped is not in our text, but it counts. Mac OS 9 leaves out all blanks there
+		if (isWrapped && isMacOS9)
+			width -= blanks;
+		else if (isWrapped)
 			width += _text[row].lastChunk().getFont()->getCharWidth(' ');
 
 		for (auto &chunk : _text[row].chunks)
@@ -1308,7 +1321,10 @@ int MacTextCanvas::getAlignOffset(int row) {
 
 		// Text starts one pixel to the right, see render()
 		// and the trailing blanks may leave the area on both sides
-		alignOffset = isWindowsLine(row) ? (_maxWidth - width) / 2 : ((_maxWidth - width + 1) >> 1) - 1;
+		if (isMacOS9)
+			alignOffset = (_maxWidth - width) >> 1;
+		else
+			alignOffset = isWindowsLine(row) ? (_maxWidth - width) / 2 : ((_maxWidth - width + 1) >> 1) - 1;
 	}
 	return alignOffset;
 }

@@ -155,6 +155,7 @@ public:
 	int getLineCharWidth(int line, bool enforce = false);
 	int getLineLength(int line);
 	bool isWindowsLine(int line);
+	bool isMacOS9Line(int line);
 
 	void splitString(const Common::U32String &str, int curLine, MacFontRun &defaultFormatting);
 	const Common::U32String::value_type *splitString(const Common::U32String::value_type *s, int curLine, MacFontRun &defaultFormatting);
