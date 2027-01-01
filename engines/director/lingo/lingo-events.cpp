@@ -937,7 +937,7 @@ bool Movie::isPressOpen() const {
 	return _openPressId && (!_closedPressRound || _closedPressRound == _vm->_eventRound);
 }
 
-void Movie::queueInputEvent(LEvent event, int targetId, Common::Point pos) {
+void Movie::queueInputEvent(LEvent event, int targetId, Common::Point pos, bool isRepeated) {
 	Common::Queue<LingoEvent> queue;
 	const bool isForPressed = event == kEventMouseUp && isPressOpen();
 	if (isForPressed)
@@ -961,6 +961,11 @@ void Movie::queueInputEvent(LEvent event, int targetId, Common::Point pos) {
 		if (isTaken && (el.eventHandlerSourceType == kSpriteHandler || el.eventHandlerSourceType == kCastHandler))
 			continue;
 
+		// No sprite is pressed any more
+		if (isRepeated && (el.eventHandlerSourceType == kSpriteHandler || el.eventHandlerSourceType == kCastHandler || el.eventHandlerSourceType == kXtraHandler))
+			continue;
+
+		el.isRepeated = isRepeated;
 		el.key = _vm->_pressedKey;
 		el.keyCode = _vm->_pressedKeyCode;
 		el.keyState = _vm->_pressedKeyState;
@@ -973,7 +978,7 @@ void Movie::queueInputEvent(LEvent event, int targetId, Common::Point pos) {
 }
 
 
-bool Movie::processInputEvent(LEvent event, int targetId, Common::Point pos) {
+bool Movie::processInputEvent(LEvent event, int targetId, Common::Point pos, bool isRepeated) {
 	// Route a mouse event on a movie cast member into its linked movie so that
 	// movie's own scripts (mouseUp, the clickOn) handle it.
 	if (event >= kEventMouseUp && event <= kEventMouseWithin) {
@@ -985,7 +990,7 @@ bool Movie::processInputEvent(LEvent event, int targetId, Common::Point pos) {
 		}
 	}
 
-	queueInputEvent(event, targetId, pos);
+	queueInputEvent(event, targetId, pos, isRepeated);
 
 	if (_lingo->_runningScripts || !_lingo->_state->callstack.empty() || _lingo->_currentInputEvent.type != VOIDSYM ||
 			getWindow()->frozenLingoStateCount() || _score->_enterFrameWaits) {
@@ -1093,6 +1098,9 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		if (sc->_playState == kPlayStopped && el.event != kEventStopMovie)
 			continue;
 
+		if (el.isRepeated && movie->_isReleaseTaken)
+			continue;
+
 		if (isInputEvent && (el.event == kEventKeyDown || el.event == kEventKeyUp)) {
 			_vm->_key = el.key;
 			_vm->_keyCode = el.keyCode;
@@ -1183,11 +1191,11 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		const uint32 frozenCount = window->frozenLingoStateCount();
 		const uint16 prevLoopChannel = movie->_handlerLoopChannel;
 
-		// A press and its release stay in the film loop of the pressed sprite, whichever script gets them
+		// A press and its release stay in the film loop of the pressed sprite, whichever script gets them, but not the repeated one
 		const bool isClick = queuedEvent == kEventMouseDown || queuedEvent == kEventRightMouseDown || queuedEvent == kEventMouseUp ||
 			queuedEvent == kEventRightMouseUp || queuedEvent == kEventMouseUpOutSide;
 		uint16 loopChannel = el.loopSpriteId ? el.channelId : 0;
-		if (isClick && !loopChannel && movie->_pressedLoopSprite.channelId)
+		if (isClick && !el.isRepeated && !loopChannel && movie->_pressedLoopSprite.channelId)
 			loopChannel = movie->_lastClickedSpriteId;
 
 		movie->_handlerLoopChannel = _vm->getVersion() >= 700 ? loopChannel : 0;
@@ -1195,6 +1203,10 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 		movie->_handlerLoopChannel = prevLoopChannel;
 		if (queuedEvent == kEventMouseDown && el.eventHandlerSourceType == kPrimaryHandler && _vm->getVersion() >= 400)
 			movie->_isPressStopped = !_passEvent;
+
+		// Director 7 and 8 forget that the frame has got it
+		if (queuedEvent == kEventMouseUp && !_passEvent && (_vm->getVersion() >= 850 || el.eventHandlerSourceType == kPrimaryHandler))
+			movie->_isReleaseTaken = true;
 		movie->_lastEventId[queuedEvent] = el.eventId;
 
 		const int consumedEventId = movie->_consumedEventId;

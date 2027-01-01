@@ -169,8 +169,8 @@ public:
 	void processEvent(LEvent event, int targetId = 0, const DatumArray *args = nullptr);
 	void sendCuePassed(const Datum &channel, int number, const Common::String &name);
 	bool flushInputEvents();
-	void queueInputEvent(LEvent event, int targetId = 0, Common::Point pos = Common::Point(-1, -1));
-	bool processInputEvent(LEvent event, int targetId = 0, Common::Point pos = Common::Point(-1, -1));
+	void queueInputEvent(LEvent event, int targetId = 0, Common::Point pos = Common::Point(-1, -1), bool isRepeated = false);
+	bool processInputEvent(LEvent event, int targetId = 0, Common::Point pos = Common::Point(-1, -1), bool isRepeated = false);
 
 	Common::String formatMovieInfo();
 
@@ -246,6 +246,7 @@ public:
 	int _openPressId = 0;	// The last mouseDown, see isPressOpen()
 	uint32 _closedPressRound = 0;	// DirectorEngine::_eventRound when its script jumped
 	uint16 _openPressSpriteId = 0;
+	bool _isReleaseTaken = false;	// By a script, the repeated mouseUp is not sent then
 	bool _isPressStopped = false;	// By the mouseDownScript, then only the frame gets the release
 	Common::Queue<LingoEvent> _inputEventQueue;
 

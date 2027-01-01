@@ -505,9 +505,16 @@ bool Movie::processSysEvent(Common::Event &event) {
 
 			if (ev == kEventMouseUp && g_director->getVersion() >= 700)
 				TextXtra::handleMouse(_lastClickedSpriteId, pos, false);
-			if (g_director->getVersion() >= 600 && _lastClickedSpriteId && _lastClickedSpriteId != spriteId && !_isPressStopped && !(isPressOpen() && ev == kEventMouseUp))
+			const bool isOutside = g_director->getVersion() >= 600 && _lastClickedSpriteId && _lastClickedSpriteId != spriteId && !_isPressStopped && !(isPressOpen() && ev == kEventMouseUp);
+			if (isOutside)
 				processInputEvent(kEventMouseUpOutSide, _lastClickedSpriteId, pos);
+			_isReleaseTaken = false;
 			result = processInputEvent(ev, 0, pos);
+
+			// Since Director 7 the idle loop also looks for the release of a pressed sprite, and on the Mac it nearly always is
+			// faster than the event itself, which then follows. On Windows it is so in one of ten cases, by chance
+			if (ev == kEventMouseUp && g_director->getVersion() >= 700 && g_director->getPlatform() == Common::kPlatformMacintosh && isOutside && !spriteId)
+				processInputEvent(ev, 0, pos, true);
 
 			// D5 has special behavior here
 			if (g_director->getVersion() >= 500 && g_director->getVersion() < 600) {
