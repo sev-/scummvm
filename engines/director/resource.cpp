@@ -642,11 +642,10 @@ Archive *DirectorEngine::loadEXERIFX(Common::SeekableReadStream *stream, uint32 
 
 // The programs of Mac OS X have the header of the projector in their last 32 bytes, others begin with it
 static bool seekMacProjectorHeader(Common::SeekableReadStream *stream) {
-	const uint32 kHeaderSize = 32;
-	const uint32 tag = stream->readUint32BE();
-	const bool isMachO = (tag == 0xcafebabe || tag == 0xfeedface || tag == 0xcefaedfe) && stream->size() > kHeaderSize;
-	stream->seek(isMachO ? stream->size() - kHeaderSize : 0);
-	return isMachO;
+	const int64 start = stream->size() - 32;
+	const bool isAtEnd = start > 0 && stream->seek(start) && stream->readUint16BE() == MKTAG16('P', 'J');
+	stream->seek(isAtEnd ? start : 0);
+	return isAtEnd;
 }
 
 Archive *DirectorEngine::loadMac(const Common::Path &movie) {
@@ -790,8 +789,8 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 	bool bigEndian = false, found = false;
 	uint32 off = 0;
 
-	const bool isMachO = seekMacProjectorHeader(stream);
-	if (isMachO)
+	const bool isMacOSX = seekMacProjectorHeader(stream);
+	if (isMacOSX)
 		off = stream->pos();
 
 	uint32 tag = stream->readUint32BE();
@@ -823,7 +822,7 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 	// if value is bigger than the stream size this is most likely a endianness issue.
 	if (isContainer) {
 		bigEndian = true;
-	} else if (isMachO || rifxOffset > stream->size()) {
+	} else if (isMacOSX || rifxOffset > stream->size()) {
 		bigEndian = true;
 		rifxOffset = SWAP_BYTES_32(rifxOffset);
 	}
@@ -839,7 +838,7 @@ bool ProjectorArchive::loadArchive(Common::SeekableReadStream *stream) {
 
 	stream->seek(rifxOffset);
 	tag = stream->readUint32BE();
-	if (isMachO)
+	if (isMacOSX)
 		bigEndian = tag == MKTAG('R', 'I', 'F', 'X');
 
 	debugC(1, kDebugLoading, "File: %s off: 0x%x (%u), tag: %s rifx: 0x%x (%d)", _path.toString().c_str(), off, off, tag2str(tag), rifxOffset, rifxOffset);

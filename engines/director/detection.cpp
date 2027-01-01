@@ -480,7 +480,9 @@ ADDetectedGame DirectorMetaEngineDetection::fallbackDetect(const FileMap &allFil
 
 						const uint32 dataTag = f.readUint32BE();
 						const bool isProjector = (dataTag >> 16) == MKTAG16('P', 'J') || (dataTag & 0xffff) == MKTAG16('J', 'P');
-						if (isProjector || dataTag == MKTAG('R', 'I', 'F', 'X') || dataTag == MKTAG('X', 'F', 'I', 'R'))
+
+						// The programs for Mac OS X have the header at their end
+						if (isProjector || dataTag == MKTAG('J', 'o', 'y', '!') || dataTag == MKTAG('R', 'I', 'F', 'X') || dataTag == MKTAG('X', 'F', 'I', 'R'))
 							desc->version = 400;
 						else
 							warning("Director fallback detection: Start movie has unrecognized Finder type %s, cannot determine version", tag2str(info.type));
