@@ -5254,10 +5254,19 @@ void LB::b_sendSprite(int nargs) {
 		extraArgs.push_back(g_lingo->pop());
 
 	Datum message = g_lingo->pop();
-	int spriteNum = g_lingo->pop().asInt();
+	const Datum sprite = g_lingo->pop();
 	Common::String msgName = message.asString();
 
 	Score *score = g_director->getCurrentMovie()->getScore();
+	const bool isName = sprite.type == STRING && g_director->getVersion() >= 1000;
+	if (g_director->getVersion() >= 850 && !isName && (sprite.type == STRING || sprite.type == SYMBOL)) {
+		g_lingo->lingoError("Integer expected");
+		if (allowRetVal)
+			g_lingo->pushVoid();
+		return;
+	}
+
+	int spriteNum = isName ? score->getSpriteByName(sprite.asString()) : sprite.asInt();
 	if (spriteNum < 1 || spriteNum >= (int)score->_channels.size()) {
 		// There is no such sprite, which means the frame script
 		spriteNum = 0;
