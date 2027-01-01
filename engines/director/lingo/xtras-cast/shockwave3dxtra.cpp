@@ -249,7 +249,7 @@ Shockwave3DXtraCastMember::~Shockwave3DXtraCastMember() {
 }
 
 // The time of a world stands still until a sprite shows it, or loadFile() or resetWorld() make it a new one.
-// It stops with the last sprite
+// It stops with the last sprite, but not if this is only made invisible
 void Shockwave3DXtraCastMember::runEventsUnseen(bool isInLoop) {
 	if (isInLoop) {
 		runEvents();
@@ -264,6 +264,12 @@ void Shockwave3DXtraCastMember::runEventsUnseen(bool isInLoop) {
 }
 
 void Shockwave3DXtraCastMember::runEvents() {
+	bool isVisible = _world->_isClockRunning;
+	for (auto &it : g_director->getCurrentMovie()->getScore()->_channels)
+		isVisible |= it->_visible && it->_sprite->_castId == CastMemberID(_castId, _cast->_castLibID);
+	if (!isVisible)
+		return;
+
 	_isShown = true;
 	_world->startClock(g_system->getMillis());
 	runWorld();
@@ -360,7 +366,8 @@ Graphics::Surface *Shockwave3DXtraCastMember::renderTransparent(const CameraList
 
 // The first camera of a new sprite clears with the color of the member, whatever it had before
 void Shockwave3DXtraCastMember::startSprite(Channel *channel) {
-	_world->startClock(g_system->getMillis());
+	if (channel->_visible)
+		_world->startClock(g_system->getMillis());
 	if (channel->_xtraState)
 		return;
 
