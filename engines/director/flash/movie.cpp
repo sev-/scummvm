@@ -878,7 +878,7 @@ bool Movie::load(const Common::Array<byte> &data, bool canBeCompressed) {
 	if ((data[0] != 'F' && !(isCompressed && canBeCompressed)) || data[1] != 'W' || data[2] != 'S')
 		return false;
 
-	_version = data[3];
+	_version = g_director->getVersion() < 900 ? MIN<byte>(data[3], 5) : data[3];	// Newer files are played as those of its own version
 
 	Common::Array<byte> content;
 	if (isCompressed) {
