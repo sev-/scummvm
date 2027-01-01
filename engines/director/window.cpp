@@ -1069,6 +1069,9 @@ static bool inkBlitText(Channel *channel, DirectorPlotData pd, Common::Rect srcR
 	Graphics::ManagedSurface *outline = button ? button->getOutlineMask() : nullptr;
 	const bool isPlainText = outline && g_director->getVersion() >= 1000;
 
+	// The Mac has no lighten and darken for texts
+	const bool isPlainInk = ink == kInkTypeMatte || ((ink == kInkTypeLighten || ink == kInkTypeDarken) && g_director->getPlatform() == Common::kPlatformMacintosh);
+
 	// Many inks only choose the colors of the letters and of their boxes
 	bool isCopied = true, hasLetters = true, hasBoxes = true;
 	const uint32 textColor = sprite->getForeColor(), backColor = sprite->getBackColor();
@@ -1088,7 +1091,7 @@ static bool inkBlitText(Channel *channel, DirectorPlotData pd, Common::Rect srcR
 		hasLetters = false;
 	} else if (ink == kInkTypeNotGhost) {
 		hasLetters = false;
-	} else if (ink != kInkTypeMatte) {
+	} else if (!isPlainInk) {
 		isCopied = false;
 		if (isBlackOnWhite) {
 			letterColor = pd.colorBlack;
@@ -1096,7 +1099,7 @@ static bool inkBlitText(Channel *channel, DirectorPlotData pd, Common::Rect srcR
 		}
 	}
 
-	const bool keepsColors = isPlainText || ink == kInkTypeTransparent || ink == kInkTypeMask || ink == kInkTypeBackgndTrans || ink == kInkTypeMatte || (!isCopied && !isBlackOnWhite);
+	const bool keepsColors = isPlainText || ink == kInkTypeTransparent || ink == kInkTypeMask || ink == kInkTypeBackgndTrans || isPlainInk || (!isCopied && !isBlackOnWhite);
 
 	const Graphics::PixelFormat maskFormat = Graphics::PixelFormat::createFormatCLUT8();
 	Graphics::ManagedSurface base(pd.srf->w, pd.srf->h, pd.srf->format), letters(pd.srf->w, pd.srf->h, pd.srf->format);
