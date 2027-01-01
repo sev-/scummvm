@@ -1143,7 +1143,7 @@ Datum TextCastMember::getField(int field) {
 		d = getTextHeight();
 		break;
 	case kTheTextSize:
-		d = getTextSize();
+		d = (int16)getTextSize();
 		break;
 	case kTheTextStyle:
 		d = getTextStyle();
@@ -1455,7 +1455,7 @@ Datum TextCastMember::getChunkField(int field, int start, int end) {
 		d = getTextHeight(start);
 		break;
 	case kTheTextSize:
-		d = getTextSize(start, end);
+		d = (int16)getTextSize(start, end);
 		break;
 	case kTheTextStyle:
 		d = getTextStyle(start, end);
