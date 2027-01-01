@@ -143,6 +143,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "daedalus",			"The Daedalus Encounter" },
 	{ "darby",				"Darby My Dalmatian" },
 	{ "darkeye",			"The Dark Eye" },
+	{ "daysofoblivion",		"Days of Oblivion" },
 	{ "dazzeloids",			"Dazzeloids" },
 	{ "dcanyon",			"Devil's Canyon: A Dinamation Adventure" },
 	{ "deathstar",			"Death Star Destructo" },
@@ -7561,6 +7562,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Developed by Wag the Dog Productions
 	MACDEMO1("davidsonps", "v2.0L", "DPS v2.0", "9fbd2e99a6a23933083ba0934e4a7d01", 705417, 500),
 	WINDEMO1t("davidsonps", "v2.0L", "DPS2032.EXE", "7c325424b7deb932de6f080dc6c9b8e6", 1425025, 501),
+
+	WINGAME1tf_l("daysofoblivion", "", "doo.exe", "28490c6860615561c209225b4d1be9b5", 1460151, Common::DE_DEU, 501, GF_TRUECOLOR),
+
 	{
 		{
 			"davidsonps", "CD",
