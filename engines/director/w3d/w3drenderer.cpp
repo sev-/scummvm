@@ -480,21 +480,19 @@ uint W3DRenderer::getFaceCount(const W3DWorld &world) {
 		}
 	}
 
-	for (auto &model : world._modelResources) {
-		for (auto &mesh : model->meshes)
-			faces += mesh.faces.size();
-		faces += model->particles.particles.size() * 2;
-	}
-
+	// Many models can share a resource
 	for (auto &node : world._nodes) {
 		const W3DModelResource *model = world.getModelResource(*node);
-		if (!model || !model->subdivision.attached)
+		if (!model)
 			continue;
 
 		uint count = 0;
 		for (auto &mesh : model->meshes)
 			count += mesh.faces.size();
-		faces += count << (2 * model->subdivision.getLevels(count));
+
+		faces += count + model->particles.particles.size() * 2;
+		if (model->subdivision.attached)
+			faces += count << (2 * model->subdivision.getLevels(count));
 	}
 
 	return faces;

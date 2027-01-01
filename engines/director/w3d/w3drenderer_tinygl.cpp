@@ -54,7 +54,8 @@ bool W3DRendererTinyGL::start(uint faces, int width, int height) {
 	if (_context)
 		TinyGL::destroyContext((TinyGL::ContextHandle *)_context);
 	forgetTextures();
-	_faces = MAX(faces, _faces);
+	// Scripts add models one by one
+	_faces = MAX(faces + faces / 4, _faces);
 	_contextWidth = MAX(width, _contextWidth);
 	_contextHeight = MAX(height, _contextHeight);
 
