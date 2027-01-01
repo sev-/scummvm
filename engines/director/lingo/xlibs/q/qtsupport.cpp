@@ -109,6 +109,7 @@ const char *QTSupport::xlibName = "QuickTimeSupport";
 const XlibFileDesc QTSupport::fileNames[] = {
 	{ "QuickTimeSupport",	nullptr },
 	{ "QuickTime Asset",	nullptr },
+	{ "QUICKTIM",			nullptr },	// The same with a short name
 	{ "QTASSET",			nullptr },
 	{ "QT3Asset",			nullptr },	// QuickTime 3 Asset Xtra
 	{ "QT6Asset",			nullptr },	// Since D9
@@ -173,7 +174,7 @@ void QTSupport::m_new(int nargs) {
 // The version of that time. Everything newer plays as well.
 static double getQuickTimeVersion() {
 	const uint16 version = g_director->getVersion();
-	const int quickTime = version >= 1100 ? 0x760 : version >= 850 ? 0x600 : version >= 800 ? 0x412 : 0x400;
+	const int quickTime = version >= 1100 ? 0x760 : version >= 850 ? 0x600 : version >= 800 ? 0x412 : version >= 700 ? 0x400 : 0x302;
 
 	// Hexadecimal digits taken for a number, so that 4.1.2 was 4.18 before Director 10
 	return (quickTime >> 8) + (quickTime & 0xff) / (version >= 1000 ? 160.0 : 100.0);
