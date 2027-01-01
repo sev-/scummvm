@@ -27,6 +27,7 @@
 #include "director/sound.h"
 #include "director/window.h"
 #include "director/castmember/castmember.h"
+#include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-sound.h"
 #include "director/lingo/lingo-values.h"
 
@@ -202,7 +203,7 @@ static bool addSound(const Datum &d, Common::Array<QueuedSound> &playList) {
 	}
 
 	if (!hasMember) {
-		g_lingo->lingoError("sound: Sound cast member expected");
+		g_lingo->lingoError("Handler not found in object");
 		return false;
 	}
 
@@ -238,17 +239,18 @@ static void m_setPlayList(int nargs) {
 	Datum list = g_lingo->pop();
 	g_lingo->pushVoid();
 	if (list.type != ARRAY && list.type != PARRAY) {
-		g_lingo->lingoError("setPlayList: List expected");
+		g_lingo->lingoError("Handler not found in object");
 		return;
 	}
 
-	// A property list empties it, whatever it has
+	// Entries without a sound are skipped, also single members
 	Common::Array<QueuedSound> playList;
-	if (list.type == ARRAY) {
-		for (auto &it : list.u.farr->arr) {
-			if (!addSound(it, playList))
-				return;
-		}
+	const int count = list.type == ARRAY ? list.u.farr->arr.size() : list.u.parr->arr.size();
+	for (int i = 0; i < count; i++) {
+		const Datum &entry = list.type == ARRAY ? list.u.farr->arr[i] : list.u.parr->arr[i].v;
+		const int index = entry.type == PARRAY ? LC::compareArrays(LC::eqDataStrict, entry, makeSymbol("member"), true).u.i : 0;
+		if (index > 0 && entry.u.parr->arr[index - 1].v.type == CASTREF)
+			addSound(entry, playList);
 	}
 
 	SoundChannel *channel = getSoundChannel();
