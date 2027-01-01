@@ -1921,7 +1921,10 @@ void LingoArchive::addNamesV4(Common::SeekableReadStreamEndian &stream) {
 		}
 		Common::String name = stream.readPascalString();
 
-		names.push_back(name);
+		// Scripts have Lingo's own names as their Director spelled them
+		if (!g_lingo->_symbolNames.contains(name))
+			g_lingo->_symbolNames[name] = name;
+		names.push_back(g_lingo->_symbolNames[name]);
 		debugC(5, kDebugLoading, "%d: \"%s\"", i, name.c_str());
 	}
 

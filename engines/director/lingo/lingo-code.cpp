@@ -194,6 +194,13 @@ void Lingo::cleanupFuncs() {
 		delete it._value;
 }
 
+// All names are in one table without regard to case, and keep the spelling in which they came first
+Common::String Lingo::getSymbolName(const Common::String &name) {
+	if (!_symbolNames.contains(name))
+		_symbolNames[name] = _ownNames.getValOrDefault(name, name);
+	return _symbolNames[name];
+}
+
 void Lingo::push(Datum d) {
 	_state->stack.push_back(d);
 }

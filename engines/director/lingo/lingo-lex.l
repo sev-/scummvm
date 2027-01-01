@@ -524,6 +524,8 @@ int yylex() {
 		return setLastToken(tCASELABEL);
 
 	int token = readToken();
+	if (token == tVARID || token == tSYMBOL)
+		*yylval.s = g_lingo->getSymbolName(*yylval.s);
 	if (token == '(' || token == '[')
 		parenDepth++;
 	else if (token == ')' || token == ']')

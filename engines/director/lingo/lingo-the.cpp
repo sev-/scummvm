@@ -529,6 +529,7 @@ void Lingo::initTheEntities() {
 	while (e->entity != kTheNOEntity) {
 		if (e->version <= version) {
 			_theEntities[e->name] = e;
+			_ownNames[e->name] = e->name;
 
 			_entityNames[e->entity] = e->name;
 		}
@@ -547,6 +548,7 @@ void Lingo::initTheEntities() {
 	while (f->entity != kTheNOEntity) {
 		if (f->version <= version) {
 			_theEntityFields[Common::String::format("%d%s", f->entity, f->name)] = f;
+			_ownNames[f->name] = f->name;
 
 			_fieldNames[f->field] = f->name;
 		}

@@ -599,6 +599,7 @@ void Lingo::initBuiltIns(const BuiltinProto protos[]) {
 		sym.maxArgs = blt->maxArgs;
 
 		sym.u.bltin = blt->func;
+		_ownNames[blt->name] = blt->name;
 
 		switch (blt->type) {
 		case CBLTIN:
@@ -3985,7 +3986,7 @@ void LB::b_symbol(int nargs) {
 			uint pos = 0;
 			payload = scanWord(payload, pos);
 
-			Datum result(payload.encode(Common::kUtf8));
+			Datum result(g_lingo->getSymbolName(payload.encode(Common::kUtf8)));
 			result.type = SYMBOL;
 			g_lingo->push(result);
 		}

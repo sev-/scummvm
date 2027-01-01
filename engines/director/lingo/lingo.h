@@ -601,6 +601,9 @@ public:
 	bool _soundKeepDevice = true;
 	bool _soundMixMedia = true;
 	TheEntityFieldHash _theEntityFields;
+	typedef Common::HashMap<Common::String, Common::String, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> NameHash;
+	NameHash _ownNames;		// Of Lingo itself
+	NameHash _symbolNames;	// The first spelling of each name
 
 	int _objectEntityId;
 
@@ -630,6 +633,7 @@ public:
 
 
 public:
+	Common::String getSymbolName(const Common::String &name);
 	void push(Datum d);
 	Datum pop();
 	Datum peek(uint offset);
