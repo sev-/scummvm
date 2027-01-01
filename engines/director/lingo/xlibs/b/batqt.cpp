@@ -22,6 +22,7 @@
 /*************************************
  *
  * USED IN:
+ * Discovery Channel Multimedia preview
  * teamxtreme1-win
  * teamxtreme2-win
  *
@@ -53,6 +54,8 @@
  * XS     mSetBatch               -- Applies a set of batch commands
  */
 
+#include "common/system.h"
+#include "common/tokenizer.h"
 #include "graphics/paletteman.h"
 #include "video/qt_decoder.h"
 #include "director/director.h"
@@ -125,6 +128,82 @@ BatQTXObject::~BatQTXObject() {
 	}
 }
 
+static BatQTXObject *getMe() {
+	return static_cast<BatQTXObject *>(g_lingo->_state->me.u.obj);
+}
+
+// Times are counted in units of the movie
+uint32 BatQTXObject::getLength() const {
+	return _video ? _video->getDuration().totalNumberOfFrames() : 0;
+}
+
+uint32 BatQTXObject::getTime() const {
+	if (!_video)
+		return 0;
+	if (_video->endOfVideo())
+		return getLength();
+	return MIN<uint32>(Audio::Timestamp(_video->getTime(), _video->getDuration().framerate()).totalNumberOfFrames(), getLength());
+}
+
+void BatQTXObject::setTime(int time) {
+	if (!_video)
+		return;
+	_video->seek(Audio::Timestamp(0, CLIP<int>(time, 0, getLength()), _video->getDuration().framerate()));
+	drawFrame();
+}
+
+void BatQTXObject::drawFrame() {
+	if (!_video || !_video->needsUpdate())
+		return;
+
+	const Graphics::Surface *frame = _video->decodeNextFrame();
+	if (!frame || _movieBox.isEmpty())
+		return;
+
+	Graphics::Surface *scaled = frame->scale(_movieBox.width(), _movieBox.height(), false);
+	drawToScreen(*scaled, _movieBox.left, _movieBox.top, _video->getPalette());
+	g_system->updateScreen();
+	scaled->free();
+	delete scaled;
+}
+
+// Commands like "\TIME=600\RECT=0,0,320,240", only the first letter counts
+void BatQTXObject::applyBatch(const Common::String &batch) {
+	Common::StringTokenizer commands(batch, "\\");
+	while (!commands.empty()) {
+		const Common::String command = commands.nextToken();
+		const uint pos = command.findFirstOf('=');
+		Common::StringTokenizer values(pos == Common::String::npos ? "" : command.substr(pos + 1), ",");
+		int v[4];
+		for (int &value : v)
+			value = atoi(values.nextToken().c_str());
+
+		switch (toupper(command.firstChar())) {
+		case 'R':
+			setMovieBox(v[0], v[1], v[2], v[3]);
+			break;
+		case 'T':
+			setTime(v[0]);
+			break;
+		case 'V':
+			setVolume(v[0]);
+			break;
+		default:	// Callback, Segment, and E, which resets the callbacks
+			warning("STUB: BatQTXObject::applyBatch: '%s'", command.c_str());
+			break;
+		}
+	}
+}
+
+void BatQTXObject::setMovieBox(int left, int top, int right, int bottom) {
+	_movieBox = Common::Rect(left, top, MAX(left, right), MAX(top, bottom));
+}
+
+void BatQTXObject::setVolume(int volume) {
+	if (_video)
+		_video->setVolume(volume & 0xff);
+}
+
 void BatQT::m_new(int nargs) {
 	g_lingo->push(g_lingo->_state->me);
 }
@@ -138,144 +217,130 @@ void BatQT::m_dispose(int nargs) {
 	}
 }
 
-XOBJSTUB(BatQT::m_name, "")
-XOBJSTUB(BatQT::m_status, 0)
-XOBJSTUB(BatQT::m_error, "")
-XOBJSTUB(BatQT::m_lastError, "")
+void BatQT::m_name(int nargs) {
+	g_lingo->push(Datum("BatQt"));
+}
+
+void BatQT::m_status(int nargs) {
+	g_lingo->push(Datum(0));
+}
+
+void BatQT::m_error(int nargs) {
+	ARGNUMCHECK(1);
+	// The texts of the codes 2 and 3 are never given
+	const int code = g_lingo->pop().asInt();
+	getMe()->_lastError = code == 0 ? "No Error" : code == 1 ? "Memory allocation failure" : "Unknown error";
+	g_lingo->push(Datum(getMe()->_lastError));
+}
+
+void BatQT::m_lastError(int nargs) {
+	g_lingo->push(Datum(getMe()->_lastError));
+}
 
 void BatQT::m_open(int nargs) {
 	ARGNUMCHECK(2);
-	Datum unk = g_lingo->pop();
+	g_lingo->pop(); // Whether the bar of the controller is shown
 	Datum path = g_lingo->pop();
 	TYPECHECK(path, STRING);
-	BatQTXObject *me = static_cast<BatQTXObject *>(g_lingo->_state->me.u.obj);
-	Common::Path normPath = findPath(path.asString());
-	if (!normPath.empty()) {
-		me->_video = new Video::QuickTimeDecoder();
-		debugC(5, kDebugXObj, "BatQT::m_open: Loading QT file %s", normPath.toString().c_str());
-		if (me->_video->loadFile(normPath)) {
-			me->_movieBox = Common::Rect(me->_video->getWidth(), me->_video->getHeight());
-			 if (g_director->_pixelformat.bytesPerPixel == 1) {
-				// Director supports playing back RGB and paletted video in 256 colour mode.
-				// In both cases they are dithered to match the Director palette.
-				me->_video->setDitheringPalette(g_director->getPalette());
-			 }
-		} else {
-			warning("BatQT::m_open: Could not load QT file %s", normPath.toString().c_str());
-		}
-	} else {
-		warning("BatQT::m_open: Could not resolve path %s", path.asString().c_str());
+
+	BatQTXObject *me = getMe();
+	delete me->_video;
+	me->_video = new Video::QuickTimeDecoder();
+	const Common::Path normPath = findPath(path.asString());
+	debugC(5, kDebugXObj, "BatQT::m_open: Loading QT file %s", normPath.toString().c_str());
+
+	if (normPath.empty() || !me->_video->loadFile(normPath)) {
+		warning("BatQT::m_open: Could not load QT file %s", path.asString().c_str());
+		delete me->_video;
+		me->_video = nullptr;
+		g_lingo->push(Datum(3));
+		return;
 	}
-	g_lingo->push(0);
+
+	me->_movieBox = Common::Rect(me->_video->getWidth(), me->_video->getHeight());
+
+	if (g_director->_pixelformat.bytesPerPixel == 1) {
+		// Director supports playing back RGB and paletted video in 256 colour mode.
+		// In both cases they are dithered to match the Director palette.
+		me->_video->setDitheringPalette(g_director->getPalette());
+	}
+
+	g_lingo->push(Datum(0));
 }
 
 void BatQT::m_play(int nargs) {
 	ARGNUMCHECK(3);
-	Datum unk3 = g_lingo->pop();
-	Datum unk2 = g_lingo->pop();
-	Datum unk1 = g_lingo->pop();
-	TYPECHECK(unk1, INT);
-	TYPECHECK(unk2, INT);
-	TYPECHECK(unk3, STRING);
-	BatQTXObject *me = static_cast<BatQTXObject *>(g_lingo->_state->me.u.obj);
-	if (me->_video) {
-		debugC(5, kDebugXObj, "BatQT::m_play: Starting playback");
-		me->_video->start();
-	} else {
+	Datum batch = g_lingo->pop();
+	g_lingo->pop(); // Whether the click which ended the film is passed on
+
+	const int waitFor = g_lingo->pop().asInt();
+	getMe()->applyBatch(batch.asString());
+	if (waitFor)
+		warning("STUB: BatQT::m_play: waiting for a click or key (%d)", waitFor);
+	if (getMe()->_video)
+		getMe()->_video->start();
+	else
 		warning("BatQT::m_play: No video loaded");
-	}
-	g_lingo->push(0);
+
+	g_lingo->push(Datum(0));
 }
 
 void BatQT::m_stop(int nargs) {
-	ARGNUMCHECK(0);
-	BatQTXObject *me = static_cast<BatQTXObject *>(g_lingo->_state->me.u.obj);
-	if (me->_video) {
-		debugC(5, kDebugXObj, "BatQT::m_stop: Stopping playback");
-		me->_video->stop();
-	} else {
+	if (getMe()->_video)
+		getMe()->_video->stop();
+	else
 		warning("BatQT::m_stop: No video loaded");
-	}
-	g_lingo->push(0);
+	g_lingo->push(Datum(0));
 }
 
 XOBJSTUB(BatQT::m_getTimeRange, "")
 
 void BatQT::m_getMovieBox(int nargs) {
-	BatQTXObject *me = static_cast<BatQTXObject *>(g_lingo->_state->me.u.obj);
-	Common::String result = Common::String::format(
-		"%d,%d,%d,%d",
-		me->_movieBox.left,
-		me->_movieBox.top,
-		me->_movieBox.width(),
-		me->_movieBox.height()
-	);
-	debugC(5, kDebugXObj, "BatQT::m_getMovieBox: %s", result.c_str());
-	g_lingo->push(result);
+	const Common::Rect &box = getMe()->_movieBox;
+	g_lingo->push(Datum(Common::String::format("%d, %d, %d, %d", box.left, box.top, box.right, box.bottom)));
 }
 
 void BatQT::m_getTime(int nargs) {
-	ARGNUMCHECK(0);
-	BatQTXObject *me = static_cast<BatQTXObject *>(g_lingo->_state->me.u.obj);
-	Datum result(0);
-	if (me->_video) {
-		// Game uses a polling loop of m_getTime to measure progress,
-		// therefore we need to render the frames in here
-		if (me->_video->needsUpdate()) {
-			const Graphics::Surface *frame = me->_video->decodeNextFrame();
-			if (frame) {
-				Graphics::Surface *temp = frame->scale(me->_movieBox.width(), me->_movieBox.height(), false);
-				g_system->copyRectToScreen(temp->getPixels(), temp->pitch, me->_movieBox.left, me->_movieBox.top, temp->w, temp->h);
-				g_system->updateScreen();
-				delete temp;
-			}
-		}
-		result = Datum(me->_video->getCurFrame() + 1);
-		debugC(5, kDebugXObj, "BatQT::m_getTime: %d", result.asInt());
-	} else {
-		warning("BatQT::m_getTime: No video loaded");
-	}
-	g_lingo->push(result);
+	// The movies ask for the time again and again, therefore the frames are drawn here
+	getMe()->drawFrame();
+	g_lingo->push(Datum((int)getMe()->getTime()));
 }
 
-XOBJSTUB(BatQT::m_setTime, "")
-XOBJSTUB(BatQT::m_setVolume, "")
+void BatQT::m_setTime(int nargs) {
+	ARGNUMCHECK(1);
+	getMe()->setTime(g_lingo->pop().asInt());
+	g_lingo->push(Datum("No error"));
+}
+
+void BatQT::m_setVolume(int nargs) {
+	ARGNUMCHECK(1);
+	const int volume = g_lingo->pop().asInt();
+	getMe()->setVolume(volume);
+	g_lingo->push(Datum("No Error"));
+}
 
 void BatQT::m_length(int nargs) {
-	ARGNUMCHECK(0);
-	BatQTXObject *me = static_cast<BatQTXObject *>(g_lingo->_state->me.u.obj);
-	Datum result(0);
-	if (me->_video) {
-		result = Datum((int)me->_video->getFrameCount());
-		debugC(5, kDebugXObj, "BatQT::m_length: %d", result.asInt());
-	}
-	g_lingo->push(result);
+	g_lingo->push(Datum((int)getMe()->getLength()));
 }
 
 void BatQT::m_setMovieBox(int nargs) {
 	ARGNUMCHECK(4);
-	Datum h = g_lingo->pop();
-	Datum w = g_lingo->pop();
-	Datum y = g_lingo->pop();
-	Datum x = g_lingo->pop();
-	TYPECHECK(h, INT);
-	TYPECHECK(w, INT);
-	TYPECHECK(y, INT);
-	TYPECHECK(x, INT);
-
-	BatQTXObject *me = static_cast<BatQTXObject *>(g_lingo->_state->me.u.obj);
-	me->_movieBox.left = x.asInt();
-	me->_movieBox.top = y.asInt();
-	me->_movieBox.setWidth(w.asInt());
-	me->_movieBox.setHeight(h.asInt());
-	debugC(5, kDebugXObj, "BatQT::m_setMovieBox: %d,%d,%d,%d", me->_movieBox.left, me->_movieBox.top, me->_movieBox.width(), me->_movieBox.height());
-	g_lingo->push(0);
+	const int bottom = g_lingo->pop().asInt();
+	const int right = g_lingo->pop().asInt();
+	const int top = g_lingo->pop().asInt();
+	const int left = g_lingo->pop().asInt();
+	getMe()->setMovieBox(left, top, right, bottom);
+	g_lingo->push(Datum(0));
 }
 
 XOBJSTUB(BatQT::m_setTimeRange, 0)
 XOBJSTUB(BatQT::m_addCallback, 0)
 XOBJSTUB(BatQT::m_removeCallback, 0)
 XOBJSTUB(BatQT::m_resetCallbacks, 0)
-XOBJSTUBNR(BatQT::m_setBatch)
+
+void BatQT::m_setBatch(int nargs) {
+	ARGNUMCHECK(1);
+	getMe()->applyBatch(g_lingo->pop().asString());
+}
 
 } // End of namespace Director

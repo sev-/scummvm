@@ -37,6 +37,15 @@ public:
 
 	Video::QuickTimeDecoder *_video;
 	Common::Rect _movieBox;
+	Common::String _lastError;
+
+	uint32 getLength() const;
+	uint32 getTime() const;
+	void setTime(int time);
+	void setMovieBox(int left, int top, int right, int bottom);
+	void setVolume(int volume);
+	void applyBatch(const Common::String &batch);
+	void drawFrame();
 };
 
 namespace BatQT {
