@@ -27,6 +27,7 @@
 #include "video/qt_decoder.h"
 
 #include "director/director.h"
+#include "director/util.h"
 #include "director/movie.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
@@ -230,7 +231,8 @@ int MMovieXObject::updateScreen() {
 				}
 			}
 			if (!_bounds.isEmpty())
-				g_system->copyRectToScreen(_lastFrame.getPixels(), _lastFrame.pitch, _bounds.left, _bounds.top, _bounds.width(), _bounds.height());
+				drawToScreen(_lastFrame, _bounds.left, _bounds.top);
+
 			// do a time check
 			uint32 endTime = Audio::Timestamp(0, seg._length + seg._start, movie._video->getTimeScale()).msecs();
 			debugC(8, kDebugXObj, "MMovieXObject::updateScreen(): time: %d, endTime: %d, ticks: %d, endTicks: %d", movie._video->getTime(), endTime, getTicks(), seg._length + seg._start);

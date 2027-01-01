@@ -29,6 +29,7 @@
 #include "video/paco_decoder.h"
 
 #include "director/director.h"
+#include "director/util.h"
 #include "director/window.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
@@ -102,7 +103,7 @@ void XPlayAnim::b_xplayanim(int nargs) {
 			break;
 		if (video->needsUpdate()) {
 			frame = video->decodeNextFrame();
-			g_system->copyRectToScreen(frame->getPixels(), frame->pitch, x, y, frame->w, frame->h);
+			drawToScreen(*frame, x, y);
 		}
 		if (video->hasDirtyPalette()) {
 			byte *palette = const_cast<byte *>(video->getPalette());
@@ -115,9 +116,7 @@ void XPlayAnim::b_xplayanim(int nargs) {
 	}
 	if (frame != nullptr)
 		// Display the last frame after the video is done
-		g_director->getCurrentWindow()->getSurface()->copyRectToSurface(
-			frame->getPixels(), frame->pitch, x, y, frame->w, frame->h
-		);
+		g_director->getCurrentWindow()->getSurface()->simpleBlitFrom(*frame, Common::Point(x, y));
 
 	video->close();
 	delete video;

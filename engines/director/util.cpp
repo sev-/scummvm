@@ -2654,3 +2654,23 @@ void hexdumpIfNotZero(byte *data, int len, const char *prefix) {
 		Common::hexdump(data, len);
 	}
 }
+
+void drawToScreen(const Graphics::Surface &frame, int x, int y, const byte *palette) {
+	const Graphics::PixelFormat format = g_system->getScreenFormat();
+	if (frame.format != format) {
+		const byte *screenPalette = Director::g_director->getPalette();
+		const int count = Director::g_director->getPaletteColorCount();
+		Graphics::Surface *converted = frame.convertTo(format, palette ? palette : screenPalette, palette ? 256 : count, screenPalette, count);
+		drawToScreen(*converted, x, y);
+
+		converted->free();
+		delete converted;
+		return;
+	}
+
+	const int left = MAX(x, 0), top = MAX(y, 0);
+	const int width = MIN<int>(x + frame.w, g_system->getWidth()) - left;
+	const int height = MIN<int>(y + frame.h, g_system->getHeight()) - top;
+	if (width > 0 && height > 0)
+		g_system->copyRectToScreen(frame.getBasePtr(left - x, top - y), frame.pitch, left, top, width, height);
+}

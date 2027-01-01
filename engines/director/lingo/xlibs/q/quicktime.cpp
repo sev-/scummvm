@@ -27,6 +27,7 @@
  *************************************/
 
 #include "director/director.h"
+#include "director/util.h"
 #include "director/window.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
@@ -110,7 +111,7 @@ void Quicktime::m_playStage(int nargs) {
 		if (video->needsUpdate()) {
 			frame = video->decodeNextFrame();
 			if (frame != nullptr)
-				g_system->copyRectToScreen(frame->getPixels(), frame->pitch, left, top, frame->w, frame->h);
+				drawToScreen(*frame, left, top);
 		}
 		g_system->updateScreen();
 		g_director->delayMillis(10);
@@ -118,9 +119,7 @@ void Quicktime::m_playStage(int nargs) {
 
 	if (frame != nullptr)
 		// Display the last frame after the video is done
-		g_director->getCurrentWindow()->getSurface()->copyRectToSurface(
-			frame->getPixels(), frame->pitch, left, top, frame->w, frame->h
-		);
+		g_director->getCurrentWindow()->getSurface()->simpleBlitFrom(*frame, Common::Point(left, top));
 
 	video->close();
 	delete video;

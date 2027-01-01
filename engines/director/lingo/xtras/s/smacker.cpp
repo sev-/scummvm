@@ -23,6 +23,7 @@
 #include "video/smk_decoder.h"
 
 #include "director/director.h"
+#include "director/util.h"
 #include "director/images.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
@@ -232,7 +233,7 @@ void SmackerXtra::playSmacker(const Common::String &videoPath, const Common::Rec
 				dest->getBounds(),
 				videoPalette
 			);
-			g_system->copyRectToScreen(dest->getPixels(), dest->pitch, bbox.left, bbox.top, bbox.width(), bbox.height());
+			drawToScreen(*dest->surfacePtr(), bbox.left, bbox.top);
 
 			// Video palette order is going to be different to the screen, we need to untangle it
 			/*Graphics::Surface *dither = frame->convertTo(g_director->_wm->_pixelformat, videoPalette, 256,

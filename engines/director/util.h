@@ -26,6 +26,7 @@
 
 namespace Graphics {
 struct MacMenuItem;
+struct Surface;
 }
 
 namespace Image {
@@ -201,5 +202,9 @@ inline void lerpPalette(byte *target, const byte *palA, int palALength, const by
 
 double readAppleFloat80(void *ptr);
 void hexdumpIfNotZero(byte *data, int len, const char *prefix);
+
+// For films of Xtras and XObjects, which can be partly off the screen and have other colors.
+// palette: the one of the film, if it isn't that of the movie
+void drawToScreen(const Graphics::Surface &frame, int x, int y, const byte *palette = nullptr);
 
 #endif

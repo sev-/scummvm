@@ -25,6 +25,7 @@
 #include "video/paco_decoder.h"
 
 #include "director/director.h"
+#include "director/util.h"
 #include "director/window.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
@@ -157,9 +158,8 @@ void callPacoPlay(const Common::String &cmd) {
 
 				// Video palette order is going to be different to the screen, we need to untangle it
 				Graphics::Surface *dither = frame->convertTo(g_director->_wm->_pixelformat, videoPalette, 256, origPalette, origCount, Graphics::kDitherNaive);
-				int width = MIN(dither->w + posX, (int)g_system->getWidth()) - posX;
-				int height = MIN(dither->h + posY, (int)g_system->getHeight()) - posY;
-				g_system->copyRectToScreen(dither->getPixels(), dither->pitch, posX, posY, width, height);
+				drawToScreen(*dither, posX, posY);
+
 				dither->free();
 				delete dither;
 			}
