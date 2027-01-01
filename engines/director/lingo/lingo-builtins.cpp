@@ -240,7 +240,8 @@ static const BuiltinProto builtins[] = {
 	{ "printFrom",	 	LB::b_printFrom,	-1,0, 200, CBLTIN },	// D2 c
 	{ "put",			LB::b_put,			-1,0, 200, CBLTIN },	// D2
 		// set														// D2
-	{ "trace",			LB::b_trace,		-1,0, 700, HBLTIN },	//					D7 h
+	{ "trace",			LB::b_trace,		-1,0, 700, CBLTIN },	//					D7 c
+	{ "trace",			LB::b_trace,		-1,0, 1000, HBLTIN },	//						D10 h
 	{ "setPref",		LB::b_setPref,		2, 2, 600, CBLTIN },	// 					D6 c
 	{ "showGlobals",	LB::b_showGlobals,	0, 0, 200, CBLTIN },	// D2 c
 	{ "showLocals",		LB::b_showLocals,	0, 0, 200, CBLTIN },	// D2 c
