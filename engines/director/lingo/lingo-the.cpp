@@ -1768,6 +1768,46 @@ static bool isStringEntity(int entity) {
 	}
 }
 
+// Since D10 the movie and the player are asked for everything else
+static AbstractObject *findCoreObject(const Common::String &propName) {
+	if (g_director->getVersion() < 1000 && !(g_director->getVersion() >= 850 && propName.equalsIgnoreCase("enableFlashLingo")))
+		return nullptr;
+
+	for (const char *name : { "_movie", "_player" }) {
+		CoreObject *object = new CoreObject(name);
+		if (object->hasProp(propName))
+			return object;
+
+		delete object;
+	}
+
+	return nullptr;
+}
+
+Datum Lingo::getUnknownThe(const Common::String &name) {
+	if (AbstractObject *object = findCoreObject(name)) {
+		Datum owner(object);
+		return object->getProp(name);
+	}
+
+	if (_vm->getVersion() >= 600)
+		lingoError("Property not found");
+	warning("Lingo::getUnknownThe(): the %s", name.c_str());
+	return Datum();
+}
+
+void Lingo::setUnknownThe(const Common::String &name, const Datum &value) {
+	if (AbstractObject *object = findCoreObject(name)) {
+		Datum owner(object);
+		object->setProp(name, value);
+		return;
+	}
+
+	if (_vm->getVersion() >= 600)
+		lingoError("Property not found");
+	warning("Lingo::setUnknownThe(): the %s", name.c_str());
+}
+
 static bool isListEntity(int entity) {
 	return entity == kTheActorList || entity == kTheSearchPath || entity == kTheSearchPaths || entity == kTheWindowList;
 }

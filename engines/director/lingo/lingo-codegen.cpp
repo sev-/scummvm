@@ -703,6 +703,13 @@ bool LingoCompiler::visitSetNode(SetNode *node) {
 			codeInt(0);	// No field
 			return true;
 		}
+
+		if (g_director->getVersion() >= 600) {
+			COMPILE(node->val);
+			code1(LC::cb_theassign2);
+			codeString(the->prop->c_str());
+			return true;
+		}
 		warning("BUILDBOT: LingoCompiler:visitSetNode: Unhandled the entity '%s'", the->prop->c_str());
 		return false;
 	}
@@ -1481,6 +1488,12 @@ bool LingoCompiler::visitTheNode(TheNode *node) {
 		code1(LC::c_theentitypush);
 		codeInt(g_lingo->_theEntities[*node->prop]->entity);
 		codeInt(0);	// No field
+		return true;
+	}
+
+	if (g_director->getVersion() >= 600) {
+		code1(LC::cb_thepush2);
+		codeString(node->prop->c_str());
 		return true;
 	}
 

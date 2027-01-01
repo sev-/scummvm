@@ -553,6 +553,8 @@ public:
 	Common::String _soundDevice;
 
 	Datum getTheEntity(int entity, Datum &id, int field);
+	Datum getUnknownThe(const Common::String &name);
+	void setUnknownThe(const Common::String &name, const Datum &value);
 	void setTheEntity(int entity, Datum &id, int field, Datum &d);
 	Datum getTheSprite(Datum &id, int field);
 	void setTheSprite(Datum &id, int field, Datum &d);

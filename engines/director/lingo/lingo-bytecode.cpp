@@ -719,11 +719,7 @@ void LC::cb_theassign2() {
 		id.type = VOID;
 		g_lingo->setTheEntity(entity->entity, id, kTEANOArgs, value);
 	} else {
-		warning("LC::cb_theassign2 Can't assign theEntity: (%s)", name.c_str());
-
-		if (debugChannelSet(-1, kDebugLingoStrict)) {
-			error("Uncaught Lingo error");
-		}
+		g_lingo->setUnknownThe(name, value);
 	}
 }
 
@@ -760,8 +756,7 @@ void LC::cb_thepush2() {
 		debugC(3, kDebugLingoExec, "cb_thepush: pushing value of entity %s to stack", name.c_str());
 		result = g_lingo->getTheEntity(entity->entity, id, kTEANOArgs);
 	} else {
-		warning("LC::cb_thepush2 Can't find theEntity: (%s)", name.c_str());
-		result.type = VOID;
+		result = g_lingo->getUnknownThe(name);
 	}
 	g_lingo->push(result);
 }

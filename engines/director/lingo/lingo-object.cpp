@@ -1470,7 +1470,7 @@ static const struct {
 	bool isFloat;
 	uint16 version;
 } coreSettings[] = {
-	{ "_movie", "enableFlashLingo", 1, false, 1000 },
+	{ "_movie", "enableFlashLingo", 1, false, 850 },
 	{ "_movie", "enableSecurityDialog", 0, false, 1150 },
 	{ "_movie", "stereoscopyParallaxDiff", 0, true, 1200 },
 	{ "_player", "debugPlaybackEnabled", 0, false, 1000 }
