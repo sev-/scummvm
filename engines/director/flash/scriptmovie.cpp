@@ -760,10 +760,11 @@ static Value clipSwapDepths(Script &script, const Value &self, const Values &arg
 
 	Common::SharedPtr<Clip> other = getOther(script, clip, args[0]);
 
-	// Since Director 9 levels can move. The original looks for them by their name, and finds the one which has that depth now
-	if (!clip->parent)
-		clip = g_director->getVersion() < 900 ? Common::SharedPtr<Clip>() : script._player.findLevel(script._player.getPath(clip, false), true);
-	if (other && !other->parent && args[0].object)
+	// The original looks for levels by their name. Since Director 9 it finds the one which has that depth now
+	const bool isOld = g_director->getVersion() < 900;
+	if (!clip->parent && !isOld)
+		clip = script._player.findLevel(script._player.getPath(clip, false), true);
+	if (other && !other->parent && args[0].object && !isOld)
 		other = script._player.findLevel(script._player.getPath(other, false), true);
 	if (!clip)
 		return Value();

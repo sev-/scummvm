@@ -498,7 +498,7 @@ Common::SharedPtr<Clip> Player::findLevel(const Common::String &name, bool isExa
 	const Common::String prefix = "_level", number = name.size() > prefix.size() ? name.substr(prefix.size()) : Common::String();
 	if (Script::compareNames(name.substr(0, prefix.size()), prefix, isExact))
 		for (auto &level : getLevels())
-			if (number == Common::String::format("%d", level->depth))
+			if (number == Common::String::format("%d", g_director->getVersion() < 900 ? level->level : level->depth))
 				return level;
 	return Common::SharedPtr<Clip>();
 }
