@@ -36,7 +36,7 @@ static const char *const typeNames[] = {
 	"meshDeform", "mesh", "face", "textureLayer"
 };
 
-static const char *const visibilityNames[] = { "none", "front", "back", "both", nullptr };
+static const char *const visibilityNames[] = { "none", "front", "back", "both", "front_nodepth", "back_nodepth", "both_nodepth", nullptr };
 static const char *const lightTypeNames[] = { "ambient", "directional", "point", "spot", nullptr };
 static const char *const projectionNames[] = { "perspective", "orthographic", nullptr };
 static const char *const fogModeNames[] = { "linear", "exponential", "exponential2", nullptr };
@@ -823,7 +823,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return proto->prop == kShaderList ? list : getElement(list, Datum(1));
 
 	case kVisibility:
-		return makeSymbol(visibilityNames[node().visibility & 3]);
+		return makeSymbol(visibilityNames[node().visibility]);
 
 	// Cameras
 	case kColorBufferProp:
@@ -3298,7 +3298,9 @@ Datum Shockwave3DObject::cloneObject(const Common::String &name, bool isDeep) {
 		g_lingo->lingoError("Object with duplicate name already exists");
 		return Datum();
 	}
-	return makeNode(_world->cloneNode(node(), name, isDeep));
+	const Common::SharedPtr<W3DNode> copy = _world->cloneNode(node(), name, isDeep);
+	copy->visibility &= 3;	// See W3DWorld::copyNode()
+	return makeNode(copy);
 }
 
 Datum Shockwave3DObject::createExtruder(const Common::SharedPtr<W3DWorld> &world, const W3DModelResource &source) {

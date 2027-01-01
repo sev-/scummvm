@@ -95,6 +95,7 @@ protected:
 		uint visibility = 3;	// 1 for the front, 2 for the back
 		bool isFlat = false;
 		int renderStyle = 0;	// As in W3DShader
+		bool isTestingDepth = true;
 		bool isWritingDepth = true;
 		W3DBlendMode blend = kW3DDrawOpaque;
 		Math::Vector3d fogColor;

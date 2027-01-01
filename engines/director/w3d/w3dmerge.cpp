@@ -244,6 +244,7 @@ void W3DWorld::copyNode(const W3DWorld &source, const W3DNode &node) {
 	copy->keyframePlayer = node.keyframePlayer.clone();
 	copy->bonesPlayer = node.bonesPlayer.clone();
 	copy->collision.hasPrevious = false;
+	copy->visibility &= 3;	// So #front_nodepth becomes #none, the others #front and #back
 	copy->order = _nodeOrder++;
 	copy->overlays.clear();
 	copy->backdrops.clear();

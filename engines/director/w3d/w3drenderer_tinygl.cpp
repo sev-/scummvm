@@ -246,6 +246,7 @@ void W3DRendererTinyGL::draw(const DrawCall &call) {
 		tglTexCoordPointer(2, TGL_FLOAT, sizeof(Math::Vector2d), call.coords);
 	}
 
+	setEnabled(TGL_DEPTH_TEST, call.isTestingDepth);
 	setEnabled(TGL_CULL_FACE, call.visibility != 3);
 	tglCullFace(call.visibility == 1 ? TGL_BACK : TGL_FRONT);
 	tglShadeModel(call.isFlat ? TGL_FLAT : TGL_SMOOTH);

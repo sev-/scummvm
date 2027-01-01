@@ -298,6 +298,7 @@ struct W3DRenderer::Part {
 	const W3DInker *inker = nullptr;	// If lines are drawn
 	Math::Matrix4 transform;
 	uint visibility;
+	bool hasDepth;
 	float distance;
 
 	// For drawing the farthest ones first
@@ -1013,6 +1014,7 @@ void W3DRenderer::drawLines(const Part &part, const W3DLines &style, const Math:
 
 	const Math::Vector3d &color = style.color;
 	call.color = Math::Vector4d(color.x(), color.y(), color.z(), 1);
+	call.isTestingDepth = part.hasDepth;
 	call.isWritingDepth = isWritingDepth;
 	drawFaces(call, kW3DDrawOpaque);
 }
@@ -1115,7 +1117,9 @@ bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	const W3DPainter *toon = getToon(*part.shader);
 	const bool isPlain = isStandard(*part.shader);
 	bool isTransparent = isPlain && part.shader->transparent && (material->opacity < 1 || hasAlpha);
-	call.isWritingDepth = !isTransparent;
+
+	call.isTestingDepth = part.hasDepth;
+	call.isWritingDepth = !isTransparent && part.hasDepth;
 	call.visibility = part.visibility;
 	call.isFlat = part.shader->flat;
 	call.renderStyle = part.shader->renderStyle;
@@ -1209,7 +1213,7 @@ bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 		drawPart(world, front, view);
 	}
 
-	return !isTransparent;
+	return !isTransparent && part.hasDepth;
 }
 
 // Makes each square of pixels one with their average color
@@ -1405,6 +1409,7 @@ void W3DRenderer::drawParticles(const W3DWorld &world, const Part &part, const M
 	call.count = indices.size();
 	call.texture = texture.id;
 	call.isFlat = true;
+	call.isTestingDepth = part.hasDepth;
 	call.isWritingDepth = false;
 	static const W3DBlendMode blendModes[] = { kW3DDrawOpaque, kW3DDrawAdded, kW3DDrawMultiplied, kW3DDrawAlpha };	// As in W3DLayerBlendFunction
 	drawFaces(call, blendModes[particles.blendFunction]);
@@ -1495,7 +1500,7 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 	Common::Array<Part> opaque, transparent;
 	W3DWorld::List<W3DMesh> changedMeshes;
 	for (auto &node : world._nodes) {
-		if (node->type != kW3DNodeModel || !(node->visibility & 3) || !root || !world.isAncestor(*root, *node))
+		if (node->type != kW3DNodeModel || !node->visibility || !root || !world.isAncestor(*root, *node))
 			continue;
 
 		int index = W3DWorld::find(world._modelResources, node->resource, node->resourceIndex);
@@ -1504,7 +1509,8 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 		W3DModelResource &model = *world._modelResources[index];
 
 		Part part;
-		part.visibility = node->visibility & 3;
+		part.hasDepth = node->visibility <= 3;
+		part.visibility = part.hasDepth ? node->visibility : node->visibility - 3;
 		part.transform = world.getWorldTransform(*node);
 		model.updateBounds();
 		Math::Vector3d center = model.boundingCenter;
@@ -1568,7 +1574,7 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 			for (auto &layer : part.shader->layers)
 				isTransparent |= getTexture(world, layer.texture).hasAlpha;
 			const bool isPlain = isStandard(*part.shader);
-			(isTransparent && isPlain && part.shader->transparent ? transparent : opaque).push_back(part);
+			(isTransparent && isPlain && part.shader->transparent && part.hasDepth ? transparent : opaque).push_back(part);
 		}
 	}
 

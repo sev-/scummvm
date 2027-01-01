@@ -331,6 +331,7 @@ void W3DRendererOpenGL::draw(const DrawCall &call) {
 		glTexCoordPointer(2, GL_FLOAT, sizeof(Math::Vector2d), call.coords);
 	}
 
+	setEnabled(GL_DEPTH_TEST, call.isTestingDepth);
 	setEnabled(GL_CULL_FACE, call.visibility != 3);
 	glCullFace(call.visibility == 1 ? GL_BACK : GL_FRONT);
 	glShadeModel(call.isFlat ? GL_FLAT : GL_SMOOTH);

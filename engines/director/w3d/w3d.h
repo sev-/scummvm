@@ -552,7 +552,7 @@ struct W3DNode : public W3DItem {
 	mutable int parentIndex = -1, resourceIndex = -1;	// Where they were found the last time
 	Common::String style;
 	Common::String shader;
-	uint visibility = 0;			// 1: front, 2: back
+	uint visibility = 0;			// 1: front, 2: back, 4 to 6: 1 to 3 without depth
 	Common::Array<Common::String> shaders;	// For each mesh, see addDefaults()
 
 	bool orthographic = false;
