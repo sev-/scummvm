@@ -760,6 +760,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "magiciansecrets4",	"Magician's Secrets vol. 4: Professional Tricks" },
 	{ "makers",				"Makers of the 20th Century" },
 	{ "mediabook",			"The MediaBook CD for Director" },
+	{ "miacreate",			"Click & Create with Mia" },
 	{ "moag",				"The Museum of Anything Goes" },
 	{ "msa2001",			"Middle School Advantage 2001" },
 	{ "ms500nations",		"Microsoft 500 Nations" },
@@ -821,6 +822,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "survive",			"How Would You Survive?" },
 	{ "tahitizpacim",		"Tahiti: Magic Islands" },
 	{ "take5",				"Take Five: Relaxation at Your Finger Tips" },
+	{ "teamsthatwork",		"Teams That Work" },
 	{ "techlab1",			"TechLab 01" },
 	{ "technik",			"Glasklar Interactive: Technology" },
 	{ "texas",				"A Virtual Reality CD-ROM Guide to Texas" },
@@ -1169,6 +1171,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "schulerhilfemath1",	"Schülerhilfe Mathe: Klasse 1." },
 	{ "schulerhilfemath2",	"Schülerhilfe Mathe: Klasse 2." },
 	{ "secretnumber",		"Secret Number" },
+	{ "seilbahnen",			"Seilbahnen im 20. Jahrhundert" },
 	{ "shine",				"Shine: Die Angst hat einen Namen" },
 	{ "smurfsmother",		"Die Schlümpfe retten Mutter Natur"},
 	{ "suderhof",			"Geschichten vom Süderhof" },
@@ -1176,6 +1179,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "tiefsee",			"S.O.S. Tiefsee" },
 	{ "tivolaspielebox",	"Die tolle Spiele-Box" },
 	{ "tkkgkit",			"TKKG: Identikit" },
+	{ "tuilmenau1999",		"Informations-CD der Technischen Universität Ilmenau 1999" },
 	{ "vorsichthund",		"Vorsicht, bissiger Hund!" },
 	{ "warnemuende",		"Hansestadt Rostock: Seebad Warnemünde" },
 	{ "www",				"Wellen, Wracks und Wassermänner" },
@@ -1593,6 +1597,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "nsxpress",			"Honda NSX Press CD-ROM" },
 	{ "olnet",				"Open Library" },
 	{ "picturecard",		"絵カード訓練システム" },						// Picture Card Training System
+	{ "pinna",				"Pinna" },
 	{ "pipcatalog",			"PiPPiN Title CD-ROM Catalog" },
 	{ "presenpack",			"Director PresenPack" },
 	{ "pressit",			"PRESSiT" },
@@ -5058,6 +5063,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 							  "QTMOVIES/HUNCHIN3.MOV", "t:f3ce12ed7e2cd0a52a957388c074e916", 384506, 404),
 
 	WINGAME1t_l("hyperkyoto", "Disc 2", "HKG2_XXX.EXE", "331ef255af728aced1292a3daf2664fc", 741015, Common::JA_JPN, 404),
+	WINGAME1t_l("hyperkyoto", "Disc 1", "HKG1_XXX.EXE", "a00125628b38901fa0e3d8b1b3207d49", 741201, Common::JA_JPN, 404),
 
 	WINGAME2("id4p1", "", "SUPREME.EXE", "t:c162bb07e8b76d4d4cd5f99d4b5fb6e7", 1664965,
 						  "ALIEN.ICO",	 "f:fcd97560b8b3f7404f9119bc06bbd5b5", 766, 404),
@@ -6526,6 +6532,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Original filename is 'SYZYGYSｸﾘｯｸｱﾆﾒ｢ｽﾓｳ組曲｣'
 	MACGAME1_l("syzygys", "", "xn--SYZYGYS-zj5o702ne6ytna4l0a3a5eb1g1hmjwa1h", "17efee018a660458fae80de4364021ac", 483159, Common::JA_JPN, 402),
 
+	WINGAME1t("teamsthatwork", "", "TEAMS/FINAL/TEAMS.EXE", "21362209e3ceb0b588b076590ed2a35e", 733752, 404),
+	WINGAME1t("teamsthatwork", "", "TEAMS.EXE", "21362209e3ceb0b588b076590ed2a35e", 733752, 404),
+
 	WINGAME1("teamxtreme1", "", "COPY2HD/XTREME.EXE", "45ab80997efedec388ff5200722e673c", 690123, 404),
 
 	MACGAME1("teamxtreme2", "", "Copy to HD/TX2", "r:f47c738636947451579473d9fe36041c", 507980, 404),
@@ -7114,6 +7123,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACDEMO1("aptesampler", "", "Product Sampler", "aa6a527c1314eae56f00d9b9fb587683", 719033, 501),
 	WINDEMO1t("aptesampler", "", "APTE32.EXE", "a42cd36dd6224f4382f676f946e48914", 1410355, 501),
+
+	MACDEMO1_l("aquazone", "Demo (Version 1.5)", "AQUAZONE DEMO", "07818a3598693522ea48f8c60f90ab9c", 108480, Common::JA_JPN, 501),
 
 	// Mac version is D4
 	WINGAME1("aquazonedx", "User's Guide", "AZGUIDE.EXE", "t:c1326952834ff759a24da42f44c2b251", 3151425, 500),
@@ -8721,6 +8732,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO2t_l("pettson1", "Demo", "DEMO.EXE", "0027b2547ab59aec3309cc011b281701", 3626007,
 							   "FILEIO.DLL", "dedd9461680203b848d85a8714bed814", 12832, Common::SV_SWE, 500),
 
+	MACDEMO1_l("pinna", "Demo", "pinna DEMO", "1e3a76c312d039efdab865f306034ee8", 108480, Common::JA_JPN, 501),
+
 	WINDEMO1t("printartist4", "Demo, Windows 3.1", "PA11W31A.EXE", "6098232466a13df841009a9eb2cadebb", 923977, 500),
 	WINDEMO1t("printartist4", "Demo, Windows 95", "PA11W95A.EXE", "10fd2ee7da83e6d0a703aca0533e5ee9", 1400347, 500),
 
@@ -10131,6 +10144,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1_l("tripitaka", "", "TRIPITAKA", "r:412d75e8fd005978b6c1b6240c36da47", 1035232, Common::JA_JPN, 602),
 	WINGAME1_l("tripitaka", "", "TRPTK_32.EXE", "t:f6ae72181e7ed6adc415b9833a121a9d", 1514121, Common::JA_JPN, 602),
 
+	WINGAME1tf_l("tuilmenau1999", "", "InformationsCD.exe", "a3a2c455ab983d63fa496052c026a596", 59062356, Common::DE_DEU, 601, GF_TRUECOLOR),
+
 	// Overview of Tutti's Magical Stories series
 	WINGAME1_l("tutti", "", "TUTTI.EXE", "t:6d23d9a630f0d4bd7739ebf1176a7126", 14715583, Common::RU_RUS, 600),
 
@@ -10644,6 +10659,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINDEMO1t("seagatedemo", "May 1999", "ShowDemo.exe", "868c49c4e45639e03dd73e889236f289", 2206072, 700),
 
+	WINGAME1tf_l("seilbahnen", "", "Daten/Seilbahn.exe", "fe6dbe4a5298f4793eebc8762b1b5638", 14499857, Common::DE_DEU, 702, GF_TRUECOLOR),
+	WINGAME1tf_l("seilbahnen", "", "Seilbahn.exe", "fe6dbe4a5298f4793eebc8762b1b5638", 14499857, Common::DE_DEU, 702, GF_TRUECOLOR),
+
 	// original filename is a single space
 	MACGAME1("sentence", "", "xn-- -", "0944b962ebb00f4b5d5149d220f8449b", 113458, 702),
 	WINGAME1t("sentence", "", "_.exe", "85a448c736ada6c5d2c456b72cdd28b8", 2212402, 700),
@@ -10744,6 +10762,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("vjg", "Quarters screensaver", "Data/scrnsave/mac/Quarters (800x600)", "0944b962ebb00f4b5d5149d220f8449b", 228719, 700),
 	WINGAME1t("vjg", "Quarters screensaver", "Data/scrnsave/pc/Quarters.exe", "fb759c6bf4b009ddf9f7fe74c2dbdac4", 2696814, 700),
 
+	MACGAME2f_l("warnemuende", "", "Start", "5d3f89e052320f8ce140451c730e232b", 113101,
+							   "Media/c_hro.cxt", "d:879cf76398a6a19481ee8c029a70fd3b", 928774, Common::DE_DEU, 702, GF_TRUECOLOR),
 
 	WINGAME2f_l("warnemuende", "", "Start.exe", "t:cd6eb0835e9a71e943d7e657998a8a01", 3379264,
 							   "Media/c_hro.cxt", "t:4b811f7f5457a60bff718ab73d013dc5", 928744, Common::DE_DEU, 702, GF_TRUECOLOR),
@@ -11275,6 +11295,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1tf_l("nalkorea50", "", "start.exe", "3dcd2b14df40133855191d7b4ec6b748", 3007272, Common::KO_KOR, 851, GF_TRUECOLOR),
 
+	WINGAME1tf_l("miacreate", "", "Click&Create/Click&Create.exe", "8c5303bdc24cc01660c677eb4f0c0e5e", 2117158, Common::RU_RUS, 850, GF_TRUECOLOR),
+	WINGAME1tf_l("miacreate", "", "Click&Create.exe", "8c5303bdc24cc01660c677eb4f0c0e5e", 2117158, Common::RU_RUS, 850, GF_TRUECOLOR),
 
 	WINGAME1("pcformat", "PCF132 CD 02/02", "PCF132.exe", "e24d4bab978b1a5c2326d2c56cf4d781", 4722596, 800),
 
