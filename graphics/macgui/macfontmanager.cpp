@@ -655,32 +655,35 @@ int MacFontManager::parseFontSlant(Common::String slant) {
 	return slantVal;
 }
 
-int MacFontManager::parseSlantFromName(const Common::String &name) {
+int MacFontManager::parseSlantFromName(const Common::String &name, bool *isValid) {
+	// The values are added, so "bold,bold" is italic
 	int slantVal = kMacFontRegular; // 0
 
-	Common::StringArray tokens = Common::StringTokenizer(name, " ,").split();
-	while (tokens.size()) {
-		Common::String subName = tokens.back();
-		tokens.pop_back();
+	if (isValid)
+		*isValid = true;
+
+	for (auto &subName : Common::StringTokenizer(name, " ,").split()) {
 		if (subName.equalsIgnoreCase("bold"))
-			slantVal |= kMacFontBold;
-		if (subName.equalsIgnoreCase("italic"))
-			slantVal |= kMacFontItalic;
-		if (subName.equalsIgnoreCase("underline"))
-			slantVal |= kMacFontUnderline;
-		if (subName.equalsIgnoreCase("shadow"))
-			slantVal |= kMacFontShadow;
-		if (subName.equalsIgnoreCase("outline"))
-			slantVal |= kMacFontOutline;
-		if (subName.equalsIgnoreCase("condense"))
-			slantVal |= kMacFontCondense;
-		if (subName.equalsIgnoreCase("extend"))
-			slantVal |= kMacFontExtend;
-		// If plain is specified at any point, zero out the flags
-		if (subName.equalsIgnoreCase("plain"))
-			slantVal = kMacFontRegular;
+			slantVal += kMacFontBold;
+		else if (subName.equalsIgnoreCase("italic"))
+			slantVal += kMacFontItalic;
+		else if (subName.equalsIgnoreCase("underline"))
+			slantVal += kMacFontUnderline;
+		else if (subName.equalsIgnoreCase("shadow"))
+			slantVal += kMacFontShadow;
+		else if (subName.equalsIgnoreCase("outline"))
+			slantVal += kMacFontOutline;
+		else if (subName.equalsIgnoreCase("condense"))
+			slantVal += kMacFontCondense;
+		else if (subName.equalsIgnoreCase("extend"))
+			slantVal += kMacFontExtend;
+		else if (subName.equalsIgnoreCase("plain"))
+			slantVal = kMacFontRegular;	// Removes the ones before it
+		else if (isValid)
+			*isValid = false;
 	}
-	return slantVal;
+
+	return slantVal & 0x7f;
 }
 
 Common::String MacFontManager::getNameFromSlant(int slantVal) {
@@ -695,13 +698,13 @@ Common::String MacFontManager::getNameFromSlant(int slantVal) {
 		tokens.push_back("italic");
 	if (slantVal & kMacFontUnderline)
 		tokens.push_back("underline");
-	if (slantVal & kMacFontShadow)
-		tokens.push_back("shadow");
 	if (slantVal & kMacFontOutline)
 		tokens.push_back("outline");
+	if (slantVal & kMacFontShadow)
+		tokens.push_back("shadow");
 	if (slantVal & kMacFontCondense)
 		tokens.push_back("condense");
-	if (slantVal & kMacFontOutline)
+	if (slantVal & kMacFontExtend)
 		tokens.push_back("extend");
 
 	if (tokens.begin() == tokens.end())

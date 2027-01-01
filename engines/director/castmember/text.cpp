@@ -860,10 +860,31 @@ Common::String TextCastMember::getTextStyle(int start, int end) {
 	return g_director->_wm->_fontMan->getNameFromSlant(target->getTextSlant(start, end));
 }
 
+static bool isStyleText(const Datum &d) {
+	if (d.type == STRING || g_director->getVersion() < 400)
+		return true;
+	g_lingo->lingoError("String expected");
+	return false;
+}
+
+static bool parseTextStyle(const Common::String &textStyle, int &slant) {
+	bool isValid;
+	slant = g_director->_wm->_fontMan->parseSlantFromName(textStyle, &isValid);
+	// Not known for the versions before 4, which get plain text
+	if (isValid || g_director->getVersion() < 400)
+		return true;
+	g_lingo->lingoError("Text style wrong");
+	return false;
+}
+
 void TextCastMember::setTextStyle(const Common::String &textStyle) {
+	int slant;
+	if (!parseTextStyle(textStyle, slant))
+		return;
+
 	Common::SharedPtr<Graphics::MacText> layout;
 	Graphics::MacText *target = getStyledText(layout);
-	target->enforceTextSlant(g_director->_wm->_fontMan->parseSlantFromName(textStyle));
+	target->enforceTextSlant(slant);
 	_textSlant = target->getTextSlant(0, 0);
 	storeStyles(target);
 	if (!layout)
@@ -978,9 +999,13 @@ int TextCastMember::getLineAt(int y) {
 }
 
 void TextCastMember::setTextStyle(const Common::String &textStyle, int start, int end) {
+	int slant;
+	if (!parseTextStyle(textStyle, slant))
+		return;
+
 	Common::SharedPtr<Graphics::MacText> layout;
 	Graphics::MacText *target = getStyledText(layout);
-	target->setTextSlant(g_director->_wm->_fontMan->parseSlantFromName(textStyle), start, end);
+	target->setTextSlant(slant, start, end);
 	storeStyles(target);
 	if (!layout)
 		target->draw();
@@ -1300,7 +1325,8 @@ void TextCastMember::setField(int field, const Datum &d) {
 		setTextSize(d.asInt());
 		return;
 	case kTheTextStyle:
-		setTextStyle(d.asString());
+		if (isStyleText(d))
+			setTextStyle(d.asString());
 		return;
 	case kTheAutoTab:
 		if (d.asInt())
@@ -1496,7 +1522,8 @@ bool TextCastMember::setChunkField(int field, int start, int end, const Datum &d
 		setTextSize(d.asInt(), start, end);
 		return true;
 	case kTheTextStyle:
-		setTextStyle(d.asString(), start, end);
+		if (isStyleText(d))
+			setTextStyle(d.asString(), start, end);
 		return true;
 	default:
 		break;

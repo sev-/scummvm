@@ -262,7 +262,7 @@ public:
 	Common::String getEmbeddedFontName(const Common::String &originalName) const;
 
 	void forceBuiltinFonts() { _builtInFonts = true; }
-	int parseSlantFromName(const Common::String &name);
+	int parseSlantFromName(const Common::String &name, bool *isValid = nullptr);
 	Common::String getNameFromSlant(int slantVal);
 
 	const Common::Array<MacFontFamily *> &getFontFamilies() { return _fontFamilies; }
