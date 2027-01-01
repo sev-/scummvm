@@ -222,6 +222,7 @@
 #include "director/lingo/xtras/d/dmxtremepack.h"
 #include "director/lingo/xtras/d/draccess.h"
 #include "director/lingo/xtras/d/driveletter.h"
+#include "director/lingo/xtras/f/fieldstyles.h"
 #include "director/lingo/xtras/f/fileflex.h"
 #include "director/lingo/xtras/f/fileio.h"
 #include "director/lingo/xtras/f/fileutil.h"
@@ -491,6 +492,7 @@ static const struct XLibProto {
 	XLIBDEF(FadeGammaDownXCMD,	kXObj,			400),	// D4
 	XLIBDEF(FadeGammaUpXCMD,	kXObj,			400),	// D4
 	XLIBDEF(FadeGammaXCMD,		kXObj,			400),	// D4
+	XLIBDEF(FieldStylesXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(FileExists,			kXObj,			300),	// D3
 	XLIBDEF(FileFlexXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(FileIO,				kXObj | kXtraObj,200),	// D2
@@ -831,6 +833,7 @@ bool Lingo::openXtraWithHandler(const Common::String &handler) {
 		{ ActiveXXtra::xlibName,			ActiveXXtra::builtins },
 		{ ActionScriptObjectsXtra::xlibName,	ActionScriptObjectsXtra::builtins },
 		{ KewlOneXtra::xlibName,			KewlOneXtra::builtins },
+		{ FieldStylesXtra::xlibName,		FieldStylesXtra::builtins },
 		{ FileXtra::xlibName,				FileXtra::builtins }
 	};
 
