@@ -253,7 +253,7 @@ static const BuiltinProto builtins[] = {
 	{ "editableSprite",	LB::b_editableText,	0, 0, 200, CBLTIN },	// D2, undocumented
 	{ "editableText",	LB::b_editableText,	0, 0, 200, CBLTIN },	// D2
 	{ "erase",			LB::b_erase,		1, 1, 400, HBLTIN },	//			D4 c
-	{ "findEmpty",		LB::b_findEmpty,	1, 2, 400, HBLTIN },	//			D4 f
+	{ "findEmpty",		LB::b_findEmpty,	1, -1, 400, HBLTIN },	//			D4 f
 		// go															// D2
 	{ "importByteArrayInto",LB::b_importByteArrayInto,-1,0,1150,HBLTIN },	//									D11.5 c (also usable as function)
 	{ "importFileInto",	LB::b_importFileInto,2,3, 400, HBLTIN },	//			D4 c (also usable as function)
@@ -4540,11 +4540,14 @@ void LB::b_erase(int nargs) {
 
 // findEmpty(member), D10+: castLib.findEmpty({member})
 void LB::b_findEmpty(int nargs) {
+	// More parameters than these are ignored, behind a member all
+	for (; nargs > 2; nargs--)
+		g_lingo->pop();
 	const Datum from = nargs > 1 ? g_lingo->pop() : Datum(1);
 	const Datum d = g_lingo->pop();
 
 	CastMemberID id;
-	const bool isValid = d.type == CASTREF ? nargs == 1 : d.type == CASTLIBREF && g_director->getVersion() >= 1000;
+	const bool isValid = d.type == CASTREF || (d.type == CASTLIBREF && g_director->getVersion() >= 1000);
 	if (d.type == CASTREF)
 		id = *d.u.cast;
 	else if (isValid)
