@@ -5372,6 +5372,10 @@ void LB::b_rollOver(int nargs) {
 	g_lingo->push(res);
 }
 
+static bool isNoMessage(const Datum &d) {
+	return d.type != SYMBOL && !(d.type == STRING && g_director->getVersion() >= 1000);
+}
+
 void LB::b_sendAllSprites(int nargs) {
 	bool allowRetVal = g_lingo->pop().asInt() != 0;
 	if (nargs < 1) {
@@ -5387,6 +5391,13 @@ void LB::b_sendAllSprites(int nargs) {
 		extraArgs.push_back(g_lingo->pop());
 
 	Datum message = g_lingo->pop();
+	if (isNoMessage(message)) {
+		g_lingo->lingoError("Symbol expected");
+		if (allowRetVal)
+			g_lingo->pushVoid();
+		return;
+	}
+
 	Common::String msgName = message.asString();
 
 	Score *score = g_director->getCurrentMovie()->getScore();
@@ -5417,8 +5428,9 @@ void LB::b_sendSprite(int nargs) {
 
 	Score *score = g_director->getCurrentMovie()->getScore();
 	const bool isName = sprite.type == STRING && g_director->getVersion() >= 1000;
-	if (g_director->getVersion() >= 850 && !isName && (sprite.type == STRING || sprite.type == SYMBOL)) {
-		g_lingo->lingoError("Integer expected");
+	const bool isNoSprite = !isName && (sprite.type == STRING || sprite.type == SYMBOL || sprite.isArray() || sprite.type == PARRAY);
+	if (isNoSprite || isNoMessage(message)) {
+		g_lingo->lingoError(isNoSprite ? "Integer expected" : "Symbol expected");
 		if (allowRetVal)
 			g_lingo->pushVoid();
 		return;
