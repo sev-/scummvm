@@ -874,6 +874,7 @@ static const PlainGameDescriptor directorGames[] = {
 	// Shareware and freeware
 	{ "101pet",				"Dalmatian Adoption" },
 	{ "50ftchicken",		"Attack of the 50-foot Chicken" },
+	{ "adventureelf",		"Adventure Elf" },
 	{ "alanna",				"The Lost Island of Alanna" },
 	{ "antfarm",			"Ant Farm" },
 	{ "antsafire",			"Ants Afire!" },
@@ -6733,6 +6734,7 @@ static const DirectorGameDescription gameDescriptions[] = {
 								  "START",				   "d:a1b66467c139c001662b0508b85e5292", 9100, Common::JA_JPN, 404),
 	WINDEMO2_l("ukiuki2", "Demo", "S.EXE",				   "5ef06a50a335ec0a9a0f9017057ccfe9", 1097469,
 								  "OPENING",			   "c1eaf606b97d1fb5a55214485d330aa9", 9228, Common::JA_JPN, 404),
+	WINDEMO1t_l("ukiuki2", "Demo", "S.EXE", "920586b2617b2f11ef123db90d65d779", 747117, Common::JA_JPN, 404),
 
 	// Demo is D5
 	// Original filename is 人魚島のボート釣り
@@ -8589,6 +8591,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("staytooned", "", "Power Mac Stay Tooned!", "r:d692140f81aaf86096538f66d6477404",   94045, 500),
 	WINGAME2("staytooned", "", "WIN95/START32.EXE",		 "t:32c18644025e9d2560d002f5a8024216", 1394421,
+							   "TOONED/PROJECT.DXR",	 "f:6490c4706e8b72b61c01a7eb1a39a96c", 2828130, 500),
+	WINGAME2("staytooned", "Windows 3.1", "WIN31/START16.EXE", "t:5034a98c3fa9f2d902b404f3dd44f762", 918051,
 							   "TOONED/PROJECT.DXR",	 "f:6490c4706e8b72b61c01a7eb1a39a96c", 2828130, 500),
 
 	MACGAME1_l("suderhof", "", "xn--PowerMac Sderhof_16bit-1lc", "r:c3e6e8e81d425957a49b0c6a97f0ffb0", 107863, Common::DE_DEU, 501),
@@ -10850,6 +10854,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 										  "Select.dxr", "3c766fe5aff43e8eae440d13468cd48a", 1395390, 850),
 	WINGAME2t("aaha2007", "Technician 2", "StartCD.exe", "f5e1f52dc03126d4a906f78247b190da", 3437769,
 										  "Select.dxr", "3c766fe5aff43e8eae440d13468cd48a", 1395314, 850),
+
+	WINGAME1t("adventureelf", "", "adventure-elf.exe", "98e84651aec8c0670dd1416f3e1514ff", 3680486, 851),
 
 	WINGAME1_l("albert4", "", "LeTemplePerdu.exe", "t:7c1ccabe4af231cc2421292e9b11f327", 3302137, Common::FR_FRA, 851),
 	WINGAME1_l("albert4", "", "LeTemplePerdu.exe", "t:2b9c32cd62e50a34db9f8ae6abb5abe0", 2425732, Common::FR_FRA, 851),
