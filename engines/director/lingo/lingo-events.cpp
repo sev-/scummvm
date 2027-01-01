@@ -122,6 +122,12 @@ void Movie::setPrimaryEventHandler(LEvent event, const Common::String &code) {
 	LingoArchive *mainArchive = getMainLingoArch();
 	mainArchive->primaryEventHandlers[event] = code;
 	mainArchive->replaceCode(code, kEventScript, event);
+
+	if (g_director->getVersion() >= 600 && !code.empty() && !mainArchive->getScriptContext(kEventScript, event)) {
+		mainArchive->primaryEventHandlers[event].clear();
+		if (g_director->getVersion() >= 800)
+			g_lingo->lingoError("Command expected: %s", code.c_str());
+	}
 }
 
 void Movie::flipButton(uint16 channelId) {
