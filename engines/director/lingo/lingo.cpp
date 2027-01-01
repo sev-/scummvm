@@ -2230,7 +2230,7 @@ bool Lingo::isTemporaryVar(const Common::String &name) {
 	return true;
 }
 
-void Lingo::varAssign(const Datum &var, const Datum &value) {
+void Lingo::varAssign(const Datum &var, const Datum &value, int changeStart, int changeEnd) {
 	switch (var.type) {
 	case VARREF:
 		{
@@ -2312,7 +2312,7 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 			switch (member->_type) {
 			case kCastText:
 			case kCastButton:
-				((TextCastMember *)member)->setRawText(value.asString());
+				((TextCastMember *)member)->setRawText(value.asString(), changeStart, changeEnd);
 				redrawField(member);
 				break;
 
@@ -2342,8 +2342,11 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 
 			Common::U32String src = evalChunkRef(var.u.cref->source);
 			Common::U32String res;
+			const Common::U32String text = value.asString().decode(Common::kUtf8);
+			int offset = var.u.cref->start;
+
 			if (var.u.cref->start >= 0) {
-				res = src.substr(0, var.u.cref->start) + value.asString().decode(Common::kUtf8) + src.substr(var.u.cref->end);
+				res = src.substr(0, var.u.cref->start) + text + src.substr(var.u.cref->end);
 			} else {
 				// non-existent chunk - insert more chars, items, or lines
 				res = src;
@@ -2377,14 +2380,16 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 					}
 					break;
 				}
-				res += value.asString();
 
+				offset = res.size();
+				res += text;
 				if (TextXtraCastMember *member = getTextXtraRange(var.u.cref->source, start, end)) {
 					member->replaceText(end, end, res.substr(src.size()));
 					break;
 				}
 			}
-			varAssign(var.u.cref->source, res.encode(Common::kUtf8));
+
+			varAssign(var.u.cref->source, res.encode(Common::kUtf8), offset + changeStart, offset + (changeEnd < 0 ? (int)text.size() : changeEnd));
 		}
 		break;
 

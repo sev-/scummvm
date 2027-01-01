@@ -91,8 +91,8 @@ public:
 	void setTextStyle(const Common::String &textStyle, int start, int end);
 
 	void setScroll(int scroll);
-	void scrollByLine(int count);
-	void scrollByPage(int count);
+	void scrollBy(int count, bool byPage);
+	int getPageHeight();
 	int getFullHeight();
 	void updateHeight();
 	Common::Point getCharLocation(int pos);
@@ -150,13 +150,14 @@ public:
 
 	Common::U32String getText();
 	Common::String getRawText();
-	void setRawText(const Common::String &text);
+	void setRawText(const Common::String &text, int changeStart = -1, int changeEnd = -1);	// The part which was put in, -1 for a text set as a property
 	void getSelection(int &start, int &end);
 	void setSelection(int start, int end, bool movesCaret = true);	// Director 7+, also while it is not edited
 	int updateCaret(int start, int end);	// For what is selected in the edited field
 
 private:
 	bool hasFixedHeight() const;
+	void scrollToChange(int start, int end, int oldSize);
 	void setSavedFont(FontStyle &style, const Common::Array<FontStyle> &fileStyles);
 	Common::U32String getFormatting() const;
 	Common::SharedPtr<Graphics::MacText> layoutText(Graphics::TextAlign align, bool withLineSpacing = true);

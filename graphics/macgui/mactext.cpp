@@ -361,76 +361,72 @@ uint MacText::getLineAt(int y) const {
 	return line;
 }
 
-int MacText::getCharLine(int index) {
-	uint row, chunk, offset;
-	getChunkPosFromIndex(index, row, chunk, offset);
-	return row;
-}
-
 int MacText::getScrollRange() const {
 	int range = _canvas._textMaxHeight - getPageHeight();
-	if (range > 0 && !_scrollToLastLine && !_canvas._text.empty())
+	if (range > 0 && !_scrollByPixels && !_canvas._text.empty())
 		range += _canvas._textMaxHeight - _canvas._text.back().y;
 	return MAX(range, 0);
 }
 
-int MacText::getScrolledPos(int pos, int count, bool byPage) const {
-	const int lines = _canvas._text.size(), page = getPageHeight(), total = _canvas._textMaxHeight;
-	if (!lines)
-		return 0;
+// Counts the lines which fit into a height, from this line down or up
+int MacText::countLines(int line, bool down, int height, bool withClipped) {
+	const int lines = _canvas._text.size();
+	int count = 0;
+	for (int i = line; i >= 0 && i < lines; i += down ? 1 : -1) {
+		height -= getLineHeight(i);
+		if (height < 0)
+			return withClipped ? count + 1 : count;
 
-	int current = getLineAt(pos);
-	if (_scrollToLastLine) {
-		// Counts from the nearest line
-		const int next = current + 1 < lines ? _canvas._text[current + 1].y : total;
-		if (next - pos < pos - _canvas._text[current].y)
-			current++;
+		count++;
 	}
 
-	if (byPage) {
-		// The lines which are at least partly visible. One of them stays
-		int visible = 1;
-		if (count > 0) {
-			while (current + visible < lines && _canvas._text[current + visible].y < _canvas._text[current].y + page)
-				visible++;
-			visible = MAX(visible - 1, 1);
-		} else {
-			while (visible < current && _canvas._text[current - visible].y > _canvas._text[MIN(current, lines - 1)].y - page)
-				visible++;
-			if (!_scrollToLastLine)
-				visible = MAX(visible - 1, 1);
-		}
-
-		count *= visible;
-	}
-
-	// The last full page starts at the last line that can be at the top
-	int last = lines - 1;
-	if (!_scrollToLastLine)
-		last = total > page ? getLineAt(total - page - 1) + 1 : 0;
-
-	int line = current + count;
-	if (line > last && line > current)
-		line = last;
-	return _canvas._text[CLIP(line, 0, lines - 1)].y;
+	return count;
 }
 
-int MacText::getPosForChar(int pos, int index) {
-	uint row, chunk, offset;
-	getChunkPosFromIndex(index, row, chunk, offset);
-	if (_canvas._text.empty() || _canvas._textMaxHeight <= getPageHeight())
+// The last position is the first line from which the rest fits
+int MacText::getLimitedLinePos(int line, int oldLine, int page) {
+	const int total = _canvas._textMaxHeight;
+	const int lines = total > page ? countLines(0, true, total - page, true) + 1 : 0;
+	if (line >= lines && line > oldLine)
+		line = lines - 1;
+	return _canvas._text[CLIP<int>(line, 0, _canvas._text.size() - 1)].y;
+}
+
+int MacText::getScrolledPos(int pos, int count, bool byPage, int page) {
+	if (_canvas._text.empty())
 		return 0;
 
-	row = MIN<uint>(row, _canvas._text.size() - 1);
-	const int page = getPageHeight(), top = _canvas._text[getLineAt(pos)].y;
-	const int bottom = _canvas._text[row].y + getLineHeight(row);
-	if (_canvas._text[row].y >= top && bottom + getLineHeight(row) <= top + page)
-		return pos;
+	if (_scrollByPixels) {
+		const int line = getLineAt(pos);
+		pos += byPage ? count * page : count < 0 ? -3 : getLineHeight(line) + 3;
+		return CLIP(_canvas._text[getLineAt(pos)].y, 0, MAX(_canvas._textMaxHeight - page, 0));
+	}
 
-	uint first = row;
-	while (first > 0 && bottom - _canvas._text[first - 1].y <= page)
-		first--;
-	return getScrolledPos(_canvas._text[first].y, 0, false);
+	const int line = getLineAt(pos);
+	if (byPage) {
+		count *= countLines(line, count > 0, page, true);
+		// One line stays
+		if (ABS(count) > 1)
+			count += count > 0 ? -1 : 1;
+	}
+
+	return getLimitedLinePos(line + count, line, page);
+}
+
+int MacText::getPosForChar(int pos, int index, int page) {
+	if (_canvas._text.empty())
+		return 0;
+
+	const int oldLine = getLineAt(pos);
+	int line = oldLine;
+	if (index >= 0) {
+		uint row, chunk, offset;
+		getChunkPosFromIndex(index, row, chunk, offset);
+		if ((int)row < oldLine || (int)row >= oldLine + countLines(oldLine, true, page, false) - 1)
+			line = index ? row + 1 - countLines(row, false, page - getLineHeight(row), false) : 0;
+	}
+
+	return getLimitedLinePos(line, oldLine, page);
 }
 
 void MacText::updateScrollBar() {
@@ -447,19 +443,19 @@ bool MacText::clickScrollBar(int x, int y) {
 	int pos = _scrollPos;
 	switch (_bar.press(y - _dims.top)) {
 	case MacScrollBar::kPartUp:
-		pos = getScrolledPos(pos, -1, false);
+		pos = getScrolledPos(pos, -1, false, getPageHeight());
 		break;
 
 	case MacScrollBar::kPartDown:
-		pos = getScrolledPos(pos, 1, false);
+		pos = getScrolledPos(pos, 1, false, getPageHeight());
 		break;
 
 	case MacScrollBar::kPartPageUp:
-		pos = getScrolledPos(pos, -1, true);
+		pos = getScrolledPos(pos, -1, true, getPageHeight());
 		break;
 
 	case MacScrollBar::kPartPageDown:
-		pos = getScrolledPos(pos, 1, true);
+		pos = getScrolledPos(pos, 1, true, getPageHeight());
 		break;
 
 	default:
@@ -643,6 +639,12 @@ void MacText::getChunkPosFromIndex(int index, uint &lineNum, uint &chunkNum, uin
 
 		index -= _canvas.getLineLength(i);
 	}
+}
+
+int MacText::getCharLine(int index) {
+	uint row, chunk, offset;
+	getChunkPosFromIndex(index, row, chunk, offset);
+	return row;
 }
 
 Common::Point MacText::getCharPos(int index) {

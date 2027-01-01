@@ -423,7 +423,8 @@ Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Co
 	// Director 2 does not make a field higher while something is typed
 	if (g_director->getVersion() < 300)
 		widget->setFixDims(true);
-	widget->setScrollToLastLine(g_director->getVersion() < 700);
+
+	widget->setScrollByPixels(g_director->getVersion() < 700);
 	widget->setWindowsScrollBar(g_director->getVersion() >= 700 && g_director->getPlatform() == Common::kPlatformWindows);
 	widget->setScrollOnRelease(g_director->getVersion() < 700 && g_director->getPlatform() == Common::kPlatformMacintosh);
 	widget->setCursorBehindBlank(g_director->getVersion() < 700 && g_director->getPlatform() == Common::kPlatformMacintosh);
@@ -583,23 +584,57 @@ void TextCastMember::importRTE(byte *text) {
 	//child2 is positional?
 }
 
-void TextCastMember::setRawText(const Common::String &text) {
-	setEdited();
-	keepFontLineHeights();
-	// Do nothing if text did not change
-	if (_ptext.equals(Common::U32String(text))) {
-		_modified |= _isHilited;
-		_isHilited = false;
-		return;
+// A scrolling field shows the place of the change, other ones their first line
+void TextCastMember::scrollToChange(int start, int end, int oldSize) {
+	int scroll = 0;
+
+	// A text set as a property is shown from its top
+	if (_textType == kTextTypeScrolling && start >= 0) {
+		const int version = g_director->getVersion(), size = _ptext.size(), page = getPageHeight();
+		if (version >= 700) {
+			if (version < 800) {
+				// Director 7 takes the end of the replaced text
+				end += oldSize - size;
+				if (end > size)
+					end = -1;
+			}
+
+			scroll = layoutText(getAlignment())->getPosForChar(_scroll, end, page);
+		} else {
+			const int height = getFullHeight(), bottom = getCharLocation(start + 1).y + 1;
+			if (height - bottom < page)
+				scroll = MAX(height - page, 0);
+			else
+				scroll = MAX(getLineLocation(getLineAt(bottom - page / 2)), 0);
+		}
 	}
 
+	setScroll(scroll);
+}
+
+// The part of the text from changeStart to changeEnd is new
+void TextCastMember::setRawText(const Common::String &text, int changeStart, int changeEnd) {
+	setEdited();
+	keepFontLineHeights();
+	const int oldSize = _ptext.size();
+	if (changeEnd < 0)
+		changeEnd = Common::U32String(text).size();
+
 	// Director 2 makes the field as high as the text it had at first, not as the new one
-	if (hasFixedHeight() && _type == kCastText && !_loadedTextHeight) {
+	if (hasFixedHeight() && _type == kCastText && !_loadedTextHeight && !_ptext.equals(Common::U32String(text))) {
 		_loadedTextHeight = getFullHeight();
 		_initialRect.setHeight(_loadedTextHeight);
 	}
 
-	const Common::U32String oldText = _ptext;
+	if (_ptext.equals(Common::U32String(text))) {
+		const int oldHeight = _initialRect.height();
+		updateHeight();
+		_modified |= _isHilited || _initialRect.height() != oldHeight;
+		_isHilited = false;
+		scrollToChange(changeStart, changeEnd, oldSize);
+		return;
+	}
+
 	_ptext = Common::U32String(text);
 	_rtext = _ptext.encode(g_director->getPlatformEncoding());
 
@@ -633,23 +668,7 @@ void TextCastMember::setRawText(const Common::String &text) {
 		}
 	}
 
-	// A scrolling field shows the end of the change, other ones their first line
-	int scroll = 0;
-	if (_textType == kTextTypeScrolling && target) {
-		if (g_director->getVersion() >= 700) {
-			uint end = _ptext.size(), oldEnd = oldText.size();
-			while (end && oldEnd && _ptext[end - 1] == oldText[oldEnd - 1]) {
-				end--;
-				oldEnd--;
-			}
-
-			scroll = target->getPosForChar(_scroll, end);
-		} else if (_ptext.size() > oldText.size() && _ptext.substr(0, oldText.size()) == oldText) {
-			scroll = MAX<int>(0, target->getTextHeight() - _maxHeight);
-		}
-	}
-
-	setScroll(scroll);
+	scrollToChange(changeStart, changeEnd, oldSize);
 }
 
 // The widget of this field if it is edited, or nullptr
@@ -710,10 +729,10 @@ void TextCastMember::setSelection(int start, int end, bool movesCaret) {
 }
 
 void TextCastMember::setScroll(int scroll) {
-	_scroll = scroll;
+	_scroll = g_director->getVersion() < 700 ? (int16)scroll : scroll;
 	Graphics::MacText *target = getWidget();
 	if (target && _textType != kTextTypeAdjustToFit)
-		target->setScrollPos(scroll);
+		target->setScrollPos(_scroll);
 }
 
 int TextCastMember::getLineCount() {
@@ -904,16 +923,21 @@ void TextCastMember::setTextStyle(const Common::String &textStyle) {
 		target->draw();
 }
 
-void TextCastMember::scrollByLine(int count) {
-	Graphics::MacText *target = getWidget();
-	if (target)
-		setScroll(target->getScrolledPos(_scroll, count, false));
+void TextCastMember::scrollBy(int count, bool byPage) {
+	if (g_director->getVersion() >= 700) {
+		setScroll(layoutText(getAlignment())->getScrolledPos(_scroll, count, byPage, getPageHeight()));
+		return;
+	}
+
+	// The numbers have 16 bits. Nothing happens if there is no such line
+	const int line = byPage ? getLineAt((int16)(_scroll + getPageHeight() * (int16)count)) : (int16)(getLineAt(_scroll) + count);
+	const int pos = getLineLocation(line);
+	if (pos >= 0)
+		setScroll(pos);
 }
 
-void TextCastMember::scrollByPage(int count) {
-	Graphics::MacText *target = getWidget();
-	if (target)
-		setScroll(target->getScrolledPos(_scroll, count, true));
+int TextCastMember::getPageHeight() {
+	return _textType == kTextTypeAdjustToFit || !_maxHeight ? _initialRect.height() : _maxHeight;
 }
 
 // The height of the text itself, which can be higher than its box
@@ -1015,7 +1039,7 @@ int TextCastMember::getCharAt(const Common::Point &pos) {
 	const int size = _ptext.size();
 
 	if (g_director->getVersion() >= 700) {
-		const Common::Point point(pos.x - _borderSize - _gutterSize, pos.y - _borderSize - _gutterSize / 2);
+		const Common::Point point(pos.x - _borderSize - _gutterSize, pos.y - _borderSize - _gutterSize / 2 + _scroll);
 		if (point.y < 0)
 			return 1;
 		return point.y < text->getTextHeight() ? text->getMouseChar(point.x, point.y) : size + 1;
@@ -1048,7 +1072,8 @@ int TextCastMember::getLineAt(int y) {
 			y -= heights[line++];
 		return line + 1;
 	}
-	return layoutText(getAlignment())->getLineAt(y) + 1;
+
+	return layoutText(getAlignment())->getLineAt(y + _scroll) + 1;
 }
 
 void TextCastMember::setTextStyle(const Common::String &textStyle, int start, int end) {
@@ -1273,7 +1298,7 @@ Datum TextCastMember::getField(int field) {
 		break;
 
 	case kThePageHeight:
-		d = _textType == kTextTypeAdjustToFit || !_maxHeight ? _initialRect.height() : _maxHeight;
+		d = getPageHeight();
 		break;
 	case kTheScrollTop:
 		d = _scroll;
@@ -1289,7 +1314,6 @@ Datum TextCastMember::getField(int field) {
 			d.u.farr->arr.push_back(end);
 		}
 		break;
-
 	case kTheWordWrap:
 		d = (int)!(_textFlags & kTextFlagDoNotWrap);
 		break;
@@ -1345,7 +1369,11 @@ void TextCastMember::setField(int field, const Datum &d) {
 		} else {
 			// Only `put` takes the hilite away
 			const bool wasHilited = _isHilited && g_director->getVersion() >= 700;
+			const int scroll = _scroll;
 			setRawText(d.asString());
+
+			if (g_director->getVersion() >= 700)
+				setScroll(scroll);
 			_isHilited = wasHilited && _selStart != _selEnd;
 		}
 

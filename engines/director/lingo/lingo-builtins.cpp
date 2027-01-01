@@ -6710,7 +6710,7 @@ static void scrollText(const char *name, bool byPage) {
 		g_lingo->lingoError("%s: Expected cast member %s to be text, got %s", name, id.asString().c_str(), castType2str(cast->_type));
 	} else {
 		TextCastMember *field = (TextCastMember *)cast;
-		byPage ? field->scrollByPage(count) : field->scrollByLine(count);
+		field->scrollBy(count, byPage);
 	}
 }
 

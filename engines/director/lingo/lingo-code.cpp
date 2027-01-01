@@ -1038,7 +1038,7 @@ void LC::c_putbefore() {
 	Datum b = g_lingo->varFetch(var);
 
 	Datum res(joinStrings(a.asString(), b.asString()));
-	g_lingo->varAssign(var, res);
+	g_lingo->varAssign(var, res, 0, a.asString().decode(Common::kUtf8).size());
 }
 
 void LC::c_putafter() {
@@ -1060,7 +1060,7 @@ void LC::c_putafter() {
 	const char *space = isMissingWord && g_lingo->isTextXtraRef(var) ? " " : "";
 
 	Datum res(joinStrings(space + b.asString(), a.asString()));
-	g_lingo->varAssign(var, res);
+	g_lingo->varAssign(var, res, b.asString().decode(Common::kUtf8).size());
 }
 
 void LC::c_concat() {
@@ -2662,6 +2662,8 @@ void LC::c_delete() {
 		return;
 
 	Common::U32String text = g_lingo->evalChunkRef(field);
+	const int changed = start;
+
 	if (d.type == CHUNKREF) {
 		switch (d.u.cref->type) {
 		case kChunkChar:
@@ -2707,7 +2709,7 @@ void LC::c_delete() {
 	Datum s;
 	s.u.s = new Common::String(res, Common::kUtf8);
 	s.type = STRING;
-	g_lingo->varAssign(field, s);
+	g_lingo->varAssign(field, s, MIN<int>(changed, res.size()), MIN<int>(changed, res.size()));
 }
 
 void LC::c_hilite() {

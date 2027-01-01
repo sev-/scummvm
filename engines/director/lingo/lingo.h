@@ -491,7 +491,7 @@ public:
 	void popContext(bool aborting = false);
 	void cleanLocalVars();
 	bool isTemporaryVar(const Common::String &name);
-	void varAssign(const Datum &var, const Datum &value);
+	void varAssign(const Datum &var, const Datum &value, int changeStart = 0, int changeEnd = -1);	// The changed part of a text, for fields
 	void redrawField(CastMember *member);
 	Datum varFetch(const Datum &var, bool silent = false);
 	Common::U32String evalChunkRef(const Datum &var);

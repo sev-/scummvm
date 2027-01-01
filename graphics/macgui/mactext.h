@@ -89,22 +89,21 @@ public:
 	int getScrollPos() const { return _scrollPos; }
 	void setScrollPos(int pos);
 	/**
-	 * Lets the scroll bar go down to the last line, instead of the last full page.
+	 * Lets the scroll bar move the text by pixels and then back to the start of a line, instead of by lines.
 	 */
-	void setScrollToLastLine(bool enable) { _scrollToLastLine = enable; }
+	void setScrollByPixels(bool enable) { _scrollByPixels = enable; }
 	/**
 	 * Lets a click next to a wrapped line put the cursor behind the blank at its end, instead of before it.
 	 */
 	void setCursorBehindBlank(bool enable) { _cursorBehindBlank = enable; }
 	/**
-	 * Calculates where the text would be after scrolling by whole lines or pages.
+	 * Calculates where the text would be after scrolling by whole lines or pages of this height.
 	 */
-	int getScrolledPos(int pos, int count, bool byPage) const;
+	int getScrolledPos(int pos, int count, bool byPage, int page);
 	/**
-	 * Calculates where the text would be to show the line of a character in the middle, if it is not visible.
+	 * Calculates where the text would be to show the line of a character in the middle, if it is not visible. Without a character (-1) it is the start of a line.
 	 */
-	int getPosForChar(int pos, int index);
-	int getCharLine(int index);
+	int getPosForChar(int pos, int index, int page);
 
 	void setAutoSelect(bool enable) { _autoSelect = enable; }
 
@@ -185,6 +184,7 @@ public:
 	 * Returns the left end of the base line of a character, relative to the text.
 	 */
 	Common::Point getCharPos(int index);
+	int getCharLine(int index);
 	int getLineY(int line) const { return _canvas._text[line].y; }
 	Common::U32String getMouseLink(int x, int y);
 
@@ -253,6 +253,8 @@ public:
 
 	void scroll(int delta);
 	int getPageHeight() const;
+	int countLines(int line, bool down, int height, bool withClipped);
+	int getLimitedLinePos(int line, int oldLine, int page);
 	uint getLineAt(int y) const;
 	int getScrollRange() const;
 	Common::Rect getScrollBar() const;
@@ -306,7 +308,7 @@ protected:
 	bool _fixedDims;
 	bool _scrollBar;
 	MacScrollBar _bar;
-	bool _scrollToLastLine = false;
+	bool _scrollByPixels = false;
 	bool _cursorBehindBlank = false;
 
 	int _selEnd;
