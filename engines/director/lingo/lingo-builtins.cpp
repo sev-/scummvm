@@ -161,7 +161,7 @@ static const BuiltinProto builtins[] = {
 	{ "setaProp",		LB::b_setaProp,		3, 3, 400, HBLTIN_LIST },	//			D4 h
 	{ "setAt",			LB::b_setAt,		3, 3, 400, HBLTIN_LIST },	//			D4 h
 	{ "setProp",		LB::b_setProp,		3, 3, 400, HBLTIN_LIST },	//			D4 h
-	{ "sort",			LB::b_sort,			1, 1, 400, HBLTIN_LIST },	//			D4 h
+	{ "sort",			LB::b_sort,			1, 3, 400, HBLTIN_LIST },	//			D4 h
 	// Files
 	{ "closeDA",	 	LB::b_closeDA, 		0, 0, 200, CBLTIN },	// D2 c
 	{ "closeResFile",	LB::b_closeResFile,	0, 1, 200, CBLTIN },	// D2 c
@@ -1317,6 +1317,21 @@ static bool callForBehaviors(void (*func)(int), int nargs) {
 static const Datum &sortKey(const Datum &d) { return d; }
 static const Datum &sortKey(const PCell &cell) { return cell.p; }
 
+// The order of sort(list, 1): first by the type, and strings by their length
+static int compareRawOrder(const Datum &d1, const Datum &d2) {
+	const auto rank = [](const Datum &d) {
+		return d.type == INT ? 0 : d.type == SYMBOL ? 1 : d.type == STRING ? 2 : d.type == FLOAT ? 3 : 4;
+	};
+
+	if (rank(d1) != rank(d2))
+		return rank(d1) - rank(d2);
+	if (d1.type != STRING || d2.type != STRING)
+		return compareSortOrder(d1, d2);
+
+	const Common::String s1 = d1.asString(), s2 = d2.asString();
+	return s1.size() != s2.size() ? (int)s1.size() - (int)s2.size() : s1.compareTo(s2);
+}
+
 // Where a value belongs in a sorted list: before the ones which are equal. The order of
 // mixed types isn't always consistent, so the steps have to be the same as in Director.
 template <class T>
@@ -1341,10 +1356,10 @@ static uint findSortedPos(const Common::Array<T> &arr, const Datum &value) {
 }
 
 template <class T>
-static void bubbleSort(Common::Array<T> &arr, int first, int last) {
+static void bubbleSort(Common::Array<T> &arr, int first, int last, int (*compare)(const Datum &, const Datum &) = compareSortOrder) {
 	for (int end = last; end > first; end--) {
 		for (int i = first; i < end; i++) {
-			if (compareSortOrder(sortKey(arr[i]), sortKey(arr[i + 1])) > 0)
+			if (compare(sortKey(arr[i]), sortKey(arr[i + 1])) > 0)
 				SWAP(arr[i], arr[i + 1]);
 		}
 	}
@@ -1509,7 +1524,12 @@ void LB::b_add(int nargs) {
 		return;
 
 	// If the list is sorted, keep the sort
-	if (list.u.farr->_sorted) {
+	if (list.u.farr->_sorted && list.u.farr->_isRawOrder) {
+		uint pos = 0;
+		while (pos < list.u.farr->arr.size() && compareRawOrder(list.u.farr->arr[pos], value) < 0)
+			pos++;
+		list.u.farr->arr.insert_at(pos, value);
+	} else if (list.u.farr->_sorted) {
 		list.u.farr->arr.insert_at(findSortedPos(list.u.farr->arr, value), value);
 	} else {
 		list.u.farr->arr.push_back(value);
@@ -2499,13 +2519,19 @@ void LB::b_sort(int nargs) {
 	// property list is sorted alphabetically by properties
 	// once the list is sorted, it maintains its sort order even when we add new variables using add command
 	// see b_append to get more details.
+	const bool isRawOrder = nargs > 1 && g_director->getVersion() >= 850;
+	g_lingo->dropStack(nargs - 1);
 	Datum list = popList();
 
 	if (list.type == ARRAY) {
-		if (list.u.farr->_sorted)
+		if (list.u.farr->_sorted && list.u.farr->_isRawOrder == isRawOrder)
 			return;
 
-		if (g_director->getVersion() >= 850)
+		list.u.farr->_isRawOrder = isRawOrder;
+
+		if (isRawOrder)
+			bubbleSort(list.u.farr->arr, 0, (int)list.u.farr->arr.size() - 1, compareRawOrder);
+		else if (g_director->getVersion() >= 850)
 			sortList(list.u.farr->arr, 0, (int)list.u.farr->arr.size() - 1);
 		else
 			sortListOld(list.u.farr->arr, 0, (int)list.u.farr->arr.size() - 1);
