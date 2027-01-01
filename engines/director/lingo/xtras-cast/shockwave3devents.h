@@ -66,7 +66,7 @@ void cleanupMethods();
 // handler, the script instance, and others which depend on the event
 bool add(W3DWorld &world, const Common::SharedPtr<W3DItem> &node, const Common::Array<Datum> &args);
 void removeAll(W3DWorld &world);
-// Returns false if there is no handler for it
+// Returns false if there never was a handler for it
 bool send(W3DWorld &world, const Common::String &event);
 bool isMouseEvent(const Common::String &event);
 // Calls the handlers for #mouseDown and so on, with the place on the stage

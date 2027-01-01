@@ -570,20 +570,31 @@ static void m_sendEvent(int nargs) {
 	const Common::String &event = *args[0].u.s;
 	const bool isMouse = W3DEvents::isMouseEvent(event);
 	if (isMouse || event.equalsIgnoreCase("keyDown") || event.equalsIgnoreCase("keyUp")) {
-		// The last argument of a mouse event is a camera, which makes no difference
-		if (args.size() != 3 && !(isMouse && args.size() == 4)) {
+		if (!isMouse && args.size() != 3) {
 			g_lingo->lingoError("Three parameters expected");
 			return;
 		}
 
 		for (uint i = 1; i < 3; i++) {
-			if (!args[i].isNumeric() && !args[i].isVoid()) {
+			if (i >= args.size() || (!args[i].isNumeric() && !args[i].isVoid())) {
 				g_lingo->lingoError("Integer expected");
 				return;
 			}
 		}
-		if (isMouse)	// No handler can be registered for keys
-			W3DEvents::sendMouse(*getMe()->_world, event, Common::Point(args[1].asInt(), args[2].asInt()));
+
+		if (args.size() > 4) {
+			g_lingo->lingoError("Three parameters expected");
+			return;
+		}
+
+		if (!isMouse)	// No handler can be registered for keys
+			return;
+
+		W3DEvents::sendMouse(*getMe()->_world, event, Common::Point(args[1].asInt(), args[2].asInt()));
+
+		// A camera, which makes no difference. Without an object the event is sent, too
+		if (args.size() == 4 && args[3].type != OBJECT)
+			g_lingo->lingoError("Wrong type");
 		return;
 	}
 

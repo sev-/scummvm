@@ -143,6 +143,7 @@ bool add(W3DWorld &world, const Common::SharedPtr<W3DItem> &node, const Common::
 	}
 
 	world._eventHandlers.push_back(handler);
+	world._knownEvents.push_back(handler->event);
 
 	return true;
 }
@@ -164,17 +165,14 @@ static void call(const W3DEventHandler &handler, const Common::Array<Datum> &arg
 
 bool send(W3DWorld &world, const Common::String &event) {
 	const W3DWorld::List<W3DEventHandler> handlers = world._eventHandlers;
-	bool isFound = false;
-	for (auto &it : handlers) {
-		if (!it->isActive || !it->event.equalsIgnoreCase(event))
-			continue;
-
-		isFound = true;
-		if (!it->node)
+	for (auto &it : handlers)
+		if (it->isActive && !it->node && it->event.equalsIgnoreCase(event))
 			call(*it, { makeSymbol(event) });
-	}
+	for (auto &it : world._knownEvents)
+		if (it.equalsIgnoreCase(event))
+			return true;
 
-	return isFound;
+	return false;
 }
 
 void sendMouse(W3DWorld &world, const Common::String &event, const Common::Point &pos) {

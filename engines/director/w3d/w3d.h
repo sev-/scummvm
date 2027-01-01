@@ -893,6 +893,7 @@ public:
 	List<W3DNode> _nodes;
 	bool _isReplaced = false;	// The member has got another one
 	List<W3DEventHandler> _eventHandlers;	// Of Lingo, a copy of the world has none
+	Common::Array<Common::String> _knownEvents;	// Which had a handler, also if it was removed
 	List<W3DModelResource> _modelResources;
 	List<W3DMotion> _motions;
 	bool _isAnimationEnabled = true;	// Particles do not care
