@@ -210,6 +210,8 @@ public:
 	uint32 _lastRollTime;
 	uint32 _lastClickTime;
 	uint32 _lastClickTime2;
+	LEvent _lastClickEvent = kEventMouseDown;	// With which button
+	bool _isOtherButton = false;	// Than that of the click before
 	uint32 _lastClickReset;		// For the lastClick, startTimer resets it as well
 	Common::Point _lastClickPos;
 	Common::Point _lastMousePos;
@@ -243,6 +245,7 @@ public:
 	int _jumpedEventId = 0;	// The same, but its handler jumped and can still pass it on
 	int _inputEventId = 0;	// The one which runs now or ran last
 	bool isPressOpen() const;
+	bool isMouseHeld() const;
 	int _openPressId = 0;	// The last mouseDown, see isPressOpen()
 	uint32 _closedPressRound = 0;	// DirectorEngine::_eventRound when its script jumped
 	uint16 _openPressSpriteId = 0;

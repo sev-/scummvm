@@ -341,6 +341,11 @@ static uint16 getKeySprite() {
 	return active || g_director->getVersion() < 700 ? active : MAX(TextXtra::getKeyboardFocus(), 0);
 }
 
+// The pressed sprite gets the release, wherever the mouse is, if it has the keys
+bool Movie::isMouseHeld() const {
+	return _vm->getVersion() >= 700 && _lastClickedSpriteId && !_isPressStopped && _lastClickedSpriteId == getKeySprite();
+}
+
 void Movie::sendKeyToMembers(const Common::KeyState &key, bool isDown) {
 	const uint16 focus = getKeySprite();
 	_isTabUnused = false;
@@ -465,9 +470,14 @@ bool Movie::processSysEvent(Common::Event &event) {
 			}
 
 			debugC(3, kDebugEvents, "Movie::processSysEvent(): Button Down @(%d, %d), movie '%s'", pos.x, pos.y, _macName.c_str());
+			_isOtherButton = ev != _lastClickEvent;
+			_lastClickEvent = ev;
+
 			result = processInputEvent(ev, 0, pos);
 			if (ev == kEventMouseDown && g_director->getVersion() >= 700)
 				TextXtra::handleMouse(spriteId, pos, true);
+			else if (spriteId && g_director->getVersion() >= 700)
+				TextXtra::setKeyboardFocus(spriteId, false);
 			if (ev == kEventMouseDown && spriteId && sc->_channels[spriteId]->_sprite->_cast)
 				sc->_channels[spriteId]->_sprite->_cast->processMouseDown(sc->_channels[spriteId]);
 
@@ -505,7 +515,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 
 			if (ev == kEventMouseUp && g_director->getVersion() >= 700)
 				TextXtra::handleMouse(_lastClickedSpriteId, pos, false);
-			const bool isOutside = g_director->getVersion() >= 600 && _lastClickedSpriteId && _lastClickedSpriteId != spriteId && !_isPressStopped && !(isPressOpen() && ev == kEventMouseUp);
+			const bool isOutside = g_director->getVersion() >= 600 && _lastClickedSpriteId && _lastClickedSpriteId != spriteId && !_isPressStopped && !isMouseHeld() && !(isPressOpen() && ev == kEventMouseUp);
 			if (isOutside)
 				processInputEvent(kEventMouseUpOutSide, _lastClickedSpriteId, pos);
 			_isReleaseTaken = false;

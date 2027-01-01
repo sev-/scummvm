@@ -589,7 +589,7 @@ static void m_sendEvent(int nargs) {
 void Shockwave3DXtraCastMember::sendMouseEvent(LEvent event, const Common::Point &pos) {
 	// The second press of a double click is not sent, see also kTheDoubleClick
 	const Movie *movie = g_director->getCurrentMovie();
-	if (event == kEventMouseDown && movie->_lastClickTime - movie->_lastClickTime2 <= 25)
+	if ((event == kEventMouseDown || event == kEventRightMouseDown) && !movie->_isOtherButton && movie->_lastClickTime - movie->_lastClickTime2 <= 25)
 		return;
 	load();
 	const Common::SharedPtr<W3DWorld> world = _world;	// Handlers can replace it

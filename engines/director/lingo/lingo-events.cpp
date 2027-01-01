@@ -939,9 +939,10 @@ bool Movie::isPressOpen() const {
 
 void Movie::queueInputEvent(LEvent event, int targetId, Common::Point pos, bool isRepeated) {
 	Common::Queue<LingoEvent> queue;
-	const bool isForPressed = event == kEventMouseUp && isPressOpen();
+	const bool isOpen = event == kEventMouseUp && isPressOpen();
+	const bool isForPressed = isOpen || ((event == kEventMouseUp || event == kEventRightMouseUp) && isMouseHeld());
 	if (isForPressed)
-		targetId = _openPressSpriteId;
+		targetId = isOpen ? _openPressSpriteId : _lastClickedSpriteId;
 	queueEvent(queue, event, targetId, pos);
 
 	if (event == kEventMouseDown && _vm->getVersion() >= 400) {
