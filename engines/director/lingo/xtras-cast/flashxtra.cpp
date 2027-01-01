@@ -713,8 +713,11 @@ int FlashCastMember::getFlashCursor(Channel *channel) {
 	enum { kNone, kArrow, kButton, kHand, kIBeam };		// The hand moves an enlarged movie, which Director has not
 	FlashSpriteState &state = update(channel);
 	const Common::SharedPtr<Flash::Clip> clip = findButton(state, channel, state.mousePos);
-	if (clip && clip->text)
-		return kIBeam;
+	if (clip && clip->text) {
+		const bool canBeLink = !clip->text->_style.isInput || g_director->getVersion() >= 1150;
+		return canBeLink && clip->text->isLinkAt(state.player.getMouse(*clip)) ? kButton : kIBeam;
+	}
+
 	if (!state.player._isMouseShown)
 		return kNone;
 	if (!clip)

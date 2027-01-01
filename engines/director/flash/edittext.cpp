@@ -519,6 +519,11 @@ uint TextField::getCaretAt(const Common::Point32 &place) {
 	return position;
 }
 
+bool TextField::isLinkAt(const Common::Point32 &place) {
+	const uint position = getCaretAt(place);
+	return _style.isHTML && position < _text.size() && !getFormat(position).url.empty();
+}
+
 // Over all letters of a word, or over all others
 uint TextField::skip(uint position, bool isForward, bool isWord) const {
 	while (isForward ? position < _text.size() : position > 0) {

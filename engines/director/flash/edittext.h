@@ -62,6 +62,7 @@ public:
 	uint getSelectionStart() const { return MIN(_anchor, _caret); }
 	uint getSelectionEnd() const { return MAX(_anchor, _caret); }
 	uint getCaretAt(const Common::Point32 &place);
+	bool isLinkAt(const Common::Point32 &place);
 	uint getNextWord(uint position, bool isForward) const;
 	uint getNextLine(uint position, int lines);	// The same column there
 	uint getLineStart(uint position) { const uint line = findLine(position); return line < _lines.size() ? _lines[line].start : 0; }
