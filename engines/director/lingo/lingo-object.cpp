@@ -192,6 +192,7 @@
 #include "director/lingo/xlibs/w/winxobj.h"
 #include "director/lingo/xlibs/x/xblankxfcn.h"
 #include "director/lingo/xlibs/x/xcmdglue.h"
+#include "director/lingo/xlibs/x/xdata.h"
 #include "director/lingo/xlibs/x/xio.h"
 #include "director/lingo/xlibs/x/xplayanim.h"
 #include "director/lingo/xlibs/x/xplaypacoxfcn.h"
@@ -643,6 +644,7 @@ static const struct XLibProto {
 	XLIBDEF(XBlankXFCN,			kXObj,			400),	// D4
 	XLIBDEF(XCMDGlueXObj,		kXObj,			200),	// D2
 	XLIBDEF(XPlayPACoXFCN,		kXObj,			300),	// D3
+	XLIBDEF(XDataXObj,			kXObj,			400),	// D4
 	XLIBDEF(XSoundXFCN,			kXObj,			400),	// D4
 	XLIBDEF(XWINXObj,			kXObj,			300),	// D3
 	XLIBDEF(XioXObj,			kXObj,			400),	// D3
