@@ -70,7 +70,8 @@ public:
 
 	// shortcut: worlds are drawn again on every update of the stage, although
 	// they may be the same. Track the changes if a movie gets too slow.
-	bool isModified() override { return true; }
+	// A sprite drawn direct to the stage keeps its picture with suspendUpdates, others are drawn anyway
+	bool isModified() override { return !isDirectToStage() || !_spriteProps["suspendUpdates"].asInt(); }
 	bool isDirectToStage() override { return _props["directToStage"].asInt() != 0; }
 	Common::Point getRegistrationOffset() override { return _regPoint; }
 	Common::Point getRegistrationOffset(int16 width, int16 height) override;

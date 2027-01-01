@@ -67,6 +67,7 @@ Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, 
 	_spriteProps["antiAliasingEnabled"] = Datum(0);
 	_spriteProps["antiAliasingMode"] = makeSymbol("default");
 	// These are kept, but have no effect
+	_spriteProps["suspendUpdates"] = Datum(0);
 	_spriteProps["targetFrameRate"] = Datum(30.0);
 	_spriteProps["useTargetFrameRate"] = Datum(0);
 
@@ -628,7 +629,11 @@ void Shockwave3DXtraCastMember::setSpriteProp(int spriteId, const Common::String
 			return;
 		}
 
-		_spriteProps[propName] = propName.equalsIgnoreCase("antiAliasingEnabled") ? Datum((int)(value.asInt() != 0)) : value;
+		if (propName.equalsIgnoreCase("suspendUpdates"))
+			_spriteProps[propName] = Datum((int)(value.asInt() > 0));
+		else
+			_spriteProps[propName] = propName.equalsIgnoreCase("antiAliasingEnabled") ? Datum((int)(value.asInt() != 0)) : value;
+
 		return;
 	}
 
