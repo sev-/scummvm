@@ -1091,6 +1091,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "bibi2",				"Bibi Blocksberg 2: Ein verhexter Schultag" },
 	{ "bibifilm",			"Bibi Blocksberg: Mein verhextes Filmstudio" },
 	{ "bibitina1",			"Bibi & Tina 1: Aufregung auf dem Martinshof" },
+	{ "brabus1998",			"Brabus Katalog 1998" },
 	{ "braingames",			"Brain Games" },
 	{ "chemicus2",			"Chemicus 2: Die versunkene Stadt" },
 	{ "cklasse",			"Mercedes-Benz C-Class Information Booth" },
@@ -7231,6 +7232,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("boxbasement", "Windows 95", "THEBOX.EXE", "58ed681ade1dc7ecc83b3dd3ced12715", 4083413, 501),
 	WINGAME1t("boxbasement", "Windows 3.1", "THEBOX31.EXE", "59fd595d6c032cb84bab17b4fe5f2e2c", 3605263, 501),
 
+	WINGAME2t_l("brabus1998", "", "DATA/START.EXE", "49dfb155152f1140dfa9b44f33f8fb6c", 1415047,
+							   "DATA/BEGIN.DXR", "a9c13147e184e0de87b7cde51f069f2e", 7486772, Common::DE_DEU, 501),
+
 	// Published by DeAgostini
 	WINGAME1_l("brillo", "", "brillo95.exe", "t:b070e0d39b528b75426d73a3b80020f0", 1393959, Common::IT_ITA, 500),
 
@@ -8656,6 +8660,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("leapfrogmath3", "Windows 95", "STA952.EXE", "8429dd75ee53e46d84e4e276e2478eb0", 1410704, 501),
 	WINGAME1t("leapfrogmath3", "Windows 3.1", "STA312.EXE", "1594264cc9b15a99f912fc8fe46cfba0", 1034112, 501),
 	MACGAME1("leapfrogmath3", "", "START2", "cf48379e508270d842e37b90ccc1cc80", 716731, 501),
+	WINGAME1t_l("leapfrogmath3", "Windows 95", "STR952.EXE", "8429dd75ee53e46d84e4e276e2478eb0", 1410704, Common::ES_ESP, 501),
+	WINGAME1t_l("leapfrogmath3", "Windows 3.1", "STR312.EXE", "1594264cc9b15a99f912fc8fe46cfba0", 1034112, Common::ES_ESP, 501),
+	MACGAME1_l("leapfrogmath3", "", "Primaria 3", "2d2ac01320f4c2dce8e156cda5c73fe8", 718993, Common::ES_ESP, 501),
 
 	WINDEMO1t("musicbox", "v1.1 Demo", "MBOXDEMO.EXE", "fcad89ce7132cee0703d5c0cac68ef3b", 1091967, 500),
 
