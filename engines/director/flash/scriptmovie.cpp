@@ -916,7 +916,7 @@ static Value loaderLoad(Script &script, const Value &self, const Values &args) {
 
 	Common::SharedPtr<Clip> clip;
 	int level;
-	if (!getLoaderTarget(script, args[1], clip, level))
+	if (args[0].type != Value::kString || !getLoaderTarget(script, args[1], clip, level))
 		return false;
 
 	script._player.startLoading(clip, level, script.toString(args[0]), false, self.object);
@@ -935,13 +935,18 @@ static Value loaderUnload(Script &script, const Value &self, const Values &args)
 static Value loaderGetProgress(Script &script, const Value &self, const Values &args) {
 	Common::SharedPtr<Clip> clip;
 	int level;
-	if (!getLoaderTarget(script, args.get(0), clip, level) || !clip)
+	const bool hasTarget = getLoaderTarget(script, args.get(0), clip, level) && clip;
+	if (!hasTarget && args.get(0).type != Value::kString && args.get(0).type != Value::kNumber)
 		return Value();
 
 	Object *progress = script.createObject();
+	if (!hasTarget)
+		return Value(progress);
+
 	const Value target(script.getClipObject(clip));
-	progress->set("bytesLoaded", clipGetBytes<false>(script, target, Values()), 0);
-	progress->set("bytesTotal", clipGetBytes<true>(script, target, Values()), 0);
+	progress->set("bytesLoaded", MAX(clipGetBytes<false>(script, target, Values()).number, 0.0), 0);
+	progress->set("bytesTotal", MAX(clipGetBytes<true>(script, target, Values()).number, 0.0), 0);
+
 	return Value(progress);
 }
 
