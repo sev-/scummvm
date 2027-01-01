@@ -170,6 +170,7 @@ public:
 
 	// window.cpp
 	Common::Point getMousePos();
+	void setMousePos(Common::Point pos);
 	Common::Point toMoviePos(const Common::Point &pos) const;
 
 	DirectorEngine *getVM() const { return _vm; }
@@ -395,6 +396,7 @@ private:
 	bool _isTitleVisible = true;	// Counts only for the type -1
 	bool _isModal;
 	Common::Rect _drawRect;	// Where the movie is drawn in the window, empty for its natural place
+	Common::Point _mouseMovedFrom, _mouseMovedTo;	// By a script
 	Graphics::ManagedSurface *_movieSurface;	// The unscaled movie, if it has a _drawRect
 	bool isMapped() const { return !_drawRect.isEmpty(); }
 

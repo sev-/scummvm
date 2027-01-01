@@ -1229,8 +1229,28 @@ Common::Point Window::getMousePos() {
 		return _currentMovie->_lastMousePos;
 	}
 
+	Common::Point pos = g_system->getEventManager()->getMousePos();
+	if (pos == _mouseMovedFrom)
+		pos = _mouseMovedTo;
+	else
+		_mouseMovedFrom = _mouseMovedTo;
+
 	Common::Rect innerDims = _window->getInnerDimensions();
-	return toMoviePos(g_system->getEventManager()->getMousePos() - Common::Point(innerDims.left, innerDims.top));
+	return toMoviePos(pos - Common::Point(innerDims.left, innerDims.top));
+}
+
+void Window::setMousePos(Common::Point pos) {
+	if (!_drawRect.isEmpty() && _currentMovie && !_currentMovie->_movieRect.isEmpty()) {
+		const Common::Rect &movieRect = _currentMovie->_movieRect;
+		pos = Common::Point(_drawRect.left + pos.x * _drawRect.width() / movieRect.width(), _drawRect.top + pos.y * _drawRect.height() / movieRect.height());
+	}
+
+	Common::Rect innerDims = _window->getInnerDimensions();
+
+	// Scripts read the new place at once, the event manager has it with the next event only
+	_mouseMovedFrom = g_system->getEventManager()->getMousePos();
+	_mouseMovedTo = pos + Common::Point(innerDims.left, innerDims.top);
+	g_system->warpMouse(_mouseMovedTo.x, _mouseMovedTo.y);
 }
 
 void Window::setVisible(bool visible, bool silent) {

@@ -2008,6 +2008,15 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 	case kThePerFrameHook:
 		_perFrameHook = d;
 		break;
+
+	case kTheMouseLoc:
+		if (g_director->getVersion() < 1150)
+			setTheEntityReadOnly(kTheMouseLoc)
+		else if (d.type == POINT)
+			_vm->getCurrentWindow()->setMousePos(d.asPoint());
+		else
+			_vm->getCurrentWindow()->setMousePos(Common::Point(0, 0));
+		break;
 	case kThePlatform:
 		setTheEntityReadOnly(kThePlatform);
 		break;
