@@ -522,7 +522,7 @@ Datum Shockwave3DXtraCastMember::getProp(const Common::String &propName) {
 		return Datum(_initialRect);
 	if (propName.equalsIgnoreCase("regPoint"))
 		return Datum(_regPoint);
-	if (propName.equalsIgnoreCase("linked") || propName.equalsIgnoreCase("duration"))
+	if (propName.equalsIgnoreCase("duration"))
 		return Datum(0);
 	if (propName.equalsIgnoreCase("pathName"))
 		return Datum(Common::String());

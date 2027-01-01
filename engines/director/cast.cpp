@@ -59,6 +59,9 @@
 #include "director/castmember/xtra.h"
 #include "director/lingo/lingo-codegen.h"
 #include "director/lingo/xtras-cast/fontxtra.h"
+#ifdef USE_DIRECTOR_3D
+#include "director/lingo/xtras-cast/shockwave3dxtra.h"
+#endif
 #include "director/lingo/xtras-cast/textxtra.h"
 
 #include "director/lingo/lingodec/context.h"
@@ -2369,6 +2372,14 @@ static Common::String getNameOfFile(const CastMember &member, const Common::Path
 	return version >= 500 && member._type == kCastDigitalVideo ? fileName : Common::String();
 }
 
+static bool is3DMember(CastMember *member) {
+#ifdef USE_DIRECTOR_3D
+	return dynamic_cast<Shockwave3DXtraCastMember *>(member) != nullptr;
+#else
+	return false;
+#endif
+}
+
 static bool isMediaType(CastType type) {
 	return type == kCastBitmap || type == kCastSound || type == kCastDigitalVideo;
 }
@@ -2385,7 +2396,7 @@ bool Cast::setMemberFile(int castId, const Common::String &file) {
 
 	// shortcut: the other Xtras, film loops and movies always keep their type
 	if (member->_type == kCastMovie || member->_type == kCastFilmLoop ||
-		(member->_type == kCastXtra && !member->hasProp("html")))
+		(member->_type == kCastXtra && !member->hasProp("html") && !is3DMember(member)))
 		return false;
 
 	const Common::Path path = findPath(file);
@@ -2406,7 +2417,7 @@ bool Cast::setMemberFile(int castId, const Common::String &file) {
 	}
 
 	CastMemberInfo *newInfo = getCastMemberInfo(castId);
-	if (!name.empty())
+	if (!name.empty() || is3DMember(getCastMember(castId)))
 		newInfo->name = name;
 	newInfo->script = script;
 	newInfo->scriptId = scriptId;
@@ -2527,6 +2538,17 @@ bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Comm
 		// AVI file
 		member = new DigitalVideoCastMember(this, castId);
 		((DigitalVideoCastMember *)member)->_avimovie = true;
+#ifdef USE_DIRECTOR_3D
+	} else if (magic1 == MKTAG('I', 'F', 'X', 0) && g_director->getVersion() >= 850) {
+		Shockwave3DXtraCastMember *world = dynamic_cast<Shockwave3DXtraCastMember *>(XtraCastMember::create(this, castId, "shockwave3d"));
+		if (world && world->importFile(file)) {
+			world->setModified(true);
+			member = world;
+		} else {
+			warning("Cast::importFileInto(): Cannot read the world '%s'", path.toString().c_str());
+			delete world;
+		}
+#endif
 	} else if (magic4 == 0xffff || magic4 == 0xfffe || pictVersion == 0x001102ff || (pictVersion >> 16) == 0x1101) {
 		// Apple PICT file
 		Image::PICTDecoder *pict = new Image::PICTDecoder();
@@ -2578,7 +2600,8 @@ bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Comm
 		CastMemberInfo *info = new CastMemberInfo();
 		const Common::String fileName = path.baseName();
 		info->name = isText ? fileName.substr(0, fileName.findLastOf('.')) : getNameOfFile(*member, path);
-		if (!isText && (_vm->getVersion() < 700 || member->_type != kCastBitmap || isLinked))
+
+		if (!isText && (_vm->getVersion() < 700 || (member->_type != kCastBitmap && !is3DMember(member)) || isLinked))
 			info->fileName = path.toString(g_director->_dirSeparator);
 		info->count = _version >= kFileVer600 ? 16 : 5;
 

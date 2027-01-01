@@ -92,6 +92,7 @@ Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, 
 	_worldProps = source._worldProps;
 	_worldTexture = source._worldTexture;
 	_streamSize = source._streamSize;
+	_importedWorld = source._importedWorld;
 	_loaded = source._loaded;
 	if (cast == source._cast)
 		_children = source._children;
@@ -124,8 +125,16 @@ void Shockwave3DXtraCastMember::load() {
 
 	_state = Shockwave3DXtra::kStateLoaded;
 
+	if (!_importedWorld.empty()) {
+		_streamSize = _importedWorld.size();
+		if (!_world->load(_importedWorld.data(), _streamSize)) {
+			warning("Shockwave3DXtraCastMember::load(): The imported world of member %d not decoded", _castId);
+			_state = Shockwave3DXtra::kStateError;
+		}
+	}
+
 	for (auto &it : _children) {
-		if (it.tag != MKTAG('X', 'M', 'E', 'D'))
+		if (it.tag != MKTAG('X', 'M', 'E', 'D') || !_importedWorld.empty())
 			continue;
 
 		if (!_cast->getArchive()->hasResource(it.tag, it.index)) {
@@ -153,6 +162,26 @@ void Shockwave3DXtraCastMember::load() {
 	_loaded = true;
 	_world->startMotions(g_system->getMillis());
 	debugC(3, kDebugLoading, "Shockwave3DXtraCastMember::load(): member %d: %s", _castId, formatInfo().c_str());
+}
+
+bool Shockwave3DXtraCastMember::importFile(Common::SeekableReadStream &stream) {
+	_importedWorld.resize(stream.size());
+	if (stream.read(_importedWorld.data(), _importedWorld.size()) != _importedWorld.size())
+		return false;
+	_props["directionalPreset"] = makeSymbol("none");	// Unlike new members it has only the lights of the file
+	load();
+	return _state == Shockwave3DXtra::kStateLoaded;
+}
+
+void Shockwave3DXtraCastMember::writeMedia(Common::Array<SavedChunk> &media) {
+	// See loadWorld()
+	Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
+	stream.writeUint32BE(MKTAG('3', 'D', 'E', 'M'));
+	stream.writeUint32BE(_importedWorld.size() + 16);
+	stream.writeUint32BE(2);
+	stream.writeUint32BE(_importedWorld.size());
+	stream.write(_importedWorld.data(), _importedWorld.size());
+	media.push_back(SavedChunk(MKTAG('X', 'M', 'E', 'D'), stream));
 }
 
 void Shockwave3DXtraCastMember::resetWorld() {

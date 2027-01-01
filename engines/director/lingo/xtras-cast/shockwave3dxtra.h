@@ -95,6 +95,10 @@ public:
 	Datum getSpriteProp(int spriteId, const Common::String &propName) override;
 	void setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) override;
 	Symbol getSpriteMethod(const Common::String &methodName) override;
+	// The world from a W3D file instead of the one in the movie, also after resetWorld()
+	bool importFile(Common::SeekableReadStream &stream);
+	bool isMediaChanged() override { return !_importedWorld.empty(); }
+	void writeMedia(Common::Array<SavedChunk> &media) override;
 	void runEvents() override;
 	bool runsUnseen() const override { return _loaded; }
 	void startSprite(Channel *channel) override;
@@ -138,6 +142,7 @@ private:
 	PropMap _worldProps;			// See revertToWorldDefaults()
 	Common::String _worldTexture;
 	uint32 _streamSize = 0;
+	Common::Array<byte> _importedWorld;	// A W3D file
 	Common::HashMap<Common::String, Datum, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _spriteProps;
 
 	Common::Point _regPoint;
