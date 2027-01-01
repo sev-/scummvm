@@ -61,6 +61,7 @@ struct VideoPlayback {
 	bool getFirstFrame;
 	bool dirty;
 	bool hasLooped;	// Since the tempo channel began to wait
+	bool ignoresStopTime;	// Direct to stage on the Mac, see setMovieRate()
 	int volume;	// Not heard when the sound of the member is off
 	uint32 lastBackwardStep;	// When the video was moved for a negative movieRate
 

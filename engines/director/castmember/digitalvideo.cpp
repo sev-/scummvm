@@ -99,6 +99,7 @@ void VideoPlayback::close() {
 	getFirstFrame = false;
 	dirty = false;
 	hasLooped = false;
+	ignoresStopTime = false;
 	volume = 255;
 	lastBackwardStep = 0;
 
@@ -732,7 +733,7 @@ bool DigitalVideoCastMember::endOfVideo() {
 	// The decoder has shown its last frame and played all sound a bit earlier than
 	// the duration, but scripts wait until movieTime reaches it.
 	return ((_playback->video->endOfVideo() && (!_playback->video->isPlaying() || getMovieCurrentTimeMillis() >= getMovieTotalTimeMillis())) ||
-			(_playback->channel->_stopTime > (_isXtra ? _playback->channel->_startTime : 0) && _playback->channel->_stopTime < (int)getMovieTotalTime() &&
+			(!_playback->ignoresStopTime && _playback->channel->_stopTime > (_isXtra ? _playback->channel->_startTime : 0) && _playback->channel->_stopTime < (int)getMovieTotalTime() &&
 			 getMovieCurrentTimeMillis() >= (uint)(_playback->channel->_stopTime*1000/getTimeScale())));
 }
 
@@ -1295,6 +1296,7 @@ void DigitalVideoCastMember::setStopTime(int stamp) {
 	}
 
 	_playback->channel->_stopTime = stamp;
+	_playback->ignoresStopTime = false;
 
 	Audio::Timestamp dur = _playback->video->getDuration();
 
@@ -1343,6 +1345,12 @@ void DigitalVideoCastMember::setMovieRate(double rate) {
 		_playback->lastBackwardStep = g_system->getMillis();
 		return;
 	} else {
+		// A direct to stage video plays past a stopTime which was set before
+		if (rate != 0.0 && _directToStage && !_isXtra && g_director->getPlatform() == Common::kPlatformMacintosh) {
+			_playback->ignoresStopTime = true;
+			_playback->video->setEndTime(_playback->video->getDuration());
+		}
+
 		if (_playback->getFirstFrame && rate != 0.0) {
 			// playback got started before we rendered the first
 			// frame in pause mode, keep going
