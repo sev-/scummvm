@@ -115,7 +115,7 @@ class MacFont {
 public:
 	MacFont(int id = kMacFontSystem, int size = 12, int slant = kMacFontRegular) {
 		_id = id;
-		_size = size ? size : 12;
+		_size = size < 0 || size > 0x7fff ? 1 : size ? size : 12;	// Director for Windows has tiny letters with negative sizes (16 bits)
 		_slant = slant;
 		_fallback = FontMan.getFontByUsage(Graphics::FontManager::kBigGUIFont);
 		_fallbackName = Common::String(((const BdfFont *)_fallback)->getFamilyName());
