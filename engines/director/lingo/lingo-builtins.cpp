@@ -6148,6 +6148,10 @@ void LB::b_castLib(int nargs) {
 	g_lingo->push(res);
 }
 
+static bool isNoMember(const Datum &d) {
+	return g_director->getVersion() >= 700 && (d.type == VOID || d.type == SYMBOL || d.isArray() || d.type == PARRAY);
+}
+
 void LB::b_member(int nargs) {
 	CastMemberID res;
 	const int version = g_director->getVersion();
@@ -6155,6 +6159,12 @@ void LB::b_member(int nargs) {
 
 	if (nargs == 1) {
 		Datum member = g_lingo->pop();
+		if (isNoMember(member)) {
+			g_lingo->lingoError("Cast member name expected");
+			g_lingo->pushVoid();
+			return;
+		}
+
 		res = member.asMemberID();
 	} else if (nargs == 2) {
 		if (g_director->getVersion() < 500) {
@@ -6162,6 +6172,14 @@ void LB::b_member(int nargs) {
 		}
 		Datum library = g_lingo->pop();
 		Datum member = g_lingo->pop();
+		if (isNoMember(member)) {
+			g_lingo->lingoError("Cast member name expected");
+			g_lingo->pushVoid();
+			return;
+		}
+
+		if (library.type == SYMBOL && version >= 700)
+			library = Datum(0);		// The first cast
 		castLib = library.isNumeric() ? library.asInt() : 0;
 		const int id = library.type == STRING ? g_director->getCurrentMovie()->getCastLibIDByName(library.asString()) : castLib;
 		if (version >= 700 && id && !g_director->getCurrentMovie()->_executionStyle10 && !g_director->getCurrentMovie()->getCasts()->contains(id)) {
