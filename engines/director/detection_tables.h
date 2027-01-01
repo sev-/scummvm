@@ -702,6 +702,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "explorespace3",		"Explore Space: The Sun & Moon" },
 	{ "explorespace4",		"Explore Space: The Galaxy" },
 	{ "explorespace5",		"Explore Space: Space Missions" },
+	{ "findingbalance",		"Finding the Balance" },
 	{ "flw",				"The Ultimate Frank Lloyd Wright: America's Architect" },
 	{ "frequency",			"frEQuency" },
 	{ "fullcircle",			"Full Circle: A Journey by Elizabeth Hinkle-Turner" },
@@ -9188,6 +9189,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1t("familyforum", "Disc 2, Windows 95", "Main32.exe", "619c7a0d07a4e570f40c9a597ef3cb45", 5896955, 602),
 	WINGAME1t("familyforum", "Disc 2, Windows 3.1", "Main16.exe", "9e3806253ec50f375aa6f91d08241f19", 5488399, 602),
+
+	WINGAME1t("findingbalance", "", "FTB.EXE", "a011c7fac7f94a7025b1580df0eff04e", 1704118, 602),
+	MACGAME1("findingbalance", "", "Finding The Balance", "1d9149b9745e35ef93ed4cdf08ec3af7", 1032406, 602),
+	WINGAME1t("findingbalance", "Answer Editor", "EDITOR.EXE", "80d4b75923b405fd6af7acd21f6bdd00", 1704073, 602),
 
 	WINGAME2f("finklemania", "CD 1", "MANIA.EXE",	  "t:870ffc676c55b1fb7b1b489ce6d17f3e", 1708689,
 			"MAIN.DXR", "f:f16e0cf9386e52d8bd961ddf12c56a69", 7034800, 600, GF_TRUECOLOR),
