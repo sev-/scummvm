@@ -908,7 +908,7 @@ void DirectorSound::stopSound() {
 	}
 
 	_mixer->stopHandle(_scriptSound);
-	_speaker->quit();
+	_speaker->stop();
 }
 
 void DirectorSound::stopSoundsOf(Window *window) {
