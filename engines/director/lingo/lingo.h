@@ -508,6 +508,7 @@ public:
 	int getFrameIgnoringErrors() const;
 	// Returns the answer of the handler, zero if there is none
 	int callAlertHook(const char *title, const Common::String &text, const char *source);
+	void reportError(const char *text);	// The handler goes on after it
 
 	void func_mci(const Common::String &name);
 	void func_mciwait(const Common::String &name);

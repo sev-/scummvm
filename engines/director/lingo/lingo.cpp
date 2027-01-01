@@ -1002,6 +1002,11 @@ int Lingo::callAlertHook(const char *title, const Common::String &text, const ch
 	return result.type == INT ? result.u.i : 0;
 }
 
+void Lingo::reportError(const char *text) {
+	warning("BUILDBOT: Lingo error: %s", text);
+	callAlertHook("Script runtime error", text, "script");
+}
+
 void Lingo::resetLingoGo() {
 	// Reset lingo items that are reset on `go` command
 	// Director 4 Lingo Dictionary  p.102

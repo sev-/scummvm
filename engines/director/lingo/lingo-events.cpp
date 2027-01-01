@@ -125,8 +125,18 @@ void Movie::setPrimaryEventHandler(LEvent event, const Common::String &code) {
 
 	if (g_director->getVersion() >= 600 && !code.empty() && !mainArchive->getScriptContext(kEventScript, event)) {
 		mainArchive->primaryEventHandlers[event].clear();
-		if (g_director->getVersion() >= 800)
-			g_lingo->lingoError("Command expected: %s", code.c_str());
+
+		if (g_director->getVersion() >= 800) {
+			// A line which begins with a word lacks something else
+			bool isCommand = true;
+			for (uint i = 0; i < code.size(); i++) {
+				const bool isStart = i == 0 || code[i - 1] == '\r' || code[i - 1] == '\n';
+				if (isStart && !Common::isAlpha(code[i]) && !Common::isSpace(code[i]) && code[i] != '-')
+					isCommand = false;
+			}
+
+			g_lingo->reportError(isCommand ? "Operand expected" : "Command expected");
+		}
 	}
 }
 
