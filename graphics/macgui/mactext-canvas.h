@@ -121,6 +121,9 @@ public:
 	ManagedSurface *_glyphMask = nullptr, *_charBoxMask = nullptr;
 	int _maxWidth = 0;
 	bool _wordWrap = true;
+	bool _lineEndsHaveHeight = false;
+	// Empty parts only have the style of a line end
+	bool isPartOfHeight(const MacTextLine &line, uint chunk) const;
 	int _textMaxWidth = 0;
 	int _textMaxHeight = 0;
 	TextAlign _textAlignment = kTextAlignLeft;

@@ -379,6 +379,7 @@ void TextCastMember::importStxt(const Stxt *stxt) {
 		if (!_ptext.empty()) {
 			Graphics::MacText text(_ftext, g_director->_wm, &macFont, 0, 0, _initialRect.width(), getAlignment());
 			text.setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
+			text.setLineEndsHaveHeight(g_director->getVersion() < 700);
 			_initialRect.setHeight(text.getTextHeight());
 		}
 
@@ -416,6 +417,7 @@ Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Co
 	const bool fixedDims = isVideoWorks || (hasFixedHeight() && _type == kCastText) || _textType == kTextTypeFixed || _textType == kTextTypeScrolling || (_textType == kTextTypeLimit && g_director->getVersion() >= 400);
 	widget = new Graphics::MacText(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, width, height, g_director->_wm, _ftext, macFont, getForeColor(), getBackColor(), maxWidth, getAlignment(), lineSpacing, _borderSize, _gutterSize, _boxShadow, _textShadow, fixedDims, _textType == kTextTypeScrolling);
 	widget->setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
+	widget->setLineEndsHaveHeight(g_director->getVersion() < 700);
 
 	// Director 2 does not make a field higher while something is typed
 	if (g_director->getVersion() < 300)
@@ -911,6 +913,7 @@ Common::SharedPtr<Graphics::MacText> TextCastMember::layoutText(Graphics::TextAl
 	// A new field has no formatting yet, but also one line
 	Common::SharedPtr<Graphics::MacText> text(new Graphics::MacText(_ftext.empty() ? getFormatting() : _ftext, g_director->_wm, &macFont, 0, 0, _initialRect.width(), align, _lineSpacing));
 	text->setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
+	text->setLineEndsHaveHeight(g_director->getVersion() < 700);
 	return text;
 }
 

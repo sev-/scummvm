@@ -505,6 +505,14 @@ void MacText::setWordWrap(bool wordWrap) {
 	setText(_str);
 }
 
+void MacText::setLineEndsHaveHeight(bool enable) {
+	if (enable == _canvas._lineEndsHaveHeight)
+		return;
+
+	_canvas._lineEndsHaveHeight = enable;
+	setText(_str);
+}
+
 void MacText::setMaxWidth(int maxWidth) {
 	maxWidth = maxWidth - _border * 2 - _gutter * 2 - _shadow;
 
@@ -640,7 +648,8 @@ Common::Point MacText::getCharPos(int index) {
 	MacTextLine &line = _canvas._text[row];
 	int x = _canvas.getAlignOffset(row) + line.indent + line.firstLineIndent, ascent = 0;
 	for (uint i = 0; i < line.chunks.size() && i <= chunk; i++) {
-		ascent = MAX(ascent, line.chunks[i].getAscent());
+		if (_canvas.isPartOfHeight(line, i))
+			ascent = MAX(ascent, line.chunks[i].getAscent());
 		x += getStringWidth(line.chunks[i], i == chunk ? line.chunks[i].text.substr(0, offset) : line.chunks[i].text);
 	}
 
@@ -692,6 +701,30 @@ void MacText::setTextChunks(int start, int end, int param, void (*callback)(MacF
 		_canvas._text[endRow].chunks[endCol].text = _canvas._text[endRow].chunks[endCol].text.substr(0, offset);
 		_canvas._text[endRow].chunks.insert_at(endCol + 1, newChunk);
 		endCol++;
+	} else if (_canvas._text[endRow].paragraphEnd && endRow + 1 < _canvas._text.size()) {
+		// The end of the line keeps its own style, it counts for the height of the line
+		Common::Array<MacFontRun> &chunks = _canvas._text[endRow].chunks;
+		if (endCol > 0 && endCol == chunks.size()) {
+			if (endCol > 1 && chunks[endCol - 1].text.empty()) {
+				endCol--;
+			} else if (!chunks[endCol - 1].text.empty()) {
+				MacFontRun lineEnd = chunks[endCol - 1];
+				lineEnd.text.clear();
+				chunks.push_back(lineEnd);
+			}
+		}
+	}
+
+	// Only the end of the first line and what follows
+	Common::Array<MacFontRun> &firstChunks = _canvas._text[startRow].chunks;
+	if (startRow < endRow && startCol > 0 && startCol == firstChunks.size()) {
+		if (startCol > 1 && firstChunks[startCol - 1].text.empty()) {
+			startCol--;
+		} else if (_canvas._text[startRow].paragraphEnd) {
+			MacFontRun lineEnd = firstChunks[startCol - 1];
+			lineEnd.text.clear();
+			firstChunks.push_back(lineEnd);
+		}
 	}
 
 	for (uint i = startRow; i <= endRow; i++) {

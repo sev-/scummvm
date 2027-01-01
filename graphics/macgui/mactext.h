@@ -126,6 +126,10 @@ public:
 	void setInterLinear(int interLinear);
 	void setMaxWidth(int maxWidth);
 	void setWordWrap(bool wordWrap);
+	/**
+	 * Lets the style of the character which ends a line count for the height of the line, as in TextEdit.
+	 */
+	void setLineEndsHaveHeight(bool enable);
 	void setDefaultFormatting(uint16 fontId, byte textSlant, uint16 fontSize,
 														uint16 palinfo1, uint16 palinfo2, uint16 palinfo3);
 	const MacFontRun &getDefaultFormatting() { return _defaultFormatting; }

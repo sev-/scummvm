@@ -481,7 +481,10 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 				int wrapWidth = _maxWidth > 0 ? _maxWidth - indentSize + extraWidth : _maxWidth;
 				if (!_wordWrap)
 					wrapWidth = -1;
-				chopChunk(tmp, &curLine, indentSize, wrapWidth);
+
+				// The end of a line can have its own style
+				if (!(endOfLine && tmp.empty() && _text[curLine].lastChunk().text.empty()))
+					chopChunk(tmp, &curLine, indentSize, wrapWidth);
 
 				curTextLine = &_text[curLine];
 
@@ -747,7 +750,9 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 			curTextLine->indent = indentSize;
 			curTextLine->firstLineIndent = firstLineIndent;
 
-			// Push new formatting
+			// Push new formatting. The one of the previous line does not make this line higher
+			if (curTextLine->chunks.size() == 1 && curTextLine->chunks[0].text.empty())
+				curTextLine->chunks.clear();
 			curTextLine->chunks.push_back(chunk);
 		}
 
@@ -897,8 +902,11 @@ void MacTextCanvas::render(int from, int to, ManagedSurface *target, uint32 fill
 
 		int maxAscentForRow = 0;
 		for (int j = start; j != end; j += delta) {
+			if (!isPartOfHeight(_text[i], j))
+				continue;
+
 			// The style does not count in lines of a fixed height
-			const int ascent = _interLinear > 1 ? _text[i].chunks[j].font->getFontAscent() : _text[i].chunks[j].getAscent();
+			const int ascent = _interLinear > 1 ? _text[i].chunks[j].getFont()->getFontAscent() : _text[i].chunks[j].getAscent();
 			maxAscentForRow = MAX(maxAscentForRow, ascent);
 		}
 
@@ -1135,6 +1143,10 @@ void MacTextCanvas::parsePicExt(const Common::U32String &ext, uint16 &wOut, uint
 	D(9, "Final dimensions: %d x %d", wOut, hOut);
 }
 
+bool MacTextCanvas::isPartOfHeight(const MacTextLine &line, uint chunk) const {
+	return _lineEndsHaveHeight || chunk == 0 || !line.chunks[chunk].text.empty();
+}
+
 int MacTextCanvas::getLineWidth(int lineNum, bool enforce, int col) {
 	if ((uint)lineNum >= _text.size())
 		return 0;
@@ -1208,7 +1220,8 @@ int MacTextCanvas::getLineWidth(int lineNum, bool enforce, int col) {
 			charwidth += line->chunks[i].text.size();
 		}
 
-		height = MAX(height, line->chunks[i].getLineHeight());
+		if (isPartOfHeight(*line, i))
+			height = MAX(height, line->chunks[i].getLineHeight());
 	}
 
 	line->width = width;
@@ -1454,8 +1467,12 @@ Common::U32String MacTextCanvas::getTextChunk(int startRow, int startCol, int en
 		// We are in the middle of requested range, pass whole line
 		} else {
 			for (uint chunk = 0; chunk < _text[i].chunks.size(); chunk++) {
-				if (_text[i].chunks[chunk].text.empty()) // skip empty chunks
+				if (_text[i].chunks[chunk].text.empty()) { // skip empty chunks
+					// The end of the line can have its own style
+					if (_text[i].paragraphEnd && chunk == _text[i].chunks.size() - 1)
+						ADDFORMATTING();
 					continue;
+				}
 
 				ADDFORMATTING();
 				res += _text[i].chunks[chunk].text;
