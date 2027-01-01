@@ -4463,6 +4463,8 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 				sprite->_cast->setSpriteProp(obj.u.i, propName, val);
 			else if (AbstractObject *behavior = getBehaviorWithProp(obj, propName))
 				behavior->setProp(propName, val);
+			else if ((propName.equalsIgnoreCase("movie") || propName.equalsIgnoreCase("_movie")) && _vm->getVersion() >= 1000)
+				g_lingo->lingoError("Cannot set this property");
 			else
 				unknownSpriteProp(sprite, obj, propName);
 		}
