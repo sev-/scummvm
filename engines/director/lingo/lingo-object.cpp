@@ -1048,8 +1048,7 @@ bool ScriptContext::hasProp(const Common::String &propName) {
 		return true;
 	}
 	if (_objType == kScriptObj) {
-		if (_properties.contains("ancestor") && _properties["ancestor"].type == OBJECT
-				&& (_properties["ancestor"].u.obj->getObjType() & (kScriptObj | kXtraObj))) {
+		if (_properties.contains("ancestor") && _properties["ancestor"].type == OBJECT) {
 			return _properties["ancestor"].u.obj->hasProp(propName);
 		}
 
@@ -1070,8 +1069,7 @@ Datum ScriptContext::getProp(const Common::String &propName) {
 		return _properties[propName];
 	}
 	if (_objType == kScriptObj) {
-		if (_properties.contains("ancestor") && _properties["ancestor"].type == OBJECT
-				&& (_properties["ancestor"].u.obj->getObjType() & (kScriptObj | kXtraObj))) {
+		if (_properties.contains("ancestor") && _properties["ancestor"].type == OBJECT) {
 			debugC(3, kDebugLingoExec, "Getting prop '%s' from ancestor: <%s>", propName.c_str(), _properties["ancestor"].asString(true).c_str());
 			return _properties["ancestor"].u.obj->getProp(propName);
 		}
@@ -1113,8 +1111,7 @@ void ScriptContext::setProp(const Common::String &propName, const Datum &value, 
 		_propertyNames.push_back(propName);
 		_properties[propName] = value;
 	} else if (_objType == kScriptObj) {
-		if (_properties.contains("ancestor") && _properties["ancestor"].type == OBJECT
-				&& (_properties["ancestor"].u.obj->getObjType() & (kScriptObj | kXtraObj))) {
+		if (_properties.contains("ancestor") && _properties["ancestor"].type == OBJECT) {
 			debugC(3, kDebugLingoExec, "Getting prop '%s' from ancestor: <%s>", propName.c_str(), _properties["ancestor"].asString(true).c_str());
 			_properties["ancestor"].u.obj->setProp(propName, value, force);
 		}
