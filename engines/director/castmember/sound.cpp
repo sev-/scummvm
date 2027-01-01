@@ -209,8 +209,9 @@ void SoundCastMember::load() {
 				_audio = nullptr;
 			}
 
-			// Linked sound files always have the loop flag disabled
-			_looping = 0;
+			// Before Director 8 linked sound files play once, whatever the flag says
+			if (_cast->_version < kFileVer800)
+				_looping = 0;
 		} else {
 			warning("Sound::load(): no resource or info found for cast member %d, skipping", _castId);
 		}
@@ -258,7 +259,6 @@ void SoundCastMember::unload() {
 	_audio = nullptr;
 	_cuePoints.clear();
 	_size = 0;
-	_looping = false;
 
 	_loaded = false;
 }
