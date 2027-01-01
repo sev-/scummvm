@@ -3482,6 +3482,23 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 	}
 }
 
+// Linked sounds and videos have none
+static Datum getMedia(CastMember *member) {
+	if (g_director->getVersion() >= 600) {
+		const CastMemberInfo *info = member->getInfo();
+		if (member->_type == kCastDigitalVideo || (member->_type == kCastSound && info && info->isLinked()))
+			return Datum(0);
+	}
+	return Datum(member->copyMedia());
+}
+
+static void badMedia(const Datum &d) {
+	if (g_director->getVersion() >= 700)
+		g_lingo->lingoError("Error");	// The original says no more
+	else
+		warning("Setting the media to %s", d.asString(true).c_str());
+}
+
 Datum Lingo::getTheCast(Datum &id1, int field) {
 	Datum d;
 
@@ -3520,8 +3537,7 @@ Datum Lingo::getTheCast(Datum &id1, int field) {
 
 	if (field == kTheMedia) {
 		// every time "the media" is invoked, a new copy is made.
-		d = Datum(member->copyMedia());
-		return d;
+		return getMedia(member);
 	}
 
 	if (!member->hasField(field)) {
@@ -3578,7 +3594,7 @@ void Lingo::setTheCast(Datum &id1, int field, Datum &d) {
 
 	if (field == kTheMedia) {
 		if (d.type != MEDIA) {
-			warning("Lingo::setTheCast(): setting the media with a non-MEDIA object, ignoring");
+			badMedia(d);
 			return;
 		}
 		CastMember *replacement = (CastMember *)d.u.obj;
@@ -4241,7 +4257,7 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 
 		if (propName.equals("media")) {
 			// every time "the media" is invoked, a new copy is made.
-			d = Datum(member->copyMedia());
+			d = getMedia(member);
 			g_lingo->push(d);
 			return;
 		}
@@ -4401,7 +4417,7 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 
 		if (propName.equals("media")) {
 			if (val.type != MEDIA) {
-				warning("Lingo::setObjectProp(): setting the media with a non-MEDIA object, ignoring");
+				badMedia(val);
 				return;
 			}
 			CastMember *replacement = (CastMember *)val.u.obj;
