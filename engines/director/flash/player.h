@@ -174,6 +174,7 @@ public:
 	void startSounds(const Common::SharedPtr<Clip> &clip, int frame);
 	void queueActions(const Common::SharedPtr<Clip> &clip, int frame);
 	void sendEvent(const Common::SharedPtr<Clip> &clip, ClipEvent event);	// At once
+	void queueEvent(const Common::SharedPtr<Clip> &clip, ClipEvent event);
 	void runActions();
 
 	// Which is at this point of the raster, or a text whose letters can be selected, or null. It can be invisible
@@ -255,6 +256,7 @@ private:
 	};
 
 	Common::Array<Common::SharedPtr<Clip> > getLevels() const;	// The lowest one first
+	void sendFirstEvents(const Common::SharedPtr<Clip> &clip);
 	void finishLoading(Common::Array<Common::SharedPtr<Clip> > &changed);
 	Common::SharedPtr<Movie> loadMovie(const Common::String &url, bool isFlash8);
 	void sendToLoader(const Load &load, const char *event, const Value &first = Value(), const Value &second = Value());
@@ -268,7 +270,6 @@ private:
 	Common::Array<Common::SharedPtr<Clip> > _leaving;
 	void mergeChildren(Clip &clip, Common::Array<Common::SharedPtr<Clip> > &oldChildren);
 	static void queue(Common::Array<QueuedAction> &list, const Common::SharedPtr<Clip> &clip, const Code *actions, int event = -1);
-	void queueEvent(const Common::SharedPtr<Clip> &clip, ClipEvent event);
 	void sendToAll(ClipEvent event, const char *source);
 	void construct(const Common::SharedPtr<Clip> &clip);
 	void trackText(const Common::SharedPtr<Clip> &clip, bool isDown, bool isDoubleClick);

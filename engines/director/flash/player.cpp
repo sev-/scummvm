@@ -125,6 +125,13 @@ void Player::remove(const Common::SharedPtr<Clip> &clip) {
 		remove(child);
 }
 
+static bool hasAction(const Clip &clip, ClipEvent event) {
+	for (uint i = 0; clip.clipActions && i < clip.clipActions->size(); i++)
+		if ((*clip.clipActions)[i].events & 1 << event)
+			return true;
+	return false;
+}
+
 // Tells it and its sprites about their end, if they want to know
 bool Player::unload(const Common::SharedPtr<Clip> &clip) {
 	bool isWaiting = false;
@@ -132,9 +139,7 @@ bool Player::unload(const Common::SharedPtr<Clip> &clip) {
 		isWaiting |= unload(child);
 
 	if (!clip->isLeaving && clip->frames && _areActionsEnabled) {
-		bool hasHandler = clip->object && _script->_version >= 6 && _script->has(clip->object, eventNames[kEventUnload]);
-		for (uint i = 0; clip->clipActions && i < clip->clipActions->size(); i++)
-			hasHandler |= ((*clip->clipActions)[i].events & 1 << kEventUnload) != 0;
+		const bool hasHandler = hasAction(*clip, kEventUnload) || (clip->object && _script->_version >= 6 && _script->has(clip->object, eventNames[kEventUnload]));
 		if (hasHandler)
 			queueEvent(clip, kEventUnload);
 		isWaiting |= hasHandler;
@@ -403,7 +408,7 @@ void Player::queue(Common::Array<QueuedAction> &list, const Common::SharedPtr<Cl
 }
 
 void Player::queueEvent(const Common::SharedPtr<Clip> &clip, ClipEvent event) {
-	if (_areActionsEnabled)
+	if (_areActionsEnabled && (event != kEventInitialize || g_director->getVersion() >= 900))
 		queue(event == kEventInitialize || event == kEventConstruct ? _initQueue : _queue, clip, nullptr, event);
 }
 
@@ -608,7 +613,8 @@ static const Timeline *getNoFrames() {
 
 // The clip keeps its place, name and the handlers of its timeline, but not its variables
 void Player::setContents(const Common::SharedPtr<Clip> &clip, const Common::SharedPtr<Movie> &movie, const Common::String &url, bool isFirst) {
-	if (isFirst && _areActionsEnabled && (clip->object || clip->clipActions))
+	const bool isSilent = g_director->getVersion() < 900 && clip->loading == Clip::kUnreadable;
+	if (isFirst && _areActionsEnabled && !isSilent && (clip->object || clip->clipActions))
 		sendEvent(clip, kEventUnload);
 
 	setPlaying(clip, false);
@@ -652,23 +658,27 @@ void Player::setContents(const Common::SharedPtr<Clip> &clip, const Common::Shar
 // For the handlers of its timeline, which go on
 void Player::queueLoadEvents(const Common::SharedPtr<Clip> &clip) {
 	const bool isOld = g_director->getVersion() < 900, isUnreadable = clip->loading == Clip::kUnreadable;
-	if (!clip->clipActions || (isOld && isUnreadable))
-		return;
+
 	// What was loaded before in this step does not count any more
 	for (Common::Array<QueuedAction> *list : { &_initQueue, &_queue })
 		for (uint i = 0; i < list->size(); i++)
 			if ((*list)[i].clip == clip)
 				list->remove_at(i--);
+	if (!clip->clipActions || (isOld && isUnreadable))
+		return;
+
 	const bool isComplete = clip->loading == Clip::kLoaded || isUnreadable;
 	const bool isInOldMovie = clip->parent && getMovie(*clip->parent)._version < 6;
-	if (!isOld)
-		queueEvent(clip, kEventInitialize);
+	const bool isDataFirst = !isOld && isComplete && (isUnreadable || (isInOldMovie && !hasAction(*clip, kEventUnload)));
+	queueEvent(clip, kEventInitialize);
 
 	if (clip->loading == Clip::kUnloaded && !isInOldMovie)
 		queueEvent(clip, kEventConstruct);
+	if (isDataFirst)
+		queueEvent(clip, kEventData);
 	if (isOld || isComplete || isInOldMovie)
 		queueEvent(clip, kEventLoad);
-	if (isComplete)
+	if (isComplete && !isDataFirst)
 		queueEvent(clip, kEventData);
 }
 
@@ -699,17 +709,52 @@ void Player::removeLevel(const Common::SharedPtr<Clip> &level) {
 	_changes++;
 }
 
+// Of what was loaded before in this step, if the clip hears that it goes
+void Player::sendFirstEvents(const Common::SharedPtr<Clip> &clip) {
+	const bool isInOldMovie = clip->parent && getMovie(*clip->parent)._version < 6;
+	const Common::Array<QueuedAction> first = _initQueue, next = _queue;
+	for (auto &action : first)
+		if (action.clip == clip && !action.actions)
+			sendEvent(clip, (ClipEvent)action.event);
+	for (auto &action : next)
+		if (action.clip == clip && action.event == kEventLoad && isInOldMovie)
+			sendEvent(clip, kEventLoad);
+}
+
 void Player::finishLoading(Common::Array<Common::SharedPtr<Clip> > &changed) {
 	const bool isOld = g_director->getVersion() < 900;
 	const Common::Array<Load> loads = _loads;
 	_loads.clear();
 
+	Common::Array<Common::SharedPtr<Clip> > leaving;	// Still wait for their last event
 	for (uint i = 0; i < loads.size(); i++) {
 		Load load = loads[i];
 		if (!load.clip)
 			load.clip = findLevel(Common::String::format("_level%d", load.level), true);
 		if (load.clip && load.clip->isRemoved)
 			continue;
+
+		if (load.clip && Common::find(leaving.begin(), leaving.end(), load.clip) != leaving.end()) {
+			if (isOld) {	// The old contents get it, and only have the events
+				uint place = 0;
+				while (place < _queue.size() && (_queue[place].clip != load.clip || (!_queue[place].actions && _queue[place].event != kEventEnterFrame)))
+					place++;
+
+				QueuedAction action;
+				action.clip = load.clip;
+				if (!load.hasVariables) {
+					action.event = kEventEnterFrame;
+					_queue.insert_at(place, action);
+				}
+
+				action.event = load.hasVariables ? kEventData : kEventLoad;
+				_queue.insert_at(place, action);
+				continue;
+			}
+
+			if (!load.hasVariables)
+				sendFirstEvents(load.clip);
+		}
 
 		const bool isEmpty = load.url.empty();
 		const Common::SharedPtr<Movie> movie = isEmpty || load.hasVariables ? Common::SharedPtr<Movie>() : loadMovie(load.url, g_director->getVersion() >= 1100 && (!load.clip || !load.clip->parent || getMovie(*load.clip->parent).isFlash8()));
@@ -732,10 +777,16 @@ void Player::finishLoading(Common::Array<Common::SharedPtr<Clip> > &changed) {
 			load.clip.reset();
 		}
 
+		if (load.clip && !load.hasVariables && hasAction(*load.clip, kEventUnload) && !(isOld && load.clip->loading == Clip::kUnreadable))
+			leaving.push_back(load.clip);
+
 		if (isEmpty) {
 			if (load.clip) {
 				setContents(load.clip, Common::SharedPtr<Movie>(), "");
 				queueLoadEvents(load.clip);
+				const auto place = Common::find(changed.begin(), changed.end(), load.clip);
+				if (place != changed.end())
+					changed.erase(place);
 			}
 
 			continue;
