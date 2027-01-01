@@ -96,7 +96,6 @@ struct EventHandlerType {
 void Lingo::initEventHandlerTypes() {
 	for (const EventHandlerType *t = &eventHandlerDescs[0]; t->handler != kEventNone; ++t) {
 		_eventHandlerTypeIds[t->name] = t->handler;
-		_ownNames[t->name] = t->name;
 		_eventHandlerTypes[t->handler] = t->name;
 	}
 	_eventHandlerTypes[kEventNone] = 0;

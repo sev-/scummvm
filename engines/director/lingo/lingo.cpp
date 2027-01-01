@@ -231,6 +231,7 @@ Lingo::Lingo(DirectorEngine *vm) : _vm(vm) {
 	initFuncs();
 	initBytecode();
 	initTheEntities();
+	initSymbolNames();
 	initMethods();
 	initXLibs();
 
@@ -258,6 +259,8 @@ void Lingo::reloadBuiltIns() {
 	cleanupXLibs();
 	initBuiltIns();
 	initTheEntities();
+
+	initSymbolNames();
 	initMethods();
 	initXLibs();
 	reloadOpenXLibs();

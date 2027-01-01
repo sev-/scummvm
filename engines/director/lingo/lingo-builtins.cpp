@@ -601,7 +601,6 @@ void Lingo::initBuiltIns(const BuiltinProto protos[]) {
 		sym.maxArgs = blt->maxArgs;
 
 		sym.u.bltin = blt->func;
-		_ownNames[blt->name] = blt->name;
 
 		switch (blt->type) {
 		case CBLTIN:

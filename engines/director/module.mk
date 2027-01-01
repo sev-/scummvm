@@ -97,6 +97,7 @@ MODULE_OBJS = \
 	lingo/lingo-patcher.o \
 	lingo/lingo-preprocessor.o \
 	lingo/lingo-profiler.o \
+	lingo/lingo-symbols.o \
 	lingo/lingo-the.o \
 	lingo/lingo-sound.o \
 	lingo/lingo-timeout.o \

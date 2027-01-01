@@ -548,6 +548,7 @@ public:
 	// lingo-the.cpp
 public:
 	void initTheEntities();
+	void initSymbolNames();
 	void cleanUpTheEntities();
 	const char *entity2str(int id);
 	const char *field2str(int id);
