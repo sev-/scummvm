@@ -19,24 +19,24 @@
  *
  */
 
-#include "common/macresman.h"
 #include "common/memstream.h"
 #include "common/savefile.h"
 #include "common/system.h"
 
 #include "director/director.h"
-#include "director/archive.h"
 #include "director/util.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-utils.h"
 #include "director/lingo/lingo-values.h"
+#include "director/lingo/xtras/f/fileio.h"
 #include "director/lingo/xtras/v/vlist.h"
 
 /**************************************************
  *
  * USED IN:
  * Kaptein Sabeltann (D10.1)
+ * Solium Infernum (D10.1)
  *
  **************************************************/
 
@@ -719,35 +719,25 @@ void VListXtra::m_new(int nargs) {
 	g_lingo->push(result);
 }
 
-static Common::String getSaveName(const Common::String &fileName) {
-	return savePrefix() + getSavedFileName(fileName);
-}
-
 void VListXtra::m_write(int nargs) {
 	const VListXtraObject *me = static_cast<VListXtraObject *>(g_lingo->_state->me.u.obj);
 	dropKeys(nargs, 1);
-	const Common::Array<byte> data = VListWriter().write(g_lingo->pop());
-	const Common::String saveName = getSaveName(me->_fileName);
-	Common::ScopedPtr<Common::OutSaveFile> file(g_system->getSavefileManager()->openForSaving(saveName, false));
-	if (file)
-		file->write(data.data(), data.size());
 
-	if (!file || !file->flush() || file->err()) {
-		warning("VListXtra::m_write(): Could not write '%s'", saveName.c_str());
+	// Other Xtras have to find it too
+	if (!FileIOXtra::writeFile(me->_fileName, VListWriter().write(g_lingo->pop()))) {
+		warning("VListXtra::m_write(): Could not write '%s'", me->_fileName.c_str());
 		pushError(kVListNotFound);
 		return;
 	}
-
-	((SavedArchive *)SearchMan.getArchive(kSavedFilesArchive))->_addFile(saveName);
 	pushError(0);
 }
 
 void VListXtra::m_read(int nargs) {
 	const VListXtraObject *me = static_cast<VListXtraObject *>(g_lingo->_state->me.u.obj);
 	dropKeys(nargs, 0);
-	Common::ScopedPtr<Common::SeekableReadStream> file(g_system->getSavefileManager()->openForLoading(getSaveName(me->_fileName)));
-	if (!file)	// It can be one of the files of the game
-		file.reset(Common::MacResManager::openFileOrDataFork(findPath(me->_fileName)));
+	Common::ScopedPtr<Common::SeekableReadStream> file(FileIOXtra::openFile(me->_fileName));
+	if (!file)	// Older versions saved it without the ending of FileIO
+		file.reset(g_system->getSavefileManager()->openForLoading(savePrefix() + getSavedFileName(me->_fileName)));
 	if (!file) {
 		pushError(kVListNotFound);
 		return;
