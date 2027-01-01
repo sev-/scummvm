@@ -160,6 +160,7 @@
 #include "director/lingo/xlibs/q/qtversionxfcn.h"
 #include "director/lingo/xlibs/q/qtvr.h"
 #include "director/lingo/xlibs/q/quicktime.h"
+#include "director/lingo/xlibs/r/rectmove.h"
 #include "director/lingo/xlibs/r/redeyesound.h"
 #include "director/lingo/xlibs/r/registercomponent.h"
 #include "director/lingo/xlibs/r/remixxcmd.h"
@@ -520,6 +521,7 @@ static const struct XLibProto {
 	XLIBDEF(HavasFileXtra,				kXtraObj,					500),	// D5
 	XLIBDEF(OSUtilXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(PropSaveXtra,			kXtraObj,					500),	// D5
+	XLIBDEF(RectMoveXObj,		kXObj,			400),	// D4
 	XLIBDEF(RedEyeSoundXObj,			kXObj,					400),	// D4
 	XLIBDEF(ResolutionXtra,			kXtraObj,					700),	// D7
 	XLIBDEF(ScrnXtraXtra,			kXtraObj,					500),	// D5
