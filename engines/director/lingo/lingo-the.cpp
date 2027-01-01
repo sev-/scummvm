@@ -1540,6 +1540,12 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d = g_director->getPlatform() == Common::kPlatformWindows ? 1 : 0;
 		break;
 	case kTheWindow:
+		if (_vm->getVersion() >= 1000 && field == kTheNOField && id.isVoid()) {
+			// The one of the movie
+			d = _vm->getCurrentWindow();
+			break;
+		}
+
 		g_lingo->push(id);
 		LB::b_window(1);
 		{
