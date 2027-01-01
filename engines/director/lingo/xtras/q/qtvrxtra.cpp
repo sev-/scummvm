@@ -313,22 +313,22 @@ void QtvrxtraXtra::m_QTVRExit(int nargs) {
 	ARGNUMCHECK(0);
 }
 
-static Common::Rect stringToRect(const Common::String &rectStr) {
-	Common::StringTokenizer tokenizer(rectStr, Common::String(','));
-	Common::StringArray tokens(tokenizer.split());
+// A point is an empty rect, the movie has its own size there then
+static bool stringToRect(const Common::String &text, Common::Rect &rect) {
+	Common::StringTokenizer tokenizer(text, ",");
+	const Common::StringArray tokens(tokenizer.split());
+	if (tokens.size() != 2 && tokens.size() != 4)
+		return false;
 
-	if (tokens.size() != 4) {
-		error("stringToRect(): The string should contain exactly 4 numbers separated by commas");
-		return {};
-	}
+	const int left = atoi(tokens[0].c_str()), top = atoi(tokens[1].c_str());
+	const int right = tokens.size() == 4 ? atoi(tokens[2].c_str()) : left;
+	const int bottom = tokens.size() == 4 ? atoi(tokens[3].c_str()) : top;
+	rect = Common::Rect(left, top, MAX(left, right), MAX(top, bottom));
+	return true;
+}
 
-	Common::Rect rect;
-	rect.left = atoi(tokens[0].c_str());
-	rect.top = atoi(tokens[1].c_str());
-	rect.right = atoi(tokens[2].c_str());
-	rect.bottom = atoi(tokens[3].c_str());
-
-	return rect;
+static void pushOpenError(const char *text) {
+	g_lingo->push(Common::String("Error: QTVROpen - ") + text);
 }
 
 static Common::Point stringToPoint(const Common::String &pointStr) {
@@ -336,7 +336,7 @@ static Common::Point stringToPoint(const Common::String &pointStr) {
 	Common::StringArray tokens(tokenizer.split());
 
 	if (tokens.size() != 2) {
-		error("stringToPoint(): The string should contain exactly 2 numbers separated by commas");
+		warning("stringToPoint(): The string should contain exactly 2 numbers separated by commas");
 		return {};
 	}
 
@@ -357,32 +357,46 @@ void QtvrxtraXtra::m_QTVROpen(int nargs) {
 
 	QtvrxtraXtraObject *me = (QtvrxtraXtraObject *)g_lingo->_state->me.u.obj;
 
-	if (visiblityStr.equalsIgnoreCase("visible")) {
-		me->_visible = true;
-	} else if (visiblityStr.equalsIgnoreCase("invisible")) {
-		me->_visible = false;
-	} else {
-		Common::String error = Common::String::format("Error: Invalid visibility string: ('%s')!", visiblityStr.c_str());
-		g_lingo->push(error);
+	Common::Rect rect;
+	if (!stringToRect(rectStr, rect)) {
+		pushOpenError("Couldn't convert string to point or rectangle.");
 		return;
 	}
 
-	me->_rect = stringToRect(rectStr);
-
-	Common::Path path = findMoviePath(pathStr);
-	if (path.empty()) {
-		Common::String error = Common::String::format("Error: Movie file ('%s') not found!", pathStr.c_str());
-		g_lingo->push(error);
+	if (rect.width() % 4) {
+		pushOpenError("Movie width must be evenly divisible by 4.");
 		return;
 	}
 
+	if (me->_video)
+		m_QTVRClose(0);
+
+	me->_visible = !visiblityStr.hasPrefixIgnoreCase("invisible");
+	const Common::Path path = findMoviePath(pathStr);
 	me->_video = new Video::QuickTimeDecoder();
 	debugC(5, kDebugXObj, "QtvrxtraXtra::m_QTVROpen(): Loading QT file ('%s')", path.toString().c_str());
-	if (!me->_video->loadFile(path)) {
-		Common::String error = Common::String::format("Error: Failed to load movie file ('%s')!", path.toString().c_str());
-		g_lingo->push(error);
+
+	if (path.empty() || !me->_video->loadFile(path)) {
+		delete me->_video;
+		me->_video = nullptr;
+		pushOpenError("File is not a QuickTime VR movie.");
 		return;
 	}
+
+	if (rect.isEmpty()) {
+		rect.setWidth(me->_video->getWidth());
+		rect.setHeight(me->_video->getHeight());
+
+		for (uint i = 0; i < me->_video->getMediaTrackCount(); i++) {
+			const Common::QuickTimeParser::Track *track = me->_video->getMediaTrack(i);
+			if (track->codecType == Common::QuickTimeParser::CODEC_TYPE_PANO && !track->box.isEmpty()) {
+				rect.setWidth(track->box.width());
+				rect.setHeight(track->box.height());
+			}
+		}
+	}
+
+	me->_rect = rect;
 
 	me->_video->setTargetSize(me->_rect.width(), me->_rect.height());
 	me->_video->setOrigin(me->_rect.left, me->_rect.top);
