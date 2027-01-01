@@ -3831,14 +3831,39 @@ static int findListProp(const Datum &list, const Common::String &propName) {
 	return LC::compareArrays(LC::eqDataStrict, list, prop, true).u.i;
 }
 
+// The last ancestor of an instance can be any value. It answers for what the objects don't know
+static bool getValueAncestor(const Datum &obj, const Common::String &propName, Datum &ancestor) {
+	ancestor = LB::getLastAncestor(obj, true);
+
+	switch (ancestor.type) {
+	case CASTREF:
+	case CASTLIBREF:
+	case SPRITEREF:
+	case POINT:
+	case RECT:
+		return true;
+	case PARRAY:
+		return findListProp(ancestor, propName) > 0;
+	default:
+		return false;
+	}
+}
+
+static void unknownProp(const Datum &obj, const Common::String &propName) {
+	warning("%s has no property '%s'", obj.asString(true).c_str(), propName.c_str());
+	g_lingo->lingoError("Property not found");
+}
+
 // Whether the value has the property itself
 static bool hasOwnProp(const Datum &obj, const Common::String &propName) {
 	Movie *movie = g_director->getCurrentMovie();
 	TheEntityFieldHash &entityFields = g_lingo->_theEntityFields;
 
 	switch (obj.type) {
-	case OBJECT:
-		return obj.u.obj->hasProp(propName);
+	case OBJECT: {
+		Datum ancestor;
+		return obj.u.obj->hasProp(propName) || (getValueAncestor(obj, propName, ancestor) && hasOwnProp(ancestor, propName));
+	}
 	case PARRAY:
 		return propName.equalsIgnoreCase("count") || findListProp(obj, propName) > 0;
 	case POINT:
@@ -3880,7 +3905,7 @@ static void unknownSpriteProp(const Sprite *sprite, const Datum &obj, const Comm
 	if (g_director->getVersion() < 700 || (sprite && sprite->_cast && sprite->_cast->_type == kCastXtra))
 		warning("STUB: Property '%s' of %s", propName.c_str(), obj.asString(true).c_str());
 	else
-		g_lingo->lingoError("Property '%s' of %s not found", propName.c_str(), obj.asString(true).c_str());
+		unknownProp(obj, propName);
 }
 
 void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
@@ -3913,10 +3938,14 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 	}
 
 	if (obj.type == OBJECT) {
+		Datum ancestor;
 		if (obj.u.obj->hasProp(propName)) {
 			d = asRef ? obj.u.obj->getPropRef(propName) : obj.u.obj->getProp(propName);
+		} else if (getValueAncestor(obj, propName, ancestor)) {
+			getObjectProp(ancestor, propName, asRef);
+			return;
 		} else {
-			g_lingo->lingoError("Lingo::getObjectProp: Object <%s> has no property '%s'", obj.asString(true).c_str(), propName.c_str());
+			unknownProp(obj, propName);
 		}
 
 		g_lingo->push(d);
@@ -3939,7 +3968,7 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 		} else if (propName.equalsIgnoreCase("locV")) {
 			d = obj.u.farr->arr[1];
 		} else {
-			g_lingo->lingoError("Lingo::getObjectProp: Point <%s> has no property '%s'", obj.asString(true).c_str(), propName.c_str());
+			unknownProp(obj, propName);
 		}
 
 		g_lingo->push(d);
@@ -3959,7 +3988,7 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 		} else if (propName.equalsIgnoreCase("height")) {
 			d = obj.u.farr->arr[3].asInt() - obj.u.farr->arr[1].asInt();
 		} else {
-			g_lingo->lingoError("Lingo::getObjectProp: Rect <%s> has no property '%s'", obj.asString(true).c_str(), propName.c_str());
+			unknownProp(obj, propName);
 		}
 
 		g_lingo->push(d);
@@ -4012,7 +4041,7 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 			} else if (propName.equalsIgnoreCase("regPoint")) {
 				d = Datum(Common::Point(0, 0));
 			} else if (!propName.equalsIgnoreCase("creationDate") && !propName.equalsIgnoreCase("modifiedDate")) {
-				g_lingo->lingoError("Lingo::getObjectProp(): %s has no property '%s'", id.asString().c_str(), propName.c_str());
+				unknownProp(obj, propName);
 			}
 
 			g_lingo->push(d);
@@ -4111,7 +4140,7 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 		} else if (_vm->getVersion() >= 1000 && propName.equalsIgnoreCase("unload")) {
 			// The same without a result
 		} else {
-			g_lingo->lingoError("Lingo::getObjectProp(): %s has no property '%s'", id.asString().c_str(), propName.c_str());
+			unknownProp(obj, propName);
 		}
 
 		g_lingo->push(d);
@@ -4155,7 +4184,7 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 		return;
 	}
 
-	g_lingo->lingoError("Lingo::getObjectProp: Invalid object: %s", obj.asString(true).c_str());
+	unknownProp(obj, propName);
 	g_lingo->push(d);
 }
 
@@ -4166,11 +4195,14 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 	}
 
 	if (obj.type == OBJECT) {
+		Datum ancestor;
 		if (obj.u.obj->hasProp(propName)) {
 			obj.u.obj->setProp(propName, val);
 			g_debugger->propWriteHook(propName);
+		} else if (getValueAncestor(obj, propName, ancestor)) {
+			setObjectProp(ancestor, propName, val);
 		} else {
-			g_lingo->lingoError("Lingo::setObjectProp: Object <%s> has no property '%s'", obj.asString(true).c_str(), propName.c_str());
+			unknownProp(obj, propName);
 		}
 	} else if (obj.type == PARRAY) {
 		int index = findListProp(obj, propName);
@@ -4196,7 +4228,7 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 			i++;
 
 		if (i == count)
-			g_lingo->lingoError("Lingo::setObjectProp: <%s> has no property '%s' which can be set", obj.asString(true).c_str(), propName.c_str());
+			unknownProp(obj, propName);
 		else if (val.type != INT && val.type != FLOAT && !val.isVoid())
 			g_lingo->lingoError("Integer expected");
 		else	// Whole numbers before Director 7
@@ -4273,7 +4305,7 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 			else
 				g_lingo->redrawField(member);
 		} else {
-			g_lingo->lingoError("Lingo::setObjectProp(): %s has no property '%s'", id.asString().c_str(), propName.c_str());
+			unknownProp(obj, propName);
 		}
 	} else if (obj.type == CASTLIBREF) {
 		Common::String key = Common::String::format("%d%s", kTheCastLib, propName.c_str());
