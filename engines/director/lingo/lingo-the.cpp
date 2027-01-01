@@ -2503,6 +2503,8 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		break;
 	case kTheMember:
 		d = sprite->_castId.member < 0 ? CastMemberID(sprite->_castId.member, -1) : sprite->getMemberOrPattern();
+		if (d.u.cast->member == 0 && g_director->getVersion() >= 700)
+			d = CastMemberID(0, 0);
 		break;
 	case kTheCastNum:
 	case kThePattern:	// The same field
@@ -2942,6 +2944,8 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 	case kTheMember:
 		{
 			CastMemberID targetMember = d.asMemberID();
+			if (g_director->getVersion() >= 700 && (targetMember.member == 0 || d.type == VOID))
+				targetMember = CastMemberID(0, DEFAULT_CAST_LIB);
 
 			if (targetMember != sprite->getMemberOrPattern() || channel->isCleared() || sprite->_spriteType == kInactiveSprite) {
 				channel->setCast(targetMember);
@@ -4062,6 +4066,14 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 					} else {
 						d = Datum(id.member);
 					}
+					break;
+				case kTheName:
+				case kTheMemberNum:
+				case kTheCastLibNum:
+					// Of empty sprites
+					emptyAllowed = g_director->getVersion() >= 700 && id.member == 0;
+					if (emptyAllowed)
+						d = _theEntityFields[key]->field == kTheName ? Datum("") : Datum(_theEntityFields[key]->field == kTheMemberNum ? id.member : id.castLib);
 					break;
 				default:
 					emptyAllowed = false;

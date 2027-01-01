@@ -1506,7 +1506,9 @@ bool LingoCompiler::visitTheOfNode(TheOfNode *node) {
 		{
 			FuncNode *func = static_cast<FuncNode *>(node->obj);
 			if (func->args->size() == 1 || func->name->equalsIgnoreCase("field")) {
-				if (func->name->equalsIgnoreCase("cast")) {
+				// In Director 7 member() of a missing member is an error, but not with this syntax
+				if (func->name->equalsIgnoreCase("cast") ||
+						(func->name->equalsIgnoreCase("member") && g_director->getVersion() >= 700 && g_director->getVersion() < 800)) {
 					int fieldId = getTheFieldID(kTheCast, *node->prop, true);
 					if (fieldId >= 0) {
 						COMPILE((*func->args)[0]);

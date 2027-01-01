@@ -5996,6 +5996,9 @@ void LB::b_castLib(int nargs) {
 
 void LB::b_member(int nargs) {
 	CastMemberID res;
+	const int version = g_director->getVersion();
+	int castLib = 0;
+
 	if (nargs == 1) {
 		Datum member = g_lingo->pop();
 		res = member.asMemberID();
@@ -6005,12 +6008,34 @@ void LB::b_member(int nargs) {
 		}
 		Datum library = g_lingo->pop();
 		Datum member = g_lingo->pop();
+		castLib = library.isNumeric() ? library.asInt() : 0;
+		const int id = library.type == STRING ? g_director->getCurrentMovie()->getCastLibIDByName(library.asString()) : castLib;
+		if (version >= 700 && id && !g_director->getCurrentMovie()->_executionStyle10 && !g_director->getCurrentMovie()->getCasts()->contains(id)) {
+			g_lingo->lingoError("Movie cast not found");
+			g_lingo->pushVoid();
+			return;
+		}
+
 		res = g_lingo->toCastMemberID(member, library);
 	}
 
 	if (res.member < 0 && g_director->getCurrentMovie()->_executionStyle10) {
 		g_lingo->pushVoid();
 		return;
+	}
+
+	if (res.member < 1 && version >= 700) {
+		if (version < 800) {
+			g_lingo->lingoError("Cast member not found");
+			g_lingo->pushVoid();
+			return;
+		}
+
+		// Empty sprites have member(0, 0), which is not the same as member(0, 1)
+		if (res.member == 0)
+			res.castLib = castLib;
+		else if (res.castLib == 0)	// A name which was not found
+			res.castLib = MAX(castLib, 1);
 	}
 
 	if (res.member > g_lingo->getMembersNum(res.castLib)) {
