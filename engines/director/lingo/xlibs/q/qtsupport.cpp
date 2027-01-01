@@ -170,9 +170,13 @@ void QTSupport::m_new(int nargs) {
 	g_lingo->push(g_lingo->_state->me);
 }
 
-// The version which came with Directors of that time. Everything newer plays as well.
+// The version of that time. Everything newer plays as well.
 static double getQuickTimeVersion() {
-	return g_director->getVersion() >= 850 ? 6.0 : 4.0;
+	const uint16 version = g_director->getVersion();
+	const int quickTime = version >= 1100 ? 0x760 : version >= 850 ? 0x600 : version >= 800 ? 0x412 : 0x400;
+
+	// Hexadecimal digits taken for a number, so that 4.1.2 was 4.18 before Director 10
+	return (quickTime >> 8) + (quickTime & 0xff) / (version >= 1000 ? 160.0 : 100.0);
 }
 
 void QTSupport::m_quickTimeVersion(int nargs) {
