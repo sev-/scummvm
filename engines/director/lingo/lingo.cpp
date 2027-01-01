@@ -171,9 +171,6 @@ LingoState::~LingoState() {
 		if (callstack[i]->retContext) {
 			callstack[i]->retContext->decRefCount();
 		}
-		if (callstack[i]->retWindow) {
-			callstack[i]->retWindow->decRefCount();
-		}
 		delete callstack[i];
 	}
 	if (localVars)
@@ -358,7 +355,17 @@ Symbol Lingo::getHandler(const Common::String &name) {
 	if (_state->context && _state->context->_functionHandlers.contains(name))
 		return _state->context->_functionHandlers[name];
 
-	sym = g_director->getCurrentMovie()->getHandler(name, _state->context ? _state->context->_castLibHint : 0);
+	// In "tell window", everything belongs to that window, but the script still calls the handlers of its own movie first
+	Movie *const current = g_director->getCurrentMovie();
+	Movie *const own = _state->context && _state->context->getCast() ? _state->context->getCast()->getMovie() : nullptr;
+	const int castLibHint = _state->context ? _state->context->_castLibHint : 0;
+	if (own && own != current) {
+		sym = own->getHandler(name, castLibHint);
+		if (sym.type != VOIDSYM)
+			return sym;
+	}
+
+	sym = current->getHandler(name, castLibHint);
 	if (sym.type != VOIDSYM)
 		return sym;
 

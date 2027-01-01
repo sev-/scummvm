@@ -302,7 +302,6 @@ struct CFrame {	/* proc/func call stack frame */
 	Datum			defaultRetVal;		/* default return value */
 	int				paramCount;			/* original number of arguments submitted */
 	Common::Array<Datum> paramList;		/* original argument list */
-	Window			*retWindow = nullptr;	/* window to restore on return */
 	Common::SharedPtr<PendingCalls> pendingCalls;	/* go on after the return */
 	bool			ignoreErrors = false;	/* an error only ends this frame, its value is VOID */
 	bool			isDo = false;		/* the text of a "do" in Director 4 */
