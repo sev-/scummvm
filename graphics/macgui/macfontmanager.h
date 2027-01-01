@@ -161,6 +161,11 @@ public:
 	void setLocalizedFonts();
 
 	/**
+	 * The palette for the smooth edges of the fonts of Mac OS 9 on surfaces with palette colors.
+	 */
+	void setPaletteLookup(PaletteLookup *palette) { _paletteLookup = palette; }
+
+	/**
 	 * Accessor method to check the presence of built-in fonts.
 	 * @return True if there are bult-in fonts.
 	 */
@@ -287,6 +292,7 @@ private:
 	void loadFontsBDF();
 	void loadFonts();
 	void loadJapaneseFonts();
+	void loadMacOS9Fonts();
 	void registerFamily(MacFontFamily &family);
 	int getExtraWidth(int id, int slant, int size) const;	// What the styles add to each character
 
@@ -297,6 +303,8 @@ private:
 
 #ifdef USE_FREETYPE2
 	void generateTTFFont(MacFont &toFront, Common::SeekableReadStream *stream, bool fakeBold = false, bool fakeItalic = false);
+	bool generateMacOS9Font(MacFont &toFont);
+	void registerGeneratedFont(MacFont &toFont, Font *font, bool isUnicode);
 	TTFRenderMode _ttfRenderMode = Graphics::kTTFRenderModeMonochrome;
 #endif
 
@@ -319,6 +327,10 @@ private:
 	Common::HashMap<Common::String, const Graphics::Font *> _uniFontRegistry;
 
 	Common::HashMap<Common::String, Common::SeekableReadStream *> _ttfData;
+
+	// Those which the user has a copy of
+	Common::HashMap<Common::String, MacFontFamily *, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _macOS9Fonts;
+	PaletteLookup *_paletteLookup = nullptr;
 
 	struct EmbeddedFont {
 		Common::String name, originalName;

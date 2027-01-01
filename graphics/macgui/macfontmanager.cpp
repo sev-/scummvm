@@ -218,6 +218,10 @@ void MacFontManager::setLocalizedFonts() {
 		_fontInfo[alias->id] = info;
 		_fontIds[alias->name] = alias->id;
 	}
+
+	// The system font since Mac OS 8
+	if (_language != Common::JA_JPN && _macOS9Fonts.contains("Charcoal"))
+		_fontInfo[kMacFontSystem]->aliasForId = _macOS9Fonts["Charcoal"]->getFontFamilyId();
 }
 
 void MacFontManager::loadFontsBDF() {
@@ -290,10 +294,19 @@ void MacFontManager::loadFonts() {
 		return;
 	}
 
+	if (_mode & MacGUIConstants::kWMModeMacOS9)
+		loadMacOS9Fonts();
+
 	Common::ArchiveMemberList list;
 	dat->listMembers(list);
 
 	for (auto &archive : list) {
+		Common::String name = archive->getName();
+		if (name.hasSuffixIgnoreCase(".bin"))
+			name = name.substr(0, name.size() - 4);
+		if (_macOS9Fonts.contains(name))
+			continue;
+
 		Common::SeekableReadStream *stream = dat->createReadStreamForMember(archive->getPathInArchive());
 
 		loadFonts(stream);
@@ -305,6 +318,37 @@ void MacFontManager::loadFonts() {
 	_builtInFonts = false;
 
 	delete dat;
+}
+
+// Mac OS 9 has other versions of the fonts, and draws them with smooth edges since 12 points.
+// They are not in the archive, but the user can have copies in the extra path, e.g. Charcoal.bin
+void MacFontManager::loadMacOS9Fonts() {
+#ifdef USE_FREETYPE2
+	static const char *const names[] = {
+		"Arial", "Charcoal", "Chicago", "Courier", "Geneva", "Georgia", "Helvetica", "Impact", "Monaco",
+		"Palatino", "Symbol", "Textile", "Times", "Webdings"
+	};
+
+	for (const char *name : names) {
+		loadFonts(Common::Path(name));
+		MacFontFamily *family = _fontFamilies.empty() ? nullptr : _fontFamilies.back();
+		if (!family || !family->getName().equalsIgnoreCase(name) || !_ttfData.contains(Common::String::format("%s-0-0", name)))
+			continue;
+
+		_macOS9Fonts[name] = family;
+
+		// The larger bitmaps are not used then
+		for (const MacFontFamily::AsscEntry &entry : *family->getAssocTable()) {
+			const Common::String fontName = Common::String::format("%s-%d-%d", name, entry._fontStyle, entry._fontSize);
+			if (entry._fontSize >= 12 && _fontRegistry.contains(fontName)) {
+				delete _fontRegistry[fontName];
+				_fontRegistry.erase(fontName);
+			}
+		}
+	}
+
+	setLocalizedFonts();
+#endif
 }
 
 void MacFontManager::loadJapaneseFonts() {
@@ -426,6 +470,12 @@ void MacFontManager::loadMacFont(Common::MacResManager *fontFile, const Common::
 			fontstream = fontFile->getResource(MKTAG('s', 'f', 'n', 't'), (*assoc)[i]._fontID);
 			Common::String fontName = Common::String::format("%s-%d-0", familyName.c_str(), (*assoc)[i]._fontStyle);
 			_ttfData[fontName] = fontstream;
+
+			if (_mode & MacGUIConstants::kWMModeMacOS9) {
+				registerFamily(*fontFamily);
+				fontFamilyUsed = true;
+			}
+
 			continue;
 		}
 #endif
@@ -1210,6 +1260,12 @@ Common::String MacFontManager::getFontName(uint16 id) {
 void MacFontManager::generateFontSubstitute(MacFont &macFont) {
 	Common::String name;
 
+#ifdef USE_FREETYPE2
+	if (generateMacOS9Font(macFont))
+		return;
+
+#endif
+
 	// A bitmap of this size comes before the outlines of a style, in Mac OS 9 only the small ones
 	const bool isBitmapFirst = !(_mode & kWMModeMacOS9) || macFont.getSize() < 12;
 	if (isBitmapFirst && macFont.getSlant() != kMacFontRegular) {
@@ -1333,6 +1389,52 @@ void MacFontManager::generateFontSubstitute(MacFont &macFont) {
 }
 
 #ifdef USE_FREETYPE2
+bool MacFontManager::generateMacOS9Font(MacFont &toFont) {
+	const int id = toFont.getId(), size = toFont.getSize(), slant = toFont.getSlant();
+	if (!_fontInfo.contains(id) || !_macOS9Fonts.contains(_fontInfo[id]->name) || size <= 0)
+		return false;
+
+	// Some fonts have own bitmaps or outlines for bold and italic
+	const int styles[] = { slant & (kMacFontBold | kMacFontItalic), slant & kMacFontBold, slant & kMacFontItalic, kMacFontRegular };
+	for (int style : styles) {
+		const Common::String name = getFontName(id, size, style);
+		if (_fontRegistry.contains(name) && !_fontRegistry[name]->isGenerated()) {
+			generateFONTFont(toFont, *_fontRegistry[name]);
+			return true;
+		}
+	}
+
+	for (int style : styles) {
+		const Common::String name = getFontName(id, 0, style);
+		if (!_ttfData.contains(name))
+			continue;
+
+		const int missing = slant & ~style;
+		const int outline = ((missing & kMacFontOutline) ? 1 : 0) + ((missing & kMacFontShadow) ? 2 : 0);
+		_ttfData[name]->seek(0);
+		const int extraWidth = getExtraWidth(id, missing, size);
+		Font *font = loadMacTTFFont(_ttfData[name], size,
+			{ (missing & kMacFontBold) != 0, (missing & kMacFontItalic) != 0, (missing & kMacFontUnderline) != 0, outline, extraWidth }, _paletteLookup);
+		if (!font)
+			return false;
+
+		registerGeneratedFont(toFont, font, false);
+		return true;
+	}
+
+	return false;
+}
+
+void MacFontManager::registerGeneratedFont(MacFont &toFont, Font *font, bool isUnicode) {
+	toFont.setGenerated(true);
+	toFont.setFont(font, isUnicode);
+
+	FontMan.assignFontToName(getFontName(toFont), font);
+	_fontRegistry.setVal(getFontName(toFont), new MacFont(toFont));
+
+	debugC(1, kDebugLevelMacGUI, "Generated font '%s'", toPrintable(getFontName(toFont)).c_str());
+}
+
 void MacFontManager::generateTTFFont(MacFont &toFont, Common::SeekableReadStream *stream, bool fakeBold, bool fakeItalic) {
 	debugC(1, kDebugLevelMacGUI, "Generating TTF font '%s'", toPrintable(getFontName(toFont)).c_str());
 
@@ -1346,13 +1448,7 @@ void MacFontManager::generateTTFFont(MacFont &toFont, Common::SeekableReadStream
 		return;
 	}
 
-	toFont.setGenerated(true);
-	toFont.setFont(font, true);
-
-	FontMan.assignFontToName(getFontName(toFont), font);
-	_fontRegistry.setVal(getFontName(toFont), new MacFont(toFont));
-
-	debugC(1, kDebugLevelMacGUI, "Generated font '%s'", toPrintable(getFontName(toFont)).c_str());
+	registerGeneratedFont(toFont, font, true);
 }
 #endif
 

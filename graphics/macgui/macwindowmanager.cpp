@@ -331,6 +331,7 @@ MacWindowManager::MacWindowManager(uint32 mode, MacPatterns *patterns, Common::L
 	_paletteLookup.setPalette(_palette, _paletteSize);
 
 	_fontMan = new MacFontManager(mode, language);
+	_fontMan->setPaletteLookup(&_paletteLookup);
 
 	if (!(mode & kWMModeNoCursorOverride)) {
 		_cursor = nullptr;
