@@ -1053,6 +1053,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "kookkeuken",			"Kijk op Keukens" },
 	{ "lannoo",				"Lannoo Nieuwe Media Demo" },
 	{ "lannoodummy",		"Lannoo Placeholder Dummy" },
+	{ "mia2",				"Mia 2: De Nieuwe Hoed van Ronny de Rat" },
 	{ "moordspel",			"Moordspel: Moord in Huize Huiver" },
 	{ "samson",				"Op Reis Met Samson & Gert" },
 	{ "welkom",				"Welkom op the Wereld" },
@@ -1873,6 +1874,8 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "mcdonaldland",		"Mission to McDonaldland" },    // Promo game distributed by McDonald's fastfood chain (AU/NZ only)
 	{ "meccsampler",		"MECC Sampler" },
 	{ "millsjames",			"Mills James Productions: Renaissance 1999" },
+	{ "mmshowcase51",		"Macromedia Multimedia Showcase 5.1" },
+	{ "mmshowcase6",		"Macromedia 6 Multimedia Showcase" },
 	{ "msgfromapple",		"Message from Apple" },
 	{ "multicomtitles",		"Other Great Multicom Titles" },
 	{ "navyintern",			"Navy Strategic Systems Programs: Engineering Intern Program" },
@@ -5655,6 +5658,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("mmiqtest", "", "Multimedia IQ Test", "r:7fd44b6dffa0ea0402eaed4c3769b39b", 285310, 404),
 	WINGAME1("mmiqtest", "", "IQTEST.EXE",		   "t:08e1d4fcc72e1c9ab7eb6ca54bc00f1f", 740528, 404),
 
+	WINGAME1t("mmshowcase51", "", "SHOWCASE.EXE", "fcf57816deb189731fedc24837d81047", 702421, 404),
+
 	MACGAME1("moag", "", "MacMoag",				 "r:46697df7ffee90bf7cd4c0cec4c54c28", 494552, 404),
 	WINGAME1("moag", "", "OPENDATA/WINMOAG.EXE", "t:10e83dee6a3160b3236d99ab7e33cb11", 726173, 404),
 
@@ -8689,6 +8694,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t_l("leapfrogmath3", "Windows 3.1", "STR312.EXE", "1594264cc9b15a99f912fc8fe46cfba0", 1034112, Common::ES_ESP, 501),
 	MACGAME1_l("leapfrogmath3", "", "Primaria 3", "2d2ac01320f4c2dce8e156cda5c73fe8", 718993, Common::ES_ESP, 501),
 
+	WINGAME1t("mmshowcase6", "", "RT/SHOW95.EXE", "c55a74098f14a4c1bde9aa2196486fa2", 1416763, 501),
+	MACGAME1("mmshowcase6", "", "Macromedia Showcase 6.0", "6e7e31d05709e1d38d63f4df6a59eec0", 859969, 501),
+
 	WINDEMO1t("musicbox", "v1.1 Demo", "MBOXDEMO.EXE", "fcad89ce7132cee0703d5c0cac68ef3b", 1091967, 500),
 
 	WINGAME1t("navyintern", "v1.0", "SSP/SSP.exe", "ac544fbffd2956382e8fe183eeb6e0d3", 1424633, 501),
@@ -11255,6 +11263,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	WINGAME1tf("liftoff", "", "Liftoff.exe", "435518c45d2bf87d02528b19a0839014", 2158506, 851, GF_TRUECOLOR),
 	MACGAME1f("liftoff", "", "Liftoff", "a44511b8ff0e46b4f9c85dd1cb58d458", 178020, 851, GF_TRUECOLOR),
+
+	WINDEMO2t_l("mia2", "Demo", "Mia2.exe", "0a06966feba15622072de79a23078668", 57488,
+							   "Data/Demo.dxr", "9e7a65f187ab492706fd91194ad368d6", 222956, Common::NL_NLD, 850),
 
 	WINGAME1tf_l("nalkorea50", "", "start.exe", "3dcd2b14df40133855191d7b4ec6b748", 3007272, Common::KO_KOR, 851, GF_TRUECOLOR),
 
