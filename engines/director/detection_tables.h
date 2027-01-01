@@ -10768,9 +10768,13 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME2f_l("warnemuende", "", "Start.exe", "t:cd6eb0835e9a71e943d7e657998a8a01", 3379264,
 							   "Media/c_hro.cxt", "t:4b811f7f5457a60bff718ab73d013dc5", 928744, Common::DE_DEU, 702, GF_TRUECOLOR),
 
-	// FIXME: Missing release, language and region information
-	WINGAME2("webmaster", "", "Webmaster.exe",  "t:b757ff13f0f10c94b1b9fc5f2ceac6ec", 1820594,
-							  "Data/chaos.dxr", "d:1d3e9f04eb1ba627d8b0bba826a042f4", 556601, 702),
+	// UK variant
+	// published by Tivola, 2000, PC/Mac Hybrid
+	WINGAME2_l("webmaster", "", "Webmaster.exe",  "t:b757ff13f0f10c94b1b9fc5f2ceac6ec", 1820594,
+								"Data/chaos.dxr", "d:1d3e9f04eb1ba627d8b0bba826a042f4", 556601, Common::EN_GRB, 702),
+
+	MACGAME2_l("webmaster", "", "Webmaster",      "rt:40ccf1c4502f22aa1deb2662fcc71fa9", 128041,
+								"Data/chaos.dxr", "d:1d3e9f04eb1ba627d8b0bba826a042f4",  556601, Common::EN_GRB, 702),
 
 	// German: "Webmaster: Fantastische Abenteuer in der Welt des Internets",
 	// developed by IJsfontein, published by Tivola, disc pressing timestamp "11/00", PC/Mac Hybrid
