@@ -1253,9 +1253,10 @@ Common::Path findPath(const Common::String &path, bool currentFolder, bool searc
 
 Common::Path findMoviePath(const Common::String &path, bool currentFolder, bool searchPaths, Common::String currentPath) {
 	const char *extsD3[] = { ".MMM", nullptr };
-	const char *extsD4[] = { ".DIR", ".DXR", ".EXE", nullptr };
-	const char *extsD5[] = { ".DIR", ".DXR", ".CST", ".CXT", ".EXE", nullptr };
-	const char *extsD6[] = { ".DIR", ".DXR", ".CST", ".CXT", ".EXE", ".DCR", ".DCT", ".CCT", nullptr };
+	const char *extsD4[] = { ".DIR", ".DXR", nullptr };
+	const char *extsD5[] = { ".DIR", ".DXR", ".CST", ".CXT", nullptr };
+	const char *extsD6[] = { ".DIR", ".DXR", ".CST", ".CXT", ".DCR", ".DCT", ".CCT", nullptr };
+	const char *extsProjector[] = { ".EXE", nullptr };
 
 	const char **exts = nullptr;
 	if (g_director->getVersion() < 400) {
@@ -1269,6 +1270,9 @@ Common::Path findMoviePath(const Common::String &path, bool currentFolder, bool 
 	}
 
 	Common::Path result = findPath(path, currentFolder, searchPaths, false, exts, currentPath);
+	// A launcher can have the name of the movie which it looks for in another folder
+	if (result.empty() && g_director->getVersion() >= 400)
+		result = findPath(path, currentFolder, searchPaths, false, extsProjector, currentPath);
 	return result;
 }
 
