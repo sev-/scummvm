@@ -981,6 +981,41 @@ void Window::reset() {
 
 // Only the letters of fields and buttons get the ink, together with their boxes. The frame is always drawn,
 // the background plainly or not at all. Returns false if the ink has no special meaning for the text
+static bool hasSmoothLetters(Graphics::ManagedSurface *mask) {
+	for (int y = 0; y < mask->h; y++) {
+		for (int x = 0; x < mask->w; x++) {
+			const byte level = mask->getPixel(x, y);
+			if (level && level != 255)
+				return true;
+		}
+	}
+
+	return false;
+}
+
+// The color of a letter which was mixed with the background. Most texts have only one
+static uint32 getLetterColor(DirectorPlotData &pd, uint32 color, uint32 background, uint32 textColor, byte level) {
+	byte mixed[3], back[3], text[3];
+	uint32 colors[3] = { color, background, textColor };
+	byte *components[3] = { mixed, back, text };
+	for (int i = 0; i < 3; i++) {
+		if (pd.srf->format.bytesPerPixel == 1)
+			pd.d->_wm->getPaletteEntry(colors[i], components[i][0], components[i][1], components[i][2]);
+		else
+			pd.srf->format.colorToRGB(colors[i], components[i][0], components[i][1], components[i][2]);
+	}
+
+	const int tolerance = pd.srf->format.bytesPerPixel == 1 ? 51 : 1;	// Mixed colors of a palette are not exact
+	bool isText = true;
+	for (int i = 0; i < 3; i++) {
+		if (ABS(Graphics::mixMacLevel(back[i], text[i], level) - mixed[i]) > tolerance)
+			isText = false;
+		mixed[i] = CLIP(back[i] + (mixed[i] - back[i]) * 255 / level, 0, 255);
+	}
+
+	return isText ? textColor : pd.findColor(mixed[0], mixed[1], mixed[2]);
+}
+
 static bool inkBlitText(Channel *channel, DirectorPlotData pd, Common::Rect srcRect) {
 	Sprite *sprite = channel->_sprite;
 	Graphics::MacText *text = dynamic_cast<Graphics::MacText *>(channel->_widget);
@@ -1011,7 +1046,7 @@ static bool inkBlitText(Channel *channel, DirectorPlotData pd, Common::Rect srcR
 		break;
 
 	case kInkTypeBackgndTrans:
-		if (!shadow)
+		if (!shadow && !(text->getGlyphMask() && hasSmoothLetters(text->getGlyphMask())))
 			return false;
 		break;
 
@@ -1115,11 +1150,12 @@ static bool inkBlitText(Channel *channel, DirectorPlotData pd, Common::Rect srcR
 			const bool isInside = inner.contains(x, y);
 			const bool isFrame = !isInside || scrollBar.contains(x, y);
 			const bool isBox = !isFrame && text->getCharBoxMask()->getPixel(x, y);
-			const bool isLetter = isBox && text->getGlyphMask()->getPixel(x, y);
+			const byte level = isBox ? text->getGlyphMask()->getPixel(x, y) : 0;
+			const bool isLetter = level;
 
 			base.setPixel(x, y, isShadow && isInside && !scrollBar.contains(x, y) ? pd.colorBlack : isBox && !(isOpaque && !isBlended) ? backColor : color);
 			baseMask.setPixel(x, y, !isCorner && (isFrame || isShadow || (!isBox && color != backColor) || (hasBackground && (!outline || outline->getPixel(x, y)))));
-			letters.setPixel(x, y, keepsColors ? color : isLetter ? letterColor : boxColor);	// Texts can have several colors
+			letters.setPixel(x, y, keepsColors ? (isLetter && level != 255 ? getLetterColor(pd, color, backColor, textColor, level) : color) : isLetter ? letterColor : boxColor);	// Texts can have several colors
 			lettersMask.setPixel(x, y, isBox && (isLetter ? hasLetters : hasBoxes));
 		}
 	}
@@ -1145,6 +1181,10 @@ static bool inkBlitText(Channel *channel, DirectorPlotData pd, Common::Rect srcR
 
 	pd.srf = &letters;
 	pd.srfMask = &lettersMask;
+	pd.letterLevels = hasLetters || hasBoxes ? text->getGlyphMask() : nullptr;
+	pd.boxColor = boxColor;
+	pd.hasLetters = hasLetters;
+	pd.hasBoxes = hasBoxes;
 	pd.inkBlitSurface(srcRect, nullptr);
 
 	return true;

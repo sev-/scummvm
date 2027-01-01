@@ -819,7 +819,7 @@ void MacTextCanvas::reallocSurface() {
 	if (!_surface) {
 		_surface = new ManagedSurface(width, _textMaxHeight, _wm->_pixelformat);
 		_charBoxMask = new ManagedSurface(width, _textMaxHeight, Graphics::PixelFormat::createFormatCLUT8());
-		_glyphMask = new ManagedSurface(width, _textMaxHeight, Graphics::PixelFormat::createFormatCLUT8());
+		_glyphMask = new ManagedSurface(width, _textMaxHeight, kGlyphMaskFormat);
 
 		_charBoxMask->clear(0);
 		_glyphMask->clear(0);
@@ -837,7 +837,7 @@ void MacTextCanvas::reallocSurface() {
 		_surface = n;
 
 		for (ManagedSurface **mask : { &_charBoxMask, &_glyphMask }) {
-			n = new ManagedSurface(width, _textMaxHeight, Graphics::PixelFormat::createFormatCLUT8());
+			n = new ManagedSurface(width, _textMaxHeight, (*mask)->format);
 			n->clear(0);
 			n->simpleBlitFrom(**mask);
 			delete *mask;

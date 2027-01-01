@@ -111,6 +111,9 @@ struct MacFontRun {
 
 struct MacTextLine;
 
+// How much of each pixel belongs to the letters
+static constexpr PixelFormat kGlyphMaskFormat(1, 0, 0, 0, 8, 0, 0, 0, 0);
+
 class MacTextCanvas {
 public:
 	Common::Array<MacTextLine> _text;

@@ -1272,6 +1272,28 @@ uint32 DirectorPlotData::mixColors(uint32 old, uint32 color, const byte *levels)
 	return findColor(rgb[0], rgb[1], rgb[2]);
 }
 
+// A pixel at the edge of a smooth letter
+void DirectorPlotData::drawMixedPoint(Common::Point point, byte level) {
+	Graphics::Primitives *primitives = g_director->getInkPrimitives();
+	const uint32 old = dst->getPixel(point.x, point.y);
+	byte colors[2][3];
+	for (int i = 0; i < 2; i++) {
+		dst->setPixel(point.x, point.y, old);
+		if (i ? hasLetters : hasBoxes)
+			primitives->drawPoint(point.x, point.y, preprocessColor(i ? srf->getPixel(srcPoint.x, srcPoint.y) : boxColor), this);
+
+		const uint32 color = dst->getPixel(point.x, point.y);
+		if (dst->format.bytesPerPixel == 1)
+			d->_wm->getPaletteEntry(color, colors[i][0], colors[i][1], colors[i][2]);
+		else
+			dst->format.colorToRGB(color, colors[i][0], colors[i][1], colors[i][2]);
+	}
+
+	for (int i = 0; i < 3; i++)
+		colors[0][i] = Graphics::mixMacLevel(colors[0][i], colors[1][i], level);
+	dst->setPixel(point.x, point.y, findColor(colors[0][0], colors[0][1], colors[0][2]));
+}
+
 void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Surface *mask) {
 	if (!srf)
 		return;
@@ -1358,6 +1380,13 @@ void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Sur
 
 			const bool isOpaque = levels[0] == 255 && levels[1] == 255 && levels[2] == 255;
 			const Common::Point dstPoint(destRect.left + j, destRect.top + i);
+			const byte letterLevel = letterLevels ? letterLevels->getPixel(srcPoint.x, srcPoint.y) : 0;
+			if (letterLevel && letterLevel != 255) {
+				drawMixedPoint(dstPoint, letterLevel);
+				msk++;
+				continue;
+			}
+
 			const uint32 old = isOpaque ? 0 : dst->getPixel(dstPoint.x, dstPoint.y);
 
 			if (!(mask || srfMask) || hasLevels || (msk && (*msk++))) {

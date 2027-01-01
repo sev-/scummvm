@@ -450,6 +450,9 @@ struct DirectorPlotData {
 
 	Graphics::ManagedSurface *srf = nullptr;
 	Graphics::ManagedSurface *srfMask = nullptr;
+	Graphics::ManagedSurface *letterLevels = nullptr;	// Of smooth text: the ink works on the letters and the boxes, then they are mixed
+	uint32 boxColor = 0;
+	bool hasLetters = false, hasBoxes = false;
 	MacShape *ms = nullptr;
 
 	SpriteType sprite = kInactiveSprite;
@@ -475,6 +478,7 @@ struct DirectorPlotData {
 	void setApplyColor();
 	uint32 preprocessColor(uint32 src);
 	uint32 mixColors(uint32 old, uint32 color, const byte *levels);
+	void drawMixedPoint(Common::Point point, byte level);
 	void inkBlitShape(Common::Rect &srcRect);
 	void inkBlitSurface(Common::Rect &srcRect, const Graphics::Surface *mask);
 

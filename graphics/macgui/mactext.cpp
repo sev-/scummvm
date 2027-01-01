@@ -952,7 +952,7 @@ void MacText::createMasks() {
 	delete _charBoxMaskSurface;
 	delete _glyphMaskSurface;
 	_charBoxMaskSurface = new ManagedSurface(_dims.width(), _dims.height(), Graphics::PixelFormat::createFormatCLUT8());
-	_glyphMaskSurface = new ManagedSurface(_dims.width(), _dims.height(), Graphics::PixelFormat::createFormatCLUT8());
+	_glyphMaskSurface = new ManagedSurface(_dims.width(), _dims.height(), kGlyphMaskFormat);
 	_charBoxMaskSurface->clear(0);
 	_glyphMaskSurface->clear(0);
 }
@@ -1420,7 +1420,7 @@ void MacText::drawSelection(int xoff, int yoff) {
 			else if (color == background || color == black)
 				_composeSurface->setPixel(x, rowY, color == black ? background : black);
 
-			*maskPtr = (*maskPtr == 0xff) ? 0x00 : 0xff;
+			*maskPtr = 0xff - *maskPtr;
 			_charBoxMaskSurface->setPixel(x, rowY, 0xff);
 		}
 	}
