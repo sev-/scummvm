@@ -56,17 +56,17 @@ class Sprite;
 TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheActive3dRenderer,	"active3dRenderer",	false, 850, false },//							D8.5 p
 	{ kTheActiveWindow,		"activeWindow",		false, 500, false },//				D5 property
-	{ kTheActiveCastLib,	"activeCastLib",	false, 500, true },	//				D5 f
+	{ kTheActiveCastLib,	"activeCastLib",	false, 500, false },	//				D5 f
 	{ kTheActorList,		"actorList",		false, 400, false },//			D4 p
-	{ kTheAlertHook,		"alertHook",		false, 600, true },	//					D6 p
+	{ kTheAlertHook,		"alertHook",		false, 600, false },	//					D6 p
 	{ kTheAllowCustomCaching,	"allowCustomCaching",	false, 700, false },//						D7 p
 	{ kTheAllowGraphicMenu,	"allowGraphicMenu",	false, 700, false },//						D7 p
 	{ kTheAllowSaveLocal,	"allowSaveLocal",	false, 700, false },//						D7 p
 	{ kTheAllowTransportControl,	"allowTransportControl",	false, 700, false },//						D7 p
 	{ kTheAllowVolumeControl,	"allowVolumeControl",	false, 700, false },//						D7 p
 	{ kTheAllowZooming,		"allowZooming",		false, 700, false },//						D7 p
-	{ kTheApplicationName,	"applicationName",	false, 700, true },	//						D7 f
-	{ kTheApplicationPath,	"applicationPath",	false, 600, true },	//					D6 f
+	{ kTheApplicationName,	"applicationName",	false, 700, false },	//						D7 f
+	{ kTheApplicationPath,	"applicationPath",	false, 600, false },	//					D6 f
 	{ kTheBeepOn,			"beepOn",			false, 200, false },// D2 p
 	{ kTheBgStageColor,		"bgStageColor",		false, 700, false },//						D7 p
 	{ kTheButtonStyle,		"buttonStyle",		false, 200, false },// D2 p
@@ -84,20 +84,20 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheCommandDown,		"commandDown",		false, 200, true },	// D2 f
 	{ kTheCommandLine,		"commandLine",		false, 700, false },//						D7 p
 	{ kTheControlDown,		"controlDown",		false, 200, true },	// D2 f
-	{ kTheCpuHogTicks,		"cpuHogTicks",		false, 400, true },	//			D4 p, documented in D6
-	{ kTheCurrentSpriteNum,	"currentSpriteNum",	false, 600, true },	//					D6 p
+	{ kTheCpuHogTicks,		"cpuHogTicks",		false, 400, false },	//			D4 p, documented in D6
+	{ kTheCurrentSpriteNum,	"currentSpriteNum",	false, 600, false },	//					D6 p
 	{ kTheDate,				"date",				false, 300, true },	//		D3 f
 	{ kTheDebugPlaybackEnabled,	"debugPlaybackEnabled",	false, 850, false },//								D8.5 p
-	{ kTheDeskTopRectList,	"deskTopRectList",	false, 500, true },	//				D5 p
+	{ kTheDeskTopRectList,	"deskTopRectList",	false, 500, false },	//				D5 p
 	{ kTheDigitalVideoTimeScale,"digitalVideoTimeScale",false, 500, false },//		D5 p
-	{ kTheDisplayTemplate,	"displayTemplate",	false, 1000, true },	//							D10 p
+	{ kTheDisplayTemplate,	"displayTemplate",	false, 1000, false },	//							D10 p
 	{ kTheDisableImagingTransformation,	"disableImagingTransformation",	false, 800, false },//							D8 p
 	{ kTheDoubleClick,		"doubleClick",		false, 200, true },	// D2 f
 	{ kTheEditShortCutsEnabled,	"editShortCutsEnabled",	false, 800, false },//							D8 p
 	{ kTheEmulateMultiButtonMouse,"emulateMultiButtonMouse",false, 500, false },//	D5 p
 	{ kTheEnableInkmodeLimitations,"enableInkmodeLimitations",false, 800, false },//		D8 p
-	{ kTheEnvironment,		"environment",		false, 700, true },	//						D7 f
-	{ kTheEnvironment,		"environmentPropList",false,1000, true },//								D10 f
+	{ kTheEnvironment,		"environment",		false, 700, false },	//						D7 f
+	{ kTheEnvironment,		"environmentPropList",false,1000, false },//								D10 f
 	{ kTheExitLock,			"exitLock",			false, 200, false },// D2 p
 	{ kTheField,			"field",			true,  300, false },//		D3
 	{ kTheFixStageSize,		"fixStageSize",		false, 200, false },// D2 p
@@ -114,7 +114,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheFreeBytes,		"freeBytes",		false, 200, true },	// D2 f
 	{ kTheFrontWindow,		"frontWindow",		false, 500, false },//				D5 p
 	{ kTheFullColorPermit,	"fullColorPermit",	false, 200, false },// D2 p
-	{ kTheGlobals,			"globals",			false, 700, true },	//						D7 p
+	{ kTheGlobals,			"globals",			false, 700, false },	//						D7 p
 	{ kTheIdleHandlerPeriod,"idleHandlerPeriod",false, 500, false },//				D5 p
 	{ kTheIdleLoadMode,		"idleLoadMode",		false, 500, false },//				D5 p
 	{ kTheIdleLoadPeriod,	"idleLoadPeriod",	false, 500, false },//				D5 p
@@ -130,7 +130,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheKeyPressed,		"keyPressed",		false, 500, false },//				D5 p
 	{ kTheKeyUpScript,		"keyUpScript",		false, 400, false },//			D4 p
 	{ kTheLabelList,		"labelList",		false, 300, true },	//		D3 f
-	{ kTheMarkerList,		"markerList",		false, 800, false },//					D8 p
+	{ kTheMarkerList,		"markerList",		false, 800, true },//					D8 p
 	{ kTheLastClick,		"lastClick",		false, 200, true },	// D2 f
 	{ kTheLastEvent,		"lastEvent",		false, 200, true },	// D2 f
 	{ kTheLastChannel,		"lastChannel",		false, 700, false },//					D7 p
@@ -142,7 +142,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheMemorySize,		"memorySize",		false, 200, true },	// D2 f
 	{ kTheMenu,				"menu",				true,  300, false },//		D3 p
 	{ kTheMenuItem,			"menuitem",			true,  300, false },//		D3 p
-	{ kTheMenuItems,		"menuitems",		false, 300, true },	//		D3 f
+	{ kTheMenuItems,		"menuitems",		false, 300, false },	//		D3 f
 	{ kTheMilliSeconds,		"milliSeconds",		false, 700, false },//					D7 p
 	{ kTheMouseCast,		"mouseCast",		false, 300, true },	//		D3 f
 	{ kTheMouseChar,		"mouseChar",		false, 300, true },	//		D3 f
@@ -151,26 +151,26 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheMouseH,			"mouseH",			false, 200, true },	// D2 f
 	{ kTheMouseItem,		"mouseItem",		false, 300, true },	//		D3 f
 	{ kTheMouseLine,		"mouseLine",		false, 300, true },	//		D3 f
-	{ kTheMouseLoc,			"mouseLoc",			false, 700, true },	//						D7 f
+	{ kTheMouseLoc,			"mouseLoc",			false, 700, false },	//						D7 f
 	{ kTheMouseMember,		"mouseMember",		false, 600, true },	//					D6 f
 	{ kTheMouseUp,			"mouseUp",			false, 200, true },	// D2 f
 	{ kTheMouseUpScript,  	"mouseUpScript",	false, 200, false },// D2 p
 	{ kTheMouseV,			"mouseV",			false, 200, true },	// D2 f
 	{ kTheMouseWord,		"mouseWord",		false, 300, true },	//		D3 f
 	{ kTheMovie,			"movie",			false, 200, true },	// D2 f
-	{ kTheMovieAboutInfo,	"movieAboutInfo",	false, 700, true },	//						D7 f
-	{ kTheMovieCopyrightInfo,"movieCopyrightInfo",false, 700, true },//					D7 f
+	{ kTheMovieAboutInfo,	"movieAboutInfo",	false, 700, false },	//						D7 f
+	{ kTheMovieCopyrightInfo,"movieCopyrightInfo",false, 700, false },//					D7 f
 	{ kTheMovieFileFreeSize,"movieFileFreeSize",false, 400, true },	//			D4 f
 	{ kTheMovieFileSize,	"movieFileSize",	false, 400, true },	//			D4 f
 	{ kTheMovieImageCompression,"movieImageCompression",false, 800, false },//				D8 p
 	{ kTheMovieImageQuality,"movieImageQuality",false, 800, false },//						D8 p
 	{ kTheMovieFileVersion,	"movieFileVersion",	false, 800, false },//							D8 p
-	{ kTheMovieName,		"movieName",		false, 400, true },	//			D4 f
-	{ kTheMoviePath,		"moviePath",		false, 400, true },	//			D4 f
+	{ kTheMovieName,		"movieName",		false, 400, false },	//			D4 f
+	{ kTheMoviePath,		"moviePath",		false, 400, false },	//			D4 f
 	{ kTheMovieXtraList,	"movieXtraList",	false, 700, false },//						D7 p
 	{ kTheMultiSound,		"multiSound",		false, 300, true },	//		D3.1 f
-	{ kTheNetPresent,		"netPresent",		false, 600, false },//					D6 p
-	{ kTheNetThrottleTicks,	"netThrottleTicks",	false, 600, true }, //					D6 f, documented in D7
+	{ kTheNetPresent,		"netPresent",		false, 600, true },//					D6 p
+	{ kTheNetThrottleTicks,	"netThrottleTicks",	false, 600, false }, //					D6 f, documented in D7
 	{ kTheOptionDown,		"optionDown",		false, 200, true },	// D2 f
 	{ kTheOrganizationName,	"organizationName",	false, 500, false },//				D5 p, documented in D7
 
@@ -198,8 +198,8 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheScore,			"score",			false, 500, false },//				D5 p
 	{ kTheScoreSelection,		"scoreSelection",			false, 500, false },//				D5 p
 	{ kTheScummvmVersion,	"scummvmVersion",	false, 200, true }, // 					ScummVM only
-	{ kTheSearchCurrentFolder,"searchCurrentFolder",false,400, true },//		D4 f
-	{ kTheSearchPath,		"searchPath",		false, 400, true },	//			D4 f
+	{ kTheSearchCurrentFolder,"searchCurrentFolder",false,400, false },//		D4 f
+	{ kTheSearchPath,		"searchPath",		false, 400, false },	//			D4 f
 	{ kTheSearchPaths,		"searchPaths",		false, 400, false },//			D4 p, documented in D5
 	{ kTheSelection,		"selection",		false, 200, true },	// D2 f
 	{ kTheSelEnd,			"selEnd",			false, 200, false },// D2 p

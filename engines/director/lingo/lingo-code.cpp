@@ -2419,8 +2419,8 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 
 	if (funcSym.type == VOIDSYM) {
 		if (funcSym.name) {
-			// Lingo was also treating all 'the' entities as functions
-			if (g_lingo->_theEntities.contains(*funcSym.name) && nargs == 0) {
+			// Before Director 4 all 'the' entities are also functions, then only those with isFunction
+			if (g_director->getVersion() < 400 && g_lingo->_theEntities.contains(*funcSym.name) && nargs == 0) {
 				warning("Calling builtin '%s' as a function", funcSym.name->c_str());
 
 				const TheEntity *entity = g_lingo->_theEntities[*funcSym.name];
