@@ -27,6 +27,8 @@ namespace Director {
 class DirUtilXObject : public Object<DirUtilXObject> {
 public:
 	DirUtilXObject(ObjectType objType);
+
+	Common::String _lastError;
 };
 
 namespace DirUtilXObj {
