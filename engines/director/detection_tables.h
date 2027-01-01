@@ -1849,6 +1849,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "blender",			"Blender: The Pop Culture Magazine on CD-ROM" },
 	{ "blenderbest",		"Best of Blender: The Interactive Entertainment Magazine" },
 	{ "cmi",				"Computer Music Interactive" },
+	{ "comicon",			"Comic On" },
 	{ "gamingmegapac",		"MacUser Presents Gaming MegaPac" },
 	{ "godigital",			"Go Digital Interactive Magazine" },
 	{ "ida6",				"Interactive Design Annual 6" },
@@ -4394,6 +4395,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1_l("cockpit", "Demo", "MANGAROM/ISOIRE/COCKDEMO.EXE", "t:db1164fdd4d0580d70f427b6df2874fe",  748231, Common::JA_JPN, 404),
 
 	MACGAME1("comedians", "", "xn--Comedians-eh2e", "8719de9c083aca942fc0e5c0a127b6dc", 483518, 404),
+
+	MACGAME1_l("comicon", "Vol.1", "COMIC ON Vol.1", "b0fb747bd526bd4ba820a4072d009bd0", 484095, Common::JA_JPN, 404),
+	WINGAME1t_l("comicon", "Vol.1", "ON_VOL01.EXE", "beb62867d5667cede64f55946bde22ce", 697009, Common::JA_JPN, 404),
 
 	WINDEMO2t("compton", "Guided Tour", "TOURDEMO.EXE", "cb88f94bc905aeb3ef8717196c4b0be9", 688039,
 										"DEMO.DXR",		"7d87e2099fc0d3de8869a00f4a084f97", 1730688, 404),
@@ -7511,6 +7515,15 @@ static const DirectorGameDescription gameDescriptions[] = {
 													 "FUNKIT.TXT", "f:406dee54f8cd867b4a29f818d111d47a",	  432, 500),
 
 	MACGAME1("colormind", "v1.5", "ColorMind 1.5", "r:37faaf693259d7a4fa031f4a2edf3098", 125831, 501),
+
+	MACGAME1f_l("comicon", "Vol.2", "COMIC ON Vol.2", "231d3041df162be4a0ddd36a74eb03b6", 719005, Common::JA_JPN, 501, GF_TRUECOLOR),
+	WINGAME1tf_l("comicon", "Vol.2", "ON_02P.EXE", "f2b35e5129c1f519c1d2af02d2f660e5", 1411560, Common::JA_JPN, 501, GF_TRUECOLOR),
+	MACGAME1f_l("comicon", "Vol.3", "COMIC ON Vol.3", "231d3041df162be4a0ddd36a74eb03b6", 719005, Common::JA_JPN, 501, GF_TRUECOLOR),
+	WINGAME1tf_l("comicon", "Vol.3", "ON_VOL03.EXE", "29c8eb5714a0f3d8a05c4d43b3f723d0", 1411947, Common::JA_JPN, 501, GF_TRUECOLOR),
+	MACGAME1f_l("comicon", "Vol.4", "Comic On Vol.4", "231d3041df162be4a0ddd36a74eb03b6", 719033, Common::JA_JPN, 501, GF_TRUECOLOR),
+	WINGAME1tf_l("comicon", "Vol.4", "ON_VOL04.EXE", "31d44624cd717e25a21e9ecee9a6dfa6", 1411977, Common::JA_JPN, 501, GF_TRUECOLOR),
+	MACGAME1f_l("comicon", "Vol.5", "COMIC ON Vol.5", "231d3041df162be4a0ddd36a74eb03b6", 719033, Common::JA_JPN, 501, GF_TRUECOLOR),
+	WINGAME1tf_l("comicon", "Vol.5", "COMICON.EXE", "35359419d0f58ba035ceb50e85736f85", 1411842, Common::JA_JPN, 501, GF_TRUECOLOR),
 
 	WINGAME1("compconf", "Windows 3.1", "CCWIN311.EXE", "t:d2f5116b14bb8aaeaeae3d3d7e55d40b", 918905,  500),
 	WINGAME1("compconf", "Windows 95",  "CCWIN95.EXE",  "t:4cb9a6383932f6f11946a5692d82bcf0", 1395275, 500),
