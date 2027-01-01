@@ -149,6 +149,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "deathstar",			"Death Star Destructo" },
 	{ "derratsorcerum",		"Derrat Sorcerum" },
 	{ "devo",				"DEVO Presents: Adventures of the Smart Patrol" },
+	{ "didik",				"Didi & Ditto Kindergarten: A Feast for Zolt" },
 	{ "digby",				"Digby's Adventures: Tales of a 1-Pound Dog" },
 	{ "dimensionq",			"Iz and Auggie: Escape from Dimension Q" },
 	{ "dispix2and3",		"Disney Pixar Learning: 2nd & 3rd Grade" },
@@ -11327,6 +11328,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Distributed by Océano Multimedia (Colombia) of Cota, Cundinamarca (2000)
 	WINGAME2_l("deportes", "", "start.exe",    "c163f36141579ee374f7b4b2bddee95a", 2383840,
 							   "Deportes.dxr", "2330cc03f17c2aa4a4a10e76bc774fe8", 3985672, Common::ES_ESP, 850),
+
+	// Тилли и Вилли
+	WINGAME1t_l("didik", "", "Didi & Ditto.exe", "510bf66d80efd9e89df286c883bcd40d", 2398468, Common::RU_RUS, 850),
 
 	WINGAME2_l("diedrei1", "", "start.exe",		  "t:ac947d9b48efb51f0616a810914f0e52", 3186942,
 							   "data/felsen.dxr", "f:3a12194444fb2dfc0c640498d8e194f5", 1045755, Common::DE_DEU, 800),
