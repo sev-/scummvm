@@ -443,6 +443,12 @@ bool getClipProperty(Script &script, const Common::SharedPtr<Clip> &clip, const 
 	return true;
 }
 
+// Percent to parts of 256. More than 16 bits wrap around
+static int16 toColorFactor(double percent) {
+	const double factor = trunc(percent * 2.56);
+	return fabs(factor) <= 0x7fffffff ? (int16)(int)factor : 0;
+}
+
 bool setClipProperty(Script &script, const Common::SharedPtr<Clip> &clip, const Common::String &name, const Value &value) {
 	Player &player = script._player;
 	if (clip->text && setTextProperty(script, clip, name, value))
@@ -495,7 +501,8 @@ bool setClipProperty(Script &script, const Common::SharedPtr<Clip> &clip, const 
 	case kAlpha:
 		if (!isNumber)
 			return true;
-		clip->colors.factors[0] = CLIP<double>(trunc(number * 2.56), -32768, 32767);
+
+		clip->colors.factors[0] = toColorFactor(number);
 		break;
 
 	case kVisible:
@@ -1426,9 +1433,9 @@ static Value colorSetTransform(Script &script, const Value &self, const Values &
 	for (int i = 0; i < 4; i++) {
 		const Value factor = script.get(args[0], colorParts[i][0]), sum = script.get(args[0], colorParts[i][1]);
 		if (factor.type)
-			clip->colors.factors[i] = CLIP<double>(script.toNumber(factor) * 2.56, -32768, 32767);
+			clip->colors.factors[i] = toColorFactor(script.toNumber(factor));
 		if (sum.type)
-			clip->colors.sums[i] = script.toInt(sum);
+			clip->colors.sums[i] = (int16)script.toInt(sum);
 	}
 
 	clip->isScripted = true;
