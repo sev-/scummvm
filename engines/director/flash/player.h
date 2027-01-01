@@ -156,6 +156,7 @@ public:
 	Common::SharedPtr<Clip> getRoot(const Clip &clip) const;	// As its scripts see it
 	// A clip or level gets the contents or variables of a file with the next step. Without an address it is empty then
 	void startLoading(const Common::SharedPtr<Clip> &clip, int level, const Common::String &url, bool hasVariables = false, Object *loader = nullptr);
+	bool hasQueued(const Common::SharedPtr<Clip> &clip, ClipEvent event) const;
 	bool isWaitingFor(const Common::SharedPtr<Clip> &clip) const;	// It gets other contents with the next step
 	Common::SharedPtr<Clip> addLevel(int depth);	// Without a movie, or the one which is there
 	void removeLevel(const Common::SharedPtr<Clip> &level);

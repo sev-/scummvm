@@ -518,6 +518,13 @@ const Movie &Player::getMovie(const Clip &clip) const {
 	return root ? *root->movie : *_movie;
 }
 
+bool Player::hasQueued(const Common::SharedPtr<Clip> &clip, ClipEvent event) const {
+	for (auto &action : _queue)
+		if (action.clip == clip && action.event == event)
+			return true;
+	return false;
+}
+
 bool Player::isWaitingFor(const Common::SharedPtr<Clip> &clip) const {
 	for (auto &load : _loads)
 		if (load.clip == clip)
@@ -645,7 +652,11 @@ void Player::queueLoadEvents(const Common::SharedPtr<Clip> &clip) {
 	const bool isOld = g_director->getVersion() < 900, isUnreadable = clip->loading == Clip::kUnreadable;
 	if (!clip->clipActions || (isOld && isUnreadable))
 		return;
-
+	// What was loaded before in this step does not count any more
+	for (Common::Array<QueuedAction> *list : { &_initQueue, &_queue })
+		for (uint i = 0; i < list->size(); i++)
+			if ((*list)[i].clip == clip)
+				list->remove_at(i--);
 	const bool isComplete = clip->loading == Clip::kLoaded || isUnreadable;
 	const bool isInOldMovie = clip->parent && getMovie(*clip->parent)._version < 6;
 	if (!isOld)
@@ -1002,8 +1013,19 @@ void Player::sendEvent(const Common::SharedPtr<Clip> &clip, ClipEvent event) {
 	for (uint i = 0; clip->clipActions && i < clip->clipActions->size(); i++)
 		if ((*clip->clipActions)[i].events & 1 << event)
 			script.run(clip, (*clip->clipActions)[i].actions);
-	if (event == kEventLoad)
+
+	// Functions do not hear of a movie which was loaded
+	if (event == kEventData)
+		return;
+
+	if (event == kEventLoad) {
+		const bool isLoadedAgain = clip->isLoaded;
 		clip->isLoaded = true;
+
+		// Others do not hear of it, whatever functions they have
+		if (isLoadedAgain || (!clip->clipActions && !(clip->character && script._classes.getValOrDefault(clip->character->exportName, nullptr))))
+			return;
+	}
 
 	// Keys only go to who has the focus
 	if (script._version >= 6 && eventNames[event] && event != kEventKeyDown && event != kEventKeyUp)

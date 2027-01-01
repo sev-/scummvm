@@ -726,6 +726,7 @@ static bool readFile(const Common::String &url, Common::String &text) {
 void Script::finishLoading() {
 	const Common::Array<Load> loads = _loads;
 	_loads.clear();
+	Common::Array<Common::SharedPtr<Clip> > clips;
 
 	for (auto &load : loads) {
 		Object *object = load.target.object;
@@ -736,11 +737,11 @@ void Script::finishLoading() {
 		_depth++;	// Nobody removes the object
 
 		if (object->kind == Object::kClip) {
+			const Common::SharedPtr<Clip> clip = static_cast<ClipObject *>(object)->clip;
 			if (isLoaded) {
 				decodeVariables(*this, object, text);
-				_depth--;
-				_player.sendEvent(static_cast<ClipObject *>(object)->clip, kEventData);
-				_depth++;
+				if (Common::find(clips.begin(), clips.end(), clip) == clips.end())
+					clips.push_back(clip);
 			}
 		} else {
 			if (isLoaded) {
@@ -754,6 +755,15 @@ void Script::finishLoading() {
 		}
 
 		_depth--;
+	}
+
+	// Once in a step, and not if a movie will say it or comes instead
+	for (auto &clip : clips) {
+		if (_player.isWaitingFor(clip) || _player.hasQueued(clip, kEventData))
+			continue;
+		if (_version >= 6)
+			callHandler(clip, "onData");
+		_player.sendEvent(clip, kEventData);
 	}
 }
 
