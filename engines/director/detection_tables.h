@@ -676,6 +676,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "dsteps",				"Dance Steps: American Social Style - Beginner Intermedia v1" },
 	{ "dailymail100",		"Daily Mail Centenary: 100 Amazing Years" },
 	{ "dayaftertrinity",	"The Day After Trinity: J. Robert Oppenheimer and the Atomic Bomb" },
+	{ "decoratinghome",		"Better Homes and Gardens: Decorating Your Home" },
 	{ "delphi4tutor",		"Borland Delphi 4 Tutor" },
 	{ "deltasbuilt",		"The House that Deltas Built" },
 	{ "desertblooms",		"Desert Blooms: A SunScape Guide to Plants for a Water-Scarce Region" },
@@ -1819,6 +1820,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "engagegames",		"Engage Games Online" },
 	{ "eureka",				"Eureka Multimedia Promo" },
 	{ "eyeinthesky",		"Joint STARS: Eye in the Sky" },
+	{ "familyforum",		"Family Forum" },
 	{ "fppuddlebooks",		"Fisher-Price Read & Play: Puddle Books Demos" },
 	{ "fpready",			"Fisher-Price Ready for School Demo" },		// General preview for Ready for School series. Does not correspond to a specific game.
 	{ "grolier",			"Grolier Products" },
@@ -1855,6 +1857,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "meccsampler",		"MECC Sampler" },
 	{ "millsjames",			"Mills James Productions: Renaissance 1999" },
 	{ "msgfromapple",		"Message from Apple" },
+	{ "multicomtitles",		"Other Great Multicom Titles" },
 	{ "navyintern",			"Navy Strategic Systems Programs: Engineering Intern Program" },
 	{ "newton",				"World of Newton" },
 	{ "nortelscc",			"Nortel Symposium Call Center Server Documentation" },
@@ -5751,6 +5754,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1("mti", "Demo", "MUPPETS/MUPPETS.EXE", "4a8fd0d74faef305bc935e1aac94d3e8", 712817, 400),
 	WINDEMO1t("mti", "Demo", "MUPPETS.EXE", "0f492b1b4d9598bd0ac19ea35f89dd3a", 712817, 404),
 
+	WINGAME1t("multicomtitles", "", "MISC/MULTICOM.EXE", "8ab801977a23baf65db7ed6b5a6af7fe", 696851, 404),
+	WINGAME1t("multicomtitles", "", "MULTICOM.EXE", "8ab801977a23baf65db7ed6b5a6af7fe", 696851, 404),
+
 	MACDEMO1("multimediastudio", "Demo", "Cartoon Studio", "9414302660bf6b78d3866199d3476128", 288891, 403),
 
 	// English version is D3
@@ -7370,6 +7376,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("deathstar", "Minigame", "Death Star Destructo", "11aea1c6868839f53cc6312df724364f", 107835, 501),
 	WINGAME1t("deathstar", "Minigame", "DSD32.EXE", "9e3c304fdd669c79b5670057557cd1fb", 2758841, 501),
 	WINGAME1_l("deathstar", "Minigame", "DSD32.EXE", "t:4e5328a0a3092d65813101d96bc77994", 3016037, Common::DE_DEU, 501),
+
+	WINGAME1t("decoratinghome", "", "DECORATE/DECORATE.EXE", "624643898c54ec7f0d356c54934b3c31", 1055891, 501),
+	WINGAME1t("decoratinghome", "", "DECORATE.EXE", "624643898c54ec7f0d356c54934b3c31", 1055891, 501),
 
 	// From MacFormat #42
 	MACGAME1("digihbd", "", "Digital Happy Birthday Card", "61f3e061ae6236d8f72312ae9de83f46", 703153, 500),
@@ -9169,6 +9178,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("eyeinthesky", "", "EyeSky", "ce02690e392507ade64d6a604f4564c7", 1032378, 602),
 	WINGAME1t("eyeinthesky", "", "EyeSky.exe", "251cea87ac99bfc7e8aeabac1d98ec0f", 2770993, 650),
+
+	WINGAME1t("familyforum", "Disc 2, Windows 95", "Main32.exe", "619c7a0d07a4e570f40c9a597ef3cb45", 5896955, 602),
+	WINGAME1t("familyforum", "Disc 2, Windows 3.1", "Main16.exe", "9e3806253ec50f375aa6f91d08241f19", 5488399, 602),
 
 	WINGAME2f("finklemania", "CD 1", "MANIA.EXE",	  "t:870ffc676c55b1fb7b1b489ce6d17f3e", 1708689,
 			"MAIN.DXR", "f:f16e0cf9386e52d8bd961ddf12c56a69", 7034800, 600, GF_TRUECOLOR),
