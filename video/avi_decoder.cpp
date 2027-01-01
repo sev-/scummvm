@@ -126,6 +126,8 @@ void AVIDecoder::initCommon() {
 	_fileStream = 0;
 	_videoTrackCounter = _audioTrackCounter = 0;
 	_lastAddedTrack = nullptr;
+	_streamCount = 0;
+
 	memset(&_header, 0, sizeof(_header));
 	_transparencyTrack.track = nullptr;
 }
@@ -285,6 +287,7 @@ void AVIDecoder::handleList(uint32 listSize) {
 }
 
 bool AVIDecoder::handleStreamHeader(uint32 size) {
+	const uint32 streamIndex = _streamCount++;
 	AVIStreamHeader sHeader;
 	sHeader.size = size;
 	sHeader.streamType = _fileStream->readUint32BE();
@@ -357,9 +360,10 @@ bool AVIDecoder::handleStreamHeader(uint32 size) {
 		}
 
 		AVIVideoTrack *track = new AVIVideoTrack(_header.totalFrames, sHeader, bmInfo, initialPalette, _videoCodecAccuracy);
-		if (track->isValid())
+		if (track->isValid()) {
 			addTrack(track);
-		else {
+			_trackStreams.push_back(streamIndex);
+		} else {
 			delete track;
 			return false;
 		}
@@ -380,6 +384,7 @@ bool AVIDecoder::handleStreamHeader(uint32 size) {
 		AVIAudioTrack *track = createAudioTrack(sHeader, wvInfo);
 		track->createAudioStream();
 		addTrack(track);
+		_trackStreams.push_back(streamIndex);
 	}
 
 	// Ensure that we're at the end of the chunk
@@ -497,7 +502,9 @@ bool AVIDecoder::loadStream(Common::SeekableReadStream *stream) {
 	for (TrackListIterator it = getTrackListBegin(); it != getTrackListEnd(); it++, index++) {
 		TrackStatus status;
 		status.track = *it;
-		status.index = index;
+
+		// Not the same if a stream was skipped, like one without its codec
+		status.index = _trackStreams[index];
 		status.chunkSearchOffset = _movieListStart;
 
 		if ((*it)->getTrackType() == Track::kTrackTypeAudio) {
@@ -507,7 +514,7 @@ bool AVIDecoder::loadStream(Common::SeekableReadStream *stream) {
 		} else {
 			// Secondary video track. For now we assume it will always be a
 			// transparency information track
-			status.chunkSearchOffset = getVideoTrackOffset(index);
+			status.chunkSearchOffset = getVideoTrackOffset(status.index);
 			assert(!_transparencyTrack.track);
 			assert(status.chunkSearchOffset != 0);
 
@@ -538,6 +545,8 @@ void AVIDecoder::close() {
 	_movieListEnd = 0;
 
 	_indexEntries.clear();
+	_trackStreams.clear();
+	_streamCount = 0;
 	memset(&_header, 0, sizeof(_header));
 
 	_videoTracks.clear();
@@ -704,6 +713,10 @@ uint AVIDecoder::getVideoTrackOffset(uint trackIndex, uint frameNumber) {
 }
 
 bool AVIDecoder::seekIntern(const Audio::Timestamp &time) {
+	// There is none if its codec is missing
+	if (_videoTracks.empty())
+		return false;
+
 	uint frame;
 
 	// Can't seek beyond the end

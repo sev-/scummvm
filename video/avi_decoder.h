@@ -363,6 +363,9 @@ protected:
 	Common::Array<TrackStatus> _videoTracks, _audioTracks;
 	TrackStatus _transparencyTrack;
 
+	uint32 _streamCount;
+	Common::Array<uint32> _trackStreams;	// The number in the file for each track
+
 public:
 	virtual AVIAudioTrack *createAudioTrack(AVIStreamHeader sHeader, PCMWaveFormat wvInfo);
 
