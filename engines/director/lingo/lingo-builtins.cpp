@@ -1212,7 +1212,7 @@ void LB::b_value(int nargs) {
 	Symbol sym = sc->_eventHandlers[kEventGeneric];
 	LC::call(sym, 0, true);
 	if (g_director->getVersion() >= 600)
-		g_lingo->_state->callstack.back()->ignoreErrors = true;
+		g_lingo->_state->callstack.back()->ignoreErrors = g_lingo->_state->callstack.back()->isRun = true;
 }
 
 ///////////////////
@@ -2815,16 +2815,20 @@ void LB::b_abort(int nargs) {
 }
 
 // Helper: call a handler, whose arguments are on the stack, and return its result.
-static Datum callAndWait(const Symbol &sym, int nargs) {
+static Datum callAndWait(const Symbol &sym, int nargs, bool isRun) {
 	uint stackSize = g_lingo->_state->stack.size() - nargs;
 	int frame = g_lingo->_state->callstack.size();
 	LC::call(sym, nargs, true);
-	g_lingo->execute(frame);
+	if (isRun)
+		g_lingo->executeRun(frame);
+	else
+		g_lingo->execute(frame);
+
 	// There is no result after an error
 	return g_lingo->_state->stack.size() > stackSize ? g_lingo->pop() : Datum();
 }
 
-static Datum callMessageHandler(const Symbol &sym, const Datum &me, const Common::Array<Datum> &extraArgs);
+static Datum callMessageHandler(const Symbol &sym, const Datum &me, const Common::Array<Datum> &extraArgs, bool isRun);
 
 // Calls several handlers, one after the other. If one of them changes the frame, this script is frozen
 // together with the handler. Then the frame of the handler keeps this, and the other ones follow when it ends.
@@ -2841,13 +2845,19 @@ public:
 		while (getNext(sym, me)) {
 			LingoState *state = g_lingo->_state;
 			const uint frame = state->callstack.size();
-			const Datum answer = callMessageHandler(sym, me, _args);
+			const Datum answer = callMessageHandler(sym, me, _args, _isRun);
 
 			if (state != g_lingo->_state) {
 				if (frame < state->callstack.size())
 					state->callstack[frame]->pendingCalls = self;
 				restore();
 				return false;
+			}
+
+			// An error has ended this script too
+			if (g_lingo->_abort || state->callstack.size() < frame) {
+				restore();
+				return true;
 			}
 
 			takeAnswer(answer);
@@ -2881,14 +2891,15 @@ protected:
 	uint _spriteNum;
 	bool _passEvent, _passCalled;
 	bool _isResumed = false;
+	bool _isRun = false;	// An error only ends the handler, not the script which called it
 };
 
 // Helper: call a handler with "me" as its first argument, and extra args.
-static Datum callMessageHandler(const Symbol &sym, const Datum &me, const Common::Array<Datum> &extraArgs) {
+static Datum callMessageHandler(const Symbol &sym, const Datum &me, const Common::Array<Datum> &extraArgs, bool isRun) {
 	g_lingo->push(me);
 	for (int j = (int)extraArgs.size() - 1; j >= 0; j--)
 		g_lingo->push(extraArgs[j]);
-	return callAndWait(sym, 1 + (int)extraArgs.size());
+	return callAndWait(sym, 1 + (int)extraArgs.size(), isRun);
 }
 
 static Datum getNull() {
@@ -2923,6 +2934,7 @@ public:
 	SpriteMessage(const Common::String &name, const Common::Array<Datum> &args, bool allowRetVal, uint first, uint last, Kind kind = kMessage) :
 		HandlerCalls(args, allowRetVal), _name(name), _kind(kind), _channelId(first), _lastChannelId(last), _me(getNull()) {
 		_result = kind == kMethod ? Datum() : getNoAnswer();
+		_isRun = true;
 	}
 
 	void setXtraMember(const Datum &me, const CastMemberID &memberId) {
@@ -3350,8 +3362,13 @@ void LB::b_do(int nargs) {
 
 	ScriptContext *sc = g_lingo->_compiler->compileAnonymous(code, flags);
 	if (!sc) {
-		if (g_lingo->_alertHook.type == OBJECT) {
+		// Director 4 and 5 are not measured
+		if (g_director->getVersion() >= 600) {
 			g_lingo->lingoError("Syntax error: %s", code.c_str());
+
+			// The script always ends, but the hook is only called since Director 8
+			if (g_director->getVersion() < 800)
+				g_lingo->_errorForHook.clear();
 			return;
 		}
 

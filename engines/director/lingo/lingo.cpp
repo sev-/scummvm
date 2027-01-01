@@ -847,14 +847,22 @@ bool Lingo::execute(int targetFrame) {
 
 	if (_abortToFrame) {
 		// The frame may belong to the script which started this one
-		const int ignoring = getFrameIgnoringErrors();
-		while ((int)_state->callstack.size() > MAX(ignoring, MAX(targetFrame, 0)))
+		const int start = getRunStart();
+		Common::SharedPtr<PendingCalls> pendingCalls;
+		while ((int)_state->callstack.size() > MAX(start, MAX(targetFrame, 0))) {
+			pendingCalls = _state->callstack.back()->pendingCalls;
 			popContext(true);
-		if (ignoring >= 0 && ignoring < targetFrame)
+		}
+
+		if (start >= 0 && start < targetFrame)
 			return true;
 
 		_abortToFrame = false;
 		_abort = false;
+		callErrorHook();
+
+		if (pendingCalls)
+			pendingCalls->resume(pendingCalls);
 		return execute(targetFrame);
 	}
 
@@ -893,11 +901,8 @@ bool Lingo::execute(int targetFrame) {
 	_playDone = false;
 
 	// Errors always end the scripts, the answer does not matter
-	if (!_errorForHook.empty() && _state->callstack.empty()) {
-		const Common::String text = _errorForHook;
-		_errorForHook.clear();
-		callAlertHook("Script runtime error", text, "script");
-	}
+	if (_state->callstack.empty())
+		callErrorHook();
 
 	g_debugger->stepHook();
 	// return true if execution finished, false if the context froze for later
@@ -941,12 +946,38 @@ void Lingo::executeHandler(const Common::String &name, int numargs) {
 	execute(frame);
 }
 
-int Lingo::getFrameIgnoringErrors() const {
-	for (int i = (int)_state->callstack.size() - 1; i >= 0; i--) {
-		if (_state->callstack[i]->ignoreErrors)
-			return i;
+bool Lingo::executeRun(uint frame) {
+	// Older versions are not measured
+	if (frame && _state->callstack.size() > frame && _vm->getVersion() >= 600)
+		_state->callstack[frame]->isRun = true;
+	return execute(frame);
+}
+
+// The frame up to which an error ends the scripts, or -1 for all of them
+int Lingo::getRunStart(bool *isSilent) const {
+	const int top = (int)_state->callstack.size() - 1;
+	int start = -1;
+	bool isIgnored = false;
+	for (int i = top; i >= 0; i--) {
+		const CFrame *frame = _state->callstack[i];
+		if (start < 0 && (frame->ignoreErrors || frame->isRun))
+			start = i;
+		if (frame->ignoreErrors && (!frame->isRun || i == top))
+			isIgnored = true;
 	}
-	return -1;
+
+	if (isSilent)
+		*isSilent = isIgnored;
+
+	return start;
+}
+
+void Lingo::callErrorHook() {
+	if (_errorForHook.empty())
+		return;
+	const Common::String text = _errorForHook;
+	_errorForHook.clear();
+	callAlertHook("Script runtime error", text, "script");
 }
 
 void Lingo::lingoError(const char *s, ...) {
@@ -957,10 +988,12 @@ void Lingo::lingoError(const char *s, ...) {
 	vsnprintf(buf, 1024, s, va);
 	va_end(va);
 
+	bool isSilent;
+	const int start = getRunStart(&isSilent);
 	if (_expectError) {
 		warning("Caught Lingo error: %s", buf);
 		_caughtError = true;
-	} else if (getFrameIgnoringErrors() >= 0) {
+	} else if (isSilent) {
 		debugC(1, kDebugLingoExec, "Ignored Lingo error: %s", buf);
 		_abort = true;
 		_abortToFrame = true;
@@ -973,7 +1006,14 @@ void Lingo::lingoError(const char *s, ...) {
 			error("Uncaught Lingo error");
 		}
 		_abort = true;
-		_abortAll = true;
+		if (start >= 0)
+			_abortToFrame = true;
+		else
+			_abortAll = true;
+
+		// Like a jump: the other behaviors do not get the event, and the frame does not go on
+		if (_vm->getVersion() >= 700)
+			_vm->getCurrentMovie()->getScore()->_hasScriptError = true;
 		if (_alertHook.type == OBJECT && !_inAlertHook && _errorForHook.empty())
 			_errorForHook = buf;
 	}
@@ -2027,7 +2067,7 @@ void Lingo::executePerFrameHook(int frame, int subframe) {
 
 		const uint depth = _state->callstack.size();
 		LC::call(method, 3, false);
-		execute(depth);
+		executeRun(depth);
 		_isPerFrameHookRunning = false;
 	}
 }
@@ -2050,7 +2090,7 @@ void Lingo::stepActorList(int frame) {
 				const uint32 frozenCount = window->frozenLingoStateCount();
 				const uint depth = _state->callstack.size();	// The script which calls updateStage waits
 				LC::call(method, method.nargs, false);
-				execute(depth);
+				executeRun(depth);
 
 				if (frame >= 0)
 					window->getCurrentMovie()->getScore()->finishJump(frozenCount, kFileVer400);

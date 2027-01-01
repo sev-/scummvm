@@ -1200,8 +1200,18 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 			loopChannel = movie->_lastClickedSpriteId;
 
 		movie->_handlerLoopChannel = _vm->getVersion() >= 700 ? loopChannel : 0;
+		const bool prevScriptError = sc->_hasScriptError;
+		sc->_hasScriptError = false;
+
 		bool completed = processEvent(el.event, el.scriptType, el.scriptId, isBehavior && el.loopSpriteId ? el.loopSpriteId : el.channelId, el.scriptInstance, &el.args);
 		movie->_handlerLoopChannel = prevLoopChannel;
+		if (sc->_hasScriptError && el.eventHandlerSourceType == kPrimaryHandler && (queuedEvent == kEventMouseDown || queuedEvent == kEventRightMouseDown))
+			_passEvent = false;
+		while (sc->_hasScriptError && isBehavior && !queue.empty() && queue.front().eventId == el.eventId &&
+				queue.front().eventHandlerSourceType == kSpriteHandler && queue.front().channelId == el.channelId)
+			queue.pop();
+
+		sc->_hasScriptError |= prevScriptError;
 		if (queuedEvent == kEventMouseDown && el.eventHandlerSourceType == kPrimaryHandler && _vm->getVersion() >= 400)
 			movie->_isPressStopped = !_passEvent;
 
@@ -1307,7 +1317,7 @@ bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int
 			for (uint i = 0; args && i < args->size(); i++)
 				push((*args)[i]);
 			LC::call(_eventHandlerTypes[event], 1 + (args ? args->size() : 0), false);
-			bool res = execute(frame);
+			bool res = executeRun(frame);
 
 			if (_state == state) {
 				state->currentChannelId = prevChannelId;
@@ -1343,7 +1353,7 @@ bool Lingo::processEvent(LEvent event, ScriptType st, CastMemberID scriptId, int
 			push((*args)[i]);
 
 		LC::call(script->_eventHandlers[event], nargs, false);
-		bool res = execute(frame);
+		bool res = executeRun(frame);
 
 		if (_state == state) {
 			state->currentChannelId = prevChannelId;
@@ -1470,8 +1480,7 @@ Datum Score::createScriptInstance(const BehaviorElement *element, int channelId)
 			int frame = g_lingo->_state->callstack.size();
 			g_lingo->push(instance);
 			LC::call(instance.u.obj->getMethod("new"), 1, false);
-
-			g_lingo->execute(frame);
+			g_lingo->executeRun(frame);
 		}
 	} else {
 		g_lingo->push(scr);

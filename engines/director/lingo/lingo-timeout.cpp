@@ -180,7 +180,7 @@ static void callTarget(const Symbol &method, const Datum &target, const Datum &t
 	g_lingo->push(target);
 	g_lingo->push(timeout);
 	LC::call(method, 2, false);
-	g_lingo->execute(depth);
+	g_lingo->executeRun(depth);
 }
 
 // A sprite stands for its behaviors

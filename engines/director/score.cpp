@@ -417,7 +417,7 @@ void Score::step() {
 		}
 
 		// Since Director 7 the delay command also stops idle and the other events sent with it
-		const bool isIdleDelayed = g_director->getVersion() >= 700 && g_system->getMillis() < _nextFrameDelay;
+		const bool isIdleDelayed = _isHeldByError || (g_director->getVersion() >= 700 && g_system->getMillis() < _nextFrameDelay);
 		if (_version >= kFileVer300 && !_window->_newMovieStarted && _playState != kPlayStopped && !isIdleDelayed && _window->isIdleDue()) {
 			// Like input events, idle is only sent when no Lingo is mid-execution.
 			// Otherwise a handler frozen by "go" (e.g. one called from idle itself)
@@ -991,6 +991,7 @@ void Score::update() {
 		if (_haveInteractivity && !_window->_skipFrameAdvance && !_exitFrameCalled && !isExitDelayed) {
 			// Exit the current frame. This can include scopeless ScoreScripts.
 			const uint32 enteredFrames = _enteredFrames;
+			_hasScriptError = false;
 			_frameEvent = kEventExitFrame;
 
 			if (_version >= kFileVer800)
@@ -1008,6 +1009,10 @@ void Score::update() {
 
 			// The scripts have gone to the next frame already
 			if (_enteredFrames != enteredFrames && !_nextFrame && _window->_nextMovie.movie.empty())
+				return;
+
+			_isHeldByError = _hasScriptError && !_nextFrame && _playState != kPlayStopped && _window->_nextMovie.movie.empty();
+			if (_isHeldByError)
 				return;
 
 			_exitFrameCalled = true;

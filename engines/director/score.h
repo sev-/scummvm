@@ -248,6 +248,7 @@ public:
 	// place where a sprite was drawn last
 	int _updatesSprites = 0;
 	LEvent _frameEvent = kEventNone;	// enterFrame or exitFrame while it is being sent
+	bool _hasScriptError = false;	// Since Director 7: in the event which is processed
 
 private:
 	void enterNextFrame(bool isInEvent = false);
@@ -353,6 +354,7 @@ public:
 	bool _isTempoWait = false;	// A delay or a wait in the tempo channel of this frame
 	bool _enterFrameWaits = false;	// stepMovie and enterFrame come after it
 	bool _hasIdleJumped = false;
+	bool _isHeldByError = false;	// exitFrame is repeated at once
 	bool _isFrameLate = false;	// Entering it took all of its time
 	bool _stopPlayCalled;
 	Cursor _defaultCursor;

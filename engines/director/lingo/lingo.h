@@ -305,6 +305,7 @@ struct CFrame {	/* proc/func call stack frame */
 	Window			*retWindow = nullptr;	/* window to restore on return */
 	Common::SharedPtr<PendingCalls> pendingCalls;	/* go on after the return */
 	bool			ignoreErrors = false;	/* an error only ends this frame, its value is VOID */
+	bool			isRun = false;		/* the same, but the error is reported, except one in this frame if it also ignores them */
 };
 
 struct LingoEvent {
@@ -481,6 +482,7 @@ public:
 
 public:
 	bool execute(int targetFrame = -1);
+	bool executeRun(uint frame);	// For messages: an error in the handler does not end the script which sent it
 	void switchStateFromWindow();
 	void freezeState();
 	void freezePlayState();
@@ -527,7 +529,8 @@ public:
 	void drop(uint num);
 
 	void lingoError(const char *s, ...);
-	int getFrameIgnoringErrors() const;
+	int getRunStart(bool *isSilent = nullptr) const;
+	void callErrorHook();
 	// Returns the answer of the handler, zero if there is none
 	int callAlertHook(const char *title, const Common::String &text, const char *source);
 	void reportError(const char *text);	// The handler goes on after it
@@ -611,7 +614,7 @@ public:
 	bool _freezePlay;
 	bool _playDone;
 	bool _abort;
-	bool _abortToFrame = false;	// Only up to the frame which ignores errors
+	bool _abortToFrame = false;	// Only up to getRunStart()
 	bool _abortAll = false;	// Also the scripts which called this one, after an error
 	bool _expectError;
 	bool _caughtError;
