@@ -240,7 +240,7 @@ static const BuiltinProto builtins[] = {
 	{ "printFrom",	 	LB::b_printFrom,	-1,0, 200, CBLTIN },	// D2 c
 	{ "put",			LB::b_put,			-1,0, 200, CBLTIN },	// D2
 		// set														// D2
-	{ "trace",			LB::b_trace,		-1,0, 1000, HBLTIN },	//							D10 h
+	{ "trace",			LB::b_trace,		-1,0, 700, HBLTIN },	//					D7 h
 	{ "setPref",		LB::b_setPref,		2, 2, 600, CBLTIN },	// 					D6 c
 	{ "showGlobals",	LB::b_showGlobals,	0, 0, 200, CBLTIN },	// D2 c
 	{ "showLocals",		LB::b_showLocals,	0, 0, 200, CBLTIN },	// D2 c
@@ -4202,7 +4202,17 @@ void LB::b_put(int nargs) {
 
 // The name of put in JavaScript, Lingo knows it as well
 void LB::b_trace(int nargs) {
-	b_put(nargs);
+	if (g_director->getVersion() >= 1000) {
+		b_put(nargs);
+	} else {	// Sets or toggles the trace
+		const Datum d = nargs > 0 ? g_lingo->peek(nargs - 1) : Datum(!g_lingo->_trace);
+		g_lingo->dropStack(nargs);
+		if (d.isNumeric())
+			g_lingo->_trace = d.asInt() != 0;
+		else
+			g_lingo->lingoError("Integer expected");
+	}
+
 	g_lingo->pushVoid();
 }
 
