@@ -120,6 +120,7 @@ public:
 	void setCastName(const Common::String &name) { _castName = name; }
 
 	bool loadConfig();
+	bool isSavedByDirector9() const;
 	uint32 getStageColor() const;
 	void loadCast();
 	void loadCastDataVWCR(Common::SeekableReadStreamEndian &stream);

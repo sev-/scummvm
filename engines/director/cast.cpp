@@ -550,6 +550,14 @@ uint32 Cast::getStageColor() const {
 	return g_director->transformColor(humanVersion(_version) < 700 ? _stageColor : _D7stageColorR);
 }
 
+// The programs which saved the movie, the last one first
+bool Cast::isSavedByDirector9() const {
+	if (!_castArchive->hasResource(MKTAG('V', 'E', 'R', 'S'), -1))
+		return false;
+	Common::ScopedPtr<Common::SeekableReadStreamEndian> stream(_castArchive->getFirstResource(MKTAG('V', 'E', 'R', 'S')));
+	return stream->readUint16BE() == 2 && stream->readUint16BE() > 0 && stream->readUint16BE() == 9;
+}
+
 bool Cast::loadConfig() {
 	if (!_castArchive) {
 		warning("Cast::loadConfig(): No archive specified");
@@ -814,6 +822,10 @@ bool Cast::loadConfig() {
 		}
 		debugC(1, kDebugLoading, "Cast::loadConfig(): platform: %s, defaultPalette: %s, frameRate: %d", getPlatformAbbrev(_platform), _defaultPalette.asString().c_str(), _frameRate);
 	}
+
+	// Director 9 did not change the version of the files
+	if (humanVer == 850 && isSavedByDirector9())
+		humanVer = 900;
 
 	if (humanVer > _vm->getVersion()) {
 		if (_vm->getVersion() > 0)
