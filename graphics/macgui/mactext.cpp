@@ -361,6 +361,12 @@ uint MacText::getLineAt(int y) const {
 	return line;
 }
 
+int MacText::getCharLine(int index) {
+	uint row, chunk, offset;
+	getChunkPosFromIndex(index, row, chunk, offset);
+	return row;
+}
+
 int MacText::getScrollRange() const {
 	int range = _canvas._textMaxHeight - getPageHeight();
 	if (range > 0 && !_scrollToLastLine && !_canvas._text.empty())

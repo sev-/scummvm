@@ -202,6 +202,7 @@ TextCastMember::TextCastMember(Cast *cast, uint16 castId, TextCastMember &source
 	_buttonType = source._buttonType;
 	_editable = source._editable;
 	_lineSpacing = source._lineSpacing;
+	_keptLineHeights = source._keptLineHeights;
 	_selStart = source._selStart;
 	_selEnd = source._selEnd;
 
@@ -554,6 +555,7 @@ Graphics::MacText *TextCastMember::getStyledText(Common::SharedPtr<Graphics::Mac
 }
 
 void TextCastMember::storeStyles(Graphics::MacText *text) {
+	keepFontLineHeights();
 	_ftext = text->getTextChunk(0, 0, -1, -1, true);
 	updateHeight();
 	_modified = true;
@@ -583,6 +585,7 @@ void TextCastMember::importRTE(byte *text) {
 
 void TextCastMember::setRawText(const Common::String &text) {
 	setEdited();
+	keepFontLineHeights();
 	// Do nothing if text did not change
 	if (_ptext.equals(Common::U32String(text))) {
 		_modified |= _isHilited;
@@ -719,12 +722,11 @@ int TextCastMember::getLineCount() {
 }
 
 int TextCastMember::getLineHeight(int line) {
-	Graphics::MacText *target = getWidget();
-	if (target) {
-		return target->getLineHeight(line);
+	if (g_director->getVersion() < 700) {
+		const Common::Array<int> heights = getFontLineHeights();
+		return line >= 0 && line < (int)heights.size() ? heights[line] : -1;
 	}
-	warning("TextCastMember::getLineHeight(): no widget available, returning 0");
-	return 0;
+	return getTextHeight(line);
 }
 
 // D4 dictionary book said this is line spacing
@@ -737,8 +739,21 @@ int TextCastMember::getTextHeight() {
 }
 
 int TextCastMember::getTextHeight(int start) {
+	const int version = g_director->getVersion();
+	if (version >= 500 && version < 700 && _lineSpacing != 1 && g_director->getPlatform() == Common::kPlatformWindows)
+		return _lineSpacing;
+
 	Common::SharedPtr<Graphics::MacText> layout;
-	return getStyledText(layout)->getTextLineHeight(start, start + 1);
+	Graphics::MacText *text = getStyledText(layout);
+	if (version >= 700) {
+		// The number of the first character is taken for the number of a line. Without such a line it is the height of the font.
+		if (start >= 0 && start < text->getLineCount())
+			return text->getLineHeight(start);
+
+		start = 0;
+	}
+
+	return text->getTextLineHeight(start, start + 1);
 }
 
 Common::String TextCastMember::getTextFont() {
@@ -907,11 +922,26 @@ Common::U32String TextCastMember::getFormatting() const {
 	return Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", _fontId, _textSlant, _fontSize, _fgpalinfo1, _fgpalinfo2, _fgpalinfo3);
 }
 
-Common::SharedPtr<Graphics::MacText> TextCastMember::layoutText(Graphics::TextAlign align) {
+// Director 5 and 6 have two heights of a line. Scripts which look for a line get the one of its font, also if another one is set.
+Common::Array<int> TextCastMember::getFontLineHeights() {
+	Common::SharedPtr<Graphics::MacText> text = layoutText(getAlignment(), false);
+	Common::Array<int> heights;
+	for (int i = 0; i < text->getLineCount(); i++)
+		heights.push_back(i < (int)_keptLineHeights.size() ? _keptLineHeights[i] : text->getLineHeight(i));
+	return heights;
+}
+
+// On Windows these heights do not change any more once a line height is set
+void TextCastMember::keepFontLineHeights() {
+	if (g_director->getVersion() < 700 && g_director->getPlatform() == Common::kPlatformWindows && _lineSpacing != 1 && _keptLineHeights.empty())
+		_keptLineHeights = getFontLineHeights();
+}
+
+Common::SharedPtr<Graphics::MacText> TextCastMember::layoutText(Graphics::TextAlign align, bool withLineSpacing) {
 	load();
 	Graphics::MacFont macFont(_fontId, _fontSize, _textSlant);
 	// A new field has no formatting yet, but also one line
-	Common::SharedPtr<Graphics::MacText> text(new Graphics::MacText(_ftext.empty() ? getFormatting() : _ftext, g_director->_wm, &macFont, 0, 0, _initialRect.width(), align, _lineSpacing));
+	Common::SharedPtr<Graphics::MacText> text(new Graphics::MacText(_ftext.empty() ? getFormatting() : _ftext, g_director->_wm, &macFont, 0, 0, _initialRect.width(), align, withLineSpacing ? _lineSpacing : 1));
 	text->setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
 	text->setLineEndsHaveHeight(g_director->getVersion() < 700);
 	return text;
@@ -941,24 +971,42 @@ Common::Point TextCastMember::getCharLocation(int pos) {
 	if (version < 700 && g_director->getPlatform() != Common::kPlatformWindows) {
 		Common::SharedPtr<Graphics::MacText> text = layoutText(getAlignment());
 		const Common::Point point = text->getCharPos(pos < 1 || pos > size ? size : pos - 1);
-		const int line = text->getLineAt(point.y);
+		const int line = text->getCharLine(pos < 1 || pos > size ? size : pos - 1);
 		return Common::Point(point.x + 1, text->getLineY(line) + text->getLineHeight(line) - 1);
 	}
 
 	if (version < 800 && pos > size + 1)
 		return Common::Point();
 
-	Common::Point point = layoutText(Graphics::kTextAlignLeft)->getCharPos(CLIP(pos - 1, 0, size));
-	if (version < 700)
+	Common::SharedPtr<Graphics::MacText> text = layoutText(Graphics::kTextAlignLeft);
+	const int index = CLIP(pos - 1, 0, size);
+	Common::Point point = text->getCharPos(index);
+	if (version < 700) {
+		// TextEdit for Windows has no ascent when a line height is set, it is -1
+		if (_lineSpacing > 1)
+			point.y = text->getLineY(text->getCharLine(index)) - 1;
 		point.y--;
+	}
 
 	return point;
 }
 
 int TextCastMember::getLineLocation(int line) {
+	if (g_director->getVersion() < 700) {
+		const Common::Array<int> heights = getFontLineHeights();
+		if (line < 1 || line > (int)heights.size())
+			return -1;
+
+		int y = 0;
+		for (int i = 0; i < line - 1; i++)
+			y += heights[i];
+		return y;
+	}
+
 	Common::SharedPtr<Graphics::MacText> text = layoutText(getAlignment());
 	if (line < 1 || line > text->getLineCount())
-		return g_director->getVersion() < 700 ? -1 : 0;
+		return 0;
+
 	return text->getLineY(line - 1);
 }
 
@@ -975,11 +1023,13 @@ int TextCastMember::getCharAt(const Common::Point &pos) {
 
 	// Earlier versions ignore the border and the margin, the positions are those of getCharLocation()
 	const int x = pos.x - 1;
-	if (pos.y >= text->getTextHeight())
+	// In Windows the lower edge of a line belongs to it
+	const int y = pos.y > 0 && g_director->getPlatform() == Common::kPlatformWindows ? pos.y - 1 : pos.y;
+	if (y >= text->getTextHeight())
 		return text->getCharPos(size).x > x ? MAX(size, 1) : size + 1;
 
 	// Left of a line is the end of the previous one, behind a wrapped line the start of the next one
-	const int index = text->getMouseChar(x, pos.y);
+	const int index = text->getMouseChar(x, y);
 	const Common::Point point = text->getCharPos(index - 1);
 	if (point.x > x)
 		return MAX(index - 1, 1);
@@ -991,10 +1041,14 @@ int TextCastMember::getCharAt(const Common::Point &pos) {
 }
 
 int TextCastMember::getLineAt(int y) {
-	Common::SharedPtr<Graphics::MacText> text = layoutText(getAlignment());
-	if (g_director->getVersion() < 700 && y >= text->getTextHeight())
-		return text->getLineCount() + 1;
-	return text->getLineAt(y) + 1;
+	if (g_director->getVersion() < 700) {
+		const Common::Array<int> heights = getFontLineHeights();
+		uint line = 0;
+		while (line < heights.size() && y >= heights[line])
+			y -= heights[line++];
+		return line + 1;
+	}
+	return layoutText(getAlignment())->getLineAt(y) + 1;
 }
 
 void TextCastMember::setTextStyle(const Common::String &textStyle, int start, int end) {
@@ -1320,7 +1374,11 @@ void TextCastMember::setField(int field, const Datum &d) {
 			setTextFont(d.asString());
 		return;
 	case kTheTextHeight:
+		if (_lineSpacing == 1)
+			_keptLineHeights.clear();
+
 		_lineSpacing = d.asInt();
+		keepFontLineHeights();
 		updateHeight();
 		_modified = true;
 		return;

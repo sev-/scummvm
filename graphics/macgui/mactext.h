@@ -104,6 +104,7 @@ public:
 	 * Calculates where the text would be to show the line of a character in the middle, if it is not visible.
 	 */
 	int getPosForChar(int pos, int index);
+	int getCharLine(int index);
 
 	void setAutoSelect(bool enable) { _autoSelect = enable; }
 

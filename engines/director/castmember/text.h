@@ -126,6 +126,7 @@ public:
 	TextAlignType _textAlign;
 	uint8 _textShadow;
 	int _scroll;
+	Common::Array<int> _keptLineHeights;
 	byte _textSlant;
 	byte _textFlags;
 	uint16 _bgpalinfo1, _bgpalinfo2, _bgpalinfo3;
@@ -158,7 +159,9 @@ private:
 	bool hasFixedHeight() const;
 	void setSavedFont(FontStyle &style, const Common::Array<FontStyle> &fileStyles);
 	Common::U32String getFormatting() const;
-	Common::SharedPtr<Graphics::MacText> layoutText(Graphics::TextAlign align);
+	Common::SharedPtr<Graphics::MacText> layoutText(Graphics::TextAlign align, bool withLineSpacing = true);
+	Common::Array<int> getFontLineHeights();
+	void keepFontLineHeights();
 	Graphics::MacWidget *createWindowOrWidget(Common::Rect &bbox, Common::Rect dims, Graphics::MacFont *macFont);
 
 	uint32 _bgcolor;
