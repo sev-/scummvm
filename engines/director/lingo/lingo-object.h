@@ -246,6 +246,8 @@ class CoreObject : public Object<CoreObject> {
 public:
 	// A window makes it the movie of that window
 	CoreObject(const Common::String &name, Window *window = nullptr);
+	// The movie of a sprite: for a film loop it has its own sprites and frames, else it is the ordinary one
+	CoreObject(const Common::SharedPtr<FilmLoopState> &loop);
 
 	static bool isCoreObject(const Common::String &name);
 	bool call(const Common::String &name, int nargs, bool allowRetVal) override;
@@ -258,9 +260,30 @@ public:
 
 private:
 	bool callInWindow(const Common::String &name, int nargs, bool allowRetVal);
+	bool callInLoop(const Common::String &name, int nargs, bool allowRetVal);
 
 	Window *_window;
 	Datum _ref;	// Keeps the window
+	bool _isOfSprite = false;
+	Common::SharedPtr<FilmLoopState> _loop;
+};
+
+// sprite(1).movie.sprite(2) with a film loop in sprite 1
+class LoopSpriteObject : public Object<LoopSpriteObject> {
+public:
+	LoopSpriteObject(const Common::SharedPtr<FilmLoopState> &loop, int channelId);
+
+	Common::String asString() override { return Common::String::format("(sprite %d)", _channelId); }
+	bool hasProp(const Common::String &propName) override { return true; }	// The sprite tells whether it has it
+	Datum getProp(const Common::String &propName) override { return getSpriteProp(propName, false); }
+	Datum getPropRef(const Common::String &propName) override { return getSpriteProp(propName, true); }
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
+
+private:
+	Datum getSpriteProp(const Common::String &propName, bool asRef);
+
+	Common::SharedPtr<FilmLoopState> _loop;
+	int _channelId;
 };
 
 // "the globals": all global variables, by name and by number

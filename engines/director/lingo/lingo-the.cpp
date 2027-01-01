@@ -3942,6 +3942,16 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 		Common::String key = Common::String::format("%d%s", kTheSprite, propName.c_str());
 		if (_theEntityFields.contains(key)) {
 			d = getTheSprite(obj, _theEntityFields[key]->field);
+		} else if (propName.equalsIgnoreCase("movie") && _vm->getVersion() >= 1000) {
+			Score *score = _vm->getCurrentMovie()->getScore();
+			score->beginFilmLoops();	// It may be new in this frame
+
+			const Channel *channel = score->getChannelById(obj.u.i);
+			const CastMember *member = channel ? channel->_sprite->_cast : nullptr;
+			if (member && member->_type == kCastMovie)
+				warning("STUB: The movie of a sprite with a linked movie, this is the one of the stage");
+
+			d = Datum(new CoreObject(member && member->_type == kCastFilmLoop ? channel->_filmLoop : Common::SharedPtr<FilmLoopState>()));
 		} else {
 			Score *score = _vm->getCurrentMovie() ? _vm->getCurrentMovie()->getScore() : nullptr;
 			Sprite *sprite = score ? score->getSpriteById(obj.u.i) : nullptr;

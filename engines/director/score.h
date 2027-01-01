@@ -155,6 +155,7 @@ public:
 	CastMemberID getCurrentPalette();
 
 	Channel *getChannelById(uint16 id);
+	Channel *_loopChannel = nullptr;	// Instead of all of these while a property of a sprite in a film loop is used
 	Sprite *getSpriteById(uint16 id);
 	Sprite *getOriginalSpriteById(uint16 id);
 
@@ -201,6 +202,11 @@ public:
 	void stepFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop);
 	void stepInnerFilmLoops(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop);
 	void assignFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop);
+	Common::SharedPtr<Channel> newFilmLoopChannel(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop, int channelId);
+	void updateFilmLoopChannels(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop);
+	// For scripts, which can change it
+	Channel *getFilmLoopChannel(const Common::SharedPtr<FilmLoopState> &state, int channelId);
+	void goFilmLoop(const Common::SharedPtr<FilmLoopState> &state, int frameNum);	// From 1
 	void updateSprites(RenderMode mode = kRenderModeNormal, bool withClean = false);
 	void clearAutoPuppets();
 	bool renderPrePaletteCycle(RenderMode mode = kRenderModeNormal);

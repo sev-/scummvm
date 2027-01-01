@@ -33,6 +33,7 @@ namespace Graphics {
 
 namespace Director {
 
+class Channel;
 class Sprite;
 class Cursor;
 class Score;
@@ -53,6 +54,8 @@ struct FilmLoopState {
 	Common::Array<Behaviors> behaviors;	// Of its sprites, 0 is the frame script
 	bool isStepped = false;
 	CastMemberID sounds[2];	// The last ones of its sound channels
+	// Sprites which are not only those of the frame: scripts know them, or they have filters. By channel
+	Common::HashMap<int, Common::SharedPtr<Channel>> channels;
 };
 
 class Channel {

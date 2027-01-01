@@ -1542,6 +1542,76 @@ void Score::assignFilmLoop(const Common::SharedPtr<FilmLoopState> &state, FilmLo
 		if (FilmLoopCastMember *member = getFilmLoop(id))
 			beginFilmLoop(inner, member, id);
 	}
+
+	updateFilmLoopChannels(state, loop);
+}
+
+static const Sprite *getFrameSprite(const FilmLoopState &state, const FilmLoopCastMember *loop, uint channelId) {
+	const Common::Array<Sprite *> &sprites = loop->_score->_scoreCache[state.frame]->_sprites;
+	return channelId < sprites.size() ? sprites[channelId] : nullptr;
+}
+
+Common::SharedPtr<Channel> Score::newFilmLoopChannel(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop, int channelId) {
+	Sprite sprite;
+	if (const Sprite *inFrame = getFrameSprite(*state, loop, channelId))
+		sprite = *inFrame;
+	if (!sprite._cast && !sprite._castId.isNull())
+		sprite.setCast(sprite._castId, !sprite._stretch);
+
+	Common::SharedPtr<Channel> channel(new Channel(nullptr, &sprite, channelId));
+	channel->_filterList = loop->_score->loadFilters(&sprite);
+	channel->updateDrawnBbox();
+	return channel;
+}
+
+// What scripts have set stays until another sprite begins in the channel
+void Score::updateFilmLoopChannels(const Common::SharedPtr<FilmLoopState> &state, FilmLoopCastMember *loop) {
+	for (auto &it : state->channels) {
+		const Sprite *next = getFrameSprite(*state, loop, it._key);
+		if (!next || next->_spriteInfo.startFrame != it._value->_startFrame) {
+			it._value = newFilmLoopChannel(state, loop, it._key);
+			continue;
+		}
+
+		Sprite sprite(*next);
+		if (!sprite._cast && !sprite._castId.isNull())
+			sprite.setCast(sprite._castId, !sprite._stretch);
+		it._value->_sprite->replaceFrom(&sprite);
+	}
+
+	if (loop->_score->_fileVersion < kFileVer1100)
+		return;
+	const Common::Array<Sprite *> &sprites = loop->_score->_scoreCache[state->frame]->_sprites;
+	for (uint i = 0; i < sprites.size(); i++)
+		if (!sprites[i]->_castId.isNull() && !state->channels.contains(i) && loop->_score->hasSavedFilters(sprites[i]))
+			state->channels[i] = newFilmLoopChannel(state, loop, i);
+}
+
+Channel *Score::getFilmLoopChannel(const Common::SharedPtr<FilmLoopState> &state, int channelId) {
+	FilmLoopCastMember *loop = getFilmLoop(state->member);
+	if (!loop || state->frame >= loop->_score->_scoreCache.size())
+		return nullptr;
+	if (!state->channels.contains(channelId))
+		state->channels[channelId] = newFilmLoopChannel(state, loop, channelId);
+
+	Channel *channel = state->channels[channelId].get();
+	if (channelId < (int)state->loops.size())
+		channel->_filmLoop = state->loops[channelId];
+	if (channelId < (int)state->behaviors.size())
+		channel->_scriptInstanceList = state->behaviors[channelId].instances;
+	return channel;
+}
+
+void Score::goFilmLoop(const Common::SharedPtr<FilmLoopState> &state, int frameNum) {
+	FilmLoopCastMember *loop = getFilmLoop(state->member);
+	if (!loop)
+		return;
+
+	state->frame = CLIP<int>(frameNum, 1, loop->_score->_scoreCache.size()) - 1;
+	assignFilmLoop(state, loop);
+	for (auto &it : _channels)
+		if (it->_filmLoop == state)
+			it->setNeedsDraw();
 }
 
 // A sound channel of a film loop works when its cell changes, whatever plays there. The sound stays if the film loop goes
@@ -2884,6 +2954,8 @@ Sprite *Score::getSpriteById(uint16 id) {
 }
 
 Sprite *Score::getOriginalSpriteById(uint16 id) {
+	if (_loopChannel)
+		return _loopChannel->_sprite;
 	if (id < _currentFrame->_sprites.size())
 		return _currentFrame->_sprites[id];
 	warning("Score::getOriginalSpriteById(%d): out of bounds, >= %d", id, _currentFrame->_sprites.size());
@@ -2891,6 +2963,8 @@ Sprite *Score::getOriginalSpriteById(uint16 id) {
 }
 
 Channel *Score::getChannelById(uint16 id) {
+	if (_loopChannel)
+		return _loopChannel;
 	if (id >= _channels.size()) {
 		warning("Score::getChannelById(%d): out of bounds, >= %d", id, _channels.size());
 		return nullptr;

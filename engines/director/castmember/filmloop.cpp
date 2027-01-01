@@ -127,7 +127,7 @@ static int scaleEdge(int pos, int to, int from) {
 	return (scaled + (scaled < 0 ? -divisor : divisor) / 2) / divisor;
 }
 
-Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, uint frame) {
+Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, uint frame, const FilmLoopState *state) {
 
 	_subchannels.clear();
 	_subchannelIds.clear();
@@ -142,10 +142,21 @@ Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, u
 	frame %= _score->_scoreCache.size();
 
 	// get the list of sprite IDs for this frame
+	const Common::Array<Sprite *> &frameSprites = _score->_scoreCache[frame]->_sprites;
+	uint numChannels = frameSprites.size();
+	if (state)
+		for (auto &it : state->channels)
+			numChannels = MAX<uint>(numChannels, it._key + 1);
+
 	Common::Array<int> spriteIds;
-	for (uint i = 0; i < _score->_scoreCache[frame]->_sprites.size(); ++i) {
-		if (_score->_scoreCache[frame]->_sprites[i] && !_score->_scoreCache[frame]->_sprites[i]->_castId.isNull())
+	Common::Array<const Sprite *> sprites;
+	for (uint i = 0; i < numChannels; ++i) {
+		const Channel *changed = state ? state->channels.getValOrDefault(i).get() : nullptr;
+		const Sprite *sprite = changed ? changed->_sprite : i < frameSprites.size() ? frameSprites[i] : nullptr;
+		if (sprite && !sprite->_castId.isNull() && (!changed || changed->_visible)) {
 			spriteIds.push_back(i);
+			sprites.push_back(sprite);
+		}
 	}
 
 	debugC(5, kDebugImages, "FilmLoopCastMember::getSubChannels(): castId: %d, frame: %d, count: %d, initRect: %d,%d %dx%d, bbox: %d,%d %dx%d",
@@ -160,8 +171,9 @@ Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, u
 	const bool needToScale = (bbox.width() != _initialRect.width() || bbox.height() != _initialRect.height());
 
 	// copy the sprites in order to the list
-	for (auto &iter : spriteIds) {
-		Sprite src = *_score->_scoreCache[frame]->_sprites[iter];
+	for (uint i = 0; i < spriteIds.size(); i++) {
+		const int iter = spriteIds[i];
+		Sprite src = *sprites[i];
 		if (src._castId.isNull())
 			continue;
 
@@ -202,6 +214,9 @@ Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, u
 		// is rendered by the Score. We don't include a pointer to the current Score here,
 		// that's only for querying the constraint channel which is not used.
 		Channel chan(nullptr, &src);
+		if (state && state->channels.contains(iter))
+			chan._filterList = state->channels[iter]->_filterList;
+
 		_subchannels.push_back(chan);
 		_subchannelIds.push_back(iter);
 	}
@@ -212,6 +227,8 @@ Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, u
 	// part of the Channel assignment constructor.
 	for (auto &iter : _subchannels) {
 		iter.replaceWidget();
+		if (iter.hasFilters())
+			iter.updateFilters();
 	}
 
 	return &_subchannels;

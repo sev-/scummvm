@@ -26,10 +26,14 @@
 #include "director/director.h"
 #include "director/cast.h"
 #include "director/movie.h"
+#include "director/channel.h"
+#include "director/frame.h"
 #include "director/score.h"
 #include "director/picture.h"
+#include "director/sprite.h"
 #include "director/window.h"
 #include "director/castmember/castmember.h"
+#include "director/castmember/filmloop.h"
 #include "director/lingo/lingo-ast.h"
 #include "director/lingo/lingo-audiofilter.h"
 #include "director/lingo/lingo-bytearray.h"
@@ -1195,8 +1199,14 @@ CoreObject::CoreObject(const Common::String &name, Window *window) : Object<Core
 		_ref = Datum(window);
 }
 
+CoreObject::CoreObject(const Common::SharedPtr<FilmLoopState> &loop) : Object<CoreObject>("_movie"), _window(nullptr), _isOfSprite(true), _loop(loop) {
+	_objType = kValueObj;
+}
+
 bool CoreObject::equals(const AbstractObject *obj) const {
 	const CoreObject *other = dynamic_cast<const CoreObject *>(obj);
+	if (_isOfSprite || (other && other->_isOfSprite))
+		return this == obj;
 	return other && _name == other->_name && _window == other->_window;
 }
 
@@ -1208,6 +1218,8 @@ bool CoreObject::isCoreObject(const Common::String &name) {
 }
 
 bool CoreObject::call(const Common::String &name, int nargs, bool allowRetVal) {
+	if (_loop && callInLoop(name, nargs, allowRetVal))
+		return true;
 	if (!_window || _window == g_director->getCurrentWindow())
 		return callInWindow(name, nargs, allowRetVal);
 
@@ -1219,6 +1231,50 @@ bool CoreObject::call(const Common::String &name, int nargs, bool allowRetVal) {
 		return false;
 	if (g_lingo->_state->callstack.size() > frame)
 		g_lingo->execute(frame);
+
+	return true;
+}
+
+// What a film loop has of its own, the rest is that of the movie
+bool CoreObject::callInLoop(const Common::String &name, int nargs, bool allowRetVal) {
+	const bool isIndex = name.equalsIgnoreCase("getPropRef") || name.equalsIgnoreCase("getProp");
+	const bool isCount = name.equalsIgnoreCase("count");
+	const Datum prop = (isIndex || isCount) && nargs > 1 ? g_lingo->peek(nargs - 2) : Datum();
+	const bool isSprite = name.equalsIgnoreCase("sprite") || (prop.type == SYMBOL && prop.u.s->equalsIgnoreCase("sprite"));
+	Datum result;
+	if (isCount && isSprite) {
+		result = getProp("lastChannel");
+	} else if (isSprite && nargs > (isIndex ? 2 : 1)) {
+		const Datum index = g_lingo->peek(nargs - (isIndex ? 3 : 2));
+		FilmLoopCastMember *loop = g_director->getCurrentMovie()->getScore()->getFilmLoop(_loop->member);
+		int channelId = 0;
+		if (index.type == STRING) {
+			const Common::String wanted = index.asString();
+			if (loop && _loop->frame < loop->_score->_scoreCache.size()) {
+				const Common::Array<Sprite *> &sprites = loop->_score->_scoreCache[_loop->frame]->_sprites;
+				for (uint i = 1; i < sprites.size() && !channelId; i++)
+					if (sprites[i]->_spriteInfo.name.equalsIgnoreCase(wanted))
+						channelId = i;
+			}
+		} else if (!index.isNumeric()) {
+			g_lingo->lingoError("Integer expected");
+		} else if (!(channelId = index.asInt())) {
+			g_lingo->lingoError("Value out of range");
+		}
+
+		if (channelId)
+			result = Datum(new LoopSpriteObject(_loop, channelId));
+	} else if (name.equalsIgnoreCase("go") && nargs == 2 && g_lingo->peek(0).isNumeric()) {
+		g_director->getCurrentMovie()->getScore()->goFilmLoop(_loop, g_lingo->peek(0).asInt());
+	} else if (isSprite || name.equalsIgnoreCase("go") || name.equalsIgnoreCase("channel") || name.equalsIgnoreCase("marker") || name.equalsIgnoreCase("label")) {
+		warning("STUB: %s() of the movie in a film loop", name.c_str());
+	} else {
+		return false;
+	}
+
+	g_lingo->dropStack(nargs);
+	if (allowRetVal)
+		g_lingo->push(result);
 
 	return true;
 }
@@ -1283,6 +1339,48 @@ bool CoreObject::callInWindow(const Common::String &name, int nargs, bool allowR
 		LC::call(method, nargs, allowRetVal);
 
 	return true;
+}
+
+// Lets the functions for the sprites of the stage work with one of a film loop
+class LoopSpriteSwitch {
+public:
+	LoopSpriteSwitch(const Common::SharedPtr<FilmLoopState> &loop, int channelId) : _score(g_director->getCurrentMovie()->getScore()), _old(_score->_loopChannel) {
+		_score->_loopChannel = nullptr;
+		if (channelId > 0 && channelId < (int)_score->_channels.size())
+			_score->_loopChannel = _score->getFilmLoopChannel(loop, channelId);
+	}
+	~LoopSpriteSwitch() { _score->_loopChannel = _old; }
+	bool isValid() const { return _score->_loopChannel; }
+
+private:
+	Score *_score;
+	Channel *_old;
+};
+
+LoopSpriteObject::LoopSpriteObject(const Common::SharedPtr<FilmLoopState> &loop, int channelId) : Object<LoopSpriteObject>("sprite"), _loop(loop), _channelId(channelId) {
+	_objType = kValueObj;
+}
+
+Datum LoopSpriteObject::getSpriteProp(const Common::String &propName, bool asRef) {
+	LoopSpriteSwitch change(_loop, _channelId);
+	if (!change.isValid())
+		return 0;
+
+	Datum sprite(_channelId);
+	sprite.type = SPRITEREF;
+	Common::String name(propName);
+	g_lingo->getObjectProp(sprite, name, asRef);
+	return g_lingo->pop();
+}
+
+void LoopSpriteObject::setProp(const Common::String &propName, const Datum &value, bool force) {
+	LoopSpriteSwitch change(_loop, _channelId);
+	if (!change.isValid())
+		return;
+	Datum sprite(_channelId), copy(value);
+	sprite.type = SPRITEREF;
+	Common::String name(propName);
+	g_lingo->setObjectProp(sprite, name, copy);
 }
 
 ChannelObject::ChannelObject(int channelId) : Object<ChannelObject>("channel"), _channelId(channelId) {
@@ -1397,6 +1495,19 @@ bool CoreObject::hasProp(const Common::String &propName) {
 }
 
 Datum CoreObject::getProp(const Common::String &propName) {
+	if (_loop) {
+		if (propName.equalsIgnoreCase("frame"))
+			return (int)_loop->frame + 1;
+
+		const FilmLoopCastMember *loop = g_director->getCurrentMovie()->getScore()->getFilmLoop(_loop->member);
+		if (propName.equalsIgnoreCase("lastFrame"))
+			return loop ? (int)loop->_score->_scoreCache.size() : 0;
+		if (propName.equalsIgnoreCase("lastChannel"))
+			return loop ? MAX<int>(loop->_score->_maxChannelsUsed, 0) : 0;
+		if (propName.hasPrefixIgnoreCase("frame") || propName.equalsIgnoreCase("score"))
+			warning("STUB: %s of the movie in a film loop, this is the one of the movie", propName.c_str());
+	}
+
 	WindowSwitch change(_window);
 	if (_name == "_global")
 		return g_lingo->_globalvars.getValOrDefault(propName);

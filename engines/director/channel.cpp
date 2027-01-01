@@ -667,6 +667,17 @@ Common::Rect Channel::getDrawRect() {
 // Scripts change the filters in the list without the sprite. As in Director, the area does not
 // grow then, only once the list or the sprite changes.
 void Channel::updateFilters() {
+	if (_filmLoop) {
+		// What scripts do with its sprites and their filters is drawn by this one
+		for (auto &it : _filmLoop->channels) {
+			it._value->updateDrawnBbox();
+			it._value->updateFilters();
+			if (it._value->_needsDraw)
+				setNeedsDraw();
+			it._value->_needsDraw = it._value->_isChanged = false;
+		}
+	}
+
 	Common::String state;
 	Common::Array<Datum> filters;
 	const Common::Rect bbox = getBbox();
@@ -1779,7 +1790,7 @@ Common::Array<Channel> *Channel::getSubChannels() {
 		Common::Rect bbox = getBbox();
 		if (_sprite->_cast->_type == kCastFilmLoop) {
 			FilmLoopCastMember *loop = (FilmLoopCastMember *)_sprite->_cast;
-			Common::Array<Channel> *list = loop->getSubChannels(bbox, getFilmLoopFrame());
+			Common::Array<Channel> *list = loop->getSubChannels(bbox, getFilmLoopFrame(), _filmLoop.get());
 			for (uint i = 0; _filmLoop && i < list->size(); i++) {
 				const uint16 id = loop->_subchannelIds[i];
 				if (id < _filmLoop->loops.size())

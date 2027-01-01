@@ -46,7 +46,7 @@ public:
 	bool isModified() override;
 	//Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 
-	virtual Common::Array<Channel> *getSubChannels(Common::Rect &bbox, uint frame);
+	virtual Common::Array<Channel> *getSubChannels(Common::Rect &bbox, uint frame, const FilmLoopState *state = nullptr);
 	virtual CastMemberID getSubChannelSound1(uint frame);
 	virtual CastMemberID getSubChannelSound2(uint frame);
 
