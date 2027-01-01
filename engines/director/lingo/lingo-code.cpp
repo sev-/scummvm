@@ -1510,6 +1510,29 @@ void LC::c_not() {
 	g_lingo->push(Datum(isTrue(d) ? 0 : 1));
 }
 
+static bool isObject(const Datum &d) {
+	return d.type == OBJECT || d.type == SPRITEREF || d.isCastRef();
+}
+
+// Values which can't be compared are ordered by their types
+int LC::getSortRank(const Datum &d) {
+	const bool isOld = g_director->getVersion() < 850;
+	switch (d.type) {
+	case STRING:
+		return isOld ? 1 : 10;
+	case VOID:
+		return 2;
+	case INT:
+		return 4;
+	case SYMBOL:
+		return 8;
+	case FLOAT:
+		return 9;
+	default: // lists and objects
+		return isOld ? 6 : 3;
+	}
+}
+
 // Returns -1, 0 or 1 for less, equal or greater, at least one is a list (D7+). Lists of
 // the same kind are compared by their sizes, then by the first values which differ.
 // Anything else is compared with each value of the list.
@@ -1531,7 +1554,13 @@ static int compareListOrder(const Datum &d1, const Datum &d2) {
 	for (int i = 0; i < MAX(size1, size2); i++) {
 		const Datum a = !isList1 ? d1 : isProp1 ? d1.u.parr->arr[i].v : d1.u.farr->arr[i];
 		const Datum b = !isList2 ? d2 : isProp2 ? d2.u.parr->arr[i].v : d2.u.farr->arr[i];
-		const int order = LC::compareOrder(a, b);
+		int order;
+		if (!isList1 && isObject(a) && !isObject(b) && !isList(b))	// Turned around here
+			order = LC::getSortRank(b) - LC::getSortRank(a);
+		else if (!isList1 && a.type == SPRITEREF && b.type == SPRITEREF)
+			order = a.u.i - b.u.i;
+		else
+			order = LC::compareOrder(a, b);
 		if (order)
 			return order;
 	}
@@ -1745,7 +1774,7 @@ static bool haveOrder(Datum &d1, Datum &d2) {
 
 // A list has no order with an object behind it
 static bool isListBeforeObject(const Datum &d1, const Datum &d2) {
-	return isList(d1) && (d2.type == OBJECT || d2.type == SPRITEREF || d2.isCastRef()) && g_director->getVersion() >= 600;
+	return isList(d1) && isObject(d2) && g_director->getVersion() >= 600;
 }
 
 Datum LC::gtData(Datum d1, Datum d2) {

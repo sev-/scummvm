@@ -1215,23 +1215,8 @@ void LB::b_value(int nargs) {
 ///////////////////
 // Lists
 ///////////////////
-// Values which can't be compared are ordered by their types
-static int getSortRank(const Datum &d) {
-	const bool isOld = g_director->getVersion() < 850;
-	switch (d.type) {
-	case STRING:
-		return isOld ? 1 : 10;
-	case VOID:
-		return 2;
-	case INT:
-		return 4;
-	case SYMBOL:
-		return 8;
-	case FLOAT:
-		return 9;
-	default: // lists and objects
-		return isOld ? 6 : 3;
-	}
+static bool isList(const Datum &d) {
+	return d.isArray() || d.type == PARRAY;
 }
 
 // The order in sorted lists. Numbers are compared with strings and symbols as
@@ -1251,11 +1236,23 @@ static int compareSortOrder(const Datum &d1, const Datum &d2) {
 		return f1 < f2 ? -1 : f1 > f2 ? 1 : 0;
 	}
 
-	const int rank1 = getSortRank(d1), rank2 = getSortRank(d2);
+	const int rank1 = LC::getSortRank(d1), rank2 = LC::getSortRank(d2);
 	if (rank1 != rank2)
 		return rank1 < rank2 ? -1 : 1;
 	if (d1.type == SPRITEREF && d2.type == SPRITEREF)
 		return d1.u.i < d2.u.i ? -1 : d1.u.i > d2.u.i ? 1 : 0;
+
+	if (d1.isCastRef() && d2.isCastRef()) {
+		const CastMemberID &id1 = *d1.u.cast, &id2 = *d2.u.cast;
+		if (id1.castLib != id2.castLib)
+			return id1.castLib < id2.castLib ? -1 : 1;
+
+		return id1.member < id2.member ? -1 : id1.member > id2.member ? 1 : 0;
+	}
+
+	// The operators know no order for a list with an object behind it
+	if (g_director->getVersion() >= 700 && isList(d1) && !isList(d2))
+		return 1;
 
 	return d1.type == VOID ? 0 : LC::compareOrder(d1, d2);
 }
@@ -2044,7 +2041,22 @@ static void pushExtreme(int nargs, int sign) {
 	const bool isOld = g_director->getVersion() < 800;
 	if (args[0].type == ARRAY && (isOld ? nargs == 1 : !args[0].u.farr->arr.empty())) {
 		const Common::Array<Datum> values = args[0].u.farr->arr;
+		if (args[0].u.farr->_sorted && !values.empty()) {
+			g_lingo->push(sign > 0 ? values.back() : values.front());
+			return;
+		}
+
 		args = values;
+	} else if (nargs == 1 && args[0].type != ARRAY && isList(args[0])) {
+		const Datum list = args[0];
+		args.clear();
+
+		if (list.type == PARRAY) {
+			for (auto &it : list.u.parr->arr)
+				args.push_back(it.v);
+		} else {
+			args = list.u.farr->arr;
+		}
 	}
 
 	if (args.empty()) {
@@ -2052,10 +2064,16 @@ static void pushExtreme(int nargs, int sign) {
 		return;
 	}
 
+	// Of equal values the last one counts
 	Datum result = args[0];
-	for (auto &it : args) {
-		if (compareSortOrder(it, result) * sign > 0)
-			result = it;
+	for (uint i = 1; i < args.size(); i++) {
+		const Datum &next = args[i];
+
+		// Before D7 only lists of the same kind have an order, otherwise the first value is always less
+		const bool isLess = g_director->getVersion() < 700 && LC::getSortRank(result) == 6 && LC::getSortRank(next) == 6
+			&& (result.type != next.type || !isList(result));
+		if ((isLess ? -1 : compareSortOrder(result, next)) * sign <= 0)
+			result = next;
 	}
 
 	g_lingo->push(result);
