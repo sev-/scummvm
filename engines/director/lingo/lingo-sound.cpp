@@ -284,11 +284,10 @@ static void m_getPlayList(int nargs) {
 // play() plays the list or continues after pause(), play(sound) replaces the list
 static void m_play(int nargs) {
 	if (nargs) {
-		Common::Array<QueuedSound> playList;
-		if (addSound(g_lingo->pop(), playList) && !playList.empty()) {
-			getSoundChannel()->playList = playList;
-			getSoundManager()->playNextInList(getChannel());
-		}
+		Common::Array<QueuedSound> &playList = getSoundChannel()->playList;
+		playList.clear();
+		addSound(g_lingo->pop(), playList);
+		getSoundManager()->playNextInList(getChannel());	// Without a sound it only stops
 	} else {
 		getSoundManager()->playList(getChannel());
 	}
