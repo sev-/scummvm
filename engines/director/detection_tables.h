@@ -691,6 +691,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "easybass",			"Easy Bass" },
 	{ "easyitalian",		"Easy Cooking Italian" },
 	{ "edh",				"Executive Diet Helper" },
+	{ "efe97",				"Agencia EFE 1997" },
 	{ "egypt",				"Egypt: Voyage to the Land of the Pharaohs" },
 	{ "einstein",			"The Ultimate Einstein" },
 	{ "elfascd",			"ELFAs CD - 1 september 1999" },
@@ -736,6 +737,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "kiplingjungle",		"Rudyard Kipling's The Jungle Book" },
 	{ "klondikegold",		"Klondike Gold - An Interactive History" },
 	{ "lakepowell",			"Lake Powell: A CD-ROM Guide to Glen Canyon National Recreation Area" },
+	{ "languedoc",			"Languedoc-Roussillon" },
 	{ "larsonmsmcms",		"Larson's Middle School Math: Classroom Management System" },
 	{ "learningcoreldraw3",	"Learning CorelDRAW 3" },
 	{ "laughingbird",		"The Laughing Bird Restaurant" },
@@ -773,6 +775,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "nmm",				"Nine Month Miracle" },
 	{ "noahsarkedge",		"Noah's Ark (Edge Technologies)" },
 	{ "nobel100",			"The Nobel Prize: 100 Years of Creativity and Innovation" },
+	{ "oncomedia",			"OncoMedia: Volume 1 - Medical Oncology" },
 	{ "ondeestamos",		"Onde Estamos?" },
 	{ "ozonehole",			"Data Discovery: Ozone Hole" },
 	{ "painters",			"Emile de Antonio's Painters Painting" },
@@ -816,6 +819,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "steinwaytour",		"Steinway & Sons: An Interactive Factory Tour" },
 	{ "supersonic",			"Supersonic: A Multimedia Guide to Modern Military Aircraft" },
 	{ "survive",			"How Would You Survive?" },
+	{ "tahitizpacim",		"Tahiti: Magic Islands" },
 	{ "take5",				"Take Five: Relaxation at Your Finger Tips" },
 	{ "techlab1",			"TechLab 01" },
 	{ "technik",			"Glasklar Interactive: Technology" },
@@ -1197,6 +1201,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "lunes",				"I Lunes e la sfera di Lasifer" },					// Lunes & the sphere of Lasifer
 	{ "magicanti",			"I Magicanti e i 3 elementi" },						// The Magicanti & the 3 elements
 	{ "robidoc",			"Robi & Doc: L'isola della Scienza" },
+	{ "viafrancigena",		"La Via Francigena in Toscana" },
 	{ "wolfgang",			"Wolfgang il Cyberlupo" },  // According to developer Ugo Guidolin, an English version exists ?
 
 	// Japanese games
@@ -2157,6 +2162,7 @@ namespace Director {
 #define PIPDEMO1_l(t,e,f,m,s,l,v) GENGAME1_(t,e,f,m,s,l,Common::kPlatformPippin,(ADGF_MACRESFORK|ADGF_DEMO),v)
 #define WINDEMO1_l(t,e,f,m,s,l,v) GENGAME1_(t,e,f,m,s,l,Common::kPlatformWindows,ADGF_DEMO,v)
 #define WINDEMO1t_l(t,e,f,m,s,l,v) GENGAME1t_(t,e,f,m,s,l,Common::kPlatformWindows,ADGF_DEMO,v)
+#define WINDEMO1tf_l(t,e,f,m,s,l,v,fl) GENGAME1t_(t,e,f,m,s,l,Common::kPlatformWindows,((fl)|ADGF_DEMO),v)
 
 #define MACGAME2(t,e,f1,m1,s1,f2,m2,s2,v)	GENGAME2_(t,e,f1,m1,s1,f2,m2,s2,Common::EN_ANY,Common::kPlatformMacintosh,(ADGF_MACRESFORK),v)
 #define MACGAME2f(t,e,f1,m1,s1,f2,m2,s2,v,fl)	GENGAME2_(t,e,f1,m1,s1,f2,m2,s2,Common::EN_ANY,Common::kPlatformMacintosh,((fl)|ADGF_MACRESFORK),v)
@@ -6423,6 +6429,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINGAME1t("skyborg", "", "BORG.EXE", "4a42a5d099ebb80c2ed8bc28b0a7e51c", 1887499, 404),
 	WINDEMO1("skyborg", "Demo", "SKYBORG.EXE", "a2c76a72f703012808ab241c0e189694", 22368545, 404),
 
+	MACGAME1("skyworks", "", "Begin Skyworks", "94951761409d364f9677875d2d8eb2c9", 288520, 404),
+	MACGAME1("skyworks", "PPC", "Begin Skyworks - Power Mac", "692f6732b6d7deaa00c9b3df57bb30ce", 63306, 404),
+
 	WINDEMO2("smashsounds1", "Demo", "SMASH.EXE",	"t:8066984e29832ae9c0be1b49535947ca", 2076581,
 									 "JAWHARP.AIF", "f:fceefc0fc741b3c44f22d94608c6f0fe",  125082, 404),
 
@@ -7497,6 +7506,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 	MACGAME1("edmark", "", "Edmark Demo",	   "r:d0f3aedb1f7c46853243b6a560440dd7",  705357, 500),
 	WINGAME2("edmark", "", "DEMO.EXE",		   "t:dcca460545798a5758900e160a8a7f58",  917547,
 						   "DEMODATA/MAININT", "d:1e995592236894b843c3853906bbee1d", 2935876, 500),
+
+	WINDEMO1t_l("efe97", "Demo", "EFE97_32.EXE", "01c0c1989bc70f10aefff2848859a008", 1410491, Common::ES_ESP, 501),
+	WINDEMO1t_l("efe97", "Demo, Windows 3.1", "EFE97_16.EXE", "ba8df2c3f789f82dc656174dee7a2ee0", 932329, Common::ES_ESP, 501),
 
 	WINGAME1("egjewel", "", "wcsup.dll", "t:b05f9720561eea331dc5f9916698e688", 1912675, 500),
 	WINGAME1("egpeggy", "", "wcsup.dll", "t:c49572b3e8ca3a565e2ccbb32110a4a0", 1850711, 500),
@@ -9742,6 +9754,10 @@ static const DirectorGameDescription gameDescriptions[] = {
 									"Titel.dxr",	"d:e8b13e9e34dcfbdd4481f7f0b8209903", 1134260, Common::DE_DEU, 650),
 	WINGAME1_l("okaytruehero", "",	"ok39932.exe",	"1b8d78ddca650041b8997cac7af3184b", 1883584, Common::DE_DEU, 650),
 
+	WINGAME1t("oncomedia", "", "Oncomedia.exe", "604507ab15fcfe975258e30cf3c44dd7", 1608959, 600),
+	WINGAME1t("oncomedia", "Windows 3.1", "onco311.exe", "b2467c829e921aa0e69165e485cec052", 1230909, 600),
+	MACGAME1("oncomedia", "", "OncoMedia", "14668721af32e073b5072f3695084793", 1102117, 600),
+
 	WINGAME1t_l("onsalakorv", "", "onsala.EXE", "41d87422d7c0f48886a99a7fe05ba1c0", 1713409, Common::SV_SWE, 650),
 
 	WINGAME1("oscar3", "",   "ossee32.exe", "t:c4953efef8d157b15a1220bb2984da4b", 1855956, 601),
@@ -9981,6 +9997,11 @@ static const DirectorGameDescription gameDescriptions[] = {
 	WINDEMO1t_l("symedcastor", "Windows 95 Demo", "Castor Demo.exe", "1c66d0286c36e3fd90dda0e3c975d040", 1704098, Common::SV_SWE, 602),
 	WINDEMO1t_l("symedcastor", "Windows 3.1 Demo", "CASTOR16.exe", "c75fbf560f397ccb999c2392adb0472c", 1352138, Common::SV_SWE, 602),
 
+	WINGAME1tf("tahitizpacim", "", "Files/Tahiti_us.exe", "21cc70fefaee449b575354723f60042a", 1616076, 650, GF_TRUECOLOR),
+	WINGAME1tf_l("tahitizpacim", "", "Files/Tahiti.exe", "20385f3c92561da23ee4f189307e08ed", 1623116, Common::FR_FRA, 650, GF_TRUECOLOR),
+	MACGAME1f("tahitizpacim", "", "Tahiti_us", "ce02690e392507ade64d6a604f4564c7", 1031489, 650, GF_TRUECOLOR),
+	MACGAME1f_l("tahitizpacim", "", "Tahiti_vf", "d251e21d690ba5ad35509e83d45dd0d0", 1031489, Common::FR_FRA, 650, GF_TRUECOLOR),
+
 	WINDEMO1_l("tchaik", "Demo", "TCHAIK.EXE", "t:243088a44663ca65120dcbac4755bb1f", 15780729, Common::RU_RUS, 600),
 
 	WINGAME1("technik", "Exe 1", "Technik/Exe1/Techni00.exe", "t:5d018dbf7eb8157bb344aeebece996a1", 1615559, 650),
@@ -10112,6 +10133,8 @@ static const DirectorGameDescription gameDescriptions[] = {
 	// Original filename is '海釣り三昧'
 	MACGAME1_l("ukiukiitsudemo", "", "xn--nbkx10ghrq4vg9p1c", "a00a1a1ccf38e246513d66ce47c52bdb", 1033359, Common::JA_JPN, 601),
 	WINGAME1t_l("ukiukiitsudemo", "", "UMITURI.EXE", "732605d38e43561a547893ee6f857081", 1052363, Common::JA_JPN, 601),
+
+	WINDEMO1tf_l("viafrancigena", "Demo", "FRANCI.EXE", "4f5df20f41d0f927b3dd990f8bd529e6", 1509101, Common::IT_ITA, 600, GF_TRUECOLOR),
 
 	MACGAME1("vivaforever", "", "double click me", "1e8ee2145d02b5184d52f37343cf97b9", 1027933, 600),
 	WINGAME2t("vivaforever", "", "START.EXE", "7ec4bf334bde31b06337717f619d75ea", 1777296,
@@ -11227,6 +11250,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1_l("kookkeuken", "", "KOK", "4ea5fc09f79eee6dded94dc40f303779", 194607, Common::NL_NLD, 800),
 	WINGAME1t_l("kookkeuken", "", "KOK.EXE", "7ebe2fe9bdf7126b48b0b1f0248d4451", 5046192, Common::NL_NLD, 800),
+
+	WINGAME1t("languedoc", "", "Langdoc.exe", "63f5ea4d78980e653c206e3f7ea21423", 2963403, 800),
+
 	WINGAME1tf("liftoff", "", "Liftoff.exe", "435518c45d2bf87d02528b19a0839014", 2158506, 851, GF_TRUECOLOR),
 	MACGAME1f("liftoff", "", "Liftoff", "a44511b8ff0e46b4f9c85dd1cb58d458", 178020, 851, GF_TRUECOLOR),
 
