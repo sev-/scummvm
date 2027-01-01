@@ -936,7 +936,7 @@ bool Movie::loadPicture(const Common::Array<byte> &data, bool canBeLossless) {
 
 	const Common::Rect32 area(picture->bitmap.width * 20, picture->bitmap.height * 20);
 	Common::SWFFillStyle fill;
-	fill.type = Common::SWFFillStyle::kClippedHardBitmap;
+	fill.type = Common::SWFFillStyle::kClippedBitmap;
 	fill.bitmapId = kPicture;
 	fill.matrix.scaleX = fill.matrix.scaleY = 20;
 	Common::SWFPath path;

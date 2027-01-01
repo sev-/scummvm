@@ -1781,7 +1781,8 @@ uint Player::addFill(Raster &raster, const Common::SWFFillStyle &style, const Tr
 
 	const Bitmap *bitmap = style.isBitmap() ? _drawnMovie->findBitmap(style.bitmapId) : nullptr;
 	if (bitmap)
-		return raster.addBitmap(*bitmap, style, transform, colors, _drawnMovie->_frames.size() == 1 || raster._isFlash8);	// Others have no time for it
+		return raster.addBitmap(*bitmap, style, transform, colors, raster._isFlash8 ? _drawnMovie->_version != Movie::kPictureVersion : getMovie()._frames.size() == 1);	// Others have no time for it
+
 	return raster.addColor(style.isBitmap() ? 0xffff0000 : colors.apply(style.color));	// The original shows missing ones in red
 }
 
