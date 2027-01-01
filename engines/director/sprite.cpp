@@ -931,6 +931,13 @@ Common::String Sprite::formatInfo() {
 void Sprite::setPuppet(bool puppet) {
 	_puppet = puppet;
 
+	// Also gives back the single properties. Director 6 keeps the place of a moveable sprite, see Channel::endAutoPuppet()
+	if (!puppet) {
+		const bool keepsLoc = g_director->getVersion() < 700 && _moveable && getAutoPuppet(kAPLoc);
+		_autoPuppet = 0;
+		setAutoPuppet(kAPLoc, keepsLoc);
+	}
+
 	// Before D4, it becomes black on white, except for the colors set before
 	if (puppet && g_director->getVersion() < 400) {
 		const uint32 empty = g_director->transformColor(kEmptyColorD2);
