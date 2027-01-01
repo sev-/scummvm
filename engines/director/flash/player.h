@@ -156,10 +156,12 @@ public:
 	Common::SharedPtr<Clip> getRoot(const Clip &clip) const;	// As its scripts see it
 	// A clip or level gets the contents or variables of a file with the next step. Without an address it is empty then
 	void startLoading(const Common::SharedPtr<Clip> &clip, int level, const Common::String &url, bool hasVariables = false, Object *loader = nullptr);
+	bool isWaitingFor(const Common::SharedPtr<Clip> &clip) const;	// It gets other contents with the next step
 	Common::SharedPtr<Clip> addLevel(int depth);	// Without a movie, or the one which is there
 	void removeLevel(const Common::SharedPtr<Clip> &level);
 	void reachObjects(Script &script) const;	// Those which are still needed
 	const Movie &getMovie(const Clip &clip) const;	// It is a part of
+	int getActionVersion(const Clip &clip) const;	// 0 if there is none
 	// The path has names with . or /, and _root, _parent, _level0 or "..". Null if there is nothing
 	Common::SharedPtr<Clip> findClip(const Common::SharedPtr<Clip> &from, const Common::String &path);
 
@@ -170,6 +172,7 @@ public:
 	void setPlaying(const Common::SharedPtr<Clip> &clip, bool isPlaying);	// The sound of its frames ends with it
 	void startSounds(const Common::SharedPtr<Clip> &clip, int frame);
 	void queueActions(const Common::SharedPtr<Clip> &clip, int frame);
+	void sendEvent(const Common::SharedPtr<Clip> &clip, ClipEvent event);	// At once
 	void runActions();
 
 	// Which is at this point of the raster, or a text whose letters can be selected, or null. It can be invisible
@@ -254,7 +257,8 @@ private:
 	void finishLoading(Common::Array<Common::SharedPtr<Clip> > &changed);
 	Common::SharedPtr<Movie> loadMovie(const Common::String &url, bool isFlash8);
 	void sendToLoader(const Load &load, const char *event, const Value &first = Value(), const Value &second = Value());
-	void setContents(const Common::SharedPtr<Clip> &clip, const Common::SharedPtr<Movie> &movie, const Common::String &url);
+	void setContents(const Common::SharedPtr<Clip> &clip, const Common::SharedPtr<Movie> &movie, const Common::String &url, bool isFirst = true);	// Only the first one unloads
+	void queueLoadEvents(const Common::SharedPtr<Clip> &clip);
 	void showFrame(const Common::SharedPtr<Clip> &clip, int frame);
 	Common::SharedPtr<Clip> place(Clip &clip, const Placement &placement);	// Null if something was removed
 	void remove(const Common::SharedPtr<Clip> &clip);
@@ -264,7 +268,6 @@ private:
 	void mergeChildren(Clip &clip, Common::Array<Common::SharedPtr<Clip> > &oldChildren);
 	static void queue(Common::Array<QueuedAction> &list, const Common::SharedPtr<Clip> &clip, const Code *actions, int event = -1);
 	void queueEvent(const Common::SharedPtr<Clip> &clip, ClipEvent event);
-	void sendEvent(const Common::SharedPtr<Clip> &clip, ClipEvent event);	// At once
 	void sendToAll(ClipEvent event, const char *source);
 	void construct(const Common::SharedPtr<Clip> &clip);
 	void trackText(const Common::SharedPtr<Clip> &clip, bool isDown, bool isDoubleClick);

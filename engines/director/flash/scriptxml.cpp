@@ -686,6 +686,15 @@ static void decodeVariables(Script &script, Object *object, const Common::String
 }
 
 void Script::startLoading(const Value &target, const Common::String &url) {
+	// The variables of a clip whose movie comes first stay, but not in Director 8.5
+	if (target.object && target.object->kind == Object::kClip && g_director->getVersion() >= 900) {
+		const Common::SharedPtr<Clip> clip = static_cast<ClipObject *>(target.object)->clip;
+		if (_player.isWaitingFor(clip)) {
+			_player.startLoading(clip, 0, url, true);
+			return;
+		}
+	}
+
 	Load load;
 	load.target = target;
 	load.url = url;
@@ -730,7 +739,7 @@ void Script::finishLoading() {
 			if (isLoaded) {
 				decodeVariables(*this, object, text);
 				_depth--;
-				callHandler(static_cast<ClipObject *>(object)->clip, "onData");
+				_player.sendEvent(static_cast<ClipObject *>(object)->clip, kEventData);
 				_depth++;
 			}
 		} else {

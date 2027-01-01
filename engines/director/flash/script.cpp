@@ -1151,7 +1151,7 @@ void Script::run(const Common::SharedPtr<Clip> &clip, const Code &code) {
 	}
 
 	const int outerVersion = _version;
-	_version = _player.getMovie(*clip)._version;
+	_version = _player.getActionVersion(*clip);
 	Activation activation;
 	activation.code = &code;
 	activation.pool.reset(new Common::StringArray());
@@ -1263,6 +1263,8 @@ static bool isPath(const Common::String &name) {
 Value Script::getName(Activation &activation, const Common::String &name, Value *self) {
 	if (self)
 		*self = Value(activation.target);
+	if (!_version && (name.equalsIgnoreCase("this") || name.equalsIgnoreCase("_root") || name.equalsIgnoreCase("_parent") || name.hasPrefixIgnoreCase("_level")))
+		return Value();
 	if (compareNames(name, "this", isExact()))
 		return activation.self;
 

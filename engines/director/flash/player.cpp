@@ -464,7 +464,7 @@ void Player::step(bool isLooping, bool isMoving) {
 	for (auto &clip : clips) {
 		if (clip->isRemoved || clip->isLeaving || Common::find(loaded.begin(), loaded.end(), clip) != loaded.end())
 			continue;
-		if (_script && (clip->object || clip->clipActions))
+		if (_script && (clip->object || clip->clipActions) && clip->loading != Clip::kUnreadable)
 			queueEvent(clip, kEventEnterFrame);
 		if (!clip->isPlaying || !isMoving)
 			continue;
@@ -515,6 +515,19 @@ const Movie &Player::getMovie(const Clip &clip) const {
 	while (root && !root->movie)
 		root = root->parent;
 	return root ? *root->movie : *_movie;
+}
+
+bool Player::isWaitingFor(const Common::SharedPtr<Clip> &clip) const {
+	for (auto &load : _loads)
+		if (load.clip == clip)
+			return true;
+	return false;
+}
+
+int Player::getActionVersion(const Clip &clip) const {
+	const int version = getMovie(clip.loading == Clip::kLoaded && clip.parent && getMovie(clip)._version == Movie::kPictureVersion ? *clip.parent : clip)._version;
+	// An empty clip in an old movie only knows its own variables
+	return version < 6 && clip.loading >= Clip::kUnloaded && clip.parent && g_director->getVersion() >= 900 ? 0 : version;
 }
 
 void Player::startLoading(const Common::SharedPtr<Clip> &clip, int level, const Common::String &url, bool hasVariables, Object *loader) {
@@ -585,9 +598,9 @@ static const Timeline *getNoFrames() {
 	return &frames;
 }
 
-// The clip keeps its place and name, but not its variables
-void Player::setContents(const Common::SharedPtr<Clip> &clip, const Common::SharedPtr<Movie> &movie, const Common::String &url) {
-	if (_areActionsEnabled && (clip->object || clip->clipActions))
+// The clip keeps its place, name and the handlers of its timeline, but not its variables
+void Player::setContents(const Common::SharedPtr<Clip> &clip, const Common::SharedPtr<Movie> &movie, const Common::String &url, bool isFirst) {
+	if (isFirst && _areActionsEnabled && (clip->object || clip->clipActions))
 		sendEvent(clip, kEventUnload);
 
 	setPlaying(clip, false);
@@ -596,8 +609,6 @@ void Player::setContents(const Common::SharedPtr<Clip> &clip, const Common::Shar
 	for (auto &child : children)
 		retire(*clip, child);
 	clip->drawing.reset();
-	clip->clipActions = nullptr;
-
 	if (clip->object) {
 		clip->object->properties.clear();
 		clip->object->index.clear();
@@ -626,6 +637,25 @@ void Player::setContents(const Common::SharedPtr<Clip> &clip, const Common::Shar
 	if (_script && !clip->parent && clip->loading == Clip::kLoaded)
 		addVersion(*_script, clip);
 	_changes++;
+}
+
+// For the handlers of its timeline, which go on
+void Player::queueLoadEvents(const Common::SharedPtr<Clip> &clip) {
+	const bool isOld = g_director->getVersion() < 900, isUnreadable = clip->loading == Clip::kUnreadable;
+	if (!clip->clipActions || (isOld && isUnreadable))
+		return;
+
+	const bool isComplete = clip->loading == Clip::kLoaded || isUnreadable;
+	const bool isInOldMovie = clip->parent && getMovie(*clip->parent)._version < 6;
+	if (!isOld)
+		queueEvent(clip, kEventInitialize);
+
+	if (clip->loading == Clip::kUnloaded && !isInOldMovie)
+		queueEvent(clip, kEventConstruct);
+	if (isOld || isComplete || isInOldMovie)
+		queueEvent(clip, kEventLoad);
+	if (isComplete)
+		queueEvent(clip, kEventData);
 }
 
 Common::SharedPtr<Clip> Player::addLevel(int depth) {
@@ -689,8 +719,11 @@ void Player::finishLoading(Common::Array<Common::SharedPtr<Clip> > &changed) {
 		}
 
 		if (isEmpty) {
-			if (load.clip)
+			if (load.clip) {
 				setContents(load.clip, Common::SharedPtr<Movie>(), "");
+				queueLoadEvents(load.clip);
+			}
+
 			continue;
 		}
 
@@ -717,20 +750,23 @@ void Player::finishLoading(Common::Array<Common::SharedPtr<Clip> > &changed) {
 			const bool isLevel = !load.clip->parent, isPicture = movie->_version == Movie::kPictureVersion;
 			sendToLoader(load, "onLoadStart");
 			if (!isLevel && !isPicture)
-				setContents(load.clip, movie, url);
+				setContents(load.clip, movie, url, false);
 			sendToLoader(load, "onLoadProgress", movie->_size, movie->_size);
 			if (!isLevel && isPicture)
-				setContents(load.clip, movie, url);
+				setContents(load.clip, movie, url, false);
 
 			sendToLoader(load, "onLoadComplete", status);
 			if (isLevel)
-				setContents(load.clip, movie, url);
+				setContents(load.clip, movie, url, false);
 			_finishedLoads.push_back(load);
 		} else {
 			sendToLoader(load, "onLoadError", "URLNotFound", status);
 		}
 
 		changed.push_back(load.clip);
+		queueLoadEvents(load.clip);
+		if (load.clip->clipActions && load.clip->loading != Clip::kUnreadable)
+			queueEvent(load.clip, kEventEnterFrame);
 		if (load.clip->loading == Clip::kFailed)
 			load.clip->frame = 0;
 		else
@@ -960,7 +996,7 @@ void Player::runActions() {
 
 void Player::sendEvent(const Common::SharedPtr<Clip> &clip, ClipEvent event) {
 	Script &script = getScript();
-	if (event == kEventConstruct && script._version >= 6 && clip->character && !clip->character->exportName.empty())
+	if (event == kEventConstruct && script._version >= 6 && clip->loading == Clip::kNothingLoaded && clip->character && !clip->character->exportName.empty())
 		construct(clip);
 	for (uint i = 0; clip->clipActions && i < clip->clipActions->size(); i++)
 		if ((*clip->clipActions)[i].events & 1 << event)
