@@ -2658,6 +2658,8 @@ void Score::openEditableField() {
 		const Channel *channel = _channels[i];
 		const Sprite *sprite = channel->_sprite;
 		const bool isField = channel->_widget && sprite->_cast && sprite->_cast->_type == kCastText;
+		if (isNoted && !isField && !spriteId && !_lastEditedSprite && channel->_visible && TextXtra::canUseKeys(_channels[i]))
+			return;	// TextXtra::getKeyboardFocus() gives them to this one
 		if (!sprite->_cast || (!isField && !(isAnySprite && sprite->_editable)))
 			continue;
 

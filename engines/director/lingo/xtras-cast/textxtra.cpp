@@ -2065,7 +2065,7 @@ enum {
 	kCaretBlinkTime = 530	// In milliseconds
 };
 
-static bool canUseKeys(Channel *channel) {
+bool TextXtra::canUseKeys(Channel *channel) {
 	if (!channel || !channel->_sprite->_cast)
 		return false;
 	if (getTextMember(channel) || channel->_sprite->_cast->_type == kCastText)
