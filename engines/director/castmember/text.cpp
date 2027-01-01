@@ -1261,6 +1261,9 @@ Datum TextCastMember::getField(int field) {
 }
 
 void TextCastMember::setField(int field, const Datum &d) {
+	// Director 4 and 5 ignore a style for an empty field
+	const bool ignoresStyle = g_director->getVersion() >= 400 && g_director->getVersion() < 600 && _ptext.empty();
+
 	switch (field) {
 	case kTheBgColor:
 	case kTheColor:
@@ -1310,7 +1313,8 @@ void TextCastMember::setField(int field, const Datum &d) {
 		}
 		return;
 	case kTheTextFont:
-		setTextFont(d.asString());
+		if (!ignoresStyle)
+			setTextFont(d.asString());
 		return;
 	case kTheTextHeight:
 		_lineSpacing = d.asInt();
@@ -1318,10 +1322,11 @@ void TextCastMember::setField(int field, const Datum &d) {
 		_modified = true;
 		return;
 	case kTheTextSize:
-		setTextSize(d.asInt());
+		if (!ignoresStyle)
+			setTextSize(d.asInt());
 		return;
 	case kTheTextStyle:
-		if (isStyleText(d))
+		if (!ignoresStyle && isStyleText(d))
 			setTextStyle(d.asString());
 		return;
 	case kTheAutoTab:
