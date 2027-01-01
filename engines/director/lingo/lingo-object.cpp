@@ -121,6 +121,7 @@
 #include "director/lingo/xlibs/j/jitdraw3.h"
 #include "director/lingo/xlibs/l/labeldrvxobj.h"
 #include "director/lingo/xlibs/l/listdev.h"
+#include "director/lingo/xlibs/l/lltools.h"
 #include "director/lingo/xlibs/m/maniacbg.h"
 #include "director/lingo/xlibs/m/mapnavigatorxobj.h"
 #include "director/lingo/xlibs/m/memcheckxobj.h"
@@ -541,6 +542,7 @@ static const struct XLibProto {
 	XLIBDEF(LabelDrvXObj,		kXObj,			400),	// D4
 	XLIBDEF(LeechProtectionRemovalHelpXtra,			kXtraObj,					850),	// D8
 	XLIBDEF(ListDevXObj,		kXObj,			500),	// D5
+	XLIBDEF(LLToolsXObj,		kXObj,			400),	// D4
 	XLIBDEF(MBoxXtra,			kXtraObj,					500),	// D5
 	XLIBDEF(MMovieXObj,			kXObj,			400),	// D4
 	XLIBDEF(ManiacBgXObj,		kXObj,			300),	// D3

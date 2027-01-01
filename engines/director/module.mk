@@ -176,6 +176,7 @@ MODULE_OBJS = \
 	lingo/xlibs/j/jwxini.o \
 	lingo/xlibs/l/labeldrvxobj.o \
 	lingo/xlibs/l/listdev.o \
+	lingo/xlibs/l/lltools.o \
 	lingo/xlibs/m/maniacbg.o \
 	lingo/xlibs/m/mapnavigatorxobj.o \
 	lingo/xlibs/m/mazexobj.o \
