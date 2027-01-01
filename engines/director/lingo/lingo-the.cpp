@@ -3785,6 +3785,26 @@ void Lingo::setTheField(Datum &id1, int field, Datum &d) {
 	redrawField(member);
 }
 
+// The place of a part in the whole text. False if there is no such part, then it is the end of the text around it.
+static bool getChunkRange(const Datum &chunk, int size, int &start, int &end) {
+	if (chunk.type != CHUNKREF) {
+		start = 0;
+		end = size;
+		return true;
+	}
+
+	const bool exists = getChunkRange(chunk.u.cref->source, size, start, end) && chunk.u.cref->start >= 0;
+	if (!exists) {
+		start = end;
+		return false;
+	}
+
+	end = start + chunk.u.cref->end;
+	start += chunk.u.cref->start;
+
+	return true;
+}
+
 Datum Lingo::getTheChunk(Datum &chunk, int field) {
 	Datum d;
 
@@ -3799,15 +3819,9 @@ Datum Lingo::getTheChunk(Datum &chunk, int field) {
 		return d;
 	}
 
-	int start, end;
-	start = chunk.u.cref->start;
-	end = chunk.u.cref->end;
-	Datum src = chunk.u.cref->source;
-	while (src.type == CHUNKREF) {
-		start += src.u.cref->start;
-		end += src.u.cref->start;
+	Datum src = chunk;
+	while (src.type == CHUNKREF)
 		src = src.u.cref->source;
-	}
 	if (!src.isCastRef()) {
 		warning("BUILDBOT: Lingo::getTheChunk(): bad chunk ref field type: %s", src.type2str());
 		return d;
@@ -3830,6 +3844,9 @@ Datum Lingo::getTheChunk(Datum &chunk, int field) {
 		return d;
 	}
 
+	// A part which does not exist has the style at the end of the text around it
+	int start, end;
+	getChunkRange(chunk, ((TextCastMember *)member)->getText().size(), start, end);
 	d = ((TextCastMember *)member)->getChunkField(field, start, end);
 
 	return d;
@@ -3847,15 +3864,9 @@ void Lingo::setTheChunk(Datum &chunk, int field, Datum &d) {
 		return;
 	}
 
-	int start, end;
-	start = chunk.u.cref->start;
-	end = chunk.u.cref->end;
-	Datum src = chunk.u.cref->source;
-	while (src.type == CHUNKREF) {
-		start += src.u.cref->start;
-		end += src.u.cref->start;
+	Datum src = chunk;
+	while (src.type == CHUNKREF)
 		src = src.u.cref->source;
-	}
 	if (!src.isCastRef()) {
 		warning("BUILDBOT: Lingo::setTheChunk(): bad chunk ref field type: %s", src.type2str());
 		return;
@@ -3877,6 +3888,11 @@ void Lingo::setTheChunk(Datum &chunk, int field, Datum &d) {
 		warning("Lingo::setTheChunk(): %s has no chunk property '%s'", memberID.asString().c_str(), field2str(field));
 		return;
 	}
+
+	// Nothing happens if there is no such part
+	int start, end;
+	if (!getChunkRange(chunk, ((TextCastMember *)member)->getText().size(), start, end))
+		return;
 
 	((TextCastMember *)member)->setChunkField(field, start, end, d);
 	redrawField(member);
