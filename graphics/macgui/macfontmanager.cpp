@@ -367,6 +367,36 @@ void MacFontManager::loadFonts(const Common::Path &fileName) {
 	loadFonts(&fontFile);
 }
 
+int MacFontManager::getExtraWidth(int id, int slant, int size) const {
+	if (_fontInfo.contains(id)) {
+		for (const MacFontFamily *family : _fontFamilies) {
+			if (family->getName().equalsIgnoreCase(_fontInfo[id]->name))
+				return family->getExtraWidth(slant, size);
+		}
+	}
+	return MacFontFamily(Common::String()).getExtraWidth(slant, size);
+}
+
+void MacFontManager::registerFamily(MacFontFamily &family) {
+	const Common::String name = family.getName();
+	if (_fontIds.contains(name))
+		return;
+
+	int id = family.getFontFamilyId();
+
+	FontInfo *info = new FontInfo;
+	info->name = name;
+	if (id >= 0x4000) {
+		info->lang = Common::JA_JPN;
+		info->encoding = Common::kWindows932;
+	} else {
+		info->encoding = Common::kMacRoman;
+	}
+
+	_fontIds[name] = id;
+	_fontInfo[id] = info;
+}
+
 void MacFontManager::loadMacFont(Common::MacResManager *fontFile, const Common::String &family, Common::SeekableReadStream *fond) {
 	Common::String familyName = cleanFontName(family);
 
@@ -416,23 +446,7 @@ void MacFontManager::loadMacFont(Common::MacResManager *fontFile, const Common::
 
 		delete fontstream;
 
-		Common::String name = fontFamily->getName();
-
-		if (!_fontIds.contains(name)) {
-			int id = fontFamily->getFontFamilyId();
-
-			FontInfo *info = new FontInfo;
-			info->name = fontFamily->getName();
-			if (id >= 0x4000) {
-				info->lang = Common::JA_JPN;
-				info->encoding = Common::kWindows932;
-			} else {
-				info->encoding = Common::kMacRoman;
-			}
-
-			_fontIds[name] = id;
-			_fontInfo[id] = info;
-		}
+		registerFamily(*fontFamily);
 
 		Common::String fontName = Common::String::format("%s-%d-%d", familyName.c_str(), (*assoc)[i]._fontStyle, (*assoc)[i]._fontSize);
 
@@ -1350,12 +1364,11 @@ void MacFontManager::generateFONTFont(MacFont &toFont, MacFont &fromFont) {
 
 	debugC(1, kDebugLevelMacGUI, "Found font substitute for font '%s' as '%s'", toPrintable(getFontName(toFont)).c_str(), toPrintable(getFontName(fromFont)).c_str());
 
-	int slant = kMacFontRegular;
-	if (fromFont.getSlant() == kMacFontRegular)
-		slant = toFont.getSlant();
+	const int slant = toFont.getSlant() & ~fromFont.getSlant();
 
 	MacFONTFont *fromFONTFont = static_cast<MacFONTFont *>(fromFont.getFont());
-	MacFONTFont *font = Graphics::MacFONTFont::scaleFont(fromFONTFont, toFont.getSize(), slant);
+	MacFONTFont *font = Graphics::MacFONTFont::scaleFont(fromFONTFont, toFont.getSize(), slant,
+		getExtraWidth(fromFont.getId(), slant, toFont.getSize()), (_mode & kWMModeMacOS9) != 0);
 
 	if (!font) {
 		warning("Failed to generate font '%s'", toPrintable(getFontName(toFont)).c_str());

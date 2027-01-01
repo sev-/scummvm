@@ -38,6 +38,8 @@ public:
 
 	bool load(Common::SeekableReadStream &stream);
 	int getGlyphWidth(uint style, uint c);
+	/** What Mac OS adds to the width of each character when it makes this style itself. */
+	int getExtraWidth(int slant, int size) const;
 
 	struct AsscEntry {
 		uint16 _fontSize;
@@ -45,7 +47,7 @@ public:
 		uint16 _fontID;
 	};
 
-	const Common::String &getName() { return _name; }
+	const Common::String &getName() const { return _name; }
 	uint16 getFontFamilyId() { return _ffFamID; }
 	Common::Array<AsscEntry> *getAssocTable() { return &_ffAssocEntries; }
 
@@ -154,6 +156,7 @@ struct MacFONTdata {
 
 	// currently only available in generated fonts
 	int _slant;
+	int _left;	// How far the letters begin to the left of their position
 };
 
 /**
@@ -177,7 +180,7 @@ public:
 
 	int getFontSize() const { return _data._size; }
 
-	static MacFONTFont *scaleFont(const MacFONTFont *src, int newSize, int slant);
+	static MacFONTFont *scaleFont(const MacFONTFont *src, int newSize, int slant, int extraWidth, bool isMacOS9);
 	static void testBlit(const MacFONTFont *src, ManagedSurface *dst, int color, int x0, int y0, int width);
 
 private:

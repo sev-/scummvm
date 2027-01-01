@@ -98,6 +98,19 @@ MacFontFamily::~MacFontFamily() {
 	free(_ffOffsets);
 }
 
+int MacFontFamily::getExtraWidth(int slant, int size) const {
+	// Bold, italic, underline, outline, shadow, condense, extend
+	static const int8 pixels[] = { 1, 0, 0, 1, 2, -1, 1 };
+	const bool isProportional = (_ffFlags & 0x3000) == 0x1000;
+	int width = 0;
+	for (uint i = 0; i < ARRAYSIZE(pixels); i++) {
+		if (slant & (1 << i))
+			width += isProportional ? ((int16)_ffProperty[i + 1] * size + 0x800) >> 12 : pixels[i];
+	}
+
+	return width;
+}
+
 bool MacFontFamily::load(Common::SeekableReadStream &stream) {
 	_ffFlags     = stream.readUint16BE(); // flags for family
 	_ffFamID     = stream.readUint16BE(); // family ID number
@@ -289,6 +302,7 @@ bool MacFONTFont::loadFont(Common::SeekableReadStream &stream, MacFontFamily *fa
 
 	// i use this as a flag to indicate whether the font is generated. see more detail on drawChar.
 	_data._slant = 0; // only used in generated font
+	_data._left = 0;
 
 	if (getDepth(_data._fontType) != 1) {
 		warning("MacFONTFont: %dbpp fonts are not supported", getDepth(_data._fontType));
@@ -396,8 +410,10 @@ void MacFONTFont::drawChar(Surface *dst, uint32 chr, int x, int y, uint32 color)
 	if (x + glyph->bitmapWidth < 0 || y + _data._fRectHeight < 0)
 		return;
 
-	// due to the way we are handling the generated fonts. we only add the kerning offset for the original font
-	if (!_data._slant)
+	// The letters of the generated styles have the kerning offset in their picture
+	if (_data._slant)
+		x -= _data._left;
+	else
 		x += glyph->kerningOffset;
 
 	// The outline begins one pixel to the left of the character, see makeOutline()
@@ -448,11 +464,11 @@ const MacGlyph *MacFONTFont::findGlyph(uint32 c) const {
 
 static void makeBold(Surface *src, int *dstGray, MacGlyph *glyph, int height);
 static void makeOutline(Surface *src, Surface *dst, MacGlyph *glyph, int height);
-static void makeItalic(Surface *src, Surface *dst, MacGlyph *glyph, int height);
-static void makeUnderLine(Surface *src, MacGlyph *glyph, int ascent);
+static void makeItalic(Surface *src, Surface *dst, MacGlyph *glyph, int height, int origin);
+static void makeUnderLine(Surface *src, MacGlyph *glyph, int ascent, int left);
 static void makeShadow(Surface *src, Surface *dst, MacGlyph *glyph, int height);
 
-MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int slant) {
+MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int slant, int extraWidth, bool isMacOS9) {
 	if (!src) {
 		warning("Empty font reference in scale font");
 		return NULL;
@@ -463,13 +479,23 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 		return NULL;
 	}
 
+	// The parts of the letters outside of their width
+	int left = 0, right = 0;
+	if (slant && newSize == src->getFontSize()) {
+		for (const MacGlyph &glyph : src->_data._glyphs) {
+			left = MAX<int>(left, -glyph.kerningOffset);
+			right = MAX<int>(right, glyph.kerningOffset + glyph.bitmapWidth - glyph.width);
+		}
+	}
+
 	Graphics::Surface srcSurf, tmpSurf;
-	srcSurf.create(MAX(src->getFontSize() * 2, newSize * 2), MAX(src->getFontSize() * 2, newSize * 2),
+	const int surfWidth = MAX(src->getFontSize() * 2, newSize * 2) + left + right + newSize + 8;
+	srcSurf.create(surfWidth, MAX(src->getFontSize() * 2, newSize * 2),
 				PixelFormat::createFormatCLUT8());
 	int dstGraySize = newSize * 20 * newSize;
 	int *dstGray = (int *)malloc(dstGraySize * sizeof(int));
 
-	tmpSurf.create(MAX(src->getFontSize() * 2, newSize * 2), MAX(src->getFontSize() * 2 + 2, newSize * 2 + 2),
+	tmpSurf.create(surfWidth, MAX(src->getFontSize() * 2 + 2, newSize * 2 + 2),
 				PixelFormat::createFormatCLUT8());
 
 	float scale = (float)newSize / (float)src->getFontSize();
@@ -504,6 +530,13 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 	// for the underLine, we are drawing the line at ascent + 1, so we shall extend the height when we need.
 	const int plainHeight = data._fRectHeight;
 
+	// The row which is not moved: the last one in the classic systems, the one below the baseline in Mac OS 9.
+	// The shifts round down also below it
+	const int italicOrigin = isMacOS9 ? data._ascent : plainHeight - 1;
+	data._left = left;
+	if (slant & kMacFontItalic)
+		data._left -= (italicOrigin - plainHeight + 1) >> 1;
+
 	if (slant & kMacFontShadow)
 		data._fRectHeight += (slant & kMacFontOutline) ? 4 : 3;
 	else if (slant & kMacFontOutline)
@@ -525,7 +558,8 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 	if (slant & kMacFontOutline)
 		bitmapOffset += 2;
 	if (slant & kMacFontItalic)
-		bitmapOffset += (data._fRectHeight - 1) / SLANTDEEP;
+		bitmapOffset += (data._fRectHeight - 1) / SLANTDEEP + 1;
+
 	if (slant & kMacFontShadow) {
 		if (slant & kMacFontOutline)
 			bitmapOffset += 2;
@@ -537,9 +571,10 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 		MacGlyph *glyph = (i == src->_data._glyphs.size()) ? &data._defaultChar : &data._glyphs[i];
 		const MacGlyph *srcglyph = (i == src->_data._glyphs.size()) ? &src->_data._defaultChar : &src->_data._glyphs[i];
 
-		glyph->width = (int)((float)srcglyph->width * scale);
+		const int width = (int)((float)srcglyph->width * scale);
+		glyph->width = MAX(width + extraWidth, 0);
 		glyph->kerningOffset = (int)((float)srcglyph->kerningOffset * scale);
-		glyph->bitmapWidth = glyph->width; //(int)((float)srcglyph->bitmapWidth * scale);
+		glyph->bitmapWidth = width + left + right; //(int)((float)srcglyph->bitmapWidth * scale);
 		glyph->bitmapOffset = newBitmapWidth;
 
 		// Align width to a byte
@@ -563,8 +598,8 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 #endif
 
 		MacGlyph *glyph = (i == src->_data._glyphs.size()) ? &data._defaultChar : &data._glyphs[i];
-		src->scaleSingleGlyph(&srcSurf, dstGray, dstGraySize, glyph->bitmapWidth, data._fRectHeight, 0, 0, grayLevel, i + src->_data._firstChar,
-							src->_data._fRectHeight, srcglyph->width, scale);
+		src->scaleSingleGlyph(&srcSurf, dstGray, dstGraySize, glyph->bitmapWidth, data._fRectHeight, left, 0, grayLevel, i + src->_data._firstChar,
+							src->_data._fRectHeight, srcglyph->width + left + right, scale);
 
 		if (slant & kMacFontBold) {
 			memset(dstGray, 0, dstGraySize * sizeof(int));
@@ -593,13 +628,13 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 
 		if (slant & kMacFontItalic) {
 			tmpSurf.fillRect(Common::Rect(tmpSurf.w, tmpSurf.h), 0);
-			makeItalic(&srcSurf, &tmpSurf, glyph, plainHeight);
+			makeItalic(&srcSurf, &tmpSurf, glyph, plainHeight, italicOrigin);
 			srcSurf.copyFrom(tmpSurf);
 		}
 
 		// QuickDraw needs two rows below the baseline for it
 		if ((slant & kMacFontUnderline) && data._descent >= 2)
-			makeUnderLine(&srcSurf, glyph, data._ascent);
+			makeUnderLine(&srcSurf, glyph, data._ascent, data._left);
 
 		if (slant & kMacFontOutline) {
 			tmpSurf.fillRect(Common::Rect(tmpSurf.w, tmpSurf.h), 0);
@@ -615,12 +650,6 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 			makeShadow(&srcSurf, &tmpSurf, glyph, data._fRectHeight);
 			srcSurf.copyFrom(tmpSurf);
 		}
-
-		if (slant & kMacFontCondense)
-			glyph->width--;
-
-		if (slant & kMacFontExtend)
-			glyph->width++;
 
 		byte *ptr = &data._bitImage[glyph->bitmapOffset / 8];
 
@@ -692,7 +721,6 @@ MacFONTFont *MacFONTFont::scaleFont(const MacFONTFont *src, int newSize, int sla
 }
 
 static void makeBold(Surface *src, int *dstGray, MacGlyph *glyph, int height) {
-	glyph->width++;
 	glyph->bitmapWidth++;
 
 	for (uint16 y = 0; y < height; y++) {
@@ -708,7 +736,6 @@ static void makeBold(Surface *src, int *dstGray, MacGlyph *glyph, int height) {
 
 static void makeOutline(Surface *src, Surface *dst, MacGlyph *glyph, int height) {
 	glyph->bitmapWidth += 2;
-	glyph->width++;
 
 	int dx[8] = {-1, -1, -1, 0, 0, 1, 1, 1};
 	int dy[8] = {-1, 0, 1, -1, 1, -1, 0, 1};
@@ -736,40 +763,40 @@ static void makeOutline(Surface *src, Surface *dst, MacGlyph *glyph, int height)
 	}
 }
 
-static void makeItalic(Surface *src, Surface *dst, MacGlyph *glyph, int height) {
-	int dw = (height - 1) / SLANTDEEP;
+static void makeItalic(Surface *src, Surface *dst, MacGlyph *glyph, int height, int origin) {
+	const int lowest = (origin - height + 1) >> 1;
 
 	for (int16 y = height - 1; y >= 0; y--) {
-		int dx = (height - 1 - y) / SLANTDEEP;
+		int dx = ((origin - y) >> 1) - lowest;
 		byte *srcPtr = (byte *)src->getBasePtr(0, y);
 		byte *dstPtr = (byte *)dst->getBasePtr(dx, y);
 
-		for (uint16 x = 0; x < glyph->width; x++, srcPtr++, dstPtr++) {
+		for (uint16 x = 0; x < glyph->bitmapWidth; x++, srcPtr++, dstPtr++) {
 			*dstPtr = *srcPtr;
 		}
 	}
-	glyph->bitmapWidth += dw;
-	glyph->kerningOffset -= dw / 2;
+	glyph->bitmapWidth += (origin >> 1) - lowest;
 }
 
-static void makeUnderLine(Surface *src, MacGlyph *glyph, int ascent) {
+static void makeUnderLine(Surface *src, MacGlyph *glyph, int ascent, int left) {
 	// Not where the letter is, and one pixel around it
 	const Surface letter = src->getSubArea(Common::Rect(0, ascent, src->w, MIN<int>(ascent + 3, src->h)));
 	Common::Array<bool> isFree(glyph->width, true);
 	for (int x = 0; x < glyph->width; x++)
-		for (int nx = MAX(x - 1, 0); nx <= MIN<int>(x + 1, letter.w - 1); nx++)
+		for (int nx = MAX(left + x - 1, 0); nx <= MIN<int>(left + x + 1, letter.w - 1); nx++)
 			for (int y = 0; y < letter.h; y++)
 				if (*(const byte *)letter.getBasePtr(nx, y))
 					isFree[x] = false;
 
 	for (int x = 0; x < glyph->width; x++)
 		if (isFree[x])
-			*(byte *)src->getBasePtr(x, ascent + 1) = 1;
+			*(byte *)src->getBasePtr(left + x, ascent + 1) = 1;
+
+	glyph->bitmapWidth = MAX<int>(glyph->bitmapWidth, left + glyph->width);
 }
 
 static void makeShadow(Surface *src, Surface *dst, MacGlyph *glyph, int height) {
 	glyph->bitmapWidth++;
-	glyph->width++;
 
 	// The letter and its outline once more, one pixel to the lower right, only outside of the letter.
 	// The letter starts at the second column, see makeOutline(). Backwards, so nothing is read after it was changed.

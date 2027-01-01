@@ -287,6 +287,8 @@ private:
 	void loadFontsBDF();
 	void loadFonts();
 	void loadJapaneseFonts();
+	void registerFamily(MacFontFamily &family);
+	int getExtraWidth(int id, int slant, int size) const;	// What the styles add to each character
 
 	const Font *getWindowsFont(const WindowsFontProto *proto, int size, int slant);
 
