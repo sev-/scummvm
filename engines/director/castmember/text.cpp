@@ -343,6 +343,8 @@ void TextCastMember::importStxt(const Stxt *stxt) {
 	_ftext = stxt->_ftext;
 	_ptext = stxt->_ptext;
 	_rtext = stxt->_rtext;
+	_endStyle.clear();
+	joinLineEnds();
 
 	// Director 4 and 5 ignore the stored style when there is no text
 	const bool isDefault = _type == kCastText && _ptext.empty() && g_director->getVersion() >= 400 && g_director->getVersion() < 600;
@@ -557,7 +559,15 @@ Graphics::MacText *TextCastMember::getStyledText(Common::SharedPtr<Graphics::Mac
 
 void TextCastMember::storeStyles(Graphics::MacText *text) {
 	keepFontLineHeights();
+	const int version = g_director->getVersion();
+	if (_ptext.empty())
+		_endStyle.clear();
+	else if (_endStyle.empty() && version >= 400 && version < 700 && g_director->getPlatform() != Common::kPlatformMacintosh)
+		_endStyle = getStyleRuns().back().style;
+
 	_ftext = text->getTextChunk(0, 0, -1, -1, true);
+	if (joinLineEnds())
+		text->setText(_ftext);
 	updateHeight();
 	_modified = true;
 }
@@ -608,8 +618,150 @@ void TextCastMember::scrollToChange(int start, int end, int oldSize) {
 				scroll = MAX(getLineLocation(getLineAt(bottom - page / 2)), 0);
 		}
 	}
-
 	setScroll(scroll);
+}
+
+// The formatting at each place where it changes, there is at least one
+Common::Array<TextCastMember::StyleRun> TextCastMember::getStyleRuns() const {
+	Common::Array<StyleRun> runs;
+	int pos = 0;
+	for (uint i = 0; i < _ftext.size(); i++) {
+		if (_ftext[i] == '\001' && i + 24 <= _ftext.size() && _ftext[i + 1] == '\016') {
+			if (!runs.empty() && runs.back().start == pos)
+				runs.pop_back();
+
+			StyleRun run;
+			run.start = pos;
+			run.style = _ftext.substr(i, 24);
+			runs.push_back(run);
+			i += 23;
+			continue;
+		}
+
+		// Two of them stand for the character
+		if (_ftext[i] == '\001' && i + 1 < _ftext.size() && _ftext[i + 1] == '\001')
+			i++;
+		pos++;
+	}
+
+	if (runs.empty() || runs[0].start > 0) {
+		StyleRun run;
+		run.start = 0;
+		run.style = getFormatting();
+		runs.insert_at(0, run);
+	}
+
+	return runs;
+}
+
+// Formats _ptext
+void TextCastMember::setStyleRuns(const Common::Array<StyleRun> &runs) {
+	Common::U32String style;
+	_ftext.clear();
+
+	for (uint i = 0; i < runs.size(); i++) {
+		const int end = i + 1 < runs.size() ? runs[i + 1].start : _ptext.size();
+		if (end == runs[i].start && !_ptext.empty())
+			continue;
+		if (runs[i].style != style)
+			_ftext += runs[i].style;
+
+		style = runs[i].style;
+		_ftext += _ptext.substr(runs[i].start, end - runs[i].start);
+	}
+}
+
+// Before Director 7 in Windows a line end with a style of its own gets the one before it
+bool TextCastMember::joinLineEnds() {
+	const int version = g_director->getVersion();
+	if (version < 400 || version >= 700 || g_director->getPlatform() == Common::kPlatformMacintosh)
+		return false;
+
+	Common::Array<StyleRun> runs = getStyleRuns();
+	const int size = _ptext.size();
+	bool isChanged = false;
+
+	for (uint i = 1; i < runs.size(); i++) {
+		const int pos = runs[i].start;
+		const bool isLast = i + 1 == runs.size();
+		if (pos >= size || (isLast ? size : runs[i + 1].start) != pos + 1 || (isLast && (_endStyle.empty() || _endStyle == runs[i].style)))
+			continue;
+		if (_ptext[pos] != '\r' && _ptext[pos] != '\n')
+			continue;
+		if (_ptext[pos - 1] == '\r' || _ptext[pos - 1] == '\n' || runs[i].style == runs[i - 1].style || (!isLast && runs[i].style == runs[i + 1].style))
+			continue;
+
+		runs[i].style = runs[i - 1].style;
+		isChanged = true;
+	}
+
+	if (isChanged)
+		setStyleRuns(runs);
+
+	return isChanged;
+}
+
+// The style of text which replaces the characters from start to end
+Common::U32String TextCastMember::getInsertedStyle(const Common::Array<StyleRun> &runs, int start, int end, bool isEmpty) const {
+	const int size = _ptext.size();
+	int pos;
+	if (g_director->getVersion() >= 700) {
+		pos = start > 0 ? start - 1 : end;
+	} else if (g_director->getPlatform() == Common::kPlatformMacintosh) {
+		if (end > start && !isEmpty)
+			pos = start;
+		else
+			pos = start > 0 ? start - 1 : end;
+	} else {
+		pos = end;
+		if (pos >= size && !_endStyle.empty())
+			return _endStyle;
+	}
+
+	pos = CLIP(pos, 0, MAX(size - 1, 0));
+	uint i = runs.size() - 1;
+	while (i > 0 && runs[i].start > pos)
+		i--;
+	return runs[i].style;
+}
+
+// Director deletes the old part and inserts the new one, the rest of the text keeps its styles
+void TextCastMember::replaceStyledText(const Common::U32String &text, int changeStart, int changeEnd) {
+	const Common::Array<StyleRun> runs = getStyleRuns();
+	const int oldSize = _ptext.size(), newSize = text.size();
+
+	if (changeStart < 0) {
+		_ptext = text;
+		_ftext = runs[0].style + _ptext;
+		_endStyle.clear();
+		return;
+	}
+
+	const int start = CLIP(changeStart, 0, MIN(oldSize, newSize));
+	const int rest = MIN(newSize - CLIP(changeEnd, start, newSize), oldSize - start);
+	const int end = oldSize - rest;
+
+	Common::Array<StyleRun> changed;
+	for (uint i = 0; i < runs.size() && runs[i].start < start; i++)
+		changed.push_back(runs[i]);
+
+	StyleRun inserted;
+	inserted.start = start;
+	inserted.style = getInsertedStyle(runs, start, end, newSize - rest == start);
+	changed.push_back(inserted);
+
+	for (uint i = 0; rest > 0 && i < runs.size(); i++) {
+		if (i + 1 < runs.size() && runs[i + 1].start <= end)
+			continue;
+
+		StyleRun run = runs[i];
+		run.start = MAX(run.start, end) + newSize - oldSize;
+		changed.push_back(run);
+	}
+
+	_ptext = text;
+	setStyleRuns(changed);
+	joinLineEnds();
 }
 
 // The part of the text from changeStart to changeEnd is new
@@ -626,7 +778,13 @@ void TextCastMember::setRawText(const Common::String &text, int changeStart, int
 		_initialRect.setHeight(_loadedTextHeight);
 	}
 
-	if (_ptext.equals(Common::U32String(text))) {
+	const Common::U32String oldText = _ptext, oldFormatted = _ftext;
+	if (g_director->getVersion() >= 400)
+		replaceStyledText(text, changeStart, changeEnd);
+	else
+		_ptext = text;
+
+	if (_ptext.equals(oldText) && _ftext.equals(oldFormatted)) {
 		const int oldHeight = _initialRect.height();
 		updateHeight();
 		_modified |= _isHilited || _initialRect.height() != oldHeight;
@@ -635,16 +793,17 @@ void TextCastMember::setRawText(const Common::String &text, int changeStart, int
 		return;
 	}
 
-	_ptext = Common::U32String(text);
 	_rtext = _ptext.encode(g_director->getPlatformEncoding());
 
 	if (_emptyFontId && !text.empty()) {
 		_fontId = _emptyFontId;
 		_emptyFontId = 0;
+		_ftext = getFormatting() + _ptext;
 	}
 
-	// If text has changed, use the cached formatting from first STXT in this castmember.
-	_ftext = getFormatting() + _ptext;
+	// Use the cached formatting from first STXT in this castmember.
+	if (g_director->getVersion() < 400)
+		_ftext = getFormatting() + _ptext;
 	updateHeight();
 	_modified = true;
 	_isHilited = false;

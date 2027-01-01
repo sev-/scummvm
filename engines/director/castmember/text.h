@@ -143,6 +143,8 @@ public:
 	int _lineSpacing;
 
 	Common::U32String _ftext;
+	// TextEdit has a style for the end of the text as well, which is not changed with the text. Empty: as the last character.
+	Common::U32String _endStyle;
 	Common::U32String _ptext;
 	Common::String _rtext;
 	void importStxt(const Stxt *stxt);
@@ -160,6 +162,15 @@ private:
 	void scrollToChange(int start, int end, int oldSize);
 	void setSavedFont(FontStyle &style, const Common::Array<FontStyle> &fileStyles);
 	Common::U32String getFormatting() const;
+	struct StyleRun {
+		int start;
+		Common::U32String style;
+	};
+	Common::Array<StyleRun> getStyleRuns() const;
+	void setStyleRuns(const Common::Array<StyleRun> &runs);
+	bool joinLineEnds();
+	Common::U32String getInsertedStyle(const Common::Array<StyleRun> &runs, int start, int end, bool isEmpty) const;
+	void replaceStyledText(const Common::U32String &text, int changeStart, int changeEnd);
 	Common::SharedPtr<Graphics::MacText> layoutText(Graphics::TextAlign align, bool withLineSpacing = true);
 	Common::Array<int> getFontLineHeights();
 	void keepFontLineHeights();
