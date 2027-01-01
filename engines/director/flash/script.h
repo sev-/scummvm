@@ -241,9 +241,12 @@ struct Reference {
 	Object *object;
 };
 
-// An object of another movie. This one can keep it and give it back, but does not see what is in it
+// An object of another movie. This one can keep it and give it back. Each movie has its own names, so this one finds only
+// the variables which it has set itself, and the properties of clips
 struct ForeignObject : public Object {
 	ForeignObject(const Reference &source_) : Object(kForeign), source(source_) {}
+	Common::SharedPtr<Clip> getClip() const { return source.object && source.object->kind == kClip ? static_cast<ClipObject *>(source.object)->clip : Common::SharedPtr<Clip>(); }
+	bool isFunction() const { return source.object && source.object->kind == kFunction; }
 	const Reference source;
 };
 
@@ -356,6 +359,7 @@ private:
 		Object *locals = nullptr;		// Null outside of functions
 		Value self;
 		Object *callee = nullptr, *owner = nullptr, *arguments = nullptr;
+		bool isForeign = false;		// The function of another movie
 		Values *registers = nullptr;
 		Value result;
 	};

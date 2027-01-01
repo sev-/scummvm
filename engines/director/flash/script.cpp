@@ -275,10 +275,14 @@ double parseNumber(const Common::String &text, int version) {
 	return i < text.size() ? NAN : value;
 }
 
+static Common::SharedPtr<Clip> getForeignClip(const Value &value) {
+	return value.type == Value::kObject && value.object->kind == Object::kForeign ? static_cast<ForeignObject *>(value.object)->getClip() : Common::SharedPtr<Clip>();
+}
+
 Value Script::toPrimitive(const Value &value, bool isNumber) {
 	if (value.type != Value::kObject)
 		return value;
-	if (value.object->kind == Object::kClip)
+	if (value.object->kind == Object::kClip || getForeignClip(value))
 		return isNumber ? value : Value(toString(value));
 
 	const char *const names[] = { "valueOf", "toString" };
@@ -363,6 +367,9 @@ Common::String Script::toString(const Value &value) {
 			return clip ? _player.getPath(clip, false) : Common::String();
 		}
 
+		if (const Common::SharedPtr<Clip> clip = getForeignClip(value))
+			return static_cast<ForeignObject *>(value.object)->source.script->_player.getPath(clip, false);
+
 		const Value primitive = toPrimitive(value, false);
 		return primitive.type == Value::kObject ? Common::String("[type Object]") : toString(primitive);
 	}
@@ -396,6 +403,9 @@ bool Script::isEqual(const Value &a, const Value &b, bool isStrict) {
 			// Numbers, booleans and texts as objects have the same value before version 6
 			if (_version < 6 && !isStrict && a.object->kind == Object::kBox && b.object->kind == Object::kBox)
 				return isEqual(static_cast<BoxObject *>(a.object)->value, static_cast<BoxObject *>(b.object)->value);
+			if ((getForeignClip(a) && (getForeignClip(b) || b.object->kind == Object::kClip)) || (getForeignClip(b) && a.object->kind == Object::kClip))
+				return toString(a) == toString(b);	// Their paths
+
 			return a.object == b.object;
 
 		default:
@@ -408,7 +418,7 @@ bool Script::isEqual(const Value &a, const Value &b, bool isStrict) {
 
 	if (a.isUndefined() || b.isUndefined()) {
 		const Value &other = a.isUndefined() ? b : a;	// An object of another movie looks like nothing
-		return other.isUndefined() || (other.type == Value::kObject && other.object->kind == Object::kForeign);
+		return other.isUndefined() || (other.type == Value::kObject && other.object->kind == Object::kForeign && !getForeignClip(other));
 	}
 
 	if (a.type == Value::kObject || b.type == Value::kObject) {
@@ -694,6 +704,14 @@ Value Script::get(Object *object, const Common::String &name, Object **owner) {
 			if (!clip->isRemoved && getClipProperty(*this, clip, name, value))
 				return value;
 		}
+
+		const Common::SharedPtr<Clip> foreign = i ? Common::SharedPtr<Clip>() : getForeignClip(Value(object));
+		if (foreign && !foreign->isRemoved) {
+			Script &other = *static_cast<ForeignObject *>(object)->source.script;
+			Value value;
+			if (getClipProperty(other, foreign, name, value))
+				return value.type == Value::kObject ? Value(getForeignObject(Reference(other, value.object))) : value;
+		}
 	}
 
 	if (self->kind != Object::kPlain || name == "__resolve")
@@ -789,6 +807,10 @@ void Script::set(Object *object, const Common::String &name, const Value &newVal
 			return;
 	}
 
+	const Common::SharedPtr<Clip> foreign = own || value.type == Value::kObject ? Common::SharedPtr<Clip>() : getForeignClip(Value(object));
+	if (foreign && !foreign->isRemoved && setClipProperty(*static_cast<ForeignObject *>(object)->source.script, foreign, name, value))
+		return;
+
 	Object *it = object;
 	for (int i = 0; it && i < kMaxDepth; i++, it = it->prototype) {
 		const Property *property = it == object ? own : it->find(name, isExact());
@@ -870,6 +892,8 @@ bool Script::remove(Object *object, const Common::String &name) {
 
 void Script::listNames(Object *object, Common::StringArray &names) {
 	Common::HashMap<Common::String, bool> known;
+	const ForeignObject *foreign = object && object->kind == Object::kForeign ? static_cast<ForeignObject *>(object) : nullptr;
+
 	for (int depth = 0; object && depth < kMaxDepth; depth++, object = object->prototype) {
 		Common::StringArray own;
 		if (object->kind == Object::kClip)
@@ -899,6 +923,9 @@ void Script::listNames(Object *object, Common::StringArray &names) {
 			names.push_back(own[i - 1]);
 		}
 	}
+
+	if (foreign && foreign->source.object)	// Its own ones are others, even with the same names
+		foreign->source.script->listNames(foreign->source.object, names);
 }
 
 bool Script::isInstance(Object *object, Object *constructor) {
@@ -953,10 +980,18 @@ Value Script::call(const Value &function, const Value &self, const Values &args,
 		object = constructor ? constructor->value.object : nullptr;
 	}
 
+	// It runs here, but finds none of the names around it. What the player brings along is unknown
+	Object *const used = object;
+	const bool isForeign = object && object->kind == Object::kForeign;
+	if (isForeign)
+		object = static_cast<ForeignObject *>(object)->source.object;
 	if (!object || object->kind != Object::kFunction)
 		return Value();
 
 	FunctionObject &callee = static_cast<FunctionObject &>(*object);
+	if (isForeign ? callee.native != nullptr : !callee.native && !callee.code)
+		return Value();
+
 	if (_depth >= kMaxDepth) {
 		if (!_isStopped)
 			warning("Script::call(): Too much recursion, all actions of the Flash movie stop");
@@ -976,12 +1011,21 @@ Value Script::call(const Value &function, const Value &self, const Values &args,
 	_version = callee.version;
 	activation.code = callee.code;
 	activation.pool = callee.pool;
-	activation.scopes = callee.scopes;
-	activation.base = activation.target = callee.target;
+	activation.isForeign = isForeign;
+
+	if (isForeign) {
+		const Common::SharedPtr<Clip> nowhere(new Clip());
+		nowhere->isRemoved = true;
+		activation.base = activation.target = getClipObject(nowhere);
+	} else {
+		activation.scopes = callee.scopes;
+		activation.base = activation.target = callee.target;
+	}
+
 	activation.locals = add(new Object());
 	activation.scopes.push_back(activation.locals);
 	activation.self = target;
-	activation.callee = &callee;
+	activation.callee = used;
 	activation.owner = owner;
 
 	Values registers;
@@ -1005,7 +1049,7 @@ Value Script::call(const Value &function, const Value &self, const Values &args,
 	if (!(flags & FunctionObject::kNoSuper) && target.type == Value::kObject && _version >= 6)
 		super = Value(add(new SuperObject(target.object, owner ? owner : target.object)));
 	uint next = 1;
-	const Common::SharedPtr<Clip> base = toClip(Value(callee.target));
+	const Common::SharedPtr<Clip> base = toClip(Value(activation.target));
 	const struct {
 		int flag;
 		Value value;
@@ -1013,7 +1057,7 @@ Value Script::call(const Value &function, const Value &self, const Values &args,
 		{ FunctionObject::kPreloadThis, target },
 		{ FunctionObject::kPreloadArguments, arguments },
 		{ FunctionObject::kPreloadSuper, super },
-		{ FunctionObject::kPreloadRoot, Value(getClipObject(base ? _player.getRoot(*base) : _player.getMain())) },
+		{ FunctionObject::kPreloadRoot, isForeign ? Value() : Value(getClipObject(base ? _player.getRoot(*base) : _player.getMain())) },
 		{ FunctionObject::kPreloadParent, base && base->parent ? Value(getClipObject(_player.getShared(base->parent))) : Value() },
 		{ FunctionObject::kPreloadGlobal, Value(_global) }
 	};
@@ -1063,10 +1107,11 @@ Value Script::callMethod(const Value &value, const Common::String &name, const V
 }
 
 Value Script::construct(const Value &function, const Values &args) {
-	if (function.type != Value::kObject || function.object->kind != Object::kFunction)
+	const bool isForeign = function.type == Value::kObject && function.object->kind == Object::kForeign && static_cast<ForeignObject *>(function.object)->isFunction();
+	if (function.type != Value::kObject || (function.object->kind != Object::kFunction && !isForeign))
 		return Value();
 
-	FunctionObject &constructor = static_cast<FunctionObject &>(*function.object);
+	const bool isNative = !isForeign && static_cast<FunctionObject *>(function.object)->native;
 	Object *prototype = get(function.object, "prototype").object;
 	Object *object = add(new Object());
 	object->prototype = prototype;
@@ -1076,10 +1121,10 @@ Value Script::construct(const Value &function, const Values &args) {
 	const Value result = call(function, Value(object), args, prototype);
 
 	// The ones of the player make their own kinds of objects, or none
-	if (constructor.native && result.type == Value::kNull)
+	if (isNative && result.type == Value::kNull)
 		return Value();
 
-	if (constructor.native && result.type == Value::kObject) {
+	if (isNative && result.type == Value::kObject) {
 		if (!result.object->prototype)
 			result.object->prototype = prototype;
 		return result;
@@ -1421,7 +1466,7 @@ void Script::push(const Activation &activation, const byte *data, uint size) {
 FunctionObject *Script::readFunction(Activation &activation, byte code, const byte *data, uint size, uint pos) {
 	ActionReader reader(data, size);
 	FunctionObject *function = createFunction(nullptr);
-	function->code = activation.code;
+	function->code = activation.isForeign ? nullptr : activation.code;	// shortcut: it can outlive the other movie, so it does nothing
 	function->version = _version;
 	function->pool = activation.pool;
 	function->scopes = activation.scopes;
@@ -1850,8 +1895,9 @@ void Script::executeObject(Activation &activation, byte code) {
 	case kTypeOf: {
 		const Value value = pop();
 		static const char *const names[] = { "undefined", "null", "boolean", "number", "string", "object" };
-		const Common::SharedPtr<Clip> clip = value.object && value.object->kind == Object::kClip ? static_cast<ClipObject *>(value.object)->clip : Common::SharedPtr<Clip>();
-		push(Value(value.type == Value::kObject && value.object->kind == Object::kFunction ? "function" : clip && clip->frames ? "movieclip" : names[value.type]));
+		const Common::SharedPtr<Clip> clip = value.object && value.object->kind == Object::kClip ? static_cast<ClipObject *>(value.object)->clip : getForeignClip(value);
+		const bool isFunction = value.type == Value::kObject && (value.object->kind == Object::kFunction || (value.object->kind == Object::kForeign && static_cast<ForeignObject *>(value.object)->isFunction()));
+		push(Value(isFunction ? "function" : clip && clip->frames ? "movieclip" : names[value.type]));
 		break;
 	}
 
