@@ -355,6 +355,7 @@ static const PlainGameDescriptor directorGames[] = {
 	{ "melements",			"Masters of the Elements" },
 	{ "mentalmaths",		"Mental Maths Booster" },
 	{ "miamath",			"Mia's Math Adventure: Just in Time!" },
+	{ "miareading2",			"Mia's Reading Adventure: The Bugaboo Bugs" },
 	{ "miareading1",		"Mia's Reading Adventure: The Search for Grandma's Remedy" },
 	{ "mickeyk",			"Mickey Mouse Kindergarten" },
 	{ "mickeyp",			"Mickey Mouse Preschool" },
@@ -12303,6 +12304,9 @@ static const DirectorGameDescription gameDescriptions[] = {
 
 	MACGAME1("miamath", "OS X", "MiaOSX", "666bfa2ee1ae12443ce06f5dd142502b", 53485, 1000),
 	WINGAME1("miamath", "", "MiaMath.exe", "0c25e89b5084b272f0eab7827b6e411a", 2671820, 1000),
+
+	// Мышка Мия и букашки-замарашки
+	WINGAME1t_l("miareading2", "", "Mia Reading.exe", "487801d16e23550bd88a46ddb93e8709", 2760244, Common::RU_RUS, 1010),
 
 	WINGAME2("miareading1", "",		   "Mia.exe",	   "t:61e9936be8c49d38395220b907d78f63", 2671820,
 									   "Data/Mia.cst", "d:3318c46c1d12364dfa462e800aaa9597", 20820518, 1000),
