@@ -716,6 +716,7 @@ bool Lingo::execute(int targetFrame) {
 	uint lastElapsed = 0, looks = 0;
 	bool isLooping = false;
 	_runningScripts++;
+	Window *const startWindow = _vm->getCurrentWindow();
 	const bool isQuitting = Engine::shouldQuit();
 
 	while (!_abort && !_freezeState && !_playDone && _state->script && (*_state->script)[_state->pc] != STOP) {
@@ -874,11 +875,20 @@ bool Lingo::execute(int targetFrame) {
 	}
 
 	bool result = !_freezeState;
+	Window *jumpWindow = nullptr;
+	uint32 frozenCount = 0;
 	if (_freezePlay) {
 		debugC(5, kDebugLingoExec, "Lingo::execute(): Called play, pausing execution to the play buffer");
 		freezePlayState();
 	} else if (_freezeState) {
 		debugC(5, kDebugLingoExec, "Lingo::execute(): Context is frozen, pausing execution");
+
+		Window *window = _vm->getCurrentWindow();
+		if (window != startWindow && Common::find(_jumpingWindows.begin(), _jumpingWindows.end(), window) == _jumpingWindows.end()) {
+			jumpWindow = window;
+			frozenCount = window->frozenLingoStateCount();
+		}
+
 		freezeState();
 	} else if (_abort || _vm->getCurrentMovie()->getScore()->_playState == kPlayStopped) {
 		// Clean up call stack. "abort" and "pass" do not end the script which
@@ -906,6 +916,24 @@ bool Lingo::execute(int targetFrame) {
 	_freezeState = false;
 	_freezePlay = false;
 	_playDone = false;
+
+	// "tell window to go": its new frame comes at once, then the script goes on. The window which told it stays in its frame
+	if (jumpWindow && jumpWindow->getCurrentMovie()) {
+		const uint32 waiting = startWindow->frozenLingoStateCount();
+
+		startWindow->incRefCount();
+		jumpWindow->incRefCount();
+		_jumpingWindows.push_back(startWindow);
+		jumpWindow->getCurrentMovie()->getScore()->finishJump(frozenCount, kFileVer400);
+		_jumpingWindows.pop_back();
+		_vm->setCurrentWindow(startWindow);
+		switchStateFromWindow();
+
+		// The scripts below targetFrame have ended as well
+		result = targetFrame <= 0 && jumpWindow->frozenLingoStateCount() <= frozenCount && startWindow->frozenLingoStateCount() <= waiting;
+		jumpWindow->decRefCount();
+		startWindow->decRefCount();
+	}
 
 	// Errors always end the scripts, the answer does not matter
 	if (_state->callstack.empty())

@@ -304,8 +304,8 @@ struct CFrame {	/* proc/func call stack frame */
 	Common::Array<Datum> paramList;		/* original argument list */
 	Common::SharedPtr<PendingCalls> pendingCalls;	/* go on after the return */
 	bool			ignoreErrors = false;	/* an error only ends this frame, its value is VOID */
-	bool			isDo = false;		/* the text of a "do" in Director 4 */
 	bool			isRun = false;		/* the same, but the error is reported, except one in this frame if it also ignores them */
+	bool			isDo = false;		/* the text of a "do" in Director 4 */
 };
 
 struct LingoEvent {
@@ -609,6 +609,9 @@ public:
 	LingoCompiler *_compiler;
 	LingoState *_state;
 	int _runningScripts = 0;	// in all windows, frozen ones do not count
+
+	bool _isInPrepareFrame = false;	// of any window
+	Common::Array<Window *> _jumpingWindows;	// Their scripts wait for the new frame of another window
 
 	bool _freezeState;
 	bool _freezePlay;

@@ -51,7 +51,7 @@ void Lingo::func_goto(Datum &frame, Datum &movie, bool calledfromgo) {
 	Window *stage = _vm->getCurrentWindow();
 	Score *score = stage->getCurrentMovie()->getScore();
 
-	if (score->_disableGoPlayUpdateStage) {
+	if (score->isJumpDisabled()) {
 		warning("Lingo::func_goto(): ignoring goto due to disableGoPlayUpdateStage flag");
 		return;
 	}
@@ -158,7 +158,7 @@ void Lingo::func_gotoloop() {
 	Window *stage = _vm->getCurrentWindow();
 	stage->_playbackPaused = false;
 	Score *score = stage->getCurrentMovie()->getScore();
-	if (score->_disableGoPlayUpdateStage) {
+	if (score->isJumpDisabled()) {
 		warning("Lingo::func_gotoloop(): ignoring go due to disableGoPlayUpdateStage flag");
 		return;
 	}
@@ -177,7 +177,7 @@ void Lingo::func_gotonext() {
 	Window *stage = _vm->getCurrentWindow();
 	stage->_playbackPaused = false;
 	Score *score = stage->getCurrentMovie()->getScore();
-	if (score->_disableGoPlayUpdateStage) {
+	if (score->isJumpDisabled()) {
 		warning("Lingo::func_gotonext(): ignoring go due to disableGoPlayUpdateStage flag");
 		return;
 	}
@@ -195,7 +195,7 @@ void Lingo::func_gotoprevious() {
 	Window *stage = _vm->getCurrentWindow();
 	stage->_playbackPaused = false;
 	Score *score = stage->getCurrentMovie()->getScore();
-	if (score->_disableGoPlayUpdateStage) {
+	if (score->isJumpDisabled()) {
 		warning("Lingo::func_gotoprevious(): ignoring go due to disableGoPlayUpdateStage flag");
 		return;
 	}
@@ -210,7 +210,7 @@ void Lingo::func_play(Datum &frame, Datum &movie) {
 	MovieReference ref;
 	Window *stage = _vm->getCurrentWindow();
 
-	if (stage->getCurrentMovie()->getScore()->_disableGoPlayUpdateStage) {
+	if (stage->getCurrentMovie()->getScore()->isJumpDisabled()) {
 		warning("Lingo::func_play(): ignoring play due to disableGoPlayUpdateStage flag");
 		return;
 	}

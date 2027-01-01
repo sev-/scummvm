@@ -1050,6 +1050,11 @@ void Score::update() {
 	enterNextFrame();
 }
 
+bool Score::isJumpDisabled() const {
+	// Since Director 7 prepareFrame disables it in all windows
+	return _disableGoPlayUpdateStage || (_lingo->_isInPrepareFrame && g_director->getVersion() >= 700);
+}
+
 // Since Director 6 "go" and "play" in a frame event or an event of a window show the new frame at once. A handler with "go" goes
 // on after that, and then the other sprites get the event. "go" in stepFrame does the same since Director 4.
 void Score::finishJump(uint32 frozenCount, uint16 firstVersion) {
@@ -1382,12 +1387,13 @@ void Score::sendPrepareFrame() {
 	if (_version < kFileVer600)
 		return;
 
-	const bool prevDis = _disableGoPlayUpdateStage;
-	_disableGoPlayUpdateStage = true;
+	const bool prevDis = _disableGoPlayUpdateStage, prevPrepare = _lingo->_isInPrepareFrame;
+	_disableGoPlayUpdateStage = _lingo->_isInPrepareFrame = true;
 	_updatesSprites++;
 	_movie->broadcastEvent(kEventPrepareFrame);
 	_updatesSprites--;
 	_disableGoPlayUpdateStage = prevDis;
+	_lingo->_isInPrepareFrame = prevPrepare;
 
 	// These can go to another frame
 	if (!_window->_playbackPaused)

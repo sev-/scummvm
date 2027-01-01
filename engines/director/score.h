@@ -232,6 +232,7 @@ public:
 	// They live in lingo/lingo-events.cpp
 	void sendScriptChannelEvent(LEvent event);
 	void setSpriteBehaviors(int channelId, const Common::Array<BehaviorElement> &behaviors);
+	bool isJumpDisabled() const;	// Also updateStage
 	void finishJump(uint32 frozenCount, uint16 firstVersion = kFileVer600);
 	void killScriptInstances(int frameNum);
 	void createScriptInstances(int frameNum, bool isNewFrame = false);

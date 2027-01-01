@@ -5668,7 +5668,7 @@ void LB::b_updateStage(int nargs) {
 	Score *score = movie->getScore();
 	Window *window = movie->getWindow();
 
-	if (score->_disableGoPlayUpdateStage) {
+	if (score->isJumpDisabled()) {
 		warning("Lingo::b_updateStage(): ignoring updateStage due to disableGoPlayUpdateStage flag");
 		return;
 	}
