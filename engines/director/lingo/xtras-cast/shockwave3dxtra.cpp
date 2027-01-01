@@ -546,12 +546,54 @@ static void m_registerForEvent(int nargs) {
 }
 
 static void m_sendEvent(int nargs) {
-	Datum event = g_lingo->pop();
-	if (event.type != SYMBOL)
-		g_lingo->lingoError("Symbol expected");
-	else if (!W3DEvents::send(*getMe()->_world, *event.u.s))
-		g_lingo->lingoError("Error: There is no handler for the event '%s'", event.u.s->c_str());
+	const Common::Array<Datum> args = LingoValues::popArgs(nargs);
 	g_lingo->pushVoid();
+	if (args[0].type != SYMBOL) {
+		g_lingo->lingoError("Symbol expected");
+		return;
+	}
+
+	const Common::String &event = *args[0].u.s;
+	const bool isMouse = W3DEvents::isMouseEvent(event);
+	if (isMouse || event.equalsIgnoreCase("keyDown") || event.equalsIgnoreCase("keyUp")) {
+		// The last argument of a mouse event is a camera, which makes no difference
+		if (args.size() != 3 && !(isMouse && args.size() == 4)) {
+			g_lingo->lingoError("Three parameters expected");
+			return;
+		}
+
+		for (uint i = 1; i < 3; i++) {
+			if (!args[i].isNumeric() && !args[i].isVoid()) {
+				g_lingo->lingoError("Integer expected");
+				return;
+			}
+		}
+		if (isMouse)	// No handler can be registered for keys
+			W3DEvents::sendMouse(*getMe()->_world, event, Common::Point(args[1].asInt(), args[2].asInt()));
+		return;
+	}
+
+	for (const char *name : { "collideAny", "collideWith", "animationStarted", "animationEnded", "timeMS", "timeFrame", "mousePick" }) {
+		if (event.equalsIgnoreCase(name)) {
+			g_lingo->lingoError("Invalid parameter");
+			return;
+		}
+	}
+
+	if (args.size() != 1)
+		g_lingo->lingoError("One parameter expected");
+	else if (!W3DEvents::send(*getMe()->_world, event))
+		g_lingo->lingoError("Error");
+}
+
+void Shockwave3DXtraCastMember::sendMouseEvent(LEvent event, const Common::Point &pos) {
+	// The second press of a double click is not sent, see also kTheDoubleClick
+	const Movie *movie = g_director->getCurrentMovie();
+	if (event == kEventMouseDown && movie->_lastClickTime - movie->_lastClickTime2 <= 25)
+		return;
+	load();
+	const Common::SharedPtr<W3DWorld> world = _world;	// Handlers can replace it
+	W3DEvents::sendMouse(*world, event == kEventMouseUpOutSide ? "mouseUp" : g_lingo->_eventHandlerTypes[event], pos);
 }
 
 static void m_unregisterAllEvents(int nargs) {
@@ -599,7 +641,7 @@ static const MethodProto methods[] = {
 	{ "registerForEvent", m_registerForEvent,						3, 6, 850 },
 	{ "resetWorld",		m_resetWorld,								0, 0, 850 },
 	{ "revertToWorldDefaults", m_revertToWorldDefaults,			0, 0, 850 },
-	{ "sendEvent",		m_sendEvent,								1, 1, 850 },
+	{ "sendEvent",		m_sendEvent,								1, 5, 850 },
 	{ "shader",			m_find<Shockwave3DObject::kShader>,			1, 1, 850 },
 	{ "shaderCount",	m_getCount<Shockwave3DObject::kShader>,		-1, 0, 850 },
 	{ "texture",		m_find<Shockwave3DObject::kTexture>,		1, 1, 850 },

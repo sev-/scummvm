@@ -90,6 +90,10 @@ static Datum makeSymbol(const Common::String &name) {
 	return d;
 }
 
+bool isMouseEvent(const Common::String &event) {
+	return event.equalsIgnoreCase("mouseDown") || event.equalsIgnoreCase("mouseUp") || event.equalsIgnoreCase("rightMouseDown") || event.equalsIgnoreCase("rightMouseUp");
+}
+
 bool add(W3DWorld &world, const Common::SharedPtr<W3DItem> &node, const Common::Array<Datum> &args) {
 	if (args[0].type != SYMBOL || args[1].type != SYMBOL) {
 		g_lingo->lingoError("Symbol expected");
@@ -102,12 +106,20 @@ bool add(W3DWorld &world, const Common::SharedPtr<W3DItem> &node, const Common::
 	handler->script = args[2];
 	handler->node = node;
 
-	const bool isTime = handler->event.equalsIgnoreCase("timeMS");
+	const bool isFrameTime = handler->event.equalsIgnoreCase("timeFrame");
+	const bool isTime = handler->event.equalsIgnoreCase("timeMS") || isFrameTime;
+	const bool isPick = handler->event.equalsIgnoreCase("mousePick");
 
 	// A model has it already
 	const bool needsModel = !node && handler->event.equalsIgnoreCase("collideWith");
-	if (args.size() != (isTime ? 6 : (needsModel ? 4 : 3))) {
+	if (args.size() != (isTime ? 6 : (needsModel ? 4 : 3)) || (!node && isPick)) {
 		g_lingo->lingoError("Wrong number of parameters");
+		return false;
+	}
+
+	const bool isKey = handler->event.equalsIgnoreCase("keyDown") || handler->event.equalsIgnoreCase("keyUp");
+	if (isKey || (node && (isPick || isMouseEvent(handler->event)))) {
+		g_lingo->lingoError(node ? "Operation disabled" : "Error");
 		return false;
 	}
 
@@ -120,6 +132,9 @@ bool add(W3DWorld &world, const Common::SharedPtr<W3DItem> &node, const Common::
 
 		handler->node = model->getItem();
 	}
+
+	if (isFrameTime)
+		warning("STUB: registerForEvent(): #timeFrame");
 
 	if (isTime) {
 		handler->start = world.getClock(g_system->getMillis()) + args[3].asInt();
@@ -160,6 +175,13 @@ bool send(W3DWorld &world, const Common::String &event) {
 	}
 
 	return isFound;
+}
+
+void sendMouse(W3DWorld &world, const Common::String &event, const Common::Point &pos) {
+	const W3DWorld::List<W3DEventHandler> handlers = world._eventHandlers;
+	for (auto &it : handlers)
+		if (it->isActive && it->event.equalsIgnoreCase(event))
+			call(*it, { Datum("#" + event), Datum(pos.x), Datum(pos.y) });
 }
 
 static void runMotionEvents(W3DWorld &world) {

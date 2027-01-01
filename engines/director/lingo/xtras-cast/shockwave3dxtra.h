@@ -94,6 +94,8 @@ public:
 	bool hasSpriteProp(const Common::String &propName) override;
 	Datum getSpriteProp(int spriteId, const Common::String &propName) override;
 	void setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) override;
+	bool usesMouse() override { return true; }
+	void sendMouseEvent(LEvent event, const Common::Point &pos) override;
 	Symbol getSpriteMethod(const Common::String &methodName) override;
 	// The world from a W3D file instead of the one in the movie, also after resetWorld()
 	bool importFile(Common::SeekableReadStream &stream);

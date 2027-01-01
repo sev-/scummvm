@@ -770,7 +770,7 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 				}
 
 				if (pointedSpriteId != 0) {
-					if (event == kEventMouseDown || event == kEventMouseUp)
+					if (event == kEventMouseDown || event == kEventMouseUp || event == kEventRightMouseDown || event == kEventRightMouseUp || event == kEventMouseUpOutSide)
 						queue.push(LingoEvent(event, eventId, kXtraHandler, true, pos, pointedSpriteId));
 					// All behaviors get the event. It goes on if none of them handles it without "pass"
 					const LoopSprite loopSprite = getEventLoopSprite(LingoEvent(event, eventId, kSpriteHandler, true, pos, pointedSpriteId));
@@ -1112,7 +1112,11 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 
 		if (el.eventHandlerSourceType == kXtraHandler) {
 			Channel *channel = sc->getChannelById(el.channelId);
-			if (_passEvent && channel && channel->_sprite->_cast && !channel->_sprite->_cast->handleMouse(channel, el.mousePos, el.event == kEventMouseDown)) {
+			if (channel && channel->_sprite->_cast && (_passEvent || el.event == kEventMouseUpOutSide))	// That one has no primary handler
+				channel->_sprite->_cast->sendMouseEvent(el.event, el.mousePos);
+
+			const bool isLeft = el.event == kEventMouseDown || el.event == kEventMouseUp;
+			if (isLeft && _passEvent && channel && channel->_sprite->_cast && !channel->_sprite->_cast->handleMouse(channel, el.mousePos, el.event == kEventMouseDown)) {
 				movie->_lastEventId[queuedEvent] = el.eventId;
 				_passEvent = false;
 			}

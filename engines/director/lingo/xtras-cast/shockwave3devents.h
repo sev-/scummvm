@@ -68,6 +68,9 @@ bool add(W3DWorld &world, const Common::SharedPtr<W3DItem> &node, const Common::
 void removeAll(W3DWorld &world);
 // Returns false if there is no handler for it
 bool send(W3DWorld &world, const Common::String &event);
+bool isMouseEvent(const Common::String &event);
+// Calls the handlers for #mouseDown and so on, with the place on the stage
+void sendMouse(W3DWorld &world, const Common::String &event, const Common::Point &pos);
 // Calls the handlers for the time, motions which started or ended, and collisions
 void run(const Common::SharedPtr<W3DWorld> &world);
 

@@ -75,6 +75,8 @@ public:
 	virtual bool usesMouse() { return false; }	// Also without a script
 	// Comes before the scripts, they only get the event if this is true
 	virtual bool handleMouse(Channel *channel, const Common::Point &pos, bool isDown) { return true; }
+	// Also gets the right button, and a release outside after a press on the sprite
+	virtual void sendMouseEvent(LEvent event, const Common::Point &pos) {}
 	virtual bool takesKey(const Common::KeyState &key) { return false; }	// The scripts of the sprite do not hear it
 	// Before the scripts, for members which look at all keys
 	virtual void trackKey(Channel *channel, const Common::KeyState &key, bool isDown, bool hasFocus) {}
