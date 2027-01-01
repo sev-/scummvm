@@ -1196,7 +1196,7 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 			el.event == kEventActivateWindow || el.event == kEventDeactivateWindow;
 		if (el.event == kEventEnterFrame || el.event == kEventExitFrame || isWindowEvent) {
 			const bool passEvent = _passEvent;
-			sc->finishJump(frozenCount);
+			sc->finishJump(frozenCount, el.event == kEventExitFrame ? kFileVer500 : kFileVer600);
 
 			// The handler can call "pass" after "go"
 			if (spriteFrameEvent || !_passCalled)
