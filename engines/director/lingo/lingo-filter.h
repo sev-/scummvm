@@ -77,6 +77,7 @@ public:
 	Common::Rect growRect(const Common::Rect &rect) const;
 	// The same as long as the filter does the same
 	Common::String getState() const;
+	bool read(Common::SeekableReadStreamEndian &stream, int castLib);
 
 	const FilterType _type;
 	double _colorMatrix[20];	// Of adjustColorFilter: 4 rows for red, green, blue and alpha
@@ -100,6 +101,9 @@ void initMethods();
 void cleanupMethods();
 
 FilterObject *toFilter(const Datum &d);
+
+// One which was saved with a sprite, VOID if that is not possible. Members without a cast library are in this one
+Datum readFilter(Common::SeekableReadStreamEndian &stream, int castLib);
 
 // To be called for each new entry of a list. Returns false for something else than a
 // filter in the filterList of a sprite.

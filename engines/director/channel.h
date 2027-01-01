@@ -81,7 +81,6 @@ public:
 	Common::Rect getDrawRect();
 
 	// D11+, a list which scripts can change
-	// TODO: The property inspector can also give filters to sprites, how the score stores them is not known
 	const Datum &getFilterList();
 	bool hasFilters() const { return _filterList.type == ARRAY && !_filterList.u.farr->arr.empty(); }
 	void updateFilters();

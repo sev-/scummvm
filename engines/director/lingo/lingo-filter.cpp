@@ -261,16 +261,28 @@ static const struct {
 	const char *name;
 	const FilterProp *props;
 	const char *debugProps;
+	uint32 id;	// The first part of the one in files
+	// The values there. Another alpha after a slash is in the color, and - is a number we don't know
+	const char *savedProps;
 } filterTypes[] = {
-	{ "BlurFilter",					blurProps,			"blurX blurY quality" },
-	{ "DropShadowFilter",			dropShadowProps,	"angle alpha blurX blurY color distance quality strengthPercent strength hideObject inner knockout" },
-	{ "GlowFilter",					glowProps,			"alpha blurX blurY color quality strengthPercent strength inner knockout" },
-	{ "BevelFilter",				bevelProps,			"angle blurX blurY distance highlightAlpha highlightColor shadowAlpha shadowColor strengthPercent inner knockout" },
-	{ "GradientGlowFilter",			gradientGlowProps,	"blurX blurY distance colorList quality strengthPercent strength inner knockout" },
-	{ "GradientBevelFilter",		gradientBevelProps,	"blurX blurY distance colorList quality strengthPercent strength inner knockout" },
-	{ "AdjustColorFilter",			adjustColorProps,	"brightness contrast saturation hue Matrix" },
-	{ "ConvolutionMatrixFilter",	convolutionProps,	"" },	// It returns the matrix
-	{ "DisplacementMapFilter",		displacementProps,	"map mapX mapY componentX componentY scaleX scaleY mode color alpha" }
+	{ "BlurFilter",					blurProps,			"blurX blurY quality",
+		0x5a9448c0, "blurX blurY quality" },
+	{ "DropShadowFilter",			dropShadowProps,	"angle alpha blurX blurY color distance quality strengthPercent strength hideObject inner knockout",
+		0x7527da8b, "- angle blurX blurY color/alpha distance quality strengthPercent hideObject inner knockout" },
+	{ "GlowFilter",					glowProps,			"alpha blurX blurY color quality strengthPercent strength inner knockout",
+		0xa81a41d4, "- - blurX blurY color/alpha - quality strengthPercent - inner knockout" },
+	{ "BevelFilter",				bevelProps,			"angle blurX blurY distance highlightAlpha highlightColor shadowAlpha shadowColor strengthPercent inner knockout",
+		0x41f70231, "angle blurX blurY distance highlightColor/highlightAlpha quality shadowColor/shadowAlpha strengthPercent inner knockout" },
+	{ "GradientGlowFilter",			gradientGlowProps,	"blurX blurY distance colorList quality strengthPercent strength inner knockout",
+		0x476aa5e6, "angle blurX blurY distance colorList quality - strengthPercent inner knockout" },
+	{ "GradientBevelFilter",		gradientBevelProps,	"blurX blurY distance colorList quality strengthPercent strength inner knockout",
+		0xb6bd9509, "angle blurX blurY distance colorList quality - strengthPercent inner knockout" },
+	{ "AdjustColorFilter",			adjustColorProps,	"brightness contrast saturation hue Matrix",
+		0xad5a31d6, "* brightness contrast saturation hue" },
+	{ "ConvolutionMatrixFilter",	convolutionProps,	"",
+		0x74b6eba8, "- matrix bias divisor alpha color clamp preserveAlpha" },	// It returns the matrix
+	{ "DisplacementMapFilter",		displacementProps,	"map mapX mapY componentX componentY scaleX scaleY mode color alpha",
+		0x1e22b33f, "- map mapX mapY componentX componentY mode color scaleX scaleY alpha" }
 };
 
 static Datum makeArray() {
@@ -546,10 +558,132 @@ Common::String FilterObject::getState() const {
 	return state;
 }
 
+// The values are not checked against the limits of the properties, as in Director
+bool FilterObject::read(Common::SeekableReadStreamEndian &stream, int castLib) {
+	static const int kSavedColors = 16;
+	double colorMatrix[20];
+	bool hasColorMatrix = false;
+	const Common::StringArray names = Common::StringTokenizer(filterTypes[_type].savedProps, " ").split();
+	for (auto &it : names) {
+		const uint slash = it.findFirstOf('/');
+		const Common::String name = it.substr(0, slash);
+		int index = -1;
+		const FilterProp *prop = findProp(name, &index);
+		if (!prop) {
+			if (name == "*") {
+				for (auto &value : colorMatrix)
+					value = stream.readSint32() * 0.000001;
+				hasColorMatrix = true;
+			} else {
+				stream.readUint32();
+			}
+
+			continue;
+		}
+
+		switch (prop->type) {
+		case kFPFloat:
+			_values[index] = Datum((double)stream.readFloat());
+			break;
+
+		case kFPPercent:
+			_values[index - 1] = Datum(stream.readSint32() * 0.01);
+			break;
+
+		case kFPColor: {
+			const uint32 argb = stream.readUint32();
+			_values[index] = makeColor(argb & 0xffffff);
+			int alpha;
+			if (slash != Common::String::npos && findProp(it.substr(slash + 1), &alpha))
+				_values[alpha] = Datum((int)(argb >> 24));
+			break;
+		}
+
+		case kFPSymbol: {
+			// The bit of a component
+			const uint32 value = stream.readUint32();
+			_values[index] = makeSymbol(prop->names[value == 1 ? 1 : value == 2 ? 2 : value == 4 ? 3 : value == 8 ? 4 : 0]);
+			break;
+		}
+
+		case kFPMember: {
+			const int lib = stream.readSint32();
+			const int member = stream.readSint32();
+			_values[index] = Datum(CastMemberID(member, lib > 0 ? lib : castLib));
+			break;
+		}
+
+		case kFPMatrix: {
+			const int rows = stream.readSint32();
+			const int columns = stream.readSint32();
+			if (rows < 1 || columns < 1 || rows > 255 || columns > 255 || rows * columns * 4 > stream.size() - stream.pos())
+				return false;
+
+			MatrixObject *matrix = new MatrixObject(rows, columns);
+			_values[index] = Datum(matrix);
+			for (int row = 0; row < rows; row++)
+				for (int column = 0; column < columns; column++)
+					matrix->at(row, column) = stream.readFloat();
+			break;
+		}
+
+		case kFPColorList: {
+			uint32 colors[kSavedColors];
+			int ratios[kSavedColors];
+			for (auto &color : colors)
+				color = stream.readUint32();
+			for (auto &ratio : ratios)
+				ratio = stream.readSint32();
+
+			const int count = stream.readSint32();
+			_values[index] = makeArray();
+			for (int i = 0; i < MIN<int>(count, kSavedColors); i++)
+				_values[index].u.farr->arr.push_back(Datum(new ColorRatioObject(colors[i] & 0xffffff, ratios[i], colors[i] >> 24)));
+			break;
+		}
+
+		default:
+			_values[index] = Datum((int)stream.readSint32());
+			break;
+		}
+	}
+
+	updateColorMatrix();
+	if (hasColorMatrix)
+		memcpy(_colorMatrix, colorMatrix, sizeof(_colorMatrix));
+
+	return !stream.eos() && !stream.err();
+}
+
 namespace LingoFilter {
 
 FilterObject *toFilter(const Datum &d) {
 	return toObject<FilterObject>(d);
+}
+
+Datum readFilter(Common::SeekableReadStreamEndian &stream, int castLib) {
+	if (stream.size() < 28 || stream.readUint32() != MKTAG('F', 'T', 'I', 'B') || stream.readUint32() != 1) {
+		warning("LingoFilter::readFilter(): Unknown format");
+		return Datum();
+	}
+
+	const uint32 id = stream.readUint32();
+	stream.skip(12);	// The rest of it
+	stream.skip(4);	// The size
+
+	for (int type = 0; type < ARRAYSIZE(filterTypes); type++) {
+		if (filterTypes[type].id == id) {
+			FilterObject *filter = new FilterObject((FilterType)type);
+			const Datum result(filter);
+			if (filter->read(stream, castLib))
+				return result;
+			break;
+		}
+	}
+
+	warning("LingoFilter::readFilter(): Cannot read the filter %08x", id);
+
+	return Datum();
 }
 
 bool prepareEntry(const Datum &list, Datum &value) {

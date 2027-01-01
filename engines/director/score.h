@@ -219,6 +219,8 @@ public:
 	Common::String formatChannelInfo();
 
 	Common::MemoryReadStreamEndian *getSpriteDetailsStream(int spriteIdx);
+	bool hasSavedFilters(const Sprite *sprite) const;
+	Datum loadFilters(const Sprite *sprite);	// D11+, a list, or VOID without any
 
 	// They live in lingo/lingo-events.cpp
 	void sendScriptChannelEvent(LEvent event);

@@ -47,6 +47,7 @@
 #include "director/channel.h"
 #include "director/sprite.h"
 #include "director/window.h"
+#include "director/lingo/lingo-filter.h"
 #include "director/lingo/lingo-timeout.h"
 #include "director/castmember/castmember.h"
 #include "director/castmember/digitalvideo.h"
@@ -3797,12 +3798,46 @@ Common::MemoryReadStreamEndian *Score::getSpriteDetailsStream(int spriteIdx) {
 			return nullptr;
 
 		byte *data = (byte *)malloc(size);
+		const int64 oldPos = _framesStream->pos();	// Frames may be read there
 		_framesStream->seek(_spriteDetailOffsets[spriteIdx], SEEK_SET);
 		_framesStream->read(data, size);
+		_framesStream->seek(oldPos);
 		stream = new Common::MemoryReadStreamEndian(data, size, _framesStream->isBE(), DisposeAfterUse::YES);
 	}
 
 	return stream;
+}
+
+bool Score::hasSavedFilters(const Sprite *sprite) const {
+	const uint detail = sprite->_spriteListIdx + 3;
+	return _fileVersion >= kFileVer1100 && sprite->_spriteListIdx && detail + 1 < _spriteDetailOffsets.size() &&
+		_spriteDetailOffsets[detail + 1] > _spriteDetailOffsets[detail];
+}
+
+Datum Score::loadFilters(const Sprite *sprite) {
+	Datum list;
+	if (!hasSavedFilters(sprite))
+		return list;
+	Common::ScopedPtr<Common::MemoryReadStreamEndian> ids(getSpriteDetailsStream(sprite->_spriteListIdx + 3));
+	if (!ids)
+		return list;
+
+	while (ids->size() - ids->pos() >= 4) {
+		Common::ScopedPtr<Common::MemoryReadStreamEndian> stream(getSpriteDetailsStream(ids->readUint32()));
+		const Datum filter = stream ? LingoFilter::readFilter(*stream, sprite->_castId.castLib) : Datum();
+		if (filter.isVoid())
+			continue;
+
+		if (list.type != ARRAY) {
+			list.type = ARRAY;
+			list.u.farr = new FArray;
+			list.u.farr->_isFilterList = true;
+		}
+
+		list.u.farr->arr.push_back(filter);
+	}
+
+	return list;
 }
 
 } // End of namespace Director

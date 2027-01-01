@@ -74,6 +74,8 @@ Channel::Channel(Score *sc, Sprite *sp, int priority) {
 	if (sp) {
 		_startFrame = sp->_spriteInfo.startFrame;
 		_endFrame = sp->_spriteInfo.endFrame;
+		if (sc)
+			_filterList = sc->loadFilters(sp);
 	} else {
 		_startFrame = -1;
 		_endFrame = -1;
@@ -1375,7 +1377,7 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 	}
 
 	if (_startFrame != nextSprite->_spriteInfo.startFrame)
-		_filterList = Datum();
+		_filterList = _score ? _score->loadFilters(nextSprite) : Datum();
 	const CastMemberID oldCastId = _sprite->_castId;
 	if (_sprite->_castId.member && !nextSprite->_castId.member)
 		_lastPosition = _sprite->getPosition();
