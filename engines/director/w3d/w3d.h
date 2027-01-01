@@ -687,6 +687,7 @@ struct W3DParticles {
 	Common::Array<Math::Vector3d> region = Common::Array<Math::Vector3d>(1);	// 1, 2 or 4 points
 	Common::Array<Math::Vector3d> path;
 	Common::String texture;
+	int textureNumber = -1;	// Only while a file is read, where the texture is in its list
 
 	Common::Array<W3DParticle> particles;
 
@@ -914,6 +915,12 @@ private:
 	bool loadLight(CIFXBitStreamX &stream);
 	bool loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView, bool isNew);
 	bool loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &states);
+	bool loadShape(CIFXBitStreamX &stream, uint32 blockType, Common::Array<ModelState> &states);
+	void addResource(const W3DModelResource &resource, const ModelState &state, Common::Array<ModelState> &states);
+	void loadTextureSettings(CIFXBitStreamX &stream);
+	void loadShaderEffect(CIFXBitStreamX &stream, uint32 blockType);
+	void loadCollision(CIFXBitStreamX &stream);
+	void loadModifier(CIFXBitStreamX &stream, uint32 blockType);
 	bool loadLod(CIFXBitStreamX &stream);
 	bool loadBones(CIFXBitStreamX &stream);
 	bool loadSyncTable(CIFXBitStreamX &stream, Common::Array<ModelState> &states);

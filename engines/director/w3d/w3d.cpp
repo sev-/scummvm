@@ -45,8 +45,13 @@ enum {
 	kW3DBlockMaterialNew = 0xFFFFFF11,
 	kW3DBlockTexture = 0xFFFFFF20,
 	kW3DBlockTextureContinuation = 0xFFFFFF21,
+	kW3DBlockTextureSettings = 0xFFFFFF22,
 	kW3DBlockShaderOld = 0xFFFFFF30,
+	kW3DBlockShaderPainter = 0xFFFFFF32,
+	kW3DBlockShaderEngraver = 0xFFFFFF33,
+	kW3DBlockShaderNewsprint = 0xFFFFFF34,
 	kW3DBlockShaderLitTexture = 0xFFFFFF36,
+	kW3DBlockShaderLines = 0xFFFFFF37,
 	kW3DBlockShaderNew = 0xFFFFFF38,
 	kW3DBlockSyncTableOld = 0xFFFFFF44,
 	kW3DBlockModel = 0xFFFFFF45,
@@ -67,9 +72,31 @@ enum {
 	kW3DBlockLightNodeNew = 0xFFFFFF76,
 	kW3DBlockGroupNodeNew = 0xFFFFFF77,
 	kW3DBlockModelNodeNew = 0xFFFFFF78,
+	kW3DBlockMesh = 0xFFFFFF80,
+	kW3DBlockPlane = 0xFFFFFF81,
+	kW3DBlockBox = 0xFFFFFF82,
+	kW3DBlockSphere = 0xFFFFFF83,
+	kW3DBlockCylinderOld = 0xFFFFFF84,
+	kW3DBlockParticlesOld = 0xFFFFFF85,
+	kW3DBlockExtruder = 0xFFFFFF86,
+	kW3DBlockParticles = 0xFFFFFF87,
+	kW3DBlockCylinder = 0xFFFFFF88,
 	kW3DBlockMotionPlayerOld = 0xFFFFFF92,
 	kW3DBlockLod = 0xFFFFFF94,
-	kW3DBlockMotionPlayer = 0xFFFFFF96
+	kW3DBlockCollision = 0xFFFFFF95,
+	kW3DBlockMotionPlayer = 0xFFFFFF96,
+	kW3DBlockMotionPlayerNew = 0xFFFFFF97,
+	kW3DBlockModifierSubdivision = 0xFFFFFFA1,
+	kW3DBlockModifierLinesOld = 0xFFFFFFA3,
+	kW3DBlockModifierCollision = 0xFFFFFFA4,
+	kW3DBlockModifierMeshDeform = 0xFFFFFFA5,
+	kW3DBlockModifierLines = 0xFFFFFFA6
+};
+
+// What a part of a shader was added by, 0 if it is the type of the shader
+enum {
+	kW3DOwnerToon = 0x526,
+	kW3DOwnerInker = 0x529
 };
 
 enum {
@@ -246,6 +273,41 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 			ok = loadShader(stream, type == kW3DBlockShaderOld, type == kW3DBlockShaderNew);
 			break;
 
+		case kW3DBlockTextureSettings:
+			loadTextureSettings(stream);
+			break;
+
+		case kW3DBlockShaderPainter:
+		case kW3DBlockShaderEngraver:
+		case kW3DBlockShaderNewsprint:
+		case kW3DBlockShaderLines:
+			loadShaderEffect(stream, type);
+			break;
+
+		case kW3DBlockMesh:
+		case kW3DBlockPlane:
+		case kW3DBlockBox:
+		case kW3DBlockSphere:
+		case kW3DBlockCylinderOld:
+		case kW3DBlockParticlesOld:
+		case kW3DBlockExtruder:
+		case kW3DBlockParticles:
+		case kW3DBlockCylinder:
+			ok = loadShape(stream, type, states);
+			break;
+
+		case kW3DBlockCollision:
+			loadCollision(stream);
+			break;
+
+		case kW3DBlockModifierSubdivision:
+		case kW3DBlockModifierLinesOld:
+		case kW3DBlockModifierCollision:
+		case kW3DBlockModifierMeshDeform:
+		case kW3DBlockModifierLines:
+			loadModifier(stream, type);
+			break;
+
 		case kW3DBlockLight:
 			ok = loadLight(stream);
 			break;
@@ -310,6 +372,7 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 
 		case kW3DBlockMotionPlayerOld:
 		case kW3DBlockMotionPlayer:
+		case kW3DBlockMotionPlayerNew:
 			ok = loadMotionPlayer(stream, type == kW3DBlockMotionPlayerOld);
 			break;
 
@@ -329,6 +392,15 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 
 	if (!finishModels(states))
 		return false;
+
+	for (auto &resource : _modelResources) {
+		int number = resource->particles.textureNumber;
+		if (number == 0)
+			resource->particles.texture = "DefaultTexture";
+		for (auto &texture : _textures)	// The other ones follow in the order of the file
+			if (!texture->name.equalsIgnoreCase("DefaultTexture") && --number == 0)
+				resource->particles.texture = texture->name;
+	}
 
 	for (auto &shader : _shaders)
 		for (const auto &material : _materials)
@@ -555,6 +627,16 @@ bool W3DWorld::loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView
 	return true;
 }
 
+static void readStyles(CIFXBitStreamX &stream, uint32 count, uint32 meshCount, Common::Array<W3DStyle> &styles) {
+	for (uint32 i = 0; i < count && !stream.err(); i++) {
+		W3DStyle style;
+		style.name = stream.ReadIFXStringX();
+		for (uint32 j = 0; j < meshCount && !stream.err(); j++)
+			style.shaders.push_back(stream.ReadIFXStringX());
+		styles.push_back(style);
+	}
+}
+
 bool W3DWorld::loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &states) {
 	W3DModelResource model;
 	ModelState state;
@@ -586,17 +668,7 @@ bool W3DWorld::loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &stat
 		model.meshes.back().texCoords.resize((attributes >> 4) & 15);
 	}
 
-	uint32 numStyles = stream.ReadU32X();
-	if (numStyles > kMaxCount)
-		return false;
-
-	for (uint i = 0; i < numStyles && !stream.err(); i++) {
-		W3DStyle style;
-		style.name = stream.ReadIFXStringX();
-		for (uint j = 0; j < numMeshes && !stream.err(); j++)
-			style.shaders.push_back(stream.ReadIFXStringX());
-		model.styles.push_back(style);
-	}
+	readStyles(stream, stream.ReadU32X(), numMeshes, model.styles);
 
 	model.boundingCenter = readVector3(stream);
 	model.boundingRadius = stream.ReadF32X();
@@ -609,26 +681,444 @@ bool W3DWorld::loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &stat
 	state.weightQuant = stream.ReadF32X();
 	model.maxResolution = stream.ReadU32X();
 
+	addResource(model, state, states);
+	return true;
+}
+
+void W3DWorld::addResource(const W3DModelResource &resource, const ModelState &state, Common::Array<ModelState> &states) {
 	// The states are found by the index of their model
-	int index = find(_modelResources, model.name);
+	int index = find(_modelResources, resource.name);
 	if (index != -1) {
-		*_modelResources[index] = model;
+		*_modelResources[index] = resource;
 		states[index] = state;
 	} else {
-		_modelResources.push_back(Common::SharedPtr<W3DModelResource>(new W3DModelResource(model)));
+		_modelResources.push_back(Common::SharedPtr<W3DModelResource>(new W3DModelResource(resource)));
 		states.push_back(state);
+	}
+}
+
+static bool readMesh(CIFXBitStreamX &stream, W3DMeshSource &source, Common::Array<uint32> &shaders) {
+	const uint32 faceCount = stream.ReadU32X(), positionCount = stream.ReadU32X(), normalCount = stream.ReadU32X();
+	const uint32 colorCount = stream.ReadU32X(), coordCount = stream.ReadU32X();
+	const byte layerCount = stream.ReadU8X();
+
+	// Of all faces the positions, then the normals and so on
+	auto readIndexes = [&](Common::Array<W3DFace> &corners, uint32 limit) {
+		for (uint32 i = 0; i < faceCount; i++) {
+			W3DFace face;
+			for (int j = 0; j < 3; j++) {
+				face.vertices[j] = stream.ReadU32X();
+				if (face.vertices[j] >= limit || stream.err())
+					return false;
+			}
+
+			corners.push_back(face);
+		}
+
+		return true;
+	};
+
+	Common::Array<W3DFace> positions, normals, colors;
+	Common::Array<Common::Array<W3DFace> > texCoords(layerCount);
+	if (!readIndexes(positions, positionCount) || !readIndexes(normals, normalCount) || (colorCount && !readIndexes(colors, colorCount)))
+		return false;
+	for (auto &it : texCoords)
+		if (!readIndexes(it, coordCount))
+			return false;
+
+	for (uint32 i = 0; i < faceCount; i++) {
+		W3DMeshSource::Face face;
+		face.positions = positions[i];
+		face.normals = normals[i];
+		if (colorCount)
+			face.colors = colors[i];
+		for (auto &it : texCoords)
+			face.texCoords.push_back(it[i]);
+
+		shaders.push_back(stream.ReadU32X());
+		source.faces.push_back(face);
+	}
+
+	for (uint32 i = 0; i < positionCount && !stream.err(); i++)
+		source.positions.push_back(readVector3(stream));
+	for (uint32 i = 0; i < normalCount && !stream.err(); i++)
+		source.normals.push_back(readVector3(stream));
+	for (uint32 i = 0; i < colorCount && !stream.err(); i++)
+		source.colors.push_back(readVector3(stream));
+	source.texCoords.resize(layerCount);
+
+	for (auto &layer : source.texCoords) {
+		for (uint32 i = 0; i < coordCount && !stream.err(); i++) {
+			const float u = stream.ReadF32X();
+			layer.push_back(Math::Vector2d(u, stream.ReadF32X()));
+		}
 	}
 
 	return true;
 }
 
+static void readExtruder(CIFXBitStreamX &stream, W3DModelResource &shape) {
+	const uint32 parts = stream.ReadU32X();
+	shape.faces = 0;
+	if (parts & 0x80)
+		shape.faces |= kW3DExtruderFront;
+	if (parts & 0x40)
+		shape.faces |= kW3DExtruderBack;
+	if (parts & 0x04)
+		shape.faces |= kW3DExtruderTunnel;
+
+	shape.tunnelDepth = stream.ReadF32X();
+	stream.ReadU32X();
+	shape.bevelDepth = stream.ReadF32X();
+	const bool isRound = stream.ReadU32X() != 0;
+	shape.bevelType = !(parts & 0x10) ? kW3DBevelNone : isRound ? kW3DBevelRound : kW3DBevelMiter;
+	stream.ReadU32X();	// Whether the front and the back can be seen from both sides
+	stream.ReadU32X();
+	shape.smoothness = CLIP<uint32>(stream.ReadU32X(), 1, 10);
+
+	auto addPoint = [&](Graphics::GlyphPoint::Type type) {
+		Graphics::GlyphPoint point;
+		point.x = stream.ReadF32X();
+		point.y = stream.ReadF32X();
+		point.type = type;
+		if (!shape.glyphs.empty() && !shape.glyphs.back().outline.empty())
+			shape.glyphs.back().outline.back().push_back(point);
+	};
+
+	uint32 count = stream.ReadU32X();
+	while (count-- && !stream.err()) {
+		switch (stream.ReadU32X()) {
+		case 1:	// Glyph
+			shape.glyphs.push_back(W3DGlyph());
+			break;
+
+		case 3:	// Move, at the start of each contour
+			if (!shape.glyphs.empty())
+				shape.glyphs.back().outline.push_back(Graphics::GlyphContour());
+			addPoint(Graphics::GlyphPoint::kOnCurve);
+			stream.ReadU32X();
+			break;
+
+		case 4:	// Line
+			addPoint(Graphics::GlyphPoint::kOnCurve);
+			break;
+
+		case 5:	// Curve
+			addPoint(Graphics::GlyphPoint::kCubic);
+			addPoint(Graphics::GlyphPoint::kCubic);
+			addPoint(Graphics::GlyphPoint::kOnCurve);
+			break;
+
+		case 7:	// End of the glyph
+			stream.ReadF32X();
+			stream.ReadF32X();
+			break;
+
+		default:	// Starts and ends of the text and of the paths
+			break;
+		}
+	}
+
+	// The last point is the first one again
+	for (auto &glyph : shape.glyphs)
+		for (auto &contour : glyph.outline)
+			if (contour.size() > 1 && contour.front().x == contour.back().x && contour.front().y == contour.back().y)
+				contour.pop_back();
+}
+
+static void readParticles(CIFXBitStreamX &stream, W3DParticles &particles, bool isOld) {
+	readVector3(stream);
+	const float gravity = stream.ReadF32X();
+	particles.gravity = readVector3(stream) * gravity;
+	particles.lifetime = MAX<float>(stream.ReadF32X() / 1000, 0.001f);
+	particles.angle = stream.ReadF32X();
+	particles.setDirection(readVector3(stream));
+	particles.minSpeed = stream.ReadF32X();
+	particles.maxSpeed = stream.ReadF32X();
+	particles.isBurst = stream.ReadU32X() == 0;
+
+	const uint32 regionType = stream.ReadU32X();
+	const float wind = stream.ReadF32X();
+	particles.drag = stream.ReadF32X() * 100;
+	particles.wind = readVector3(stream) * wind;
+	particles.loop = stream.ReadU8X();
+	particles.pathStrength = stream.ReadF32X();
+	for (uint32 i = stream.ReadU32X(); i > 0 && !stream.err(); i--)
+		particles.path.push_back(readVector3(stream));
+
+	particles.region.clear();
+	for (int i = regionType == 0 ? 1 : regionType == 1 ? 2 : 4; i > 0; i--)
+		particles.region.push_back(readVector3(stream));
+
+	particles.startSize = stream.ReadF32X();
+	particles.endSize = stream.ReadF32X();
+	particles.startColor = readVector4(stream);
+	particles.endColor = readVector4(stream);
+	particles.tweenBySpeed = stream.ReadU32X() == 0;
+	particles.isGaussian = stream.ReadU32X() != 0;
+	const uint32 count = stream.ReadU32X();
+	particles.textureNumber = (int32)stream.ReadU32X();
+
+	if (!isOld) {
+		particles.faceCamera = stream.ReadU8X() != 0;
+		particles.useUpVector = stream.ReadU8X() != 0;
+		particles.upVector = readVector3(stream);
+		particles.paused = stream.ReadU8X() != 0;
+	}
+
+	if (!stream.err())
+		particles.restart(MIN<uint32>(count, 100000));
+}
+
+// Resources which Lingo has made, in worlds which were saved from Lingo
+bool W3DWorld::loadShape(CIFXBitStreamX &stream, uint32 blockType, Common::Array<ModelState> &states) {
+	auto readCount = [&](uint low) { return CLIP<uint32>(stream.ReadU32X(), low, 200); };
+	W3DModelResource shape;
+	shape.name = stream.ReadIFXStringX();
+	stream.ReadU32X();	// The place in the chain of modifiers, always the first
+
+	Common::Array<uint32> shaders;	// Of the faces of a mesh
+	if (blockType == kW3DBlockMesh) {
+		shape.type = kW3DResourceMesh;
+		if (!readMesh(stream, shape.source, shaders))
+			return false;
+
+		stream.ReadU8X();	// Whether it was built
+	} else if (blockType == kW3DBlockExtruder) {
+		shape.type = kW3DResourceExtruder;
+		readExtruder(stream, shape);
+	} else if (blockType == kW3DBlockParticles || blockType == kW3DBlockParticlesOld) {
+		shape.type = kW3DResourceParticle;
+		readParticles(stream, shape.particles, blockType == kW3DBlockParticlesOld);
+	} else {
+		shape.sides = (stream.ReadU32X() & 3) + 1;
+
+		switch (blockType) {
+		case kW3DBlockPlane:
+			shape.type = kW3DResourcePlane;
+			shape.length = stream.ReadF32X();
+			shape.width = stream.ReadF32X();
+			shape.lengthVertices = readCount(2);
+			shape.widthVertices = readCount(2);
+			break;
+
+		case kW3DBlockBox: {
+			static const W3DBoxSide boxSides[] = { kW3DBoxTop, kW3DBoxBottom, kW3DBoxFront, kW3DBoxBack, kW3DBoxLeft, kW3DBoxRight };
+			shape.type = kW3DResourceBox;
+			for (auto &it : boxSides)
+				shape.boxSide[it] = stream.ReadU8X();
+
+			shape.width = stream.ReadF32X();
+			shape.height = stream.ReadF32X();
+			shape.length = stream.ReadF32X();
+			shape.heightVertices = readCount(2);
+			shape.widthVertices = readCount(2);
+			shape.lengthVertices = readCount(2);
+			break;
+		}
+
+		case kW3DBlockSphere:
+			shape.type = kW3DResourceSphere;
+			shape.radius = stream.ReadF32X();
+			shape.startAngle = stream.ReadF32X();
+			shape.endAngle = stream.ReadF32X();
+			shape.resolution = readCount(1);
+			break;
+
+		default:
+			shape.type = kW3DResourceCylinder;
+			shape.topCap = stream.ReadU8X();
+			shape.bottomCap = stream.ReadU8X();
+			shape.topRadius = stream.ReadF32X();
+			shape.bottomRadius = stream.ReadF32X();
+			shape.height = stream.ReadF32X();
+			shape.startAngle = stream.ReadF32X();
+			shape.endAngle = stream.ReadF32X();
+			shape.numSegments = readCount(1);
+
+			if (blockType == kW3DBlockCylinder)
+				shape.resolution = readCount(1);
+			break;
+		}
+	}
+
+	const uint32 styleCount = stream.ReadU32X();
+	const uint32 meshCount = styleCount ? stream.ReadU32X() : 0;
+	readStyles(stream, styleCount, meshCount, shape.styles);
+	if (stream.err())
+		return false;
+
+	if (shape.type == kW3DResourceMesh) {
+		// The meshes are made in the order in which the faces use the shaders
+		Common::Array<uint32> order;
+		for (uint i = 0; i < shaders.size(); i++) {
+			if (Common::find(order.begin(), order.end(), shaders[i]) == order.end())
+				order.push_back(shaders[i]);
+			if (!shape.styles.empty() && shaders[i] < meshCount)
+				shape.source.faces[i].shader = shape.styles[0].shaders[shaders[i]];
+		}
+
+		for (auto &style : shape.styles) {
+			Common::Array<Common::String> sorted;
+			for (auto &it : order)
+				sorted.push_back(it < meshCount ? style.shaders[it] : "DefaultShader");
+			style.shaders = sorted;
+		}
+	}
+
+	if (shape.type != kW3DResourceParticle)
+		shape.build();
+	shape.source.hasNewShaders = false;
+	addResource(shape, ModelState(), states);
+
+	return true;
+}
+
+void W3DWorld::loadTextureSettings(CIFXBitStreamX &stream) {
+	static const char *const formats[] = { "default", "rgba8888", "rgba8880", "rgba5650", "rgba5550", "rgba5551", "rgba4444" };
+	static const char *const qualities[] = { "low", "medium", "high" };
+	const int index = find(_textures, stream.ReadIFXStringX());
+	const byte format = stream.ReadU8X(), quality = stream.ReadU8X();
+	const bool nearFiltering = stream.ReadU8X() != 0, compressed = stream.ReadU8X() != 0;
+	if (index < 0)
+		return;
+
+	W3DTexture &texture = *_textures[index];
+	if (format < ARRAYSIZE(formats))
+		texture.renderFormat = formats[format];
+	if (quality < ARRAYSIZE(qualities))
+		texture.quality = qualities[quality];
+	texture.nearFiltering = nearFiltering;
+	texture.compressed = compressed;
+}
+
+// What makes a shader more than a standard one, or was added by the modifiers of a model
+void W3DWorld::loadShaderEffect(CIFXBitStreamX &stream, uint32 blockType) {
+	const int index = find(_shaders, stream.ReadIFXStringX());
+	stream.ReadU32X();	// The place in the chain of the shader, they are stored in this order
+	const uint32 owner = stream.ReadU32X();
+	if (index < 0)
+		return;
+
+	W3DShader &shader = *_shaders[index];
+	W3DShaderEffect *effect = nullptr;
+	if (owner == kW3DOwnerToon || owner == kW3DOwnerInker) {
+		shader.addEffect(owner == kW3DOwnerToon);
+		for (auto &it : shader.effects)
+			if (it.isToon == (owner == kW3DOwnerToon))
+				effect = &it;
+	} else if (owner) {
+		warning("STUB: W3DWorld::loadShaderEffect(): Shader '%s' has a part of the modifier %d", shader.name.c_str(), (int)owner);
+		return;
+	}
+
+	switch (blockType) {
+	case kW3DBlockShaderPainter: {
+		if (!effect)
+			shader.type = "painter";
+
+		static const W3DPainter::Style styles[] = { W3DPainter::kGradient, W3DPainter::kToon, W3DPainter::kBlackAndWhite };
+		W3DPainter &painter = effect ? effect->painter : shader.painter;
+		painter.colorSteps = CLIP<uint32>(stream.ReadU32X(), 2, 16);
+		painter.shadowStrength = stream.ReadF32X();
+		painter.highlightStrength = stream.ReadF32X();
+		painter.style = styles[MIN<uint32>(stream.ReadU32X(), 2)];
+		painter.shadowPercentage = MIN<uint32>(stream.ReadU32X(), 100);
+		painter.highlightPercentage = MIN<uint32>(stream.ReadU32X(), 100);
+		break;
+	}
+
+	case kW3DBlockShaderEngraver:
+		shader.type = "engraver";
+		shader.brightness = stream.ReadF32X();
+		shader.density = stream.ReadF32X();
+		shader.rotation = stream.ReadF32X();
+		break;
+
+	case kW3DBlockShaderNewsprint:
+		shader.type = "newsprint";
+		shader.brightness = stream.ReadF32X();
+		shader.density = stream.ReadF32X();
+		break;
+
+	default: {
+		if (!effect)
+			shader.type = "inker";
+
+		W3DLines &lines = effect ? effect->lines : shader.lines;
+		const byte attributes = stream.ReadU8X();
+		lines.silhouettes = (attributes & 0x08) != 0;
+		lines.useOffset = (attributes & 0x10) != 0;
+		lines.boundary = (attributes & 0x20) != 0;
+		lines.creases = (attributes & 0x40) != 0;
+		lines.offset = stream.ReadF32X();
+
+		stream.ReadF32X();
+		stream.ReadF32X();	// Thickness, not used
+		lines.color = readVector3(stream);
+		break;
+	}
+	}
+}
+
+void W3DWorld::loadCollision(CIFXBitStreamX &stream) {
+	const int index = find(_nodes, stream.ReadIFXStringX());
+	const uint32 attributes = stream.ReadU32X(), mode = stream.ReadU32X();
+	if (index < 0)
+		return;
+
+	W3DCollision &collision = _nodes[index]->collision;
+	collision.attached = true;
+	collision.enabled = attributes & 1;
+	collision.immovable = (attributes >> 1) & 1;
+	collision.resolve = (attributes >> 2) & 1;
+	collision.mode = mode == 0 ? W3DCollision::kSphere : mode == 1 ? W3DCollision::kBox : W3DCollision::kMesh;
+}
+
+void W3DWorld::loadModifier(CIFXBitStreamX &stream, uint32 blockType) {
+	const int index = find(_modelResources, stream.ReadIFXStringX());
+	stream.ReadU32X();	// The place in the chain, they are stored in this order
+	if (index < 0)
+		return;
+
+	W3DModelResource &resource = *_modelResources[index];
+	switch (blockType) {
+	case kW3DBlockModifierSubdivision:
+		resource.subdivision.attached = true;
+		resource.subdivision.enabled = stream.ReadU8X();
+		resource.subdivision.depth = stream.ReadU32X();
+		resource.subdivision.tension = stream.ReadF32X() / 100;
+		resource.subdivision.error = stream.ReadF32X();
+		resource.subdivision.isAdaptive = stream.ReadU8X() != 0;
+		resource.addModifier("sds");
+		break;
+
+	case kW3DBlockModifierLinesOld:
+	case kW3DBlockModifierLines:
+		resource.inker.attached = true;
+		resource.inker.creaseAngle = stream.ReadF32X();
+		resource.inker.isToon = blockType == kW3DBlockModifierLines && stream.ReadU32X() == kW3DOwnerToon;
+		resource.addModifier(resource.inker.isToon ? "toon" : "inker");
+		break;
+
+	case kW3DBlockModifierCollision:
+		resource.addModifier("collision");
+		break;
+
+	default:
+		resource.hasMeshDeform = true;
+		resource.addModifier("meshDeform");
+		break;
+	}
+}
+
 bool W3DWorld::loadBones(CIFXBitStreamX &stream) {
 	int index = find(_modelResources, stream.ReadIFXStringX());
 	uint32 count = stream.ReadU32X();
+	if (count == 0)
+		return true;	// The resource only has the modifier
 	if (index == -1 || count > kMaxBones)
 		return false;
-	if (count == 0)
-		return true;
 
 	Common::SharedPtr<W3DSkeleton> skeleton(new W3DSkeleton());
 	for (uint32 i = 0; i < count; i++) {
