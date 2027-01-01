@@ -2739,6 +2739,11 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 			d.u.farr->arr.push_back(position.y);
 		}
 		break;
+
+	case kTheName:	// D10
+		d = sprite->_spriteInfo.name;
+		break;
+
 	case kTheLocH:
 		d = channel->getPosition().x;
 		break;
@@ -2956,6 +2961,17 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 	if (!sprite->_enabled)
 		sprite->_enabled = true;
+
+	if (field == kTheName) {
+		if (d.type != STRING)
+			g_lingo->lingoError("String expected");
+		else if (!score->isRecording())
+			g_lingo->lingoError("Access not supported");
+		else
+			warning("STUB: Lingo::setTheSprite(): name while recording");
+
+		return;
+	}
 
 	// "sprite(1).locH = x" takes whole numbers in strings, and 1 for all the rest.
 	// Before Director 11 that is a random number (an address)
