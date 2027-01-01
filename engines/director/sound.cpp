@@ -27,9 +27,12 @@
 #include "common/file.h"
 #include "common/macresman.h"
 #include "common/memstream.h"
+#include "common/ptr.h"
 #include "common/substream.h"
 
 #include "audio/decoders/wave.h"
+#include "audio/decoders/adpcm.h"
+#include "audio/decoders/mac_snd_mace.h"
 #include "audio/decoders/raw.h"
 #include "audio/softsynth/pcspk.h"
 #include "audio/decoders/aiff.h"
@@ -1743,9 +1746,8 @@ bool SNDDecoder::processBufferCommand(Common::SeekableReadStreamEndian &stream) 
 		stream.readUint32();
 		stream.readUint32();
 	} else if (encoding == 0xfe) {
-		// Compressed sound header
-		warning("SNDDecoder: Compressed sound header not supported");
-		return false;
+		_channels = param;
+		return processCompressedSound(stream);
 	} else {
 		warning("SNDDecoder: Bad encoding: %d", encoding);
 		return false;
@@ -1761,6 +1763,64 @@ bool SNDDecoder::processBufferCommand(Common::SeekableReadStreamEndian &stream) 
 	assert(_data);
 	stream.read(_data, _size);
 
+	return true;
+}
+
+bool SNDDecoder::processCompressedSound(Common::SeekableReadStreamEndian &stream) {
+	uint32 packetCount = stream.readUint32();	// For each channel
+	stream.skip(10);	// AIFF sample rate
+	stream.skip(4);	// Marker chunk
+	uint32 type = stream.readUint32();
+	stream.skip(12);	// Future use, state of the codec, samples left over
+	const int16 compressionId = stream.readSint16();
+	stream.skip(6);	// Packet size, synthesizer, sample size
+
+	if (compressionId == 3 || compressionId == 4) {
+		// The sound system of the Mac plays these up to Director 5, but never as a loop. Later versions do not know them
+		if (g_director->getVersion() >= 600) {
+			warning("SNDDecoder: MACE sounds are not played since Director 6");
+			return false;
+		}
+
+		type = compressionId == 3 ? MKTAG('M', 'A', 'C', '3') : MKTAG('M', 'A', 'C', '6');
+		_loopStart = _loopEnd = 0;
+	} else if (compressionId == -1 && g_director->getVersion() >= 600 && g_director->getVersion() < 1000) {
+		// These do not look at the name. Director 9 does already, but its movies cannot be told from the ones of 8.5
+		type = MKTAG('i', 'm', 'a', '4');
+	}
+
+	const bool isMace3 = type == MKTAG('M', 'A', 'C', '3');
+	const bool isMace = isMace3 || type == MKTAG('M', 'A', 'C', '6');
+	if (!isMace && type != MKTAG('i', 'm', 'a', '4')) {
+		warning("STUB: SNDDecoder: Sound with compression %d, '%s'", compressionId, tag2str(type));
+		return false;
+	}
+
+	if (_channels != 1 && _channels != 2) {
+		warning("SNDDecoder: Compressed sound with %d channels", _channels);
+		return false;
+	}
+
+	// The last bytes can be missing, the packet is left out then
+	const uint32 packetSize = (isMace3 ? 2 : isMace ? 1 : 34) * _channels;
+	packetCount = MIN<uint32>(packetCount, (stream.size() - stream.pos()) / packetSize);
+
+	Common::SeekableReadStream *data = stream.readStream(packetCount * packetSize);
+	Common::ScopedPtr<Audio::AudioStream> sound(isMace
+		? Audio::makeMacSndMACEStream(data, DisposeAfterUse::YES, _rate, packetCount, _channels, isMace3 ? Audio::kMacSndMACE3 : Audio::kMacSndMACE6)
+		: Audio::makeADPCMStream(data, DisposeAfterUse::YES, packetCount * packetSize, Audio::kADPCMApple, _rate, _channels, 34));
+	if (!sound)
+		return false;
+
+	const uint32 sampleCount = packetCount * _channels * (isMace ? 6 : 64);
+	_data = (byte *)calloc(MAX<uint32>(sampleCount, 1), 2);
+	_size = 2 * MAX(sound->readBuffer((int16 *)_data, sampleCount), 0);
+	_bits = 16;
+
+	_flags = Audio::FLAG_16BITS | (_channels == 2 ? Audio::FLAG_STEREO : 0);
+#ifdef SCUMM_LITTLE_ENDIAN
+	_flags |= Audio::FLAG_LITTLE_ENDIAN;
+#endif
 	return true;
 }
 
