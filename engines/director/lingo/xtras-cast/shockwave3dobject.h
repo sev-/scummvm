@@ -145,6 +145,7 @@ public:
 
 	bool registerScript(const Common::Array<Datum> &args);
 	bool isNode() const { return _type <= kModel; }
+	bool isShader() const { return _type == kShader; }
 	W3DNode &node() const { return static_cast<W3DNode &>(*_item); }
 	Common::SharedPtr<W3DNode> sharedNode() const { return _item.staticCast<W3DNode>(); }
 	W3DWorld &world() const { return *_world; }

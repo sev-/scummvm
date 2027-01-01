@@ -2649,12 +2649,8 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		const Shockwave3DObject *parent;
 		if (!getReference(value, NODES, parent))
 			return;
-
-		if (parent && _world->isAncestor(node(), parent->node())) {
-			g_lingo->lingoError("%s cannot be its own parent", asString().c_str());
+		if (parent && _world->isAncestor(node(), parent->node()))	// Director ignores it
 			return;
-		}
-
 		_world->setParent(node(), parent ? parent->node().name : Common::String());
 		return;
 	}
@@ -3580,7 +3576,9 @@ static void m_getProp(int nargs) {
 	Datum index = g_lingo->pop();
 	Datum prop = g_lingo->pop();
 	Datum result;
-	if (!getMe()->getListElement(prop.asString(), index, result))
+	if (getMe()->isShader() && !prop.asString().hasSuffixIgnoreCase("List"))
+		result = getMe()->getProp(prop.asString());		// Shaders don't look at the index then
+	else if (!getMe()->getListElement(prop.asString(), index, result))
 		result = Shockwave3DObject::getElement(getMe()->getProp(prop.asString()), index);
 	if (!isRef)
 		result = copyTransform(result);
@@ -3626,11 +3624,13 @@ static void m_pointAt(int nargs) {
 
 	Math::Vector3d target, up(0, 1, 0);
 	const Shockwave3DObject *other = toObject(args[0]);
-	if (other && other->isNode())
+	if (nargs == 3)
+		target = Math::Vector3d(args[0].asFloat(), args[1].asFloat(), args[2].asFloat());
+	else if (other && other->isNode())
 		target = other->world().getWorldTransform(other->node()).getPosition();
 	else if (!getVector(args[0], target))
 		return;
-	if (nargs < 2 || args[1].type == VOID || getVector(args[1], up))
+	if (nargs != 2 || args[1].type == VOID || getVector(args[1], up))
 		getMe()->pointAt(target, up);
 }
 
@@ -4216,7 +4216,7 @@ static const MethodProto methods[] = {
 	{ "pause",				m_pause,									0, 0, 850 },
 	{ "play",				m_play<true>,								0, 6, 850 },
 	{ "playNext",			m_playNext,									0, 0, 850 },
-	{ "pointAt",			m_pointAt,									1, 2, 850 },
+	{ "pointAt",			m_pointAt,									1, 3, 850 },
 	{ "queue",				m_play<false>,								1, 6, 850 },
 	{ "registerScript",		m_registerScript,							3, 6, 850 },
 	{ "removeFromWorld",	m_removeFromWorld,							0, 0, 850 },
