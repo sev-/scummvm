@@ -1709,11 +1709,7 @@ bool SNDDecoder::processBufferCommand(Common::SeekableReadStreamEndian &stream) 
 	_loopStart = stream.readUint32();
 	_loopEnd = stream.readUint32();
 	byte encoding = stream.readByte();
-	byte baseFrequency = stream.readByte();
-	if (baseFrequency != 0x3c) {
-		warning("SNDDecoder: Unsupported base frequency: %d", baseFrequency);
-		return false;
-	}
+	/*byte baseNote =*/stream.readByte();	// Only for playing at another pitch, which Director does not do
 
 	// Movies of Director 11.5 have the second kind of extended headers, with the rate as a whole number
 	_rate = encoding == 0xfd ? rate : rate >> 16;
