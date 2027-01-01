@@ -159,6 +159,7 @@ Common::U32String LingoCompiler::codePreprocessor(const Common::U32String &code,
 	bool inString = false;
 
 	// Japanese scripts can be written with full-width characters
+	// Accepted difference: operators of two such characters (<=, <>, &&) are an error in Director
 	if (!g_lingo->_romanLingo && version < 1100) {
 		for (uint i = 0; i < tmp.size(); i++) {
 			const Common::u32char_type_t c = tmp[i];

@@ -136,12 +136,32 @@ struct FArray {
 };
 
 
+// Precision of numbers: a known and accepted difference to the original.
+//
+// We calculate with the 64 bits of a double in every version. The original does not:
+// - Director 4 for Mac (68k), and 4, 6.0 and 6.5 for Windows calculate with 80 bits.
+//   There 0.1 + 0.2 = 0.3 is TRUE, here it is FALSE. Director 5.0.1 and 6.0 for Mac
+//   have 64 bits and answer FALSE as well. Director 2 and 3, and 5 for Windows were
+//   not measured.
+// - From the 15th digit on, numbers turned into text can differ because of that.
+// - Since Director 7 two numbers closer than 1e-13 are equal, which hides the
+//   difference. This we do as well.
+// - Director 11.0 loses digits in + - * / and random() with floats, as if it had
+//   single precision: integer(16777217.0 + 0) is 16777218. Not so in 10.1, 11.5
+//   and 12.0. Seen under Wine only, never confirmed on a real Windows.
+// - Director 12.0 gives undefined numbers like -2147483647 in some places where
+//   other versions have an error or VOID.
+//
+// 80 bits are not imitated because long double is no more than a double on many of
+// our platforms, so results would depend on the machine. If a movie takes another
+// way than in the original because of an exact comparison of two fractions, this is
+// the place to begin.
 struct Datum {	/* interpreter stack type */
 	DatumType type;
 
 	union {
 		int	i;				/* INT, ARGC, ARGCNORET */
-		double f;			/* FLOAT */
+		double f;			/* FLOAT, see above for the precision */
 		Common::String *s;	/* STRING, VARREF, OBJECT */
 		FArray *farr;	/* ARRAY, POINT, RECT */
 		PArray *parr; /* PARRAY */

@@ -961,6 +961,7 @@ void LB::b_random(int nargs) {
 	int32 last = nargs == 2 ? g_lingo->pop().asInt() : 0;
 	int32 first = g_lingo->pop().asInt();
 
+	// Accepted difference: random(5, 5) is an error before Director 7
 	// Only a rising range is one. Without a positive number the result can be anything, also negative (but not in Director 4 to 6)
 	if (nargs == 2 && first < last)
 		g_lingo->push((int)(g_director->_rnd.getRandom((int32)((uint32)last - first + 1)) + (uint32)first));
@@ -2049,7 +2050,7 @@ void LB::b_getProp(int nargs) {
 	switch (list.type) {
 	case ARRAY:
 		if (g_director->getVersion() < 500) {
-			// D4 allows getProp to be called on ARRAYs
+			// Accepted difference: getProp(list(1), 1) is an error in Director 4.0.4
 			g_lingo->push(list);
 			g_lingo->push(prop);
 			b_getAt(nargs);
