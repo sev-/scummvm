@@ -266,7 +266,7 @@ static Common::Array<SavedSprite> updateSpriteList(const Common::Array<Frame *> 
 					if (behavior.initializerIndex != BehaviorElement::kNewInitializer)
 						continue;
 
-					const Common::String &params = behavior.initializerParams;
+					const Common::String params = g_director->getCurrentMovie()->getCast()->encodeString(behavior.initializerParams);
 					behavior.initializerIndex = entries.size();
 					entries.push_back(ByteArray((const byte *)params.c_str(), params.size() + 1));
 				}

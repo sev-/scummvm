@@ -3264,7 +3264,7 @@ BehaviorElement Score::loadSpriteBehavior(Common::MemoryReadStreamEndian *stream
 		Common::MemoryReadStreamEndian *stream1 = getSpriteDetailsStream(behavior.initializerIndex);
 
 		if (stream1) {
-			behavior.initializerParams = stream1->readString();
+			behavior.initializerParams = _movie->getCast()->decodeString(stream1->readString()).encode(Common::kUtf8);
 			delete stream1;
 		}
 	}
