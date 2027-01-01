@@ -2375,21 +2375,25 @@ void Cast::unlinkMember(int castId) {
 		info->isImported = true;
 }
 
-// Empty if the member does not get the name of its file
-static Common::String getNameOfFile(const CastMember &member, const Common::Path &path) {
-	const int version = g_director->getVersion();
-	const Common::String fileName = path.baseName();
-	if (version >= 700 || (version >= 600 && member._type != kCastBitmap))
-		return fileName.substr(0, fileName.findLastOf('.'));
-	return version >= 500 && member._type == kCastDigitalVideo ? fileName : Common::String();
-}
-
 static bool is3DMember(CastMember *member) {
 #ifdef USE_DIRECTOR_3D
 	return dynamic_cast<Shockwave3DXtraCastMember *>(member) != nullptr;
 #else
 	return false;
 #endif
+}
+
+// Empty if the member does not get the name of its file
+static Common::String getNameOfFile(CastMember &member, const Common::Path &path) {
+	const int version = g_director->getVersion();
+	const Common::String fileName = path.baseName();
+#ifdef USE_DIRECTOR_3D
+	if (is3DMember(&member) && (version >= 1150 || ((Shockwave3DXtraCastMember &)member).isDamaged()))
+		return fileName;
+#endif
+	if (version >= 700 || (version >= 600 && member._type != kCastBitmap))
+		return fileName.substr(0, fileName.findLastOf('.'));
+	return version >= 500 && member._type == kCastDigitalVideo ? fileName : Common::String();
 }
 
 static bool isMediaType(CastType type) {
@@ -2551,7 +2555,7 @@ bool Cast::importStream(int castId, Common::SeekableReadStream &file, const Comm
 		member = new DigitalVideoCastMember(this, castId);
 		((DigitalVideoCastMember *)member)->_avimovie = true;
 #ifdef USE_DIRECTOR_3D
-	} else if (magic1 == MKTAG('I', 'F', 'X', 0) && g_director->getVersion() >= 850) {
+	} else if (path.baseName().hasSuffixIgnoreCase(".w3d") && g_director->getVersion() >= 850) {
 		Shockwave3DXtraCastMember *world = dynamic_cast<Shockwave3DXtraCastMember *>(XtraCastMember::create(this, castId, "shockwave3d"));
 		if (world && world->importFile(file)) {
 			world->setModified(true);

@@ -171,7 +171,7 @@ bool Shockwave3DXtraCastMember::importFile(Common::SeekableReadStream &stream) {
 		return false;
 	_props["directionalPreset"] = makeSymbol("none");	// Unlike new members it has only the lights of the file
 	load();
-	return _state == Shockwave3DXtra::kStateLoaded;
+	return true;	// Also a damaged file becomes a member
 }
 
 void Shockwave3DXtraCastMember::writeMedia(Common::Array<SavedChunk> &media) {
@@ -252,6 +252,7 @@ Shockwave3DXtraCastMember::~Shockwave3DXtraCastMember() {
 // It stops with the last sprite, but not if this is only made invisible
 void Shockwave3DXtraCastMember::runEventsUnseen(bool isInLoop) {
 	if (isInLoop) {
+		_world->startClock(g_system->getMillis());
 		runEvents();
 		return;
 	}

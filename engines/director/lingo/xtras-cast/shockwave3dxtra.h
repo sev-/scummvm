@@ -100,6 +100,7 @@ public:
 	Symbol getSpriteMethod(const Common::String &methodName) override;
 	// The world from a W3D file instead of the one in the movie, also after resetWorld()
 	bool importFile(Common::SeekableReadStream &stream);
+	bool isDamaged() const { return _state == Shockwave3DXtra::kStateError; }
 	bool isMediaChanged() override { return !_importedWorld.empty(); }
 	void writeMedia(Common::Array<SavedChunk> &media) override;
 	void runEvents() override;
