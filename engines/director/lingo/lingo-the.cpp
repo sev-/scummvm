@@ -514,6 +514,26 @@ static const struct {
 	{ "imageDirect",		700 }
 };
 
+// The first use of a name decides how its symbol is written, which is in the original itself for these
+static const struct {
+	const char *name;
+	int from, to;
+} ownSpellings[] = {
+	{ "ancestor",		700, 9999 },
+	{ "digitalVideo",	700, 9999 },
+	{ "filmLoop",		700, 9999 },
+	{ "floatp",			700, 9999 },
+	{ "maxinteger",		700, 9999 },
+	{ "mouseStillDown",	700, 9999 },
+	{ "netTextresult",	850, 1000 },
+	{ "preload",		800, 9999 },
+	{ "richText",		700, 9999 },
+	{ "rollover",		800, 9999 },
+	{ "timeOutList",	800, 1000 },
+	{ "voidp",			700, 9999 },
+	{ "windowtype",		1000, 9999 },
+};
+
 void Lingo::initTheEntities() {
 	// The actions of older movies are run with the commands of Director 2
 	const uint16 version = MAX<uint16>(_vm->getVersion(), 200);
@@ -553,6 +573,11 @@ void Lingo::initTheEntities() {
 		_theEntityFields[Common::String::format("%d%s", _objectEntityId, f->name)] = f;
 
 		f++;
+	}
+
+	for (auto &it : ownSpellings) {
+		if (version >= it.from && version < it.to)
+			_ownNames[it.name] = it.name;
 	}
 }
 
